@@ -1,8 +1,25 @@
 # Qard
 
-**Scanne, Une nouvelle façon de se présenter.**
+Application web de cartes de contact numériques : un profil personnalisable, une URL permanente et un QR code pour partager ses coordonnées.
 
-Qard est un SaaS Next.js multi-tenant pour créer une carte de contact numérique, la partager via une URL permanente et télécharger un QR code qui reste valable quand le profil évolue.
+[Découvrir Qard](https://ikyane-digital-card.vercel.app/)
+
+## Fonctionnalités principales
+
+- Création et personnalisation d’un profil public avec avatar, bannière et liens.
+- Partage du profil via une URL dédiée `/u/[slug]`.
+- Export du QR code en PNG ou SVG.
+- Tableau de bord pour gérer le contenu, l’apparence et les statistiques.
+- Authentification par email et mot de passe, avec réinitialisation.
+
+## Organisation du dépôt
+
+- `app/` : pages et routes de l’application.
+- `components/` : composants de l’interface.
+- `lib/` : logique et utilitaires partagés.
+- `supabase/migrations/` : migrations de la base de données.
+
+La suite détaille les technologies, l’installation et la configuration.
 
 ## Stack
 
