@@ -267,7 +267,7 @@
   }
 }
 
-/* Streamed screens: reserve the actual silhouette; dissolve it over real data. */
+/* Streamed screens: one visible fallback, followed by the live destination. */
 .workspace-stage {
   position: relative;
   min-width: 0;
@@ -275,19 +275,24 @@
 .workspace-loading-reserve {
   display: block;
 }
-.workspace-loading-reserve > .sk-screen {
-  visibility: hidden;
+/* A single fallback lives in Next's Suspense boundary. Never overlay a stale
+   route skeleton on the destination, or hide the fallback's real silhouette. */
+.workspace-loading-reserve {
+  animation: q-loading-arrive 140ms var(--q-ease) both;
 }
-.workspace-loading-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
+@keyframes q-loading-arrive {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
 }
-/* WorkspaceStage owns navigation motion. Keep loading-to-data crossfades
-   independent from the directional movement and avoid nested animations. */
-.workspace-stage[data-loading='true'] .workspace-content {
-  opacity: 1;
+/* Keep the active capsule stable while a pointer remains pressed. */
+.dashboard-sidebar nav a:active,
+.mobile-dashboard-nav > a:active,
+.mobile-dashboard-nav > button:active {
+  scale: 1;
 }
 .sk-screen {
   min-width: 0;
@@ -531,7 +536,7 @@
   gap: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .workspace-content > :not(.workspace-loading-reserve),
+  .workspace-loading-reserve,
   .sk-screen * {
     animation: none;
   }
