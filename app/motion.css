@@ -284,17 +284,10 @@
   pointer-events: none;
   z-index: 2;
 }
-/* A brief dissolve only: the page keeps its geometry and appears as one surface. */
-.workspace-content > :not(.workspace-loading-reserve) {
-  animation: q-content-dissolve 160ms ease-out both;
-}
-@keyframes q-content-dissolve {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* WorkspaceStage owns navigation motion. Keep loading-to-data crossfades
+   independent from the directional movement and avoid nested animations. */
+.workspace-stage[data-loading='true'] .workspace-content {
+  opacity: 1;
 }
 .sk-screen {
   min-width: 0;
