@@ -19,7 +19,7 @@ export function DashboardOverview({
 
   return (
     <div className={`${styles.overview} q-home`}>
-      <header className={styles.heading} data-arrival="0">
+      <header className={styles.heading}>
         <h1>Bonjour, {profile.display_name.split(' ')[0]}.</h1>
         <p className={styles.status} data-published={profile.published}>
           <i />
@@ -27,7 +27,7 @@ export function DashboardOverview({
         </p>
       </header>
       <div className={styles.grid}>
-        <div className={styles.main} data-arrival="1">
+        <div className={styles.main}>
           <article className={styles.card}>
             <SurfaceLight />
             <div className={styles.identity}>
@@ -76,7 +76,7 @@ export function DashboardOverview({
             </Link>
             <QardPreviewDialog data={data} />
           </div>
-          <section className={styles.share} data-arrival="2">
+          <section className={styles.share}>
             <LivingWave className={styles.shareWave} />
             <p className={styles.url}>
               <Link2 size={24} />

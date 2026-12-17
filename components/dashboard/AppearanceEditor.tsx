@@ -126,7 +126,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
       </div>
       <div className="appearance-controls">
         <section className="panel appearance-studio appearance-studio-v2">
-          <header className="appearance-studio-head" data-arrival="1">
+          <header className="appearance-studio-head">
             <div>
               <span>Studio Qard</span>
               <h2>Apparence</h2>
@@ -142,11 +142,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               {status}
             </output>
           </header>
-          <nav
-            className="appearance-tabs"
-            data-arrival="2"
-            aria-label="Catégories d’apparence"
-          >
+          <nav className="appearance-tabs" aria-label="Catégories d’apparence">
             {[
               ['ambiance', 'Ambiance', Palette],
               ['mouvement', 'Mouvement', Waves],
@@ -172,7 +168,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             ))}
           </nav>
 
-          <div className="appearance-stage" data-arrival="3">
+          <div className="appearance-stage">
             {activeSection === 'details' && (
               <motion.section
                 className="appearance-stage-section"

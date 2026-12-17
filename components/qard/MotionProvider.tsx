@@ -99,9 +99,9 @@ export function RouteStage({ children }: { children: React.ReactNode }) {
     <motion.div
       key={path}
       className="route-stage"
-      initial={reduced ? false : { opacity: 0.3, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
+      initial={reduced ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduced ? 0 : 0.16, ease: qardMotion.ease }}
     >
       {children}
     </motion.div>

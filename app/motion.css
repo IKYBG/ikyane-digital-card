@@ -284,31 +284,16 @@
   pointer-events: none;
   z-index: 2;
 }
-/* Read the screen in order: heading, primary surface, supporting actions.
-   Individual translate preserves existing 3D/card transforms. No click blocking. */
-.workspace-content > :not(.workspace-loading-reserve):not(:has([data-arrival])),
-.workspace-content [data-arrival] {
-  animation: q-content-arrive 320ms var(--q-ease) both;
+/* A brief dissolve only: the page keeps its geometry and appears as one surface. */
+.workspace-content > :not(.workspace-loading-reserve) {
+  animation: q-content-dissolve 160ms ease-out both;
 }
-.workspace-content > :nth-child(2):not(:has([data-arrival])),
-.workspace-content [data-arrival='1'] {
-  animation-delay: 45ms;
-}
-.workspace-content > :nth-child(n + 3):not(:has([data-arrival])),
-.workspace-content [data-arrival='2'] {
-  animation-delay: 85ms;
-}
-.workspace-content [data-arrival='3'] {
-  animation-delay: 120ms;
-}
-@keyframes q-content-arrive {
+@keyframes q-content-dissolve {
   from {
-    opacity: 0.18;
-    translate: 0 10px;
+    opacity: 0;
   }
   to {
     opacity: 1;
-    translate: none;
   }
 }
 .sk-screen {
@@ -554,7 +539,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace-content > :not(.workspace-loading-reserve),
-  .workspace-content [data-arrival],
   .sk-screen * {
     animation: none;
   }

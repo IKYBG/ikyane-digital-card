@@ -284,7 +284,7 @@ export function LinksManager({
   }
   return (
     <>
-      <header className="q-links-heading" data-arrival="0">
+      <header className="q-links-heading">
         <h1>Mes liens</h1>
         <a href="#mes-contacts">
           Mes contacts <ArrowRight size={16} />
@@ -323,11 +323,7 @@ export function LinksManager({
               </button>
             )}
           </div>
-          <div
-            className="q-platform-grid"
-            data-arrival="1"
-            aria-label="Contacts fréquents"
-          >
+          <div className="q-platform-grid" aria-label="Contacts fréquents">
             {commonPlatforms.map((item) => (
               <button
                 key={item}
@@ -350,7 +346,7 @@ export function LinksManager({
               </button>
             ))}
           </div>
-          <div className="link-entry-surface" data-arrival="2">
+          <div className="link-entry-surface">
             <LivingWave />
             <div className="q-platform-token" aria-live="polite">
               <motion.span layout transition={qardMotion.spring}>

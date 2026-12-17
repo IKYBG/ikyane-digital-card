@@ -484,7 +484,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
             if (isDirty) void persistProfileValues(getValues());
           }}
         >
-          <header className="q-identity-head" data-arrival="0">
+          <header className="q-identity-head">
             <div>
               <span>Ma Qard</span>
               <h1>Mon identité</h1>
@@ -516,7 +516,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
             </div>
           </header>
           <fieldset className="profile-form-section q-identity-section">
-            <div className="q-edit-card" data-arrival="1">
+            <div className="q-edit-card">
               <SurfaceLight />
               <MediaUploader
                 bucket="banners"
@@ -543,7 +543,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </fieldset>
           <section
             className="q-identity-paper"
-            data-arrival="2"
             aria-label="Informations de la carte"
           >
             <div className="q-edit-fields">
