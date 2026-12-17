@@ -1,3 +1,4 @@
+import { SurfaceLight } from '@/components/qard/SurfaceLight';
 import { LivingWave } from '@/components/qard/LivingWave';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -28,6 +29,7 @@ export function DashboardOverview({
       <div className={styles.grid}>
         <div className={styles.main} data-arrival="1">
           <article className={styles.card}>
+            <SurfaceLight />
             <div className={styles.identity}>
               {profile.avatar_url ? (
                 <Image

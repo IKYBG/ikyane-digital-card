@@ -462,19 +462,59 @@ select {
 .dashboard-background-shade:before {
   content: '';
   position: absolute;
-  inset: -2%;
+  inset: -9%;
   background: #694628 url('/design/lumiere.webp') center top/cover;
-  animation: q-light-breathe 12s ease-in-out infinite alternate;
+  animation: q-daylight-travel 16s cubic-bezier(0.45, 0, 0.55, 1) -5s infinite;
   transform-origin: 60% 20%;
 }
-@keyframes q-light-breathe {
-  from {
-    transform: scale(1);
-    opacity: 0.94;
+/* The wall stays still; projected daylight drifts across it like foliage in wind. */
+.dashboard-background-shade:after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: linear-gradient(
+    112deg,
+    #26150924 7%,
+    transparent 32%,
+    #ffdfad2e 49%,
+    transparent 68%,
+    #2615091c 90%
+  );
+  animation: q-daylight-cloud 11s ease-in-out -4s infinite;
+  pointer-events: none;
+}
+@keyframes q-daylight-travel {
+  0%,
+  100% {
+    transform: translate3d(-3%, -1%, 0) rotate(-0.6deg);
+    opacity: 0.82;
   }
-  to {
-    transform: scale(1.14) translate3d(-3%, 2%, 0);
+  28% {
+    transform: translate3d(2%, 1.8%, 0) rotate(0.3deg);
     opacity: 1;
+  }
+  61% {
+    transform: translate3d(3.5%, -0.7%, 0) rotate(0.7deg);
+    opacity: 0.89;
+  }
+  82% {
+    transform: translate3d(-0.5%, -2%, 0) rotate(-0.2deg);
+    opacity: 0.96;
+  }
+}
+@keyframes q-daylight-cloud {
+  0%,
+  100% {
+    transform: translate3d(-7%, 0, 0);
+    opacity: 0.4;
+  }
+  43% {
+    transform: translate3d(6%, 2%, 0);
+    opacity: 0.9;
+  }
+  77% {
+    transform: translate3d(2%, -1%, 0);
+    opacity: 0.65;
   }
 }
 .dashboard-shell .dashboard-main {
@@ -3603,5 +3643,61 @@ html[data-motion-lite='true'] .landing-photograph img {
 .q-edit-fields,
 .link-entry-surface,
 .public-qard-shell > .public-tide {
-  background: linear-gradient(var(--q-cream), transparent 110px), var(--q-paper);
+  background:
+    linear-gradient(var(--q-cream), transparent 110px), var(--q-paper);
+}
+
+/* Light touches the material, never moves controls or introduces a shiny sweep. */
+.q-surface-light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.18;
+}
+.q-surface-light:before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  background: linear-gradient(
+    116deg,
+    transparent 12%,
+    #fffcf09c 38%,
+    transparent 64%
+  );
+  animation: q-material-daylight 13s ease-in-out -4s infinite;
+}
+@keyframes q-material-daylight {
+  0%,
+  100% {
+    transform: translate3d(-15%, -4%, 0) rotate(-3deg);
+    opacity: 0.35;
+  }
+  34% {
+    transform: translate3d(8%, 3%, 0) rotate(2deg);
+    opacity: 1;
+  }
+  69% {
+    transform: translate3d(14%, -2%, 0) rotate(4deg);
+    opacity: 0.65;
+  }
+}
+.q-surface-light[data-ambient-offscreen='true']:before {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  .dashboard-background-shade:before,
+  .dashboard-background-shade:after,
+  .q-surface-light:before {
+    animation: none !important;
+  }
+  .q-surface-light {
+    display: none;
+  }
+}
+html[data-motion-lite='true'] .dashboard-background-shade:after,
+html[data-motion-lite='true'] .q-surface-light:before {
+  animation: none;
 }

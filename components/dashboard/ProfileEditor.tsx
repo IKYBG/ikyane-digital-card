@@ -1,4 +1,5 @@
 'use client';
+import { SurfaceLight } from '@/components/qard/SurfaceLight';
 import { LivingWave } from '@/components/qard/LivingWave';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -516,6 +517,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </header>
           <fieldset className="profile-form-section q-identity-section">
             <div className="q-edit-card" data-arrival="1">
+              <SurfaceLight />
               <MediaUploader
                 bucket="banners"
                 variant="card"
