@@ -251,9 +251,9 @@
 }
 @media (max-width: 1000px) {
   .q-identity-paper {
-    margin-inline: -28px;
+    margin-inline: -42px;
     border-radius: 0;
-    padding: 12px 28px calc(124px + env(safe-area-inset-bottom));
+    padding: 12px 42px calc(124px + env(safe-area-inset-bottom));
     min-height: 40svh;
   }
   .dashboard-shell .dashboard-main:has(.q-identity-paper) {
@@ -262,8 +262,8 @@
 }
 @media (max-width: 380px) {
   .q-identity-paper {
-    margin-inline: -22px;
-    padding-inline: 22px;
+    margin-inline: -36px;
+    padding-inline: 36px;
   }
 }
 
@@ -570,4 +570,21 @@
 }
 html:has(.dashboard-shell) {
   scrollbar-gutter: stable;
+}
+
+/* Full-bleed paper needs 14px of overscan for the 12px route translation.
+   Equal extra padding preserves every control's original position. */
+.dashboard-shell {
+  overflow-x: clip;
+}
+@media (max-width: 760px) {
+  .q-link-form .link-entry-surface {
+    margin-inline: -42px;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .q-link-form .link-entry-surface {
+    margin-inline: -36px;
+  }
 }

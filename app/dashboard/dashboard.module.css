@@ -290,8 +290,8 @@
     flex: 1;
     box-shadow: none;
     border-radius: 0;
-    margin: 64px -28px 0;
-    padding: 24px 34px calc(124px + env(safe-area-inset-bottom));
+    margin: 64px -42px 0;
+    padding: 24px 48px calc(124px + env(safe-area-inset-bottom));
     background: var(--q-cream);
   }
   .share > .shareWave {
@@ -303,8 +303,8 @@
 }
 @media (max-width: 380px) {
   .share {
-    margin-inline: -22px;
-    padding-inline: 28px;
+    margin-inline: -36px;
+    padding-inline: 42px;
   }
   .card {
     padding-inline: 16px;
