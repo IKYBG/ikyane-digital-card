@@ -563,18 +563,11 @@
   translate: -5px 0;
 }
 
-/* Cross-dissolve the two stationary surfaces; never move their paper/wave edges. */
-.workspace-snapshot {
-  position: fixed;
-  pointer-events: none;
-  z-index: 3;
+/* Keep the same coordinate system before, during and after route movement.
+   Switching back to transform:none can re-anchor sticky descendants mid-frame. */
+.workspace-content {
+  transform: translate3d(0, 0, 0);
 }
-.workspace-snapshot:empty {
-  display: none;
-}
-.workspace-snapshot *,
-.workspace-snapshot *::before,
-.workspace-snapshot *::after {
-  animation: none !important;
-  transition: none !important;
+html:has(.dashboard-shell) {
+  scrollbar-gutter: stable;
 }
