@@ -1,3 +1,6 @@
+.shareWave {
+  display: none;
+}
 .overview {
   position: relative;
 }
@@ -291,16 +294,11 @@
     padding: 24px 34px calc(124px + env(safe-area-inset-bottom));
     background: var(--q-cream);
   }
-  .share:before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
+  .share > .shareWave {
+    display: block;
     top: -39px;
     height: 40px;
-    background: var(--q-cream);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 64' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 42C80-4 110 37 200 27S330 10 400 0V64H0Z'/%3E%3C/svg%3E")
-      0 0/100% 100% no-repeat;
+    fill: var(--q-cream);
   }
 }
 @media (max-width: 380px) {

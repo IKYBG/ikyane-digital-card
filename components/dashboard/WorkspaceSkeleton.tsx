@@ -1,3 +1,4 @@
+import { LivingWave } from '@/components/qard/LivingWave';
 import styles from '@/app/dashboard/dashboard.module.css';
 
 const Bar = ({ wide = false }: { wide?: boolean }) => (
@@ -57,6 +58,7 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
               <i className="sk-pill" />
             </div>
             <section className={styles.share}>
+              <LivingWave className={styles.shareWave} />
               <p className={styles.url}>
                 <Bar wide />
               </p>

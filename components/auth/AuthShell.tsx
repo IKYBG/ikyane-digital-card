@@ -1,4 +1,5 @@
 'use client';
+import { LivingWave } from '@/components/qard/LivingWave';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -47,14 +48,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </Link>
       </header>
       <section className="auth-paper">
-        <svg
-          className="paper-wave"
-          viewBox="0 0 400 64"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M0 39C85 65 130 44 204 29S336-1 400 0V64H0Z" />
-        </svg>
+        <LivingWave className="paper-wave" />
         <RouteStage>{children}</RouteStage>
       </section>
     </main>

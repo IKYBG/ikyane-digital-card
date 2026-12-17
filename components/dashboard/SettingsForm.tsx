@@ -177,7 +177,7 @@ export function SettingsForm({
   }
   return (
     <div className="settings-stack">
-      <section className="panel settings-section">
+      <section className="panel settings-section" data-arrival="1">
         <h2>Profil public</h2>
         <label>
           Nom affiché
@@ -227,7 +227,10 @@ export function SettingsForm({
           Enregistrer le profil
         </button>
       </section>
-      <details className="panel settings-section settings-disclosure">
+      <details
+        className="panel settings-section settings-disclosure"
+        data-arrival="2"
+      >
         <summary aria-label="Ouvrir les réglages du compte et de sécurité">
           <span>
             <strong>Compte et sécurité</strong>
@@ -265,7 +268,10 @@ export function SettingsForm({
           <Download size={17} /> Exporter mes données
         </a>
       </details>
-      <details className="panel settings-section danger-zone settings-disclosure">
+      <details
+        className="panel settings-section danger-zone settings-disclosure"
+        data-arrival="3"
+      >
         <summary aria-label="Ouvrir les options de suppression du compte">
           <span>
             <strong>Supprimer le compte</strong>

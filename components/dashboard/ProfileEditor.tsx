@@ -1,4 +1,5 @@
 'use client';
+import { LivingWave } from '@/components/qard/LivingWave';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
@@ -150,9 +151,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const [guideCompleted, setGuideCompleted] = useState(
     Boolean(
       data.profile.email_public?.trim() ||
-        data.profile.phone_public?.trim() ||
-        data.profile.website?.trim() ||
-        data.links.some((link) => link.enabled),
+      data.profile.phone_public?.trim() ||
+      data.profile.website?.trim() ||
+      data.links.some((link) => link.enabled),
     ),
   );
   const [guideError, setGuideError] = useState('');
@@ -340,9 +341,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
       setGuideCompleted(
         Boolean(
           getValues('email_public') ||
-            getValues('phone_public') ||
-            getValues('website') ||
-            links.some((link) => link.enabled),
+          getValues('phone_public') ||
+          getValues('website') ||
+          links.some((link) => link.enabled),
         ),
       );
       setGuideOpen(false);
@@ -482,7 +483,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
             if (isDirty) void persistProfileValues(getValues());
           }}
         >
-          <header className="q-identity-head">
+          <header className="q-identity-head" data-arrival="0">
             <div>
               <span>Ma Qard</span>
               <h1>Mon identité</h1>
@@ -514,7 +515,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
             </div>
           </header>
           <fieldset className="profile-form-section q-identity-section">
-            <div className="q-edit-card">
+            <div className="q-edit-card" data-arrival="1">
               <MediaUploader
                 bucket="banners"
                 variant="card"
@@ -540,9 +541,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </fieldset>
           <section
             className="q-identity-paper"
+            data-arrival="2"
             aria-label="Informations de la carte"
           >
             <div className="q-edit-fields">
+              <LivingWave />
               <label>
                 <UserRound />
                 <span>

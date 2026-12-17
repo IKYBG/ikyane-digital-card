@@ -1,3 +1,4 @@
+import { LivingWave } from './LivingWave';
 import { resolveAppearance } from '@/lib/qard/appearance';
 import type { QardData } from '@/types/database';
 import { PublicAnalytics } from './PublicAnalytics';
@@ -19,6 +20,9 @@ export function PublicQard({ data }: { data: QardData }) {
         } as React.CSSProperties
       }
     >
+      <div className="public-tide" aria-hidden="true">
+        <LivingWave />
+      </div>
       <header className="public-brand">
         <QardLogo />
       </header>

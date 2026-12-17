@@ -1,3 +1,4 @@
+import { LivingWave } from '@/components/qard/LivingWave';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Pencil, Link2, QrCode } from 'lucide-react';
@@ -17,7 +18,7 @@ export function DashboardOverview({
 
   return (
     <div className={`${styles.overview} q-home`}>
-      <header className={styles.heading}>
+      <header className={styles.heading} data-arrival="0">
         <h1>Bonjour, {profile.display_name.split(' ')[0]}.</h1>
         <p className={styles.status} data-published={profile.published}>
           <i />
@@ -25,7 +26,7 @@ export function DashboardOverview({
         </p>
       </header>
       <div className={styles.grid}>
-        <div className={styles.main}>
+        <div className={styles.main} data-arrival="1">
           <article className={styles.card}>
             <div className={styles.identity}>
               {profile.avatar_url ? (
@@ -73,7 +74,8 @@ export function DashboardOverview({
             </Link>
             <QardPreviewDialog data={data} />
           </div>
-          <section className={styles.share}>
+          <section className={styles.share} data-arrival="2">
+            <LivingWave className={styles.shareWave} />
             <p className={styles.url}>
               <Link2 size={24} />
               <span>{url.replace(/^https?:\/\//, '')}</span>

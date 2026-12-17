@@ -892,15 +892,7 @@ select {
   margin: 0 -28px;
   color: var(--q-ink);
 }
-.q-edit-fields:before {
-  content: '';
-  position: absolute;
-  top: -40px;
-  left: 0;
-  right: 0;
-  height: 41px;
-  background: var(--q-paper);
-}
+
 .q-edit-fields > label {
   display: grid;
   grid-template-columns: 35px 1fr 24px;
@@ -1089,15 +1081,7 @@ select {
   margin-top: 65px;
   border-radius: 24px;
 }
-.link-entry-surface:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -52px;
-  height: 53px;
-  background: var(--q-paper);
-}
+
 .q-platform-token {
   display: flex;
   justify-content: center;
@@ -1352,7 +1336,7 @@ select {
   justify-content: flex-start !important;
   overflow: hidden;
 }
-.public-qard-shell:after {
+.public-qard-shell > .public-tide {
   content: '';
   position: absolute;
   bottom: 0;
@@ -1360,11 +1344,9 @@ select {
   width: 120%;
   height: 15%;
   background: var(--q-paper);
-  border-radius: 60% 0 0 0;
-  transform: rotate(-4deg);
+  border-radius: 0;
   transform-origin: bottom right;
   z-index: -1;
-  box-shadow: inset 0 2px 3px #fff9e5;
 }
 .public-brand {
   position: absolute;
@@ -1380,7 +1362,7 @@ select {
     padding-top: 70px !important;
     justify-content: center !important;
   }
-  .public-qard-shell:after {
+  .public-qard-shell > .public-tide {
     height: 26%;
   }
   .q-editor-layout .mobile-card-controls {
@@ -1706,10 +1688,7 @@ select {
     width: 44px;
     height: 44px;
   }
-  .link-entry-surface:before {
-    top: -68px;
-    height: 69px;
-  }
+
   .q-platform-token {
     margin-bottom: 20px;
     transform: translateY(-42px);
@@ -1815,7 +1794,7 @@ select {
   .public-brand {
     top: 54px;
   }
-  .public-qard-shell:after {
+  .public-qard-shell > .public-tide {
     height: 13%;
   }
 }
@@ -2477,7 +2456,7 @@ select {
 .public-qard-shell.custom-background {
   background: var(--public-background) !important;
 }
-.public-qard-shell.custom-background:after {
+.public-qard-shell.custom-background > .public-tide {
   opacity: 0.8;
 }
 .dashboard-shell .q-identity-form {
@@ -2657,16 +2636,7 @@ select {
 .q-identity-head .save-state > svg {
   stroke-width: 1.5;
 }
-.q-edit-fields:before {
-  clip-path: none;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 64' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 42C80-4 110 37 200 27S330 10 400 0V64H0Z'/%3E%3C/svg%3E")
-    0 0/100% 100% no-repeat;
-}
-.link-entry-surface:before {
-  clip-path: none;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 64' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 42C80-4 110 37 200 27S330 10 400 0V64H0Z'/%3E%3C/svg%3E")
-    0 0/100% 100% no-repeat;
-}
+
 .image-cropper {
   margin: auto;
   position: fixed;
@@ -3598,4 +3568,40 @@ html[data-motion-lite='true'] .landing-photograph img {
     height: 26px;
     font-size: 17px;
   }
+}
+
+/* Shared living contour: anchored to its surface, no moving text or seams. */
+.living-wave {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 41px;
+  top: -40px;
+  fill: var(--q-cream);
+  pointer-events: none;
+  overflow: hidden;
+}
+.link-entry-surface > .living-wave {
+  top: -52px;
+  height: 53px;
+}
+.auth-paper .paper-wave {
+  top: auto;
+}
+@media (max-width: 760px) {
+  .link-entry-surface > .living-wave {
+    top: -68px;
+    height: 69px;
+  }
+}
+
+.public-tide > .living-wave {
+  top: -63px;
+  height: 64px;
+}
+
+.q-edit-fields,
+.link-entry-surface,
+.public-qard-shell > .public-tide {
+  background: linear-gradient(var(--q-cream), transparent 110px), var(--q-paper);
 }

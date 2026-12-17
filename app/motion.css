@@ -284,15 +284,31 @@
   pointer-events: none;
   z-index: 2;
 }
-.workspace-content > :not(.workspace-loading-reserve) {
-  animation: q-data-reveal 260ms var(--q-ease) both;
+/* Read the screen in order: heading, primary surface, supporting actions.
+   Individual translate preserves existing 3D/card transforms. No click blocking. */
+.workspace-content > :not(.workspace-loading-reserve):not(:has([data-arrival])),
+.workspace-content [data-arrival] {
+  animation: q-content-arrive 320ms var(--q-ease) both;
 }
-@keyframes q-data-reveal {
+.workspace-content > :nth-child(2):not(:has([data-arrival])),
+.workspace-content [data-arrival='1'] {
+  animation-delay: 45ms;
+}
+.workspace-content > :nth-child(n + 3):not(:has([data-arrival])),
+.workspace-content [data-arrival='2'] {
+  animation-delay: 85ms;
+}
+.workspace-content [data-arrival='3'] {
+  animation-delay: 120ms;
+}
+@keyframes q-content-arrive {
   from {
-    opacity: 0;
+    opacity: 0.18;
+    translate: 0 10px;
   }
   to {
     opacity: 1;
+    translate: none;
   }
 }
 .sk-screen {
@@ -538,6 +554,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace-content > :not(.workspace-loading-reserve),
+  .workspace-content [data-arrival],
   .sk-screen * {
     animation: none;
   }
