@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useFeedback } from '@/components/qard/useFeedback';
 import { useState, useId, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -114,6 +115,7 @@ export function LinksManager({
   const dndId = useId();
   const reordering = useRef(false);
   const pending = useRef(new Set<string>());
+  const router = useRouter();
   const [links, setLinks] = useState(initialLinks);
   const [platform, setPlatform] = useState('instagram');
   const [label, setLabel] = useState('');
@@ -171,6 +173,7 @@ export function LinksManager({
         setLabel('');
         setEditingId(null);
         flash(editingId ? 'Lien modifié' : 'Lien ajouté');
+        router.refresh();
       } else flash(error?.message ?? 'Erreur');
     } catch {
       flash('Enregistrement impossible. Réessayez.');
@@ -203,6 +206,7 @@ export function LinksManager({
       setLinks((current) => current.filter((item) => item.id !== id));
       setPendingDeleteId(null);
       flash('Lien supprimé');
+      router.refresh();
     } catch {
       flash('Suppression impossible. Réessayez.');
     } finally {
@@ -224,6 +228,7 @@ export function LinksManager({
         .update({ enabled })
         .eq('id', link.id);
       if (error) throw error;
+      router.refresh();
     } catch {
       setLinks((current) =>
         current.map((item) =>
@@ -259,6 +264,7 @@ export function LinksManager({
       );
       if (results.some(({ error }) => error)) throw new Error('order');
       flash('Ordre enregistré');
+      router.refresh();
     } catch {
       flash('Ordre non confirmé. Réessayez.');
       try {

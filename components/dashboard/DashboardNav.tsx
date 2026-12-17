@@ -139,6 +139,7 @@ export function DashboardNav({
             <Link
               key={href}
               href={href}
+              prefetch={true}
               aria-current={isActive(path, href) ? 'page' : undefined}
               className={isActive(path, href) ? 'active' : ''}
             >
@@ -153,10 +154,10 @@ export function DashboardNav({
           <Link href="/dashboard">
             <Home size={17} /> Mon espace
           </Link>
-          <Link href="/dashboard/qr">
+          <Link href="/dashboard/qr" prefetch={true}>
             <QrCode size={17} /> Mon QR code
           </Link>
-          <Link href="/dashboard/settings">
+          <Link href="/dashboard/settings" prefetch={true}>
             <Settings size={17} /> Réglages
           </Link>
           <Link
@@ -187,6 +188,7 @@ export function DashboardNav({
           <Link
             key={href}
             href={href}
+            prefetch={true}
             onClick={() => setMoreOpen(false)}
             aria-label={label}
             aria-current={isActive(path, href) ? 'page' : undefined}
@@ -245,6 +247,7 @@ export function DashboardNav({
             <nav aria-label="Navigation secondaire">
               <Link
                 href="/dashboard/analytics"
+                prefetch={true}
                 onClick={() => setMoreOpen(false)}
               >
                 <BarChart3 size={19} />
@@ -254,7 +257,11 @@ export function DashboardNav({
                 </span>
                 <Chevron />
               </Link>
-              <Link href="/dashboard/qr" onClick={() => setMoreOpen(false)}>
+              <Link
+                href="/dashboard/qr"
+                prefetch={true}
+                onClick={() => setMoreOpen(false)}
+              >
                 <QrCode size={19} />
                 <span>
                   <b>Mon QR code</b>
@@ -264,6 +271,7 @@ export function DashboardNav({
               </Link>
               <Link
                 href="/dashboard/settings"
+                prefetch={true}
                 onClick={() => setMoreOpen(false)}
               >
                 <Settings size={19} />

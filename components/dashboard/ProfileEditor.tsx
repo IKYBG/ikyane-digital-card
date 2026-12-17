@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
   useCallback,
@@ -128,6 +129,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const [avatar, setAvatar] = useState(data.profile.avatar_url);
   const [banner, setBanner] = useState(data.profile.banner_url);
   const [showBanner, setShowBanner] = useState(data.appearance.show_banner);
+  const router = useRouter();
   const [status, setStatus] = useState<
     'idle' | 'dirty' | 'saving' | 'saved' | 'error'
   >('idle');
@@ -223,6 +225,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
           const bioWasSaved =
             payload.bio === undefined || saved?.bio === payload.bio;
           const failed = Boolean(error || !saved || !bioWasSaved);
+          if (!failed) router.refresh();
           if (failed && lastQueuedProfile.current === signature)
             lastQueuedProfile.current = '';
           if (revision === saveRevision.current)
@@ -235,7 +238,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
         });
       await saveQueue.current;
     },
-    [data.profile.id],
+    [data.profile.id, router],
   );
   useEffect(() => {
     if (!guideOpen || !guideRef.current) return;
@@ -328,6 +331,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
     }
 
     setStatus('saved');
+    router.refresh();
   }
 
   function advanceGuide() {
@@ -426,6 +430,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
         );
         return;
       }
+      router.refresh();
       setLinks((current) =>
         existing
           ? current.map((link) =>

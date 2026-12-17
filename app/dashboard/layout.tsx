@@ -1,7 +1,7 @@
 import { LivingBackground } from '@/components/qard/LivingBackground';
 import { DashboardNav } from '@/components/dashboard/DashboardNav';
 import { getCurrentQard } from '@/lib/qard/data';
-import { RouteStage } from '@/components/qard/MotionProvider';
+import { WorkspaceStage } from '@/components/dashboard/WorkspaceStage';
 export const dynamic = 'force-dynamic';
 export default async function DashboardLayout({
   children,
@@ -14,7 +14,7 @@ export default async function DashboardLayout({
       <LivingBackground />
       <DashboardNav slug={profile.slug} plan={profile.plan} />
       <section className="dashboard-main">
-        <RouteStage>{children}</RouteStage>
+        <WorkspaceStage>{children}</WorkspaceStage>
       </section>
     </main>
   );

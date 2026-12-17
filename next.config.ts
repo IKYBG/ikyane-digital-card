@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Per-tab router memory only; never a shared cache of private profiles.
+  experimental: { staleTimes: { dynamic: 30, static: 30 } },
   images: {
     qualities: [75, 90],
     remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co' }],

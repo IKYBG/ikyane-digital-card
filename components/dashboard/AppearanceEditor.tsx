@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
@@ -29,6 +30,7 @@ const QardPreview = dynamic(
 );
 
 export function AppearanceEditor({ data }: { data: QardData }) {
+  const router = useRouter();
   const [appearance, setAppearance] = useState(data.appearance);
   const [status, setStatus] = useState('');
   const isMobile = useCompactViewport();
@@ -89,6 +91,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         appearanceRef.current = saved as Appearance;
         setAppearance(saved as Appearance);
         setStatus('Enregistré');
+        router.refresh();
       })
       .catch(() => {
         if (sequence === saveSequence.current)

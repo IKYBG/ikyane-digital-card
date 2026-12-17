@@ -44,7 +44,23 @@ export function ShareActions({
   return (
     <div className="inline-actions">
       <button onClick={() => void copy()}>
-        {feedback === 'Lien copié' ? <Check size={16} /> : <Copy size={16} />}{' '}
+        <span className="copy-state-icon">
+          <AnimatePresence initial={false} mode="popLayout">
+            <motion.span
+              key={feedback === 'Lien copié' ? 'done' : 'copy'}
+              initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              transition={{ duration: 0.14 }}
+            >
+              {feedback === 'Lien copié' ? (
+                <Check size={16} />
+              ) : (
+                <Copy size={16} />
+              )}
+            </motion.span>
+          </AnimatePresence>
+        </span>{' '}
         {feedback === 'Lien copié' ? 'Copié' : 'Copier'}
       </button>
       <button onClick={() => void share()}>

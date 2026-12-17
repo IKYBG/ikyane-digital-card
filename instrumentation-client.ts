@@ -78,6 +78,43 @@ if (process.env.NEXT_PUBLIC_QARD_PERF === '1') {
       };
       requestAnimationFrame(frame);
     };
+    let navigation: { path: string; start: number } | null = null;
+    document.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target as Element;
+        const link = target.closest('a[href]');
+        if (
+          !(link instanceof HTMLAnchorElement) ||
+          link.origin !== location.origin ||
+          !link.pathname.startsWith('/dashboard')
+        )
+          return;
+        navigation = { path: link.pathname, start: performance.now() };
+      },
+      true,
+    );
+    new MutationObserver(() => {
+      if (!navigation) return;
+      const stage = document.querySelector<HTMLElement>(
+        '[data-workspace-route]',
+      );
+      if (
+        stage?.dataset.workspaceRoute !== navigation.path ||
+        stage.dataset.loading === 'true' ||
+        stage.querySelector('.workspace-loading-reserve')
+      )
+        return;
+      metrics.navigationMs = Math.round(performance.now() - navigation.start);
+      document.documentElement.dataset.lastMeasuredRoute = navigation.path;
+      navigation = null;
+      render();
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-loading', 'data-workspace-route'],
+    });
     document.body.append(details);
     render();
   };
