@@ -45,14 +45,14 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
                   <Bar />
                 </div>
               </div>
-              <div className={styles.ticket}>
-                <i className="sk-qr" />
-                <div>
-                  <Bar wide />
-                  <Bar />
-                </div>
-              </div>
             </article>
+            <div className={styles.ticket}>
+              <i className="sk-qr" />
+              <div>
+                <Bar wide />
+                <Bar />
+              </div>
+            </div>
             <div className={styles.actions}>
               <i className="sk-pill" />
               <i className="sk-pill" />

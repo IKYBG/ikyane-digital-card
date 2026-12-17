@@ -58,18 +58,18 @@ export function DashboardOverview({
                 <Pencil size={22} />
               </Link>
             </div>
-            <Link className={styles.ticket} href="/dashboard/qr">
-              <span className={styles.qrTile}>
-                <QrCode size={48} strokeWidth={2.2} />
-              </span>
-              <span>
-                <strong>Mon QR code</strong>
-                <span className={styles.ticketAction}>
-                  Afficher <ArrowUpRight size={20} />
-                </span>
-              </span>
-            </Link>
           </article>
+          <Link className={styles.ticket} href="/dashboard/qr">
+            <span className={styles.qrTile}>
+              <QrCode size={48} strokeWidth={2.2} />
+            </span>
+            <span>
+              <strong>Mon QR code</strong>
+              <span className={styles.ticketAction}>
+                Afficher <ArrowUpRight size={20} />
+              </span>
+            </span>
+          </Link>
           <div className={styles.actions}>
             <Link href="/dashboard/editor">
               <Pencil size={20} /> Modifier
