@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion, useIsPresent } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 
 /** A native modal retains focus, Escape and background inertness. */
@@ -20,6 +20,7 @@ export function QardDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
+  const present = useIsPresent();
   useEffect(() => {
     const dialog = ref.current;
     const trigger =
@@ -38,6 +39,7 @@ export function QardDialog({
       id={id}
       className={className}
       aria-label={label}
+      inert={!present}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

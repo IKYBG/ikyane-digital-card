@@ -1,0 +1,347 @@
+/* Live DOM motion keeps controls interactive throughout route transitions. */
+:root {
+  --q-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.qard-scene {
+  min-height: 100svh;
+}
+.navigation-progress {
+  position: fixed;
+  inset: 0 auto auto 0;
+  height: 3px;
+  width: 100%;
+  z-index: 200;
+  pointer-events: none;
+  background: #d9b786;
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.navigation-progress[data-pending='true'] {
+  opacity: 1;
+  animation: q-navigation-pending 1.8s var(--q-ease) infinite;
+}
+@keyframes q-navigation-pending {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+/* Exactly five stationary targets; only one capsule travels between them. */
+.dashboard-sidebar nav {
+  position: relative;
+  display: grid;
+  gap: 0;
+  isolation: isolate;
+}
+.dashboard-sidebar nav a {
+  height: 52px;
+  margin: 0;
+  box-sizing: border-box;
+  background: transparent !important;
+  transition: color 160ms;
+  transform: none !important;
+}
+.dashboard-sidebar .desktop-selection {
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 46px;
+  border-radius: 28px;
+  background: var(--q-paper);
+  pointer-events: none;
+  z-index: -1;
+}
+.dashboard-sidebar nav a.active {
+  box-shadow: none !important;
+}
+.mobile-dashboard-nav {
+  backdrop-filter: none !important;
+}
+.mobile-dashboard-nav > a,
+.mobile-dashboard-nav > button {
+  flex: 1 !important;
+  min-width: 0;
+  transition: color 140ms !important;
+  transform: none !important;
+}
+.mobile-dashboard-nav > .nav-selection {
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  bottom: 9px;
+  width: calc((100% - 22px) / 5);
+  border-radius: 30px;
+  background: var(--q-paper);
+  pointer-events: none;
+  z-index: 0;
+  box-shadow: 0 2px 6px #29180b30;
+}
+.mobile-dashboard-nav > a > .mobile-nav-icon,
+.mobile-dashboard-nav > button > .mobile-nav-icon {
+  transition: transform 220ms var(--q-ease);
+  z-index: 1;
+}
+.mobile-dashboard-nav > a .nav-label {
+  display: block !important;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  text-align: center;
+  opacity: 0;
+  font-size: 10px;
+  line-height: 12px;
+  transform: translateY(4px);
+  transition:
+    opacity 160ms,
+    transform 220ms var(--q-ease);
+  pointer-events: none;
+}
+.mobile-dashboard-nav > a.active .nav-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+.mobile-dashboard-nav > a.active > .mobile-nav-icon {
+  transform: translateY(-6px) scale(0.85);
+}
+.mobile-dashboard-nav > button.active {
+  background: transparent !important;
+}
+.mobile-dashboard-nav > a:active > .mobile-nav-icon,
+.mobile-dashboard-nav > button:active > .mobile-nav-icon {
+  scale: 0.88;
+}
+/* Immediate tactile feedback remains active while a destination is fetched. */
+:where(
+  .landing-cta,
+  .outline-pill,
+  .button,
+  .auth-form button,
+  .q-home a,
+  .q-home button
+) {
+  transition:
+    transform 140ms var(--q-ease),
+    box-shadow 180ms,
+    color 160ms,
+    background-color 160ms;
+}
+:where(
+  .landing-cta,
+  .outline-pill,
+  .button,
+  .auth-form button,
+  .q-home a,
+  .q-home button
+):active {
+  scale: 0.97;
+}
+:where(.landing-cta, .outline-pill, .button) svg {
+  transition: translate 180ms var(--q-ease);
+}
+@media (hover: hover) {
+  :where(.landing-cta, .outline-pill, .button):hover svg:last-child {
+    translate: 3px 0;
+  }
+}
+.landing-photograph picture,
+.landing-photograph img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.landing-photograph img {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+.landing-intro:after {
+  background: linear-gradient(
+    180deg,
+    #25150c0d 48%,
+    #29190e3d 67%,
+    #29190ec9 100%
+  );
+}
+/* One continuous photographic composition, no left-side duplicate/mask slab. */
+@media (min-width: 900px) {
+  .landing-intro {
+    min-height: max(640px, 100svh);
+    align-items: center;
+  }
+  .landing-intro:after {
+    background:
+      linear-gradient(90deg, #24170d55, transparent 65%),
+      linear-gradient(0deg, #25170d55, transparent 45%);
+  }
+  .landing-story {
+    padding: 150px 5vw 10vh;
+    width: 55%;
+  }
+  .landing-story .landing-wordmark {
+    font-size: clamp(125px, 13vw, 200px);
+  }
+}
+/* The cream shore continues to the bottom; no old card below the share surface. */
+@media (max-width: 1000px) {
+  .dashboard-shell .dashboard-main:has(.q-home) {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 360px) {
+  .mobile-dashboard-nav > .nav-selection {
+    left: 8px;
+    width: calc((100% - 16px) / 5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress[data-pending='true'] {
+    animation: none;
+    transform: none;
+  }
+}
+
+.workspace-skeleton {
+  display: block;
+  padding-top: 32px;
+  max-width: 660px;
+  min-height: 450px;
+}
+.skeleton-title {
+  width: 55%;
+  height: 34px;
+  border-radius: 20px;
+  margin-bottom: 32px;
+  background: #eddcc8;
+  opacity: 0.5;
+}
+.skeleton-card {
+  height: 235px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 32px;
+  background: #f0dfc6;
+  opacity: 0.7;
+}
+.skeleton-card > i {
+  flex: 0 0 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: #c9ae8e;
+}
+.skeleton-card > div {
+  width: 50%;
+}
+.skeleton-card b,
+.skeleton-card span {
+  display: block;
+  height: 20px;
+  border-radius: 12px;
+  background: #c9ae8e;
+}
+.skeleton-card span {
+  margin-top: 12px;
+  width: 60%;
+  height: 14px;
+}
+.skeleton-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 30px;
+}
+.skeleton-actions i {
+  height: 44px;
+  flex: 1;
+  border: 1px solid #f0dfc666;
+  border-radius: 30px;
+}
+.skeleton-card,
+.skeleton-title {
+  animation: q-skeleton 1.4s ease-in-out infinite alternate;
+}
+@keyframes q-skeleton {
+  to {
+    opacity: 0.42;
+  }
+}
+
+/* Identity is a card above one paper surface, rather than stacked cream panels. */
+.q-identity-paper {
+  position: relative;
+  background: var(--q-cream);
+  border-radius: 0 0 28px 28px;
+  padding: 12px 28px 24px;
+  color: var(--q-ink);
+}
+.q-identity-paper:before {
+  content: '';
+  position: absolute;
+  inset: -39px 0 auto;
+  height: 40px;
+  background: var(--q-cream);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 64' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 42C80-4 110 37 200 27S330 10 400 0V64H0Z'/%3E%3C/svg%3E")
+    0 0/100% 100% no-repeat;
+}
+.q-identity-paper .q-edit-fields {
+  background: none;
+  margin: 0;
+  padding: 0 0 16px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.q-identity-paper .q-edit-fields:before {
+  display: none;
+}
+.dashboard-shell .q-identity-paper .editor-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid #b5997330;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--q-ink);
+}
+.dashboard-shell .q-identity-paper .editor-section summary {
+  padding: 22px 0;
+  background: none;
+  border: 0;
+}
+.dashboard-shell .q-identity-paper .editor-section-body {
+  padding: 0 0 22px;
+}
+@media (max-width: 1000px) {
+  .q-identity-paper {
+    margin-inline: -28px;
+    border-radius: 0;
+    padding: 12px 28px calc(124px + env(safe-area-inset-bottom));
+    min-height: 40svh;
+  }
+  .dashboard-shell .dashboard-main:has(.q-identity-paper) {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 380px) {
+  .q-identity-paper {
+    margin-inline: -22px;
+    padding-inline: 22px;
+  }
+}
+
+/* Streamed data reveals when it actually arrives, after the loading shell. */
+.dashboard-main .route-stage > :not(.workspace-skeleton) {
+  animation: q-data-reveal 220ms var(--q-ease) both;
+}
+@keyframes q-data-reveal {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}

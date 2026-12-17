@@ -1,22 +1,68 @@
 'use client';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { qardMotion } from '@/lib/qard/motion';
 
+function scene(path: string) {
+  if (path.startsWith('/dashboard')) return 'workspace';
+  if (
+    ['/login', '/signup', '/forgot-password', '/reset-password'].includes(path)
+  )
+    return 'auth';
+  if (path.startsWith('/u/')) return 'card';
+  return path;
+}
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const reduced = useReducedMotion();
+  const progress = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const sync = () => {
       document.documentElement.dataset.motionPaused = String(document.hidden);
     };
     sync();
-    document.documentElement.dataset.motionLite = String(
-      navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4,
-    );
     document.addEventListener('visibilitychange', sync);
     return () => document.removeEventListener('visibilitychange', sync);
   }, []);
+  useEffect(() => {
+    if (progress.current) progress.current.dataset.pending = 'false';
+    let timer: ReturnType<typeof setTimeout>;
+    const start = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const a = (event.target as Element).closest('a[href]');
+      if (
+        !(a instanceof HTMLAnchorElement) ||
+        a.target ||
+        a.hasAttribute('download')
+      )
+        return;
+      const next = new URL(a.href);
+      if (
+        next.origin !== location.origin ||
+        next.pathname === location.pathname
+      )
+        return;
+      if (progress.current) progress.current.dataset.pending = 'true';
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (progress.current) progress.current.dataset.pending = 'false';
+      }, 12000);
+    };
+    document.addEventListener('click', start, true);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('click', start, true);
+    };
+  }, [path]);
   useEffect(() => {
     const observer = new IntersectionObserver((entries) =>
       entries.forEach((entry) => {
@@ -32,36 +78,29 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   }, [path]);
   return (
     <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
-      {children}
+      <div className="navigation-progress" ref={progress} aria-hidden="true" />
+      <motion.div
+        key={scene(path)}
+        className="qard-scene"
+        initial={reduced ? false : { opacity: 0.35 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+      >
+        {children}
+      </motion.div>
     </MotionConfig>
   );
 }
-const order = [
-  '/dashboard',
-  '/dashboard/editor',
-  '/dashboard/links',
-  '/dashboard/appearance',
-  '/dashboard/qr',
-  '/dashboard/analytics',
-  '/dashboard/settings',
-];
-/** The shell and navigation persist. Movement follows the order of the destinations. */
+/** Animate live content so every control remains usable during navigation. */
 export function RouteStage({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const reduced = useReducedMotion();
-  const [navigation, setNavigation] = useState({ path, direction: 1 });
-  if (navigation.path !== path)
-    setNavigation({
-      path,
-      direction: order.indexOf(path) >= order.indexOf(navigation.path) ? 1 : -1,
-    });
-  const direction = navigation.direction;
   return (
     <motion.div
       key={path}
       className="route-stage"
-      initial={reduced ? false : { opacity: 0.6, x: direction * 12 }}
-      animate={{ opacity: 1, x: 0 }}
+      initial={reduced ? false : { opacity: 0.3, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
     >
       {children}

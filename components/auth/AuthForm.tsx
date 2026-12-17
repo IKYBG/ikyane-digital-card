@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, type SyntheticEvent } from 'react';
+import { useState, useTransition, type SyntheticEvent } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
@@ -28,6 +28,8 @@ function authErrorMessage(error: unknown) {
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const search = useSearchParams();
+  const router = useRouter();
+  const [entering, startEntering] = useTransition();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(() => {
     if (search.get('error') === 'callback')
@@ -84,7 +86,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
         });
         if (authError) throw authError;
         if (data.session) {
-          window.location.assign('/onboarding');
+          startEntering(() => {
+            router.replace('/onboarding');
+          });
         } else
           setSuccess(
             'Vérifie ton email pour confirmer ton compte, puis reviens sur Qard.',
@@ -100,7 +104,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
           throw new Error('La session n’a pas pu être créée. Réessaie.');
         const requested = search.get('next');
         const destination = safeRedirectPath(requested);
-        window.location.assign(destination);
+        startEntering(() => {
+          router.replace(destination);
+        });
       } else {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(
           email,
@@ -130,7 +136,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     <form
       className={`auth-form auth-form-card auth-mode-${mode}`}
       onSubmit={submit}
-      aria-busy={loading}
+      aria-busy={loading || entering}
     >
       <h1>{title}</h1>
       {mode === 'forgot' && <p>Recevez un lien pour retrouver votre accès.</p>}
@@ -141,7 +147,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           type="email"
           autoComplete="email"
           required
-          disabled={loading}
+          disabled={loading || entering}
           placeholder="vous@exemple.fr"
         />
       </label>
@@ -156,7 +162,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 mode === 'login' ? 'current-password' : 'new-password'
               }
               required
-              disabled={loading}
+              disabled={loading || entering}
               minLength={mode === 'signup' ? 8 : undefined}
               placeholder={
                 mode === 'signup' ? '8 caractères minimum' : '••••••••'
@@ -186,7 +192,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               autoComplete="new-password"
               required
               minLength={8}
-              disabled={loading}
+              disabled={loading || entering}
               placeholder="••••••••"
             />
             <button
@@ -224,14 +230,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
             type="button"
             className="button button-ghost"
             onClick={() => void googleSignIn()}
-            disabled={loading}
+            disabled={loading || entering}
           >
             Continuer avec Google
           </button>
         )}
-      <button className="button" disabled={loading}>
-        {loading ? (
-          <Loader2 className="spin" />
+      <button className="button" disabled={loading || entering}>
+        {loading || entering ? (
+          <>
+            <Loader2 className="spin" />
+            <span>{entering ? 'Votre Qard arrive…' : 'Un instant…'}</span>
+          </>
         ) : (
           <>
             {mode === 'login'

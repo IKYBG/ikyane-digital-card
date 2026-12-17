@@ -6,17 +6,18 @@
   color: var(--q-cream);
 }
 .heading h1 {
+  margin: 0 0 8px;
+  color: var(--q-cream) !important;
   font-size: clamp(26px, 3vw, 40px);
   font-weight: 400;
   letter-spacing: -1.3px;
-  margin: 0 0 8px;
 }
 .status {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 15px;
-  color: #e8d8c0;
+  color: #e8d8c0 !important;
   margin: 0;
 }
 .status i {
@@ -29,26 +30,29 @@
   background: #52bb85;
 }
 .grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(230px, 0.8fr);
-  gap: clamp(20px, 3vw, 44px);
+  min-width: 0;
 }
 .main {
   min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  column-gap: clamp(24px, 4vw, 70px);
+  align-items: center;
 }
 .card {
+  grid-column: 1;
   position: relative;
-  margin-bottom: 28px;
+  margin: 0 0 96px;
   background: var(--q-paper);
   border: 1px solid #fff7e6bd;
   border-radius: 36px;
-  padding: 24px 24px 46px;
+  padding: 26px 24px 44px;
   box-shadow: var(--q-shadow);
   color: var(--q-ink);
 }
 .identity {
   display: flex;
-  gap: 20px;
+  gap: 18px;
   align-items: center;
   min-height: 110px;
 }
@@ -57,7 +61,7 @@
   min-width: 0;
 }
 .identity h2 {
-  font-size: 30px;
+  font-size: clamp(24px, 2.4vw, 34px);
   font-weight: 600;
   letter-spacing: -1px;
   margin: 0 0 2px;
@@ -97,7 +101,6 @@
 .ticket {
   position: relative;
   margin: 18px -3px -105px 3px;
-  top: 0;
   display: flex;
   align-items: center;
   gap: 18px;
@@ -108,6 +111,7 @@
   box-shadow: var(--q-shadow);
   transform: rotate(-2deg);
   isolation: isolate;
+  transition: transform 240ms var(--q-ease);
 }
 .ticket:after {
   content: '';
@@ -141,7 +145,6 @@
   font-size: 22px;
   font-weight: 500;
   letter-spacing: -0.7px;
-  white-space: nowrap;
 }
 .ticketAction {
   display: flex;
@@ -155,6 +158,7 @@
   font-size: 16px;
 }
 .actions {
+  grid-column: 1;
   display: flex;
   gap: 14px;
   margin: 26px 4px 0;
@@ -175,33 +179,14 @@
   box-shadow: 0 6px 12px #29160820;
 }
 .share {
+  grid-column: 2;
+  grid-row: 1/3;
   position: relative;
-  margin: 68px -28px 0;
-  padding: 24px 32px 42px;
+  padding: 38px 28px;
   color: var(--q-ink);
   background: var(--q-paper);
-}
-.share:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -40px;
-  height: 41px;
-  background: var(--q-paper);
-  clip-path: polygon(
-    0 60%,
-    8% 37%,
-    19% 23%,
-    30% 23%,
-    44% 34%,
-    58% 31%,
-    72% 18%,
-    88% 4%,
-    100% 0,
-    100% 100%,
-    0 100%
-  );
+  border-radius: 30px;
+  box-shadow: var(--q-shadow);
 }
 .url {
   display: flex;
@@ -209,8 +194,8 @@
   align-items: center;
   font-size: 18px;
   letter-spacing: -0.4px;
-  margin: 0 0 16px;
-  padding-bottom: 16px;
+  margin: 0 0 20px;
+  padding-bottom: 20px;
   border-bottom: 1px solid #b5997330;
 }
 .url span {
@@ -220,96 +205,46 @@
 .url svg {
   flex-shrink: 0;
 }
-.side {
-  display: grid;
-  align-content: start;
-  gap: 22px;
-}
-.sideCard {
-  border-radius: 25px;
-  border: 1px solid #f1dfbf66;
-  padding: 26px;
-  background: #f4e4cced;
-  color: var(--q-ink);
-  box-shadow: var(--q-shadow);
-}
-.sideLabel {
-  font-size: 12px;
-  color: #816b53;
-}
-.nextAction {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin: 20px 0;
-}
-.nextAction svg {
-  flex-shrink: 0;
-}
-.nextAction strong {
-  font-size: 18px;
-  font-weight: 500;
-}
-.nextAction p {
-  font-size: 14px;
-  color: #816b53;
-  line-height: 1.55;
-}
-.textLink {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.metrics {
-  display: flex;
-  justify-content: space-between;
-  margin: 18px 0;
-}
-.metric {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.metric strong {
-  font-size: 28px;
-  font-weight: 500;
-}
-.metric span {
-  font-size: 12px;
-  color: #816b53;
-}
-@media (max-width: 1000px) {
-  .grid {
+@media (max-width: 1100px) and (min-width: 1001px) {
+  .main {
     grid-template-columns: 1fr;
-    gap: 24px;
-  }
-  .side {
-    grid-template-columns: 1fr 1fr;
   }
   .share {
-    border-radius: 0 0 24px 24px;
-  }
-  .heading {
-    margin-top: 42px;
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 40px;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 1000px) {
+  .overview {
+    min-height: calc(100svh - 110px);
+    display: flex;
+    flex-direction: column;
+  }
   .heading {
     margin: 36px 5px 22px;
   }
   .heading h1 {
     font-size: 26px;
   }
+  .grid {
+    flex: 1;
+    display: flex;
+  }
+  .main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    align-items: stretch;
+  }
   .card {
     border-radius: 32px;
-    padding: 20px 21px 43px;
-    margin-bottom: 108px;
+    padding: 18px 21px 22px;
+    margin-bottom: 96px;
   }
   .identity {
     gap: 18px;
-    min-height: 108px;
+    min-height: 105px;
   }
   .identity h2 {
     font-size: 27px;
@@ -317,33 +252,31 @@
   .identity p {
     font-size: 17px;
   }
-  .avatar,
-  .avatarFallback {
-    width: 105px;
-    height: 105px;
-  }
   .edit {
     width: 42px;
     height: 42px;
   }
   .ticket {
-    padding: 17px 23px;
+    padding: 14px 16px;
+    gap: 14px;
+    margin: 14px 0 -95px 6px;
   }
   .ticket > span:last-child {
-    padding-left: 17px;
+    padding-left: 14px;
+  }
+  .qrTile {
+    width: 70px;
+    height: 70px;
   }
   .ticket strong {
-    font-size: 21px;
+    font-size: 19px;
+    white-space: nowrap;
   }
   .ticketAction {
     font-size: 15px;
   }
-  .ticket .qrTile {
-    width: 74px;
-    height: 74px;
-  }
   .actions {
-    gap: 14px;
+    margin: 20px 4px 0;
   }
   .actions a,
   .actions button {
@@ -351,86 +284,30 @@
     padding: 9px 5px;
   }
   .share {
-    padding: 26px 34px 42px;
-    margin: 64px -28px 0;
+    flex: 1;
+    box-shadow: none;
     border-radius: 0;
+    margin: 64px -28px 0;
+    padding: 24px 34px calc(124px + env(safe-area-inset-bottom));
+    background: var(--q-cream);
   }
-  .url {
-    font-size: 18px;
-  }
-  .side {
-    grid-template-columns: 1fr;
-    margin-top: 0;
-  }
-  .sideCard {
-    padding: 20px;
-    background: #f4e4cc;
-  }
-  .overview {
-    padding-bottom: 10px;
-  }
-}
-@media (max-width: 370px) {
-  .identity {
-    gap: 12px;
-  }
-  .avatar,
-  .avatarFallback {
-    width: 80px;
-    height: 80px;
-  }
-  .identity h2 {
-    font-size: 25px;
-  }
-  .ticket {
-    padding: 14px;
-    gap: 10px;
-  }
-  .ticket strong {
-    font-size: 19px;
-  }
-  .ticket .qrTile {
-    width: 65px;
-    height: 65px;
-  }
-  .edit {
-    width: 35px;
-    height: 35px;
-  }
-  .url {
-    font-size: 16px;
+  .share:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -39px;
+    height: 40px;
+    background: var(--q-cream);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 64' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 42C80-4 110 37 200 27S330 10 400 0V64H0Z'/%3E%3C/svg%3E")
+      0 0/100% 100% no-repeat;
   }
 }
-.overview .heading h1 {
-  color: var(--q-cream) !important;
-}
-.overview .status {
-  color: #e8d8c0 !important;
-}
-.share:before {
-  clip-path: none;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 64' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 42C80-4 110 37 200 27S330 10 400 0V64H0Z'/%3E%3C/svg%3E")
-    0 0/100% 100% no-repeat;
-}
-
-@media (min-width: 1001px) and (max-width: 1200px) {
-  .grid {
-    grid-template-columns: 1fr;
+@media (max-width: 380px) {
+  .share {
+    margin-inline: -22px;
+    padding-inline: 28px;
   }
-  .side {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .card {
-    margin-bottom: 108px;
-  }
-}
-@media (min-width: 1201px) {
-  .card {
-    margin-bottom: 108px;
-  }
-}
-@media (max-width: 370px) {
   .card {
     padding-inline: 16px;
   }
@@ -443,19 +320,28 @@
   .identity p {
     font-size: 16px;
   }
+  .avatar,
+  .avatarFallback {
+    width: 80px;
+    height: 80px;
+  }
   .edit {
     width: 36px;
     height: 44px;
   }
   .ticket {
     padding: 14px 10px;
+    gap: 10px;
   }
   .ticket > span:last-child {
     padding-left: 10px;
   }
   .ticket strong {
     font-size: 18px;
-    white-space: normal;
+  }
+  .qrTile {
+    width: 65px;
+    height: 65px;
   }
   .actions {
     margin-inline: 0;
@@ -466,16 +352,7 @@
     font-size: 14px;
     gap: 6px;
   }
-}
-@media (max-width: 380px) {
-  .share {
-    margin-inline: -22px;
-    padding-inline: 28px;
-  }
-}
-@media (min-width: 1001px) {
-  .share {
-    margin-inline: 0;
-    border-radius: 0 0 24px 24px;
+  .url {
+    font-size: 16px;
   }
 }

@@ -23,33 +23,31 @@ export const requireUser = cache(requireUserUncached);
 
 async function getCurrentQardUncached(): Promise<QardData> {
   const { supabase, userId } = await requireUser();
-  const { data: profile, error } = await supabase
+  const { data, error } = await supabase
     .from('qard_profiles')
-    .select('*')
+    .select('*, qard_social_links(*), qard_appearance(*)')
     .eq('user_id', userId)
-    .single();
-  if (error || !profile)
+    .single<
+      Profile & {
+        qard_social_links: SocialLink[];
+        qard_appearance: Appearance | Appearance[] | null;
+      }
+    >();
+  if (error || !data)
     throw new Error(
-      'Profil Qard introuvable. Applique la migration Supabase puis reconnecte-toi.',
+      'Impossible de charger votre Qard. Réessayez dans un instant.',
     );
-  const currentProfile = profile as Profile;
-  const [{ data: links }, { data: appearance }] = await Promise.all([
-    supabase
-      .from('qard_social_links')
-      .select('*')
-      .eq('profile_id', currentProfile.id)
-      .order('position'),
-    supabase
-      .from('qard_appearance')
-      .select('*')
-      .eq('profile_id', currentProfile.id)
-      .single(),
-  ]);
+  const { qard_social_links, qard_appearance, ...profile } = data;
+  const appearance = Array.isArray(qard_appearance)
+    ? qard_appearance[0]
+    : qard_appearance;
   if (!appearance) throw new Error('Apparence Qard introuvable.');
   return {
-    profile: currentProfile,
-    links: (links ?? []) as SocialLink[],
-    appearance: appearance as Appearance,
+    profile,
+    links: [...(qard_social_links ?? [])].sort(
+      (a, b) => a.position - b.position,
+    ),
+    appearance,
   };
 }
 

@@ -1,31 +1,52 @@
 'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import { ArrowRight, QrCode, UserRound, Link2 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { QardLogo } from './QardLogo';
 import { qardMotion } from '@/lib/qard/motion';
 export function Landing() {
   const reduced = useReducedMotion();
+  const photo = {
+    alt: 'Deux personnes se rencontrent dans une rue ensoleillée',
+    sizes: '100vw',
+    priority: true,
+  };
+  const desktop = getImageProps({
+    ...photo,
+    src: '/design/rencontre-desktop.webp',
+    width: 1920,
+    height: 1080,
+  }).props;
+  const mobile = getImageProps({
+    ...photo,
+    src: '/design/rencontre-landing.webp',
+    width: 900,
+    height: 1750,
+  }).props;
   return (
     <main className="qard-landing">
       <header>
         <nav aria-label="Navigation principale">
-          <Link href="/card">Exemple</Link>
+          <Link href="/u/ikyane">Exemple</Link>
           <Link href="/pricing">Tarifs</Link>
           <Link href="/login">Connexion</Link>
         </nav>
       </header>
       <section className="landing-intro">
         <div className="landing-photograph">
-          <Image
-            src="/design/rencontre-landing.webp"
-            alt="Deux personnes se rencontrent dans une rue ensoleillée"
-            fill
-            priority
-            sizes="100vw"
-          />
+          <picture>
+            <source
+              media="(min-width: 900px)"
+              srcSet={desktop.srcSet}
+              sizes="100vw"
+            />
+            {/* Art-directed source selection: the mobile photograph is never stretched across desktop. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...mobile} alt={photo.alt} fetchPriority="high" />
+          </picture>
         </div>
+
         <motion.div
           className="landing-story"
           initial={reduced ? false : { opacity: 0, y: 12 }}
@@ -44,28 +65,40 @@ export function Landing() {
             <Link className="landing-cta landing-cta-primary" href="/signup">
               Créer ma Qard <ArrowRight aria-hidden="true" />
             </Link>
-            <Link className="landing-cta landing-cta-example" href="/card">
+            <Link className="landing-cta landing-cta-example" href="/u/ikyane">
               Voir un exemple <ArrowRight aria-hidden="true" />
             </Link>
           </div>
         </motion.div>
       </section>
       <section className="landing-how" aria-label="Comment fonctionne Qard">
-        <div>
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.35 }}
+        >
           <UserRound />
           <h2>À votre image.</h2>
           <p>Personnalisez votre carte, vos photos et vos liens.</p>
-        </div>
-        <div>
+        </motion.div>
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.35 }}
+        >
           <QrCode />
           <h2>Un simple scan.</h2>
           <p>Montrez votre QR. Votre carte s’ouvre sur son téléphone.</p>
-        </div>
-        <div>
+        </motion.div>
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.35 }}
+        >
           <Link2 />
           <h2>Gardez le contact.</h2>
           <p>Vos coordonnées restent à jour, même après le partage.</p>
-        </div>
+        </motion.div>
       </section>
       <footer>
         <QardLogo />

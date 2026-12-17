@@ -50,9 +50,14 @@ if (process.env.NEXT_PUBLIC_QARD_PERF === '1') {
     details.append(button);
     button.onclick = () => {
       const times: number[] = [];
+      const animationNames = new Set<string>();
       let last = 0,
         start = 0;
       const frame = (now: number) => {
+        document.getAnimations().forEach((a) => {
+          const name = (a as CSSAnimation).animationName;
+          if (name) animationNames.add(name);
+        });
         if (!start) start = now;
         if (last) times.push(now - last);
         last = now;
@@ -65,6 +70,9 @@ if (process.env.NEXT_PUBLIC_QARD_PERF === '1') {
           );
           metrics.frames = times.length;
           metrics.framesOver25ms = times.filter((t) => t > 25).length;
+          document.documentElement.dataset.sampledAnimations = [
+            ...animationNames,
+          ].join(',');
           render();
         }
       };

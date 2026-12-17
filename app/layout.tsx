@@ -3,6 +3,7 @@ import './globals.css';
 import './studio.css';
 import './experience.css';
 import './qard-system.css';
+import './motion.css';
 import { MotionProvider } from '@/components/qard/MotionProvider';
 
 export const viewport: Viewport = {

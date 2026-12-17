@@ -22,8 +22,6 @@ import { createClient } from '@/lib/supabase/client';
 import { QardDialog } from '@/components/qard/QardDialog';
 import { QardLogo } from '@/components/qard/QardLogo';
 
-const MotionLink = motion.create(Link);
-
 const items = [
   {
     href: '/dashboard',
@@ -122,6 +120,21 @@ export function DashboardNav({
         </div>
         <div className="sidebar-section-label">Espace</div>
         <nav>
+          {items.some((item) => isActive(path, item.href)) && (
+            <motion.i
+              className="desktop-selection"
+              aria-hidden="true"
+              initial={false}
+              animate={{
+                y:
+                  Math.max(
+                    0,
+                    items.findIndex((item) => isActive(path, item.href)),
+                  ) * 52,
+              }}
+              transition={qardMotion.spring}
+            />
+          )}
           {items.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -133,14 +146,6 @@ export function DashboardNav({
                 <Icon size={17} />
               </span>
               <span>{label}</span>
-              {isActive(path, href) && (
-                <motion.i
-                  className="nav-selection"
-                  layoutId="desktop-nav-selection"
-                  transition={qardMotion.spring}
-                  aria-hidden="true"
-                />
-              )}
             </Link>
           ))}
         </nav>
@@ -169,11 +174,17 @@ export function DashboardNav({
         </div>
       </aside>
       <nav className="mobile-dashboard-nav" aria-label="Navigation dashboard">
+        <motion.i
+          className="nav-selection"
+          aria-hidden="true"
+          initial={false}
+          animate={{
+            x: `${Math.max(0, mobileItems.findIndex((item) => isActive(path, item.href)) < 0 || moreOpen ? 4 : mobileItems.findIndex((item) => isActive(path, item.href))) * 100}%`,
+          }}
+          transition={qardMotion.spring}
+        />
         {mobileItems.map(({ href, label, shortLabel, icon: Icon }) => (
-          <MotionLink
-            layout
-            transition={qardMotion.spring}
-            whileTap={{ scale: 0.94 }}
+          <Link
             key={href}
             href={href}
             onClick={() => setMoreOpen(false)}
@@ -181,28 +192,11 @@ export function DashboardNav({
             aria-current={isActive(path, href) ? 'page' : undefined}
             className={isActive(path, href) ? 'active' : ''}
           >
-            {isActive(path, href) && (
-              <motion.i
-                className="nav-selection"
-                layoutId="mobile-nav-selection"
-                transition={qardMotion.spring}
-                aria-hidden="true"
-              />
-            )}
             <span className="mobile-nav-icon">
               <Icon size={23} />
             </span>
-            <motion.span
-              initial={false}
-              animate={{
-                width: isActive(path, href) ? 'auto' : 0,
-                opacity: isActive(path, href) ? 1 : 0,
-              }}
-              className="nav-label"
-            >
-              {shortLabel}
-            </motion.span>
-          </MotionLink>
+            <span className="nav-label">{shortLabel}</span>
+          </Link>
         ))}
         <button
           type="button"

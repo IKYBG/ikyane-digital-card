@@ -454,7 +454,7 @@ select {
 .dashboard-background-shade {
   display: block;
   position: fixed;
-  inset: 0;
+  inset: -10px;
   z-index: -2;
   overflow: clip;
   pointer-events: none;
@@ -464,7 +464,8 @@ select {
   position: absolute;
   inset: -2%;
   background: #694628 url('/design/lumiere.webp') center top/cover;
-  animation: q-light-breathe 24s ease-in-out infinite alternate;
+  animation: q-light-breathe 14s ease-in-out infinite alternate;
+  transform-origin: 60% 20%;
 }
 @keyframes q-light-breathe {
   from {
@@ -472,7 +473,7 @@ select {
     opacity: 0.94;
   }
   to {
-    transform: scale(1.035) translate3d(-0.4%, 0.3%, 0);
+    transform: scale(1.08) translate3d(-1.5%, 1%, 0);
     opacity: 1;
   }
 }
@@ -1520,7 +1521,7 @@ select {
     color: inherit;
   }
   .mobile-dashboard-nav > a > span:last-child {
-    display: none;
+    display: block;
   }
   .mobile-dashboard-nav > button > span:last-child {
     display: none;
@@ -1530,7 +1531,7 @@ select {
   }
   .mobile-dashboard-nav > a.active {
     color: #402b18;
-    flex: 1.7;
+    flex: 1;
   }
   .mobile-dashboard-nav .nav-selection {
     position: absolute;
@@ -2173,11 +2174,11 @@ select {
     min-height: max(720px, 100svh);
   }
   .landing-photograph {
-    left: 28%;
-    mask-image: linear-gradient(90deg, transparent, #000 22%);
+    left: 0;
+    mask-image: none;
   }
   .landing-photograph img {
-    object-position: center 32%;
+    object-position: center center;
   }
   .landing-intro:after {
     background:
@@ -3134,14 +3135,14 @@ select {
   --experience-apricot-soft: #e4cfb1;
 }
 .auth-photo-layer img {
-  animation: q-photo-drift 32s ease-in-out infinite alternate;
+  animation: q-photo-drift 18s ease-in-out infinite alternate;
 }
 @keyframes q-photo-drift {
   from {
     transform: scale(1.01);
   }
   to {
-    transform: scale(1.045) translate3d(-0.4%, 0, 0);
+    transform: scale(1.065) translate3d(-1.2%, 0.6%, 0);
   }
 }
 input {
@@ -3198,18 +3199,7 @@ dialog::backdrop {
   display: grid;
   gap: 8px;
 }
-.mobile-dashboard-nav .nav-label {
-  display: block !important;
-  flex-shrink: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.mobile-dashboard-nav > a:not(.active) {
-  gap: 0;
-}
-.mobile-dashboard-nav > a.active {
-  flex: 0 0 auto;
-}
+
 .inline-actions {
   position: relative;
 }
@@ -3389,7 +3379,7 @@ html[data-motion-paused='true'] *::after {
   border-radius: 18px;
 }
 .landing-photograph img {
-  animation: q-photo-drift 32s ease-in-out infinite alternate;
+  animation: q-photo-drift 18s ease-in-out infinite alternate;
 }
 [data-ambient-offscreen='true'],
 [data-ambient-offscreen='true'] img {

@@ -148,9 +148,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const [guideCompleted, setGuideCompleted] = useState(
     Boolean(
       data.profile.email_public?.trim() ||
-      data.profile.phone_public?.trim() ||
-      data.profile.website?.trim() ||
-      data.links.some((link) => link.enabled),
+        data.profile.phone_public?.trim() ||
+        data.profile.website?.trim() ||
+        data.links.some((link) => link.enabled),
     ),
   );
   const [guideError, setGuideError] = useState('');
@@ -336,9 +336,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
       setGuideCompleted(
         Boolean(
           getValues('email_public') ||
-          getValues('phone_public') ||
-          getValues('website') ||
-          links.some((link) => link.enabled),
+            getValues('phone_public') ||
+            getValues('website') ||
+            links.some((link) => link.enabled),
         ),
       );
       setGuideOpen(false);
@@ -532,6 +532,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <span>{values.headline}</span>
               </div>
             </div>
+          </fieldset>
+          <section
+            className="q-identity-paper"
+            aria-label="Informations de la carte"
+          >
             <div className="q-edit-fields">
               <label>
                 <UserRound />
@@ -556,134 +561,137 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <Pencil size={19} />
               </label>
             </div>
-          </fieldset>
-          <details className="editor-section profile-form-section profile-public-section">
-            <summary aria-label="Afficher ou masquer les informations à propos de vous">
-              <span className="section-icon">
-                <IdCard size={17} />
-              </span>
-              <span>
-                <b>Informations</b>
-                <small>Nom, métier, lieu et bio</small>
-              </span>
-            </summary>
-            <div className="editor-section-body">
-              <div className="field-row two">
+            <details className="editor-section profile-form-section profile-public-section">
+              <summary aria-label="Afficher ou masquer les informations à propos de vous">
+                <span className="section-icon">
+                  <IdCard size={17} />
+                </span>
+                <span>
+                  <b>Informations</b>
+                  <small>Nom, métier, lieu et bio</small>
+                </span>
+              </summary>
+              <div className="editor-section-body">
+                <div className="field-row two">
+                  <label>
+                    Prénom
+                    <input {...register('first_name')} />
+                  </label>
+                  <label>
+                    Nom
+                    <input {...register('last_name')} />
+                  </label>
+                </div>
+                <div className="field-row two">
+                  <label>
+                    Métier
+                    <input
+                      {...register('job_title')}
+                      autoComplete="organization-title"
+                    />
+                  </label>
+                  <label>
+                    Entreprise / école
+                    <input
+                      {...register('company')}
+                      autoComplete="organization"
+                    />
+                  </label>
+                </div>
                 <label>
-                  Prénom
-                  <input {...register('first_name')} />
-                </label>
-                <label>
-                  Nom
-                  <input {...register('last_name')} />
-                </label>
-              </div>
-              <div className="field-row two">
-                <label>
-                  Métier
+                  Localisation
                   <input
-                    {...register('job_title')}
-                    autoComplete="organization-title"
+                    {...register('location')}
+                    autoComplete="address-level2"
                   />
                 </label>
                 <label>
-                  Entreprise / école
-                  <input {...register('company')} autoComplete="organization" />
+                  Bio
+                  <textarea
+                    {...register('bio')}
+                    rows={4}
+                    placeholder="Présentez-vous en quelques lignes. Les retours à la ligne seront conservés."
+                  />
                 </label>
               </div>
-              <label>
-                Localisation
-                <input
-                  {...register('location')}
-                  autoComplete="address-level2"
-                />
-              </label>
-              <label>
-                Bio
-                <textarea
-                  {...register('bio')}
-                  rows={4}
-                  placeholder="Présentez-vous en quelques lignes. Les retours à la ligne seront conservés."
-                />
-              </label>
-            </div>
-          </details>
-          <details className="editor-section profile-form-section contact-direct-section">
-            <summary>
-              <span className="section-icon">
-                <ContactRound size={17} />
-              </span>
-              <span>
-                <b>Coordonnées</b>
-                <small>Email, téléphone et site</small>
-              </span>
-            </summary>
-            <div className="editor-section-body contact-direct-fields">
-              <label>
-                Email public
-                <input type="email" {...register('email_public')} />
-                {errors.email_public && (
-                  <small role="alert">{errors.email_public.message}</small>
-                )}
-              </label>
-              <label>
-                Téléphone
-                <input type="tel" {...register('phone_public')} />
-              </label>
-              <label>
-                Site web
-                <input
-                  type="url"
-                  {...register('website')}
-                  placeholder="https://…"
-                />
-                {errors.website && (
-                  <small role="alert">{errors.website.message}</small>
-                )}
-              </label>
-            </div>
-          </details>
-          <details className="editor-section profile-form-section publication-section">
-            <summary>
-              <span className="section-icon">
-                <Globe2 size={17} />
-              </span>
-              <span>
-                <b>Visibilité</b>
-                <small>Publication et signature Qard</small>
-              </span>
-            </summary>
-            <div className="editor-section-body">
-              <label className="toggle-row">
-                <span>
-                  <b>Qard publiée</b>
-                  <small>Votre profil est visible depuis son URL.</small>
+            </details>
+            <details className="editor-section profile-form-section contact-direct-section">
+              <summary>
+                <span className="section-icon">
+                  <ContactRound size={17} />
                 </span>
-                <input
-                  aria-label="Publier la Qard"
-                  type="checkbox"
-                  {...register('published')}
-                />
-              </label>
-              <label className="toggle-row">
                 <span>
-                  <b>Branding Qard</b>
-                  <small>Inclus avec le plan Gratuit.</small>
+                  <b>Coordonnées</b>
+                  <small>Email, téléphone et site</small>
                 </span>
-                <input
-                  aria-label="Afficher le branding Qard"
-                  type="checkbox"
-                  checked={values.show_branding}
-                  onChange={(e) =>
-                    setValue('show_branding', e.target.checked, {
-                      shouldDirty: true,
-                    })
-                  }
-                  disabled={data.profile.plan === 'free'}
-                />
-              </label>
-            </div>
-          </details>
+              </summary>
+              <div className="editor-section-body contact-direct-fields">
+                <label>
+                  Email public
+                  <input type="email" {...register('email_public')} />
+                  {errors.email_public && (
+                    <small role="alert">{errors.email_public.message}</small>
+                  )}
+                </label>
+                <label>
+                  Téléphone
+                  <input type="tel" {...register('phone_public')} />
+                </label>
+                <label>
+                  Site web
+                  <input
+                    type="url"
+                    {...register('website')}
+                    placeholder="https://…"
+                  />
+                  {errors.website && (
+                    <small role="alert">{errors.website.message}</small>
+                  )}
+                </label>
+              </div>
+            </details>
+            <details className="editor-section profile-form-section publication-section">
+              <summary>
+                <span className="section-icon">
+                  <Globe2 size={17} />
+                </span>
+                <span>
+                  <b>Visibilité</b>
+                  <small>Publication et signature Qard</small>
+                </span>
+              </summary>
+              <div className="editor-section-body">
+                <label className="toggle-row">
+                  <span>
+                    <b>Qard publiée</b>
+                    <small>Votre profil est visible depuis son URL.</small>
+                  </span>
+                  <input
+                    aria-label="Publier la Qard"
+                    type="checkbox"
+                    {...register('published')}
+                  />
+                </label>
+                <label className="toggle-row">
+                  <span>
+                    <b>Branding Qard</b>
+                    <small>Inclus avec le plan Gratuit.</small>
+                  </span>
+                  <input
+                    aria-label="Afficher le branding Qard"
+                    type="checkbox"
+                    checked={values.show_branding}
+                    onChange={(e) =>
+                      setValue('show_branding', e.target.checked, {
+                        shouldDirty: true,
+                      })
+                    }
+                    disabled={data.profile.plan === 'free'}
+                  />
+                </label>
+              </div>
+            </details>
+          </section>
         </form>
       </section>
       <aside
