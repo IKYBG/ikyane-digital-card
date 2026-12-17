@@ -2106,12 +2106,12 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   min-height: 46px;
-  padding: 12px 17px;
+  padding: 12px;
   border: 1px solid #f8ecd7;
   border-radius: 999px;
-  font-size: clamp(13px, 3.8vw, 20px);
+  font-size: clamp(13px, 3.65vw, 20px);
   line-height: 1.2;
   white-space: nowrap;
   transition:
@@ -2161,7 +2161,7 @@ select {
     color: #fff;
   }
 }
-@media (min-width: 800px) {
+@media (min-width: 1001px) {
   .qard-landing > header {
     justify-content: flex-end;
     padding: 32px 5vw 0;
