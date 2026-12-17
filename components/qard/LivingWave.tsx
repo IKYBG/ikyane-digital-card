@@ -21,7 +21,7 @@ export function LivingWave({ className = '' }: { className?: string }) {
     const tick = (now: number) => {
       if (previous) elapsed += Math.min(now - previous, 50);
       previous = now;
-      const t = elapsed / 1000;
+      const t = (elapsed / 1000) * 2;
       // Unequal overlapping periods avoid a mechanical back-and-forth loop.
       const swell = Math.sin(t * 0.58);
       const undertow = Math.sin(t * 0.37);
