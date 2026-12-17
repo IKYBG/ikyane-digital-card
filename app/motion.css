@@ -562,3 +562,19 @@
 .auth-topbar .outline-pill:active svg {
   translate: -5px 0;
 }
+
+/* Cross-dissolve the two stationary surfaces; never move their paper/wave edges. */
+.workspace-snapshot {
+  position: fixed;
+  pointer-events: none;
+  z-index: 3;
+}
+.workspace-snapshot:empty {
+  display: none;
+}
+.workspace-snapshot *,
+.workspace-snapshot *::before,
+.workspace-snapshot *::after {
+  animation: none !important;
+  transition: none !important;
+}
