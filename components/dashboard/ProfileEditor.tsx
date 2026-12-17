@@ -12,7 +12,9 @@ import {
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  Camera,
+  UserRound,
+  GraduationCap,
+  Pencil,
   Check,
   ChevronRight,
   ContactRound,
@@ -153,7 +155,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
   );
   const [guideError, setGuideError] = useState('');
   const guideRef = useRef<HTMLDialogElement>(null);
-  const first = useRef(true);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const saveRevision = useRef(0);
   const lastQueuedProfile = useRef('');
@@ -162,7 +163,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
     control,
     getValues,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<Values>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -226,6 +227,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
             lastQueuedProfile.current = '';
           if (revision === saveRevision.current)
             setStatus(failed ? 'error' : 'saved');
+        })
+        .catch(() => {
+          if (lastQueuedProfile.current === signature)
+            lastQueuedProfile.current = '';
+          if (revision === saveRevision.current) setStatus('error');
         });
       await saveQueue.current;
     },
@@ -256,16 +262,12 @@ export function ProfileEditor({ data }: { data: QardData }) {
     };
   }, [guideOpen]);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    setStatus('dirty');
+    if (!isDirty) return;
     const timer = window.setTimeout(() => {
       void persistProfileValues(values);
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [values, persistProfileValues]);
+  }, [values, persistProfileValues, isDirty]);
   const preview = useMemo<QardData>(
     () => ({
       ...data,
@@ -439,8 +441,8 @@ export function ProfileEditor({ data }: { data: QardData }) {
   }
 
   return (
-    <div className="editor-layout">
-      <section className="editor-editing-column">
+    <div className="q-editor-layout">
+      <section className="q-editor-column">
         <div
           className={`mobile-card-controls${hasConfiguredQard ? ' configured' : ''}`}
         >
@@ -467,14 +469,17 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </button>
         </div>
         <form
-          className="editor-form profile-editor-premium"
+          className="editor-form q-identity-form"
           onSubmit={(e) => e.preventDefault()}
-          onBlurCapture={() => void persistProfileValues(getValues())}
+          onChangeCapture={() => setStatus('dirty')}
+          onBlurCapture={() => {
+            if (isDirty) void persistProfileValues(getValues());
+          }}
         >
-          <header className="profile-editor-head">
+          <header className="q-identity-head">
             <div>
               <span>Ma Qard</span>
-              <h2>Votre profil</h2>
+              <h1>Mon identité</h1>
               <p>Ajoutez les informations visibles sur votre carte.</p>
             </div>
             <div className={`save-state ${status}`} aria-live="polite">
@@ -498,61 +503,60 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   </button>
                 </>
               ) : (
-                'Enregistrement automatique'
+                'Enregistré'
               )}
             </div>
           </header>
-          <fieldset className="profile-form-section identity-visual-section">
-            <legend>
-              <span className="section-icon">
-                <Camera size={17} />
-              </span>
-              Photo et bannière
-            </legend>
-            <p className="section-intro">
-              Ajustez les deux images visibles sur votre carte.
-            </p>
-            <div className="media-grid">
-              <MediaUploader
-                bucket="avatars"
-                userId={data.profile.user_id}
-                value={avatar}
-                onChange={(nextAvatar) =>
-                  persistMedia('avatar_url', nextAvatar)
-                }
-                label="Photo de profil"
-              />
+          <fieldset className="profile-form-section q-identity-section">
+            <div className="q-edit-card">
               <MediaUploader
                 bucket="banners"
+                variant="card"
                 userId={data.profile.user_id}
                 value={banner}
-                onChange={(nextBanner) =>
-                  persistMedia('banner_url', nextBanner)
-                }
+                onChange={(next) => persistMedia('banner_url', next)}
                 label="Bannière"
                 maxMb={8}
               />
+              <MediaUploader
+                bucket="avatars"
+                variant="card"
+                userId={data.profile.user_id}
+                value={avatar}
+                onChange={(next) => persistMedia('avatar_url', next)}
+                label="Photo de profil"
+              />
+              <div className="q-edit-card-name">
+                <strong>{values.display_name}</strong>
+                <span>{values.headline}</span>
+              </div>
             </div>
-            <div className="field-row">
+            <div className="q-edit-fields">
               <label>
-                Nom affiché
-                <input {...register('display_name')} />
-                {errors.display_name && (
-                  <small role="alert">{errors.display_name.message}</small>
-                )}
+                <UserRound />
+                <span>
+                  Nom affiché
+                  <input {...register('display_name')} />
+                  {errors.display_name && (
+                    <small role="alert">{errors.display_name.message}</small>
+                  )}
+                </span>
+                <Pencil size={19} />
+              </label>
+              <label>
+                <GraduationCap />
+                <span>
+                  Activité
+                  <input
+                    {...register('headline')}
+                    placeholder="Votre activité"
+                  />
+                </span>
+                <Pencil size={19} />
               </label>
             </div>
-            <label>
-              Activité ou phrase courte
-              <input
-                {...register('headline')}
-                placeholder="Designer produit indépendant"
-              />
-            </label>
           </fieldset>
-          <details
-            className="editor-section profile-form-section profile-public-section"
-          >
+          <details className="editor-section profile-form-section profile-public-section">
             <summary aria-label="Afficher ou masquer les informations à propos de vous">
               <span className="section-icon">
                 <IdCard size={17} />

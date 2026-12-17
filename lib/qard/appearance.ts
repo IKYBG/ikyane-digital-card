@@ -446,7 +446,7 @@ export function resolveAppearance(appearance: Appearance) {
     text,
     background,
     onAccent: relativeLuminance(accent) > 0.48 ? '#07111c' : '#ffffff',
-    surfaceRgb: darkText ? '242 245 247' : '3 10 23',
+    surfaceRgb: darkText ? '245 231 211' : '25 22 21',
     radius: theme.cardRadius,
     opacity: theme.cardOpacity,
     blur: theme.cardBlur,

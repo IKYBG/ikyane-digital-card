@@ -41,7 +41,11 @@ export function ResetPasswordForm() {
     }
   }
   return (
-    <form className="auth-form" onSubmit={submit} aria-busy={loading}>
+    <form
+      className="auth-form auth-form-card"
+      onSubmit={submit}
+      aria-busy={loading}
+    >
       <div>
         <span className="eyebrow">Qard</span>
         <h1>Nouveau mot de passe.</h1>

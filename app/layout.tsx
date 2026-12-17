@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './studio.css';
 import './experience.css';
+import './qard-system.css';
+import { MotionProvider } from '@/components/qard/MotionProvider';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -31,7 +33,9 @@ export default function RootLayout({
         <a className="skip-link" href="#main-content">
           Aller au contenu
         </a>
-        <div id="main-content">{children}</div>
+        <MotionProvider>
+          <div id="main-content">{children}</div>
+        </MotionProvider>
       </body>
     </html>
   );

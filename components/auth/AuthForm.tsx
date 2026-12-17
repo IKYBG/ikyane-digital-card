@@ -3,8 +3,10 @@
 import { useState, type SyntheticEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+
+import { safeRedirectPath } from '@/lib/security/redirect';
 
 type Mode = 'login' | 'signup' | 'forgot';
 
@@ -21,7 +23,7 @@ function authErrorMessage(error: unknown) {
     return 'Choisis un mot de passe d’au moins 8 caractères.';
   if (normalized.includes('rate limit'))
     return 'Trop de tentatives. Patiente un instant puis réessaie.';
-  return message || 'Une erreur est survenue. Réessaie dans un instant.';
+  return 'Une erreur est survenue. Réessaie dans un instant.';
 }
 
 export function AuthForm({ mode }: { mode: Mode }) {
@@ -36,6 +38,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   });
   const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   async function googleSignIn() {
     setLoading(true);
@@ -64,7 +67,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
     };
     const email = field('email').trim();
     const password = field('password');
-    const displayName = field('displayName').trim();
+    if (mode === 'signup' && password !== field('confirmPassword')) {
+      setError('Les mots de passe ne correspondent pas.');
+      setLoading(false);
+      return;
+    }
     try {
       const supabase = createClient();
       if (mode === 'signup') {
@@ -72,7 +79,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
           email,
           password,
           options: {
-            data: { display_name: displayName },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
           },
         });
@@ -93,10 +99,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         if (!data.session)
           throw new Error('La session n’a pas pu être créée. Réessaie.');
         const requested = search.get('next');
-        const destination =
-          requested?.startsWith('/') && !requested.startsWith('//')
-            ? requested
-            : '/dashboard';
+        const destination = safeRedirectPath(requested);
         window.location.assign(destination);
       } else {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(
@@ -106,7 +109,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
           },
         );
         if (authError) throw authError;
-        setSuccess('Un lien de réinitialisation vient de t’être envoyé.');
+        setSuccess(
+          'Si un compte correspond à cet email, tu recevras un lien de réinitialisation.',
+        );
       }
     } catch (caught) {
       setError(authErrorMessage(caught));
@@ -117,58 +122,27 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   const title =
     mode === 'login'
-      ? 'Ravi de te revoir.'
+      ? 'Connexion'
       : mode === 'signup'
-        ? 'Crée ton identité Qard.'
-        : 'Retrouve ton accès.';
+        ? 'Créer un compte'
+        : 'Mot de passe oublié';
   return (
     <form
-      className="auth-form auth-form-card"
+      className={`auth-form auth-form-card auth-mode-${mode}`}
       onSubmit={submit}
       aria-busy={loading}
     >
-      <div>
-        <span className="auth-lock-mark">
-          <LockKeyhole size={18} />
-        </span>
-        <span className="eyebrow">
-          {mode === 'login'
-            ? 'Connexion sécurisée'
-            : mode === 'signup'
-              ? 'Créer un compte'
-              : 'Récupération'}
-        </span>
-        <h1>{title}</h1>
-        <p>
-          {mode === 'signup'
-            ? 'Ta carte, ton QR et tous tes contacts dans un seul profil.'
-            : mode === 'forgot'
-              ? 'Entre ton email et nous t’enverrons un lien sécurisé.'
-              : 'Continue là où tu t’étais arrêté.'}
-        </p>
-      </div>
-      {mode === 'signup' && (
-        <label>
-          Nom affiché
-          <input
-            name="displayName"
-            autoComplete="name"
-            required
-            maxLength={80}
-            disabled={loading}
-            placeholder="Lucas Martin"
-          />
-        </label>
-      )}
+      <h1>{title}</h1>
+      {mode === 'forgot' && <p>Recevez un lien pour retrouver votre accès.</p>}
       <label>
-        Email
+        Adresse e-mail
         <input
           name="email"
           type="email"
           autoComplete="email"
           required
           disabled={loading}
-          placeholder="toi@exemple.fr"
+          placeholder="vous@exemple.fr"
         />
       </label>
       {mode !== 'forgot' && (
@@ -185,7 +159,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               disabled={loading}
               minLength={mode === 'signup' ? 8 : undefined}
               placeholder={
-                mode === 'signup' ? '8 caractères minimum' : 'Ton mot de passe'
+                mode === 'signup' ? '8 caractères minimum' : '••••••••'
               }
             />
             <button
@@ -201,6 +175,38 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </button>
           </span>
         </label>
+      )}
+      {mode === 'signup' && (
+        <label>
+          Confirmer le mot de passe
+          <span className="password-field">
+            <input
+              name="confirmPassword"
+              type={showConfirmation ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              minLength={8}
+              disabled={loading}
+              placeholder="••••••••"
+            />
+            <button
+              type="button"
+              aria-label={
+                showConfirmation
+                  ? 'Masquer la confirmation'
+                  : 'Afficher la confirmation'
+              }
+              onClick={() => setShowConfirmation(!showConfirmation)}
+            >
+              {showConfirmation ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </span>
+        </label>
+      )}
+      {mode === 'login' && (
+        <Link className="forgot-link" href="/forgot-password">
+          Mot de passe oublié ?
+        </Link>
       )}
       {error && (
         <p className="form-message error" role="alert">
@@ -247,14 +253,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <footer>
         {mode === 'login' ? (
           <>
-            <Link href="/forgot-password">Mot de passe oublié ?</Link>
             <span>
-              Pas encore de compte ? <Link href="/signup">Créer ma Qard</Link>
+              Pas encore de compte ? <Link href="/signup">Créer un compte</Link>
             </span>
           </>
         ) : mode === 'signup' ? (
           <span>
-            Déjà inscrit ? <Link href="/login">Se connecter</Link>
+            Déjà un compte ? <Link href="/login">Se connecter</Link>
           </span>
         ) : (
           <Link href="/login">Retour à la connexion</Link>

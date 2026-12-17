@@ -2,7 +2,7 @@ import type { Profile } from '@/types/database';
 const escape = (value: string) =>
   value
     .replace(/\\/g, '\\\\')
-    .replace(/\n/g, '\\n')
+    .replace(/\r\n|\r|\n/g, '\\n')
     .replace(/,/g, '\\,')
     .replace(/;/g, '\\;');
 export function createVCard(profile: Profile) {

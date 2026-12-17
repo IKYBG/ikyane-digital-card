@@ -1,9 +1,11 @@
 'use client';
 import Image from 'next/image';
+import { QardDialog } from '@/components/qard/QardDialog';
 import { useRef, useState } from 'react';
 import {
   Check,
   ImagePlus,
+  Pencil,
   Loader2,
   Move,
   Trash2,
@@ -19,6 +21,7 @@ export function MediaUploader({
   onChange,
   label,
   maxMb = 5,
+  variant,
 }: {
   bucket: 'avatars' | 'banners';
   userId: string;
@@ -26,6 +29,7 @@ export function MediaUploader({
   onChange: (url: string | null) => void | Promise<void>;
   label: string;
   maxMb?: number;
+  variant?: 'card';
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
@@ -113,9 +117,15 @@ export function MediaUploader({
     }
   }
   return (
-    <div className="media-uploader">
+    <div
+      className={
+        variant
+          ? `q-photo-control media-${bucket} media-card`
+          : `media-uploader media-${bucket}`
+      }
+    >
       <div
-        className={`media-uploader-preview ${bucket === 'banners' ? 'banner' : 'avatar'}`}
+        className={`${variant ? 'q-photo-preview' : 'media-uploader-preview'} ${bucket === 'banners' ? 'banner' : 'avatar'}`}
       >
         {value ? (
           <Image
@@ -144,26 +154,42 @@ export function MediaUploader({
         accept="image/jpeg,image/png,image/webp"
         onChange={(event) => select(event.target.files?.[0])}
       />
-      <button type="button" onClick={() => input.current?.click()}>
+      <button
+        type="button"
+        disabled={loading}
+        aria-label={`Modifier ${label}`}
+        onClick={() => input.current?.click()}
+      >
         {loading ? (
           <Loader2 className="spin" size={17} />
         ) : (
-          <ImagePlus size={17} />
+          <Pencil size={17} />
         )}
-        {value ? 'Remplacer' : 'Ajouter'}
+        {variant
+          ? bucket === 'banners'
+            ? 'Bannière'
+            : ''
+          : value
+            ? 'Remplacer'
+            : 'Ajouter'}
       </button>
       {value && (
         <button
           type="button"
           aria-label={`Supprimer ${label}`}
+          disabled={loading}
           onClick={() => void remove()}
         >
-          <Trash2 size={17} />
+          {variant ? <X size={17} /> : <Trash2 size={17} />}
         </button>
       )}
       {error && <small className="field-error">{error}</small>}
       {selection && (
-        <dialog open className="image-cropper" aria-label={`Ajuster ${label}`}>
+        <QardDialog
+          className="image-cropper"
+          label={`Ajuster ${label}`}
+          onClose={closeCropper}
+        >
           <section>
             <header>
               <div>
@@ -272,7 +298,7 @@ export function MediaUploader({
               </button>
             </footer>
           </section>
-        </dialog>
+        </QardDialog>
       )}
     </div>
   );

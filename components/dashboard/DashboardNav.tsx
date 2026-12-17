@@ -1,19 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { motion } from 'motion/react';
+import { qardMotion } from '@/lib/qard/motion';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart3,
   ExternalLink,
   Home,
-  LayoutDashboard,
+  Menu,
+  UserRound,
   Link2,
   LogOut,
   Palette,
   QrCode,
   Settings,
-  UserRoundPen,
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -24,13 +26,13 @@ const items = [
     href: '/dashboard',
     label: 'Vue d’ensemble',
     shortLabel: 'Accueil',
-    icon: LayoutDashboard,
+    icon: Home,
   },
   {
     href: '/dashboard/editor',
     label: 'Ma Qard',
     shortLabel: 'Qard',
-    icon: UserRoundPen,
+    icon: UserRound,
   },
   {
     href: '/dashboard/links',
@@ -61,13 +63,21 @@ function isActive(path: string, href: string) {
 export function DashboardNav({
   slug,
   plan,
+  currentPath,
 }: {
   slug: string;
   plan: 'free' | 'pro';
+  currentPath?: string;
 }) {
-  const path = usePathname();
+  const pathname = usePathname();
+  const path = currentPath ?? pathname;
   const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
+  const menuRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (moreOpen) menuRef.current?.showModal();
+    else menuRef.current?.close();
+  }, [moreOpen]);
   const [signingOut, setSigningOut] = useState(false);
 
   async function signOut() {
@@ -115,7 +125,14 @@ export function DashboardNav({
                 <Icon size={17} />
               </span>
               <span>{label}</span>
-              {isActive(path, href) && <i aria-hidden="true" />}
+              {isActive(path, href) && (
+                <motion.i
+                  className="nav-selection"
+                  layoutId="desktop-nav-selection"
+                  transition={qardMotion.spring}
+                  aria-hidden="true"
+                />
+              )}
             </Link>
           ))}
         </nav>
@@ -153,8 +170,16 @@ export function DashboardNav({
             aria-current={isActive(path, href) ? 'page' : undefined}
             className={isActive(path, href) ? 'active' : ''}
           >
+            {isActive(path, href) && (
+              <motion.i
+                className="nav-selection"
+                layoutId="mobile-nav-selection"
+                transition={qardMotion.spring}
+                aria-hidden="true"
+              />
+            )}
             <span className="mobile-nav-icon">
-              <Icon size={20} />
+              <Icon size={23} />
             </span>
             <span>{shortLabel}</span>
           </Link>
@@ -177,7 +202,7 @@ export function DashboardNav({
           onClick={() => setMoreOpen((current) => !current)}
         >
           <span className="mobile-nav-icon">
-            <Settings size={20} />
+            <Menu size={23} />
           </span>
           <span>Plus</span>
         </button>
@@ -191,7 +216,8 @@ export function DashboardNav({
             onClick={() => setMoreOpen(false)}
           />
           <dialog
-            open
+            ref={menuRef}
+            onCancel={() => setMoreOpen(false)}
             id="dashboard-mobile-more"
             className="mobile-more-sheet"
             aria-modal="true"

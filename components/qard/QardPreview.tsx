@@ -1,9 +1,10 @@
 'use client';
 
-/* oxlint-disable jsx-a11y/prefer-tag-over-role, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
+/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
 import Image from 'next/image';
 import {
   useRef,
+  useEffect,
   useState,
   type KeyboardEvent,
   type MouseEvent,
@@ -11,27 +12,21 @@ import {
 } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
+import { qardMotion } from '@/lib/qard/motion';
 import {
   ArrowRight,
   BriefcaseBusiness,
-  Building2,
-  Check,
-  ChevronLeft,
-  ChevronRight,
+  GraduationCap,
+  Sparkles,
+  UserRound,
+  ArrowLeft,
   MapPin,
-  UsersRound,
 } from 'lucide-react';
 import type { QardData, SocialLink } from '@/types/database';
-import { appearanceThemeFor, resolveAppearance } from '@/lib/qard/appearance';
+import { resolveAppearance } from '@/lib/qard/appearance';
 import { isSafePublicUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from './SocialIcon';
 
-const dragSpring = {
-  type: 'spring',
-  stiffness: 420,
-  damping: 38,
-  mass: 0.65,
-} as const;
 const directPlatforms = new Set(['email', 'phone', 'website']);
 
 type DisplayLink = Pick<
@@ -65,6 +60,16 @@ export function QardPreview({
   const reducedMotion = useReducedMotion();
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [isFlipping, setIsFlipping] = useState(false);
+  const focusAfterFlip = useRef(false);
+  useEffect(() => {
+    if (!focusAfterFlip.current) return;
+    cardRef.current
+      ?.querySelector<HTMLElement>(
+        'section:not([inert]) a, section:not([inert]) button',
+      )
+      ?.focus({ preventScroll: true });
+    focusAfterFlip.current = false;
+  }, [side]);
   const enabledLinks = data.links.filter(
     (link) => link.enabled && isSafePublicUrl(link.platform, link.url),
   );
@@ -116,7 +121,6 @@ export function QardPreview({
   const visual = appearance.show_banner ? profile.banner_url : null;
   const avatarVisual = profile.avatar_url;
   const presentation = resolveAppearance(appearance);
-  const theme = appearanceThemeFor(appearance.theme);
   const vars = {
     '--preview-accent': presentation.accent,
     '--preview-text': presentation.text,
@@ -141,7 +145,9 @@ export function QardPreview({
     cardRef.current?.style.setProperty('--ly', '18%');
   };
   const flip = () => {
-    if (isFlipping) return;
+    focusAfterFlip.current = Boolean(
+      cardRef.current?.contains(document.activeElement),
+    );
     resetTilt();
     setIsFlipping(true);
     setSide((current) => (current === 'front' ? 'back' : 'front'));
@@ -171,8 +177,9 @@ export function QardPreview({
     const velocity = (distance / duration) * 1000;
     const isClick = Math.abs(distance) < 8 && Math.abs(verticalDistance) < 8;
     const isHorizontalDrag =
-      Math.abs(distance) >= 38 ||
-      (Math.abs(distance) > 22 && Math.abs(velocity) > 420);
+      Math.abs(distance) > Math.abs(verticalDistance) * 1.4 &&
+      (Math.abs(distance) >= 38 ||
+        (Math.abs(distance) > 22 && Math.abs(velocity) > 420));
     if (!isClick && !isHorizontalDrag) return;
     dragFlippedRef.current = true;
     flip();
@@ -204,9 +211,11 @@ export function QardPreview({
       element.style.setProperty('--ly', `${(y + 0.5) * 100}%`);
     });
   };
-  const frontTabIndex = side === 'front' && !isFlipping ? 0 : -1;
-  const backTabIndex = side === 'back' && !isFlipping ? 0 : -1;
-  const displayLinks = [...networkLinks, ...directLinks];
+  const frontTabIndex = side === 'front' ? 0 : -1;
+  const backTabIndex = side === 'back' ? 0 : -1;
+  const displayLinks = [...networkLinks, ...directLinks].filter((link) =>
+    isSafePublicUrl(link.platform, link.url),
+  );
   const denseContacts = displayLinks.length >= 6;
   const renderLink = (link: DisplayLink) => (
     <a
@@ -231,121 +240,84 @@ export function QardPreview({
           {link.username || link.url.replace(/^(mailto:|tel:|https?:\/\/)/, '')}
         </small>
       </div>
-      <ChevronRight className={styles.contactChevron} size={20} />
+      <ArrowRight className={styles.contactChevron} size={21} />
     </a>
   );
 
   return (
-    <article
-      className={`${styles.root} qard-premium theme-${appearance.theme} buttons-${theme.buttonStyle} avatar-${theme.avatarShape} font-${theme.fontFamily}${appearance.animation_enabled ? ` animation-${appearance.animation_style}` : ''}${compact ? ` ${styles.compact}` : ''}`}
-      data-entry-animation={
-        appearance.animation_enabled ? appearance.animation_style : 'none'
+    <motion.article
+      initial={
+        reducedMotion ||
+        !appearance.animation_enabled ||
+        appearance.animation_style === 'none'
+          ? false
+          : {
+              opacity: 0,
+              y: appearance.animation_style === 'slide' ? 12 : 0,
+              scale: appearance.animation_style === 'subtle-scale' ? 0.97 : 1,
+            }
       }
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
+      className={`${styles.root} qard-premium buttons-${appearance.button_style} avatar-${appearance.avatar_shape} font-${appearance.font_family}${compact ? ` ${styles.compact}` : ''}`}
       style={vars}
     >
-      <button
-        type="button"
-        className={`${styles.swipeCue} ${styles.swipeCueLeft}`}
-        aria-label="Afficher l’autre face de la Qard"
-        onClick={flip}
+      <div
+        className={styles.shell}
+        onPointerDown={handleGestureStart}
+        onPointerUp={handleGestureEnd}
+        onPointerCancel={() => {
+          gestureRef.current = null;
+        }}
+        onClickCapture={handleGestureClickCapture}
       >
-        <ChevronLeft size={19} />
-      </button>
-      <button
-        type="button"
-        className={`${styles.swipeCue} ${styles.swipeCueRight}`}
-        aria-label="Afficher l’autre face de la Qard"
-        onClick={flip}
-      >
-        <ChevronRight size={19} />
-      </button>
-      <div className={styles.breath}>
-        <motion.div
-          className={styles.shell}
-          drag="x"
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.16}
-          dragMomentum={false}
-          onPointerDown={handleGestureStart}
-          onPointerUp={handleGestureEnd}
-          onPointerCancel={() => {
-            gestureRef.current = null;
-          }}
-          onClickCapture={handleGestureClickCapture}
-          whileDrag={reducedMotion ? undefined : { scale: 0.975, rotateZ: 0.7 }}
-          transition={dragSpring}
+        <div
+          className={styles.stage}
+          ref={cardRef}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={resetTilt}
+          onKeyDown={handleCardKey}
         >
-          <div
-            className={`${styles.stage} ${side === 'back' ? styles.sideBack : styles.sideFront}${isFlipping ? ` ${styles.flipping}` : ''}`}
-            ref={cardRef}
-            role="button"
-            tabIndex={0}
-            aria-label={
-              side === 'front'
-                ? 'Carte Qard. Appuyez pour afficher les contacts.'
-                : 'Contacts Qard. Appuyez pour revenir au profil.'
+          <motion.div
+            className={styles.flip}
+            initial={false}
+            animate={{ rotateY: side === 'back' ? 180 : 0 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: qardMotion.flip, ease: [0.32, 0.03, 0.2, 1] }
             }
-            onKeyDown={handleCardKey}
-            onPointerMove={handlePointerMove}
-            onPointerLeave={resetTilt}
+            onAnimationComplete={() => setIsFlipping(false)}
+            data-turning={isFlipping}
           >
-            <motion.div
-              className={styles.flip}
-              initial={false}
-              animate={{
-                rotateY: side === 'back' ? 180 : 0,
-                scale: reducedMotion || !isFlipping ? 1 : [1, 1.012, 1],
-              }}
-              transition={{
-                rotateY: reducedMotion
-                  ? { duration: 0.01 }
-                  : { duration: 0.58, ease: [0.4, 0, 0.4, 1] },
-                scale: reducedMotion
-                  ? { duration: 0.01 }
-                  : {
-                      duration: 0.58,
-                      times: [0, 0.38, 1],
-                      ease: [0.22, 1, 0.36, 1],
-                    },
-              }}
-              onAnimationComplete={() => setIsFlipping(false)}
+            <section
+              className={`${styles.face} ${styles.front}`}
+              aria-hidden={side !== 'front'}
+              inert={side !== 'front'}
             >
-              <div className={styles.depth} aria-hidden="true" />
-              <div className={styles.edge} aria-hidden="true" />
-              <div
-                className={`${styles.face} ${styles.front}`}
-                aria-hidden={side !== 'front'}
-              >
-                <div className={styles.glint} aria-hidden="true" />
-                <div
-                  className={`${styles.banner} ${visual ? styles.hasBanner : styles.bannerPlaceholder}`}
-                >
-                  {visual ? (
-                    <Image
-                      key={visual}
-                      src={visual}
-                      alt={`Bannière de ${fullName}`}
-                      fill
-                      loading="eager"
-                      fetchPriority="high"
-                      sizes="(max-width: 640px) 94vw, 420px"
-                    />
-                  ) : (
-                    <div className={styles.bannerShape} aria-hidden="true" />
-                  )}
-                  <div className={styles.brand} aria-hidden="true">
-                    <b>Qard</b>
-                  </div>
-                </div>
-                <div className={styles.frontPanel}>
-                  <div className={styles.avatar} aria-hidden="true">
+              <div className={styles.banner}>
+                {visual ? (
+                  <Image
+                    src={visual}
+                    alt={`Bannière de ${fullName}`}
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 90vw, 430px"
+                  />
+                ) : (
+                  <div className={styles.bannerPlaceholder} />
+                )}
+              </div>
+              <div className={styles.frontPanel}>
+                <div className={styles.identity}>
+                  <div className={styles.avatar}>
                     {avatarVisual ? (
                       <Image
                         src={avatarVisual}
                         alt=""
                         fill
-                        loading="eager"
-                        sizes="170px"
+                        priority
+                        sizes="120px"
                       />
                     ) : (
                       <span>{fullName.slice(0, 1).toUpperCase()}</span>
@@ -353,156 +325,113 @@ export function QardPreview({
                   </div>
                   <div className={styles.nameRow}>
                     <h1>{fullName}</h1>
-                    <span
-                      className={styles.verified}
-                      aria-label="Profil Qard vérifié"
-                    >
-                      <Check size={13} />
-                    </span>
+                    {profile.headline && <p>{profile.headline}</p>}
                   </div>
-                  <div className={styles.identityFacts}>
-                    {profile.headline && (
-                      <p>
-                        <span>
-                          <BriefcaseBusiness size={17} />
-                        </span>
-                        {profile.headline}
-                      </p>
-                    )}
-                    {profile.job_title &&
-                      profile.job_title !== profile.headline && (
-                        <p>
-                          <span>
-                            <BriefcaseBusiness size={17} />
-                          </span>
-                          {profile.job_title}
-                        </p>
-                      )}
-                    {profile.company && (
-                      <p>
-                        <span>
-                          <Building2 size={17} />
-                        </span>
-                        {profile.company}
-                      </p>
-                    )}
-                    {profile.location && (
-                      <p>
-                        <span>
-                          <MapPin size={17} />
-                        </span>
-                        {profile.location}
-                      </p>
-                    )}
-                  </div>
-                  {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
-                  <button
-                    tabIndex={frontTabIndex}
-                    className={styles.contactButton}
-                    onClick={flip}
-                  >
-                    <span
-                      className={styles.contactButtonIcon}
-                      aria-hidden="true"
-                    >
-                      <UsersRound size={21} />
-                    </span>
-                    <span>Entrer en contact</span>
-                    <ArrowRight
-                      className={styles.contactButtonArrow}
-                      size={22}
-                    />
-                  </button>
                 </div>
-              </div>
-
-              <div
-                className={`${styles.face} ${styles.back}${denseContacts ? ` ${styles.backDense}` : ''}`}
-                aria-hidden={side !== 'back'}
-              >
-                <div className={styles.backBrand} aria-hidden="true">
-                  <b>Qard</b>
-                  <span>✦</span>
-                </div>
-                <div className={styles.backBanner} aria-hidden="true">
-                  {visual && (
-                    <Image
-                      key={visual}
-                      src={visual}
-                      alt=""
-                      fill
-                      loading="eager"
-                      sizes="(max-width: 640px) 86vw, 380px"
-                    />
+                <div className={styles.identityFacts}>
+                  {profile.job_title &&
+                    profile.job_title !== profile.headline && (
+                      <p>
+                        <BriefcaseBusiness />
+                        <span>{profile.job_title}</span>
+                      </p>
+                    )}
+                  {profile.company && (
+                    <p>
+                      <GraduationCap />
+                      <span>{profile.company}</span>
+                    </p>
                   )}
-                  <div className={styles.backAvatar}>
-                    {avatarVisual ? (
-                      <Image
-                        src={avatarVisual}
-                        alt=""
-                        fill
-                        loading="eager"
-                        sizes="132px"
-                      />
-                    ) : (
-                      <span>{fullName.slice(0, 1).toUpperCase()}</span>
-                    )}
-                  </div>
-                </div>
-                <div className={styles.backProfile}>
-                  <div className={styles.backName}>
-                    <h2>{fullName}</h2>
-                    <span className={styles.verified} aria-hidden="true">
-                      <Check size={11} />
-                    </span>
-                  </div>
-                  {(profile.job_title || profile.headline) && (
-                    <p>{profile.job_title || profile.headline}</p>
+                  {profile.location && (
+                    <p>
+                      <MapPin />
+                      <span>{profile.location}</span>
+                    </p>
                   )}
-                </div>
-                {profile.bio && (
-                  <div className={styles.about}>
-                    <strong>À propos</strong>
-                    <p>{profile.bio}</p>
-                  </div>
-                )}
-                <h3 className={styles.contactsTitle}>
-                  Coordonnées &amp; réseaux
-                </h3>
-                <div
-                  className={`${styles.contactList}${denseContacts ? ` ${styles.contactListDense}` : ''}`}
-                  style={
-                    {
-                      '--contact-count': Math.min(displayLinks.length, 7),
-                    } as React.CSSProperties
-                  }
-                >
-                  {displayLinks.map(renderLink)}
-                  {displayLinks.length === 0 && (
-                    <p className={styles.emptyContact}>
-                      Les coordonnées apparaîtront ici.
+                  {profile.bio && (
+                    <p className={styles.bio}>
+                      <Sparkles />
+                      <span>{profile.bio}</span>
                     </p>
                   )}
                 </div>
                 <button
                   type="button"
-                  tabIndex={backTabIndex}
-                  className={styles.backFlip}
+                  tabIndex={frontTabIndex}
+                  className={styles.contactButton}
                   onClick={flip}
-                  aria-label="Revenir au profil"
                 >
-                  <ChevronLeft size={18} /> Profil
+                  <UserRound />
+                  <span>Entrer en contact</span>
+                  <ArrowRight />
                 </button>
               </div>
-            </motion.div>
-          </div>
-        </motion.div>
+            </section>
+            <section
+              className={`${styles.face} ${styles.back}${denseContacts ? ` ${styles.backDense}` : ''}`}
+              aria-hidden={side !== 'back'}
+              inert={side !== 'back'}
+            >
+              <div className={styles.backBanner}>
+                {visual ? (
+                  <Image
+                    src={visual}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 84vw, 390px"
+                  />
+                ) : (
+                  <div className={styles.bannerPlaceholder} />
+                )}
+              </div>
+              <div className={styles.backIdentity}>
+                <div className={styles.backAvatar}>
+                  {avatarVisual ? (
+                    <Image src={avatarVisual} alt="" fill sizes="90px" />
+                  ) : (
+                    <span>{fullName.slice(0, 1).toUpperCase()}</span>
+                  )}
+                </div>
+                <div className={styles.backProfile}>
+                  <h2>{fullName}</h2>
+                  <p>{profile.headline || profile.job_title}</p>
+                </div>
+              </div>
+              <div className={styles.contactList}>
+                {displayLinks.map(renderLink)}
+                {displayLinks.length === 0 && (
+                  <p className={styles.emptyContact}>
+                    Aucun contact public pour le moment.
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                tabIndex={backTabIndex}
+                className={styles.backFlip}
+                onClick={flip}
+              >
+                <ArrowLeft />
+                <span>Retour au profil</span>
+              </button>
+            </section>
+          </motion.div>
+        </div>
       </div>
+      {analyticsAttributes && side === 'back' && (
+        <a
+          className={styles.download}
+          href={`/api/vcard/${encodeURIComponent(profile.slug)}`}
+          download
+        >
+          Enregistrer le contact
+        </a>
+      )}
       {profile.show_branding && (
         <a className={styles.branding} href="/">
           Créé avec <b>Qard</b>
         </a>
       )}
-    </article>
+    </motion.article>
   );
 }

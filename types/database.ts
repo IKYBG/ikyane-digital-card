@@ -143,6 +143,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      qard_allow_request: {
+        Args: { p_key: string; p_limit: number; p_window: number };
+        Returns: boolean;
+      };
+      qard_public_profile: {
+        Args: { p_slug: string };
+        Returns: Omit<Profile, 'user_id' | 'plan' | 'onboarding_completed' | 'qr_downloaded_at'> | null;
+      };
       qard_change_slug: {
         Args: { p_user_id: string; p_new_slug: string };
         Returns: string;

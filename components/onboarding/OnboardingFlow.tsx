@@ -1,5 +1,8 @@
 'use client';
 import { useEffect, useState, type SyntheticEvent } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { qardMotion } from '@/lib/qard/motion';
+import { QardLogo } from '@/components/qard/QardLogo';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, Loader2, Upload } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -10,6 +13,7 @@ import type { Profile } from '@/types/database';
 
 export function OnboardingFlow({ profile }: { profile: Profile }) {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [step, setStep] = useState(0);
   const [name, setName] = useState(profile.display_name);
   const [slug, setSlug] = useState(profile.slug);
@@ -111,6 +115,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
           display_name: name.trim(),
           avatar_url: avatarUrl,
           onboarding_completed: true,
+          published: true,
         })
         .eq('id', profile.id);
       if (error) throw error;
@@ -139,14 +144,19 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
   return (
     <form className="onboarding-card" onSubmit={finish}>
       <header>
-        <b>Qard</b>
+        <QardLogo linked={false} />
         <span>0{step + 1} / 04</span>
       </header>
       <div className="onboarding-progress">
         <i style={{ width: `${(step + 1) * 25}%` }} />
       </div>
       {step === 0 && (
-        <section>
+        <motion.section
+          key={step}
+          initial={reduced ? false : { opacity: 0, x: 8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+        >
           <span>Ton identité</span>
           <h1>Comment veux-tu apparaître sur Qard ?</h1>
           <label>
@@ -157,10 +167,15 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
               maxLength={80}
             />
           </label>
-        </section>
+        </motion.section>
       )}
       {step === 1 && (
-        <section>
+        <motion.section
+          key={step}
+          initial={reduced ? false : { opacity: 0, x: 8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+        >
           <span>Ton adresse</span>
           <h1>Choisis ton identifiant public.</h1>
           <label>
@@ -177,10 +192,15 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
             </div>
           </label>
           <p className="url-preview">{getPublicProfileUrl(slug)}</p>
-        </section>
+        </motion.section>
       )}
       {step === 2 && (
-        <section>
+        <motion.section
+          key={step}
+          initial={reduced ? false : { opacity: 0, x: 8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+        >
           <span>Ton visage</span>
           <h1>Ajoute une photo, si tu veux.</h1>
           <label className="upload-zone">
@@ -201,12 +221,21 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
             <strong>{avatarUrl ? 'Photo ajoutée' : 'Choisir une image'}</strong>
             <small>JPG, PNG ou WebP · 5 Mo max</small>
           </label>
-        </section>
+        </motion.section>
       )}
       {step === 3 && (
-        <section>
+        <motion.section
+          key={step}
+          initial={reduced ? false : { opacity: 0, x: 8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+        >
           <span>Premier contact</span>
           <h1>Comment peut-on te retrouver ?</h1>
+          <p>
+            En créant ta Qard, tu rends publics les informations et contacts
+            ajoutés. Tu pourras la dépublier dans ton espace.
+          </p>
           <label>
             Type
             <select
@@ -229,7 +258,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
               placeholder="@lucas ou https://…"
             />
           </label>
-        </section>
+        </motion.section>
       )}
       {status && (
         <p

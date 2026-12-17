@@ -4,7 +4,7 @@ import { getCurrentQard } from '@/lib/qard/data';
 export default async function EditorPage() {
   const data = await getCurrentQard();
   return (
-    <div className="profile-studio-page">
+    <div className="identity-workspace">
       <DashboardHeader
         eyebrow="Studio Qard"
         title="Votre carte"

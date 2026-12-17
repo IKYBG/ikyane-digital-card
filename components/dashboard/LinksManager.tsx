@@ -1,5 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useState, useId } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { qardMotion } from '@/lib/qard/motion';
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -108,6 +110,7 @@ export function LinksManager({
   profile: Profile;
   initialLinks: SocialLink[];
 }) {
+  const dndId = useId();
   const [links, setLinks] = useState(initialLinks);
   const [platform, setPlatform] = useState('instagram');
   const [label, setLabel] = useState('');
@@ -141,33 +144,38 @@ export function LinksManager({
       setBusy(false);
       return;
     }
-    const query = editingId
-      ? createClient()
-          .from('qard_social_links')
-          .update(parsed.data)
-          .eq('id', editingId)
-      : createClient()
-          .from('qard_social_links')
-          .insert({
-            ...parsed.data,
-            profile_id: profile.id,
-            position: payload.position,
-          });
-    const { data, error } = await query.select().single();
-    if (!error && data) {
-      setLinks(
-        editingId
-          ? links.map((item) =>
-              item.id === editingId ? (data as SocialLink) : item,
-            )
-          : [...links, data as SocialLink],
-      );
-      setValue('');
-      setLabel('');
-      setEditingId(null);
-      flash(editingId ? 'Lien modifié' : 'Lien ajouté');
-    } else flash(error?.message ?? 'Erreur');
-    setBusy(false);
+    try {
+      const query = editingId
+        ? createClient()
+            .from('qard_social_links')
+            .update(parsed.data)
+            .eq('id', editingId)
+        : createClient()
+            .from('qard_social_links')
+            .insert({
+              ...parsed.data,
+              profile_id: profile.id,
+              position: payload.position,
+            });
+      const { data, error } = await query.select().single();
+      if (!error && data) {
+        setLinks(
+          editingId
+            ? links.map((item) =>
+                item.id === editingId ? (data as SocialLink) : item,
+              )
+            : [...links, data as SocialLink],
+        );
+        setValue('');
+        setLabel('');
+        setEditingId(null);
+        flash(editingId ? 'Lien modifié' : 'Lien ajouté');
+      } else flash(error?.message ?? 'Erreur');
+    } catch {
+      flash('Enregistrement impossible. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
   }
   function edit(link: SocialLink) {
     setPendingDeleteId(null);
@@ -231,163 +239,229 @@ export function LinksManager({
     );
   }
   return (
-    <div className="links-layout">
-      <form
-        className="panel add-link-panel"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void saveLink();
-        }}
-      >
-        <div className="control-heading">
-          <div>
-            <span className="panel-kicker">Carnet public</span>
-            <h2>{editingId ? 'Modifier le contact' : 'Ajouter un contact'}</h2>
-            <p>
-              Choisissez un service, puis saisissez simplement votre
-              identifiant.
-            </p>
-          </div>
-          {editingId && (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                setEditingId(null);
-                setLabel('');
-                setValue('');
-              }}
-            >
-              Annuler
-            </button>
-          )}
-        </div>
-        <div className="platform-shortcuts" aria-label="Contacts fréquents">
-          {commonPlatforms.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={platform === item ? 'selected' : ''}
-              onClick={() => setPlatform(item)}
-              aria-pressed={platform === item}
-            >
-              <SocialIcon platform={item} />
-              <span>{platformLabels[item]}</span>
-            </button>
-          ))}
-        </div>
-        <div className="selected-platform-card" aria-live="polite">
-          <span>
-            <SocialIcon platform={platform} />
-          </span>
-          <div>
-            <small>Contact sélectionné</small>
-            <strong>{platformLabels[platform]}</strong>
-          </div>
-          <ArrowRight size={19} aria-hidden="true" />
-        </div>
-        <label>
-          {platformLabels[platform]} — identifiant, numéro ou URL
-          <input
-            type={contactInputType(platform)}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="Saisissez votre information"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            required
-            inputMode={
-              platform === 'phone' || platform === 'whatsapp'
-                ? 'tel'
-                : platform === 'email'
-                  ? 'email'
-                  : platform === 'website'
-                    ? 'url'
-                    : 'text'
-            }
-          />
-        </label>
-        <details className="link-options">
-          <summary>Autres plateformes et options</summary>
-          <div className="field-row two">
-            <label>
-              Plateforme
-              <select
-                value={platform}
-                onChange={(e) => setPlatform(e.target.value)}
+    <>
+      <header className="q-links-heading">
+        <h1>Mes liens</h1>
+        <a href="#mes-contacts">
+          Mes contacts <ArrowRight size={16} />
+        </a>
+      </header>
+      <div className="q-links-layout">
+        <form
+          className="q-link-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveLink();
+          }}
+        >
+          <div className="control-heading">
+            <div>
+              <span className="panel-kicker">Carnet public</span>
+              <h2>
+                {editingId ? 'Modifier le contact' : 'Ajouter un contact'}
+              </h2>
+              <p>
+                Choisissez un service, puis saisissez simplement votre
+                identifiant.
+              </p>
+            </div>
+            {editingId && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setEditingId(null);
+                  setLabel('');
+                  setValue('');
+                }}
               >
-                {platforms.map((item) => (
-                  <option key={item} value={item}>
-                    {platformLabels[item]}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Annuler
+              </button>
+            )}
+          </div>
+          <div className="q-platform-grid" aria-label="Contacts fréquents">
+            {commonPlatforms.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={platform === item ? 'selected' : ''}
+                onClick={() => setPlatform(item)}
+                aria-pressed={platform === item}
+              >
+                <span className="platform-icon">
+                  {platform === item && (
+                    <motion.i
+                      className="platform-selection"
+                      layoutId="platform-selection"
+                      transition={qardMotion.spring}
+                    />
+                  )}
+                  <SocialIcon platform={item} />
+                </span>
+                <span>{platformLabels[item]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="link-entry-surface">
+            <div className="q-platform-token" aria-live="polite">
+              <motion.span layout transition={qardMotion.spring}>
+                <AnimatePresence initial={false} mode="popLayout">
+                  <motion.i
+                    key={platform}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={{ duration: qardMotion.surface }}
+                  >
+                    <SocialIcon platform={platform} />
+                  </motion.i>
+                </AnimatePresence>
+              </motion.span>
+            </div>
+            <div className="link-url-preview">
+              <SocialIcon platform={platform} />
+              <span>
+                {value
+                  ? normalizeSocialUrl(platform, value)
+                  : platform === 'instagram'
+                    ? 'instagram.com/@votreidentifiant'
+                    : platformLabels[platform]}
+              </span>
+            </div>
+            {editingId && (
+              <button
+                className="text-button link-cancel"
+                type="button"
+                onClick={() => {
+                  setEditingId(null);
+                  setLabel('');
+                  setValue('');
+                }}
+              >
+                Annuler la modification
+              </button>
+            )}
             <label>
-              Libellé optionnel
+              {platform === 'email'
+                ? 'Adresse e-mail'
+                : platform === 'phone'
+                  ? 'Numéro de téléphone'
+                  : `Identifiant ${platformLabels[platform]}`}
               <input
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder={platformLabels[platform]}
+                type={contactInputType(platform)}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder={
+                  platform === 'email'
+                    ? 'vous@exemple.fr'
+                    : platform === 'phone'
+                      ? '+33…'
+                      : platform === 'website'
+                        ? 'https://…'
+                        : '@votreidentifiant'
+                }
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                inputMode={
+                  platform === 'phone' || platform === 'whatsapp'
+                    ? 'tel'
+                    : platform === 'email'
+                      ? 'email'
+                      : platform === 'website'
+                        ? 'url'
+                        : 'text'
+                }
               />
             </label>
-          </div>
-        </details>
-        <button className="button" disabled={busy || !value.trim()}>
-          {busy ? (
-            <Loader2 className="spin" size={17} />
-          ) : editingId ? (
-            <Save size={17} />
-          ) : (
-            <Plus size={17} />
-          )}{' '}
-          {editingId ? 'Enregistrer' : 'Ajouter'}
-        </button>
-      </form>
-      <section>
-        <div className="list-heading">
-          <div>
-            <span className="panel-kicker">Visible sur votre Qard</span>
-            <h2>Mes contacts</h2>
-            <p>Activez, modifiez ou réordonnez sans quitter cette page.</p>
-          </div>
-          <span>{links.length}</span>
-        </div>
-        {links.length ? (
-          <DndContext collisionDetection={closestCenter} onDragEnd={dragEnd}>
-            <SortableContext
-              items={links.map((item) => item.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              <div className="sortable-list">
-                {links.map((link) => (
-                  <SortableLink
-                    key={link.id}
-                    link={link}
-                    onDelete={remove}
-                    onToggle={toggle}
-                    onEdit={edit}
-                    confirmingDelete={pendingDeleteId === link.id}
+
+            <button className="button" disabled={busy || !value.trim()}>
+              {busy ? (
+                <Loader2 className="spin" size={17} />
+              ) : editingId ? (
+                <Save size={17} />
+              ) : (
+                <Plus size={17} />
+              )}{' '}
+              {editingId ? 'Enregistrer' : 'Ajouter le contact'}
+            </button>
+            <details className="link-options">
+              <summary>Autres plateformes et options</summary>
+              <div className="field-row two">
+                <label>
+                  Plateforme
+                  <select
+                    value={platform}
+                    onChange={(e) => setPlatform(e.target.value)}
+                  >
+                    {platforms.map((item) => (
+                      <option key={item} value={item}>
+                        {platformLabels[item]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Libellé optionnel
+                  <input
+                    value={label}
+                    onChange={(e) => setLabel(e.target.value)}
+                    placeholder={platformLabels[platform]}
                   />
-                ))}
+                </label>
               </div>
-            </SortableContext>
-          </DndContext>
-        ) : (
-          <div className="empty-state">
-            <SocialIcon platform="custom" size={24} />
-            <h3>Aucun lien pour le moment.</h3>
-            <p>Ajoutez votre premier contact avec le formulaire.</p>
+            </details>
           </div>
+        </form>
+        <section className="contacts-panel" id="mes-contacts">
+          <div className="list-heading">
+            <div>
+              <span className="panel-kicker">Visible sur votre Qard</span>
+              <h2>Mes contacts</h2>
+              <p>Activez, modifiez ou réordonnez sans quitter cette page.</p>
+            </div>
+            <span>{links.length}</span>
+          </div>
+          {links.length ? (
+            <DndContext
+              id={dndId}
+              collisionDetection={closestCenter}
+              onDragEnd={dragEnd}
+            >
+              <SortableContext
+                items={links.map((item) => item.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="sortable-list">
+                  {links.map((link) => (
+                    <SortableLink
+                      key={link.id}
+                      link={link}
+                      onDelete={remove}
+                      onToggle={toggle}
+                      onEdit={edit}
+                      confirmingDelete={pendingDeleteId === link.id}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          ) : (
+            <div className="empty-state">
+              <SocialIcon platform="custom" size={24} />
+              <h3>Aucun lien pour le moment.</h3>
+              <p>Ajoutez votre premier contact avec le formulaire.</p>
+            </div>
+          )}
+        </section>
+        {toast && (
+          <output className="qard-toast" aria-live="polite">
+            <Check size={15} />
+            {toast}
+          </output>
         )}
-      </section>
-      {toast && (
-        <output className="qard-toast" aria-live="polite">
-          <Check size={15} />
-          {toast}
-        </output>
-      )}
-    </div>
+      </div>
+    </>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
+import { motion } from 'motion/react';
+import { qardMotion } from '@/lib/qard/motion';
 import { useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -92,6 +94,10 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         appearanceRef.current = saved as Appearance;
         setAppearance(saved as Appearance);
         setStatus('Enregistré');
+      })
+      .catch(() => {
+        if (sequence === saveSequence.current)
+          setStatus('Erreur d’enregistrement. Réessayez.');
       });
     await saveQueue.current;
   }
@@ -155,6 +161,13 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                 onClick={() => setActiveSection(id as typeof activeSection)}
                 aria-pressed={activeSection === id}
               >
+                {activeSection === id && (
+                  <motion.i
+                    className="appearance-selection"
+                    layoutId="appearance-section"
+                    transition={qardMotion.spring}
+                  />
+                )}
                 <Icon size={17} />
                 <span>{label as string}</span>
               </button>
@@ -171,6 +184,34 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                     claire pour tous vos contacts.
                   </p>
                 </div>
+                <button
+                  type="button"
+                  className="signature-palette"
+                  aria-label="Appliquer la signature Qard marron beige crème"
+                  onClick={() =>
+                    void save({
+                      ...appearanceRef.current,
+                      theme: 'apricot-paper',
+                      background_type: 'gradient',
+                      background_value:
+                        'linear-gradient(145deg, #53331c, #936b45)',
+                      accent_color: '#59371e',
+                      text_color: '#382512',
+                      button_style: 'solid',
+                      font_family: 'inter',
+                      avatar_shape: 'circle',
+                      card_radius: 30,
+                      card_opacity: 0.96,
+                      card_blur: 12,
+                    })
+                  }
+                >
+                  <i aria-hidden="true" />
+                  <span>
+                    <b>La signature Qard</b>
+                    <small>Marron, beige et crème</small>
+                  </span>
+                </button>
                 <div
                   className="appearance-theme-categories"
                   role="tablist"
@@ -243,19 +284,17 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                     <ImageIcon size={19} />
                   </span>
                   <span>
-                    <b>Afficher ma photo</b>
+                    <b>Afficher ma bannière</b>
                     <small>
                       {data.profile.avatar_url || data.profile.banner_url
-                        ? 'Votre portrait devient le point focal de la face avant'
+                        ? 'La photo de couverture apparaît en haut de votre carte'
                         : 'Ajoutez d’abord une photo dans Profil'}
                     </small>
                   </span>
                   <input
                     type="checkbox"
                     checked={appearance.show_banner}
-                    disabled={
-                      !data.profile.avatar_url && !data.profile.banner_url
-                    }
+                    disabled={!data.profile.banner_url}
                     onChange={(e) =>
                       void save(updateDraft({ show_banner: e.target.checked }))
                     }

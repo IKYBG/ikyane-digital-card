@@ -18,7 +18,7 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
         width: 680,
         margin: 4,
         errorCorrectionLevel: 'H',
-        color: { dark: '#111a4f', light: '#ffffff' },
+        color: { dark: '#402612', light: '#ffffff' },
       });
   }, [url]);
   async function record() {
@@ -71,7 +71,9 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
     <div className="qr-layout">
       <section className="qr-display panel">
         <div className="qr-canvas">
-          <canvas ref={canvas} />
+          {/* Canvas is the generated, downloadable QR image. */}
+          {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
+          <canvas ref={canvas} role="img" aria-label={`QR code vers ${url}`} />
         </div>
         <p>Scannez-le pour ouvrir votre Qard.</p>
       </section>
