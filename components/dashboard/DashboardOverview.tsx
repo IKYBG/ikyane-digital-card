@@ -10,6 +10,7 @@ import {
   QrCode,
   UserRoundPen,
 } from 'lucide-react';
+import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { ShareActions } from '@/components/dashboard/ShareActions';
 import styles from '@/app/dashboard/dashboard.module.css';
 import type { QardData } from '@/types/database';
@@ -17,13 +18,11 @@ import type { QardData } from '@/types/database';
 export function DashboardOverview({
   data,
   url,
-  views,
-  clicks,
+  metrics,
 }: {
   data: QardData;
   url: string;
-  views: number | null;
-  clicks: number | null;
+  metrics: React.ReactNode;
 }) {
   const { profile, links, appearance } = data;
   const nextStep = !profile.avatar_url
@@ -77,6 +76,7 @@ export function DashboardOverview({
                   className={styles.avatar}
                   src={profile.avatar_url}
                   alt=""
+                  loading="eager"
                   width={120}
                   height={120}
                   sizes="(max-width: 700px) 28vw, 120px"
@@ -114,9 +114,7 @@ export function DashboardOverview({
             <Link href="/dashboard/editor">
               <Pencil size={20} /> Modifier
             </Link>
-            <Link href={`/u/${profile.slug}`} prefetch={false}>
-              Voir ma Qard <ArrowUpRight size={20} />
-            </Link>
+            <QardPreviewDialog data={data} />
           </div>
           <section className={styles.share}>
             <p className={styles.url}>
@@ -141,30 +139,44 @@ export function DashboardOverview({
             </Link>
           </article>
 
-          <article className={styles.sideCard}>
-            <span className={styles.sideLabel}>7 derniers jours</span>
-            <div className={styles.metrics}>
-              <div className={styles.metric}>
-                <strong>{views ?? 0}</strong>
-                <span>Vues</span>
-              </div>
-              <div className={styles.metric}>
-                <strong>{clicks ?? 0}</strong>
-                <span>Actions</span>
-              </div>
-              <div className={styles.metric}>
-                <strong>
-                  {views ? Math.round(((clicks ?? 0) / views) * 100) : 0}%
-                </strong>
-                <span>Taux</span>
-              </div>
-            </div>
-            <Link className={styles.textLink} href="/dashboard/analytics">
-              <BarChart3 size={15} /> Voir les statistiques
-            </Link>
-          </article>
+          {metrics}
         </div>
       </div>
     </div>
+  );
+}
+
+export function DashboardMetrics({
+  views,
+  clicks,
+}: {
+  views: number | null;
+  clicks: number | null;
+}) {
+  return (
+    <article className={styles.sideCard}>
+      <span className={styles.sideLabel}>7 derniers jours</span>
+      <div className={styles.metrics}>
+        <div className={styles.metric}>
+          <strong>{views ?? '—'}</strong>
+          <span>Vues</span>
+        </div>
+        <div className={styles.metric}>
+          <strong>{clicks ?? '—'}</strong>
+          <span>Actions</span>
+        </div>
+        <div className={styles.metric}>
+          <strong>
+            {views === null || clicks === null
+              ? '—'
+              : `${views ? Math.round((clicks / views) * 100) : 0}%`}
+          </strong>
+          <span>Taux</span>
+        </div>
+      </div>
+      <Link className={styles.textLink} href="/dashboard/analytics">
+        <BarChart3 size={15} /> Voir les statistiques
+      </Link>
+    </article>
   );
 }

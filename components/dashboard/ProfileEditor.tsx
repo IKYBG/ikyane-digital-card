@@ -115,13 +115,13 @@ const mobileQuestions = [
 ] as const;
 
 function subscribeToMobileViewport(onChange: () => void) {
-  const query = window.matchMedia('(max-width: 640px)');
+  const query = window.matchMedia('(max-width: 1000px)');
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 }
 
 function getMobileViewport() {
-  return window.matchMedia('(max-width: 640px)').matches;
+  return window.matchMedia('(max-width: 1000px)').matches;
 }
 
 export function ProfileEditor({ data }: { data: QardData }) {
@@ -135,7 +135,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const isMobile = useSyncExternalStore(
     subscribeToMobileViewport,
     getMobileViewport,
-    () => false,
+    () => true,
   );
   const [previewPreference, setPreviewPreference] = useState<boolean | null>(
     null,
@@ -389,10 +389,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
       );
       const payload = {
         platform: currentQuestion.field,
-        label: null,
+        label: existing?.label ?? '',
         url: normalizeSocialUrl(currentQuestion.field, answer),
-        username: answer.replace(/^@/, ''),
-        enabled: true,
+        username:
+          answer.trim().length <= 80 ? answer.trim().replace(/^@/, '') : '',
+        enabled: existing?.enabled ?? true,
       };
       const parsedLink = socialLinkSchema.safeParse(payload);
       if (!parsedLink.success) {
@@ -689,7 +690,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
         className={`editor-preview editor-live-card${previewVisible ? ' mobile-preview-open' : ''}`}
       >
         <div className="phone-frame">
-          <QardPreview data={preview} compact />
+          {previewVisible && <QardPreview data={preview} compact />}
         </div>
       </aside>
       {guideOpen && (

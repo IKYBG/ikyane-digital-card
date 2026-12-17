@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { AnimatePresence } from 'motion/react';
 import { QardDialog } from '@/components/qard/QardDialog';
 import { useRef, useState } from 'react';
 import {
@@ -184,122 +185,128 @@ export function MediaUploader({
         </button>
       )}
       {error && <small className="field-error">{error}</small>}
-      {selection && (
-        <QardDialog
-          className="image-cropper"
-          label={`Ajuster ${label}`}
-          onClose={closeCropper}
-        >
-          <section>
-            <header>
-              <div>
-                <span>Ajuster l’image</span>
-                <small>
-                  {bucket === 'avatars'
-                    ? 'Placez votre visage au centre du cercle.'
-                    : 'Tout ce cadre sera visible, jusque dans les coins arrondis.'}
-                </small>
+      <AnimatePresence>
+        {selection && (
+          <QardDialog
+            className="image-cropper"
+            label={`Ajuster ${label}`}
+            onClose={closeCropper}
+          >
+            <section>
+              <header>
+                <div>
+                  <span>Ajuster l’image</span>
+                  <small>
+                    {bucket === 'avatars'
+                      ? 'Placez votre visage au centre du cercle.'
+                      : 'Tout ce cadre sera visible, jusque dans les coins arrondis.'}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeCropper}
+                  aria-label="Fermer"
+                >
+                  <X size={18} />
+                </button>
+              </header>
+              <div
+                className={`cropper-stage ${bucket === 'banners' ? 'banner' : 'avatar'}`}
+              >
+                <Image
+                  src={selection.preview}
+                  alt="Aperçu du cadrage"
+                  fill
+                  unoptimized
+                  sizes="520px"
+                  style={{
+                    objectPosition: `${(crop.x + 100) / 2}% ${(crop.y + 100) / 2}%`,
+                    transformOrigin: `${(crop.x + 100) / 2}% ${(crop.y + 100) / 2}%`,
+                    transform: `scale(${crop.zoom})`,
+                  }}
+                />
+                <i aria-hidden="true" />
               </div>
-              <button type="button" onClick={closeCropper} aria-label="Fermer">
-                <X size={18} />
-              </button>
-            </header>
-            <div
-              className={`cropper-stage ${bucket === 'banners' ? 'banner' : 'avatar'}`}
-            >
-              <Image
-                src={selection.preview}
-                alt="Aperçu du cadrage"
-                fill
-                unoptimized
-                sizes="520px"
-                style={{
-                  objectPosition: `${(crop.x + 100) / 2}% ${(crop.y + 100) / 2}%`,
-                  transformOrigin: `${(crop.x + 100) / 2}% ${(crop.y + 100) / 2}%`,
-                  transform: `scale(${crop.zoom})`,
-                }}
-              />
-              <i aria-hidden="true" />
-            </div>
-            <div className="cropper-controls">
-              <label>
-                <span>
-                  <ZoomIn size={15} /> Zoom
-                </span>
-                <input
-                  type="range"
-                  min="1"
-                  max="2.4"
-                  step="0.01"
-                  value={crop.zoom}
-                  onChange={(event) =>
-                    setCrop((current) => ({
-                      ...current,
-                      zoom: Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-              <label>
-                <span>
-                  <Move size={15} /> Horizontal
-                </span>
-                <input
-                  type="range"
-                  min="-100"
-                  max="100"
-                  value={crop.x}
-                  onChange={(event) =>
-                    setCrop((current) => ({
-                      ...current,
-                      x: Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-              <label>
-                <span>
-                  <Move size={15} /> Vertical
-                </span>
-                <input
-                  type="range"
-                  min="-100"
-                  max="100"
-                  value={crop.y}
-                  onChange={(event) =>
-                    setCrop((current) => ({
-                      ...current,
-                      y: Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-            </div>
-            <footer>
-              <button
-                type="button"
-                className="button button-ghost"
-                onClick={closeCropper}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="button"
-                onClick={() => void upload()}
-                disabled={loading}
-              >
-                {loading ? (
-                  <Loader2 className="spin" size={17} />
-                ) : (
-                  <Check size={17} />
-                )}
-                Utiliser ce cadrage
-              </button>
-            </footer>
-          </section>
-        </QardDialog>
-      )}
+              <div className="cropper-controls">
+                <label>
+                  <span>
+                    <ZoomIn size={15} /> Zoom
+                  </span>
+                  <input
+                    type="range"
+                    min="1"
+                    max="2.4"
+                    step="0.01"
+                    value={crop.zoom}
+                    onChange={(event) =>
+                      setCrop((current) => ({
+                        ...current,
+                        zoom: Number(event.target.value),
+                      }))
+                    }
+                  />
+                </label>
+                <label>
+                  <span>
+                    <Move size={15} /> Horizontal
+                  </span>
+                  <input
+                    type="range"
+                    min="-100"
+                    max="100"
+                    value={crop.x}
+                    onChange={(event) =>
+                      setCrop((current) => ({
+                        ...current,
+                        x: Number(event.target.value),
+                      }))
+                    }
+                  />
+                </label>
+                <label>
+                  <span>
+                    <Move size={15} /> Vertical
+                  </span>
+                  <input
+                    type="range"
+                    min="-100"
+                    max="100"
+                    value={crop.y}
+                    onChange={(event) =>
+                      setCrop((current) => ({
+                        ...current,
+                        y: Number(event.target.value),
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+              <footer>
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  onClick={closeCropper}
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void upload()}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <Loader2 className="spin" size={17} />
+                  ) : (
+                    <Check size={17} />
+                  )}
+                  Utiliser ce cadrage
+                </button>
+              </footer>
+            </section>
+          </QardDialog>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

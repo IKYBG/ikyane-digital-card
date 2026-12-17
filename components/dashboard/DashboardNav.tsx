@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -19,7 +19,10 @@ import {
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { QardDialog } from '@/components/qard/QardDialog';
 import { QardLogo } from '@/components/qard/QardLogo';
+
+const MotionLink = motion.create(Link);
 
 const items = [
   {
@@ -73,27 +76,32 @@ export function DashboardNav({
   const path = currentPath ?? pathname;
   const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
-  const menuRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (moreOpen) menuRef.current?.showModal();
-    else menuRef.current?.close();
-  }, [moreOpen]);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
 
   async function signOut() {
     if (signingOut) return;
     setSigningOut(true);
-    const { error } = await createClient().auth.signOut();
-    if (error) {
+    setSignOutError('');
+    try {
+      const { error } = await createClient().auth.signOut();
+      if (error) throw error;
+      router.push('/');
+      router.refresh();
+    } catch {
+      setSignOutError('Déconnexion impossible. Réessayez.');
+    } finally {
       setSigningOut(false);
-      return;
     }
-    router.push('/');
-    router.refresh();
   }
 
   return (
     <>
+      {signOutError && (
+        <p className="toast" role="alert">
+          {signOutError}
+        </p>
+      )}
       <div className="dashboard-mobile-topbar">
         <QardLogo href="/dashboard" />
         <Link
@@ -162,7 +170,10 @@ export function DashboardNav({
       </aside>
       <nav className="mobile-dashboard-nav" aria-label="Navigation dashboard">
         {mobileItems.map(({ href, label, shortLabel, icon: Icon }) => (
-          <Link
+          <MotionLink
+            layout
+            transition={qardMotion.spring}
+            whileTap={{ scale: 0.94 }}
             key={href}
             href={href}
             onClick={() => setMoreOpen(false)}
@@ -181,8 +192,17 @@ export function DashboardNav({
             <span className="mobile-nav-icon">
               <Icon size={23} />
             </span>
-            <span>{shortLabel}</span>
-          </Link>
+            <motion.span
+              initial={false}
+              animate={{
+                width: isActive(path, href) ? 'auto' : 0,
+                opacity: isActive(path, href) ? 1 : 0,
+              }}
+              className="nav-label"
+            >
+              {shortLabel}
+            </motion.span>
+          </MotionLink>
         ))}
         <button
           type="button"
@@ -207,24 +227,13 @@ export function DashboardNav({
           <span>Plus</span>
         </button>
       </nav>
-      {moreOpen && (
-        <div className="mobile-more-backdrop">
-          <button
-            type="button"
-            className="mobile-more-dismiss"
-            aria-label="Fermer le menu"
-            onClick={() => setMoreOpen(false)}
-          />
-          <dialog
-            ref={menuRef}
-            onCancel={() => setMoreOpen(false)}
+      <AnimatePresence>
+        {moreOpen && (
+          <QardDialog
             id="dashboard-mobile-more"
+            label="Navigation"
             className="mobile-more-sheet"
-            aria-modal="true"
-            aria-labelledby="mobile-more-title"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setMoreOpen(false);
-            }}
+            onClose={() => setMoreOpen(false)}
           >
             <header>
               <div>
@@ -235,7 +244,6 @@ export function DashboardNav({
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Fermer le menu"
-                autoFocus
               >
                 <X size={19} />
               </button>
@@ -299,9 +307,9 @@ export function DashboardNav({
                 {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
               </button>
             </div>
-          </dialog>
-        </div>
-      )}
+          </QardDialog>
+        )}
+      </AnimatePresence>
     </>
   );
 }

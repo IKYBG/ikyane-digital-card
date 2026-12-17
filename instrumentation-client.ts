@@ -1,0 +1,79 @@
+/** Opt-in local QA only. No telemetry leaves the browser. Enable for a QA build with
+ * NEXT_PUBLIC_QARD_PERF=1; disabled and eliminated from normal builds. */
+if (process.env.NEXT_PUBLIC_QARD_PERF === '1') {
+  const metrics: Record<string, number> = {};
+  let output: HTMLOutputElement;
+  const render = () => {
+    if (output) output.value = JSON.stringify(metrics);
+  };
+  const observe = (
+    type: string,
+    callback: (entry: PerformanceEntry) => void,
+  ) => {
+    try {
+      new PerformanceObserver((list) => {
+        list.getEntries().forEach(callback);
+        render();
+      }).observe({ type, buffered: true });
+    } catch {
+      /* Browser does not expose this metric. */
+    }
+  };
+  observe('largest-contentful-paint', (e) => {
+    metrics.lcpMs = Math.round(e.startTime);
+  });
+  observe('layout-shift', (e) => {
+    const shift = e as PerformanceEntry & {
+      value: number;
+      hadRecentInput: boolean;
+    };
+    if (!shift.hadRecentInput)
+      metrics.cls = Number(((metrics.cls ?? 0) + shift.value).toFixed(4));
+  });
+  observe('longtask', (e) => {
+    metrics.longTasks = (metrics.longTasks ?? 0) + 1;
+    metrics.longTaskMs = Math.round((metrics.longTaskMs ?? 0) + e.duration);
+  });
+  const setup = () => {
+    const details = document.createElement('details');
+    details.id = 'qard-perf';
+    details.style.cssText =
+      'position:fixed;right:8px;top:8px;z-index:9999;max-width:280px;background:#fff;color:#222;padding:8px;font:12px monospace;border:1px solid #555';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Mesures locales';
+    details.append(summary);
+    output = document.createElement('output');
+    output.style.cssText = 'display:block;overflow-wrap:anywhere';
+    details.append(output);
+    const button = document.createElement('button');
+    button.textContent = 'Mesurer 3 secondes';
+    details.append(button);
+    button.onclick = () => {
+      const times: number[] = [];
+      let last = 0,
+        start = 0;
+      const frame = (now: number) => {
+        if (!start) start = now;
+        if (last) times.push(now - last);
+        last = now;
+        if (now - start < 3000 && !document.hidden)
+          requestAnimationFrame(frame);
+        else {
+          times.sort((a, b) => a - b);
+          metrics.frameP95Ms = Number(
+            (times[Math.floor(times.length * 0.95)] ?? 0).toFixed(1),
+          );
+          metrics.frames = times.length;
+          metrics.framesOver25ms = times.filter((t) => t > 25).length;
+          render();
+        }
+      };
+      requestAnimationFrame(frame);
+    };
+    document.body.append(details);
+    render();
+  };
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', setup, { once: true });
+  else setup();
+}

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy, Share2 } from 'lucide-react';
 export function ShareActions({
   url,
@@ -9,11 +10,7 @@ export function ShareActions({
   url: string;
   published?: boolean;
 }) {
-  const [feedback, setFeedback] = useState('');
-  function flash(message: string) {
-    setFeedback(message);
-    window.setTimeout(() => setFeedback(''), 1800);
-  }
+  const [feedback, flash] = useFeedback();
   async function share() {
     if (!published) return;
     try {
@@ -47,16 +44,25 @@ export function ShareActions({
   return (
     <div className="inline-actions">
       <button onClick={() => void copy()}>
-        <Copy size={16} /> Copier
+        {feedback === 'Lien copié' ? <Check size={16} /> : <Copy size={16} />}{' '}
+        {feedback === 'Lien copié' ? 'Copié' : 'Copier'}
       </button>
       <button onClick={() => void share()}>
         <Share2 size={16} /> Partager
       </button>
-      {feedback && (
-        <output>
-          <Check size={14} /> {feedback}
-        </output>
-      )}
+      <AnimatePresence>
+        {feedback && (
+          <motion.output
+            className="share-feedback"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 5 }}
+            aria-live="polite"
+          >
+            <Check size={14} /> {feedback}
+          </motion.output>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

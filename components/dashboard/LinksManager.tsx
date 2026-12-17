@@ -1,5 +1,6 @@
 'use client';
-import { useState, useId } from 'react';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { useState, useId, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
@@ -111,6 +112,8 @@ export function LinksManager({
   initialLinks: SocialLink[];
 }) {
   const dndId = useId();
+  const reordering = useRef(false);
+  const pending = useRef(new Set<string>());
   const [links, setLinks] = useState(initialLinks);
   const [platform, setPlatform] = useState('instagram');
   const [label, setLabel] = useState('');
@@ -118,25 +121,23 @@ export function LinksManager({
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [toast, setToast] = useState('');
-  const flash = (text: string) => {
-    setToast(text);
-    setTimeout(() => setToast(''), 1800);
-  };
+  const [toast, flash] = useFeedback();
   async function saveLink() {
-    if (!value.trim()) return;
+    if (busy || !value.trim()) return;
     setBusy(true);
     const payload = {
       profile_id: profile.id,
       platform,
-      label: label.trim() || null,
+      label: label.trim(),
       url: normalizeSocialUrl(platform, value),
-      username: value.replace(/^@/, ''),
+      username: value.trim().length <= 80 ? value.trim().replace(/^@/, '') : '',
       position: editingId
         ? (links.find((item) => item.id === editingId)?.position ??
           links.length)
         : links.length,
-      enabled: true,
+      enabled: editingId
+        ? (links.find((item) => item.id === editingId)?.enabled ?? true)
+        : true,
     };
     const parsed = socialLinkSchema.safeParse(payload);
     if (!parsed.success) {
@@ -186,57 +187,93 @@ export function LinksManager({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   async function remove(id: string) {
+    if (pending.current.has(id)) return;
     if (pendingDeleteId !== id) {
       setPendingDeleteId(id);
       flash('Appuyez à nouveau pour confirmer la suppression');
       return;
     }
-    const { error } = await createClient()
-      .from('qard_social_links')
-      .delete()
-      .eq('id', id);
-    if (!error) {
-      setLinks(links.filter((item) => item.id !== id));
+    pending.current.add(id);
+    try {
+      const { error } = await createClient()
+        .from('qard_social_links')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+      setLinks((current) => current.filter((item) => item.id !== id));
       setPendingDeleteId(null);
       flash('Lien supprimé');
-    } else flash('Suppression impossible');
+    } catch {
+      flash('Suppression impossible. Réessayez.');
+    } finally {
+      pending.current.delete(id);
+    }
   }
   async function toggle(link: SocialLink) {
+    if (pending.current.has(link.id)) return;
+    pending.current.add(link.id);
     const enabled = !link.enabled;
-    const { error } = await createClient()
-      .from('qard_social_links')
-      .update({ enabled })
-      .eq('id', link.id);
-    if (!error)
-      setLinks(
-        links.map((item) =>
-          item.id === link.id ? { ...item, enabled } : item,
+    setLinks((current) =>
+      current.map((item) =>
+        item.id === link.id ? { ...item, enabled } : item,
+      ),
+    );
+    try {
+      const { error } = await createClient()
+        .from('qard_social_links')
+        .update({ enabled })
+        .eq('id', link.id);
+      if (error) throw error;
+    } catch {
+      setLinks((current) =>
+        current.map((item) =>
+          item.id === link.id ? { ...item, enabled: link.enabled } : item,
         ),
       );
+      flash('Modification non enregistrée. Réessayez.');
+    } finally {
+      pending.current.delete(link.id);
+    }
   }
   async function dragEnd(event: DragEndEvent) {
-    if (!event.over || event.active.id === event.over.id) return;
+    if (reordering.current || !event.over || event.active.id === event.over.id)
+      return;
     const from = links.findIndex((item) => item.id === event.active.id);
     const to = links.findIndex((item) => item.id === event.over?.id);
+    if (from < 0 || to < 0) return;
+    reordering.current = true;
     const reordered = arrayMove(links, from, to).map((item, position) => ({
       ...item,
       position,
     }));
     setLinks(reordered);
     const supabase = createClient();
-    const results = await Promise.all(
-      reordered.map((item) =>
-        supabase
+    try {
+      const results = await Promise.all(
+        reordered.map((item) =>
+          supabase
+            .from('qard_social_links')
+            .update({ position: item.position })
+            .eq('id', item.id),
+        ),
+      );
+      if (results.some(({ error }) => error)) throw new Error('order');
+      flash('Ordre enregistré');
+    } catch {
+      flash('Ordre non confirmé. Réessayez.');
+      try {
+        const { data } = await supabase
           .from('qard_social_links')
-          .update({ position: item.position })
-          .eq('id', item.id),
-      ),
-    );
-    flash(
-      results.some(({ error }) => error)
-        ? 'Ordre non enregistré'
-        : 'Ordre enregistré',
-    );
+          .select('*')
+          .eq('profile_id', profile.id)
+          .order('position');
+        if (data) setLinks(data as SocialLink[]);
+      } catch {
+        /* Keep the visible draft until the next successful refresh. */
+      }
+    } finally {
+      reordering.current = false;
+    }
   }
   return (
     <>
@@ -433,18 +470,28 @@ export function LinksManager({
                 items={links.map((item) => item.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="sortable-list">
-                  {links.map((link) => (
-                    <SortableLink
-                      key={link.id}
-                      link={link}
-                      onDelete={remove}
-                      onToggle={toggle}
-                      onEdit={edit}
-                      confirmingDelete={pendingDeleteId === link.id}
-                    />
-                  ))}
-                </div>
+                <motion.div layout className="sortable-list">
+                  <AnimatePresence initial={false}>
+                    {links.map((link) => (
+                      <motion.div
+                        key={link.id}
+                        layout="position"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={qardMotion.spring}
+                      >
+                        <SortableLink
+                          link={link}
+                          onDelete={remove}
+                          onToggle={toggle}
+                          onEdit={edit}
+                          confirmingDelete={pendingDeleteId === link.id}
+                        />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </motion.div>
               </SortableContext>
             </DndContext>
           ) : (

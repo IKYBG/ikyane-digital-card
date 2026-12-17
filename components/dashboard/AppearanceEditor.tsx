@@ -2,16 +2,10 @@
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
+import { useCompactViewport } from '@/components/qard/useCompactViewport';
+import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { useMemo, useRef, useState } from 'react';
-import {
-  Check,
-  Eye,
-  EyeOff,
-  ImageIcon,
-  Lock,
-  Palette,
-  Waves,
-} from 'lucide-react';
+import { Check, ImageIcon, Lock, Palette, Waves } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
   appearanceThemeCategories,
@@ -37,15 +31,15 @@ const QardPreview = dynamic(
 export function AppearanceEditor({ data }: { data: QardData }) {
   const [appearance, setAppearance] = useState(data.appearance);
   const [status, setStatus] = useState('');
-  const [showMobilePreview, setShowMobilePreview] = useState(true);
+  const isMobile = useCompactViewport();
   const initialThemeCategory =
     appearanceThemes.find((theme) => theme.id === data.appearance.theme)
       ?.category ?? 'essential';
   const [themeCategory, setThemeCategory] =
     useState<AppearanceThemeCategory>(initialThemeCategory);
-  const [activeSection, setActiveSection] = useState<'ambiance' | 'mouvement'>(
-    'ambiance',
-  );
+  const [activeSection, setActiveSection] = useState<
+    'ambiance' | 'mouvement' | 'details'
+  >('ambiance');
   const appearanceRef = useRef(data.appearance);
   const saveSequence = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -75,6 +69,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     saveQueue.current = saveQueue.current
       .catch(() => undefined)
       .then(async () => {
+        if (sequence !== saveSequence.current) return;
         const { data: saved, error } = await createClient()
           .from('qard_appearance')
           .update(parsed.data)
@@ -123,14 +118,9 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   }
   return (
     <div className="appearance-layout">
-      <button
-        type="button"
-        className="mobile-preview-toggle"
-        onClick={() => setShowMobilePreview((current) => !current)}
-      >
-        {showMobilePreview ? <EyeOff size={16} /> : <Eye size={16} />}
-        {showMobilePreview ? 'Masquer l’aperçu' : 'Voir l’aperçu'}
-      </button>
+      <div className="mobile-preview-toggle">
+        <QardPreviewDialog data={preview} />
+      </div>
       <div className="appearance-controls">
         <section className="panel appearance-studio appearance-studio-v2">
           <header className="appearance-studio-head">
@@ -153,6 +143,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             {[
               ['ambiance', 'Ambiance', Palette],
               ['mouvement', 'Mouvement', Waves],
+              ['details', 'Détails', Palette],
             ].map(([id, label, Icon]) => (
               <button
                 key={id as string}
@@ -175,6 +166,140 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           </nav>
 
           <div className="appearance-stage">
+            {activeSection === 'details' && (
+              <motion.section
+                className="appearance-stage-section"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <div className="appearance-stage-heading">
+                  <h3>Votre finition</h3>
+                  <p>Chaque réglage reste propre à votre carte.</p>
+                </div>
+                <div className="appearance-detail-grid">
+                  <label>
+                    Couleur des boutons
+                    <input
+                      type="color"
+                      value={appearance.accent_color}
+                      onChange={(e) =>
+                        void save(updateDraft({ accent_color: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Couleur du texte
+                    <input
+                      type="color"
+                      value={appearance.text_color}
+                      onChange={(e) =>
+                        void save(updateDraft({ text_color: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Typographie
+                    <select
+                      value={appearance.font_family}
+                      onChange={(e) =>
+                        void save(
+                          updateDraft({
+                            font_family: e.target
+                              .value as Appearance['font_family'],
+                          }),
+                        )
+                      }
+                    >
+                      <option value="inter">Qard Sans</option>
+                      <option value="geist">Système</option>
+                      <option value="serif">Éditoriale</option>
+                      <option value="mono">Monospace</option>
+                    </select>
+                  </label>
+                  <label>
+                    Portrait
+                    <select
+                      value={appearance.avatar_shape}
+                      onChange={(e) =>
+                        void save(
+                          updateDraft({
+                            avatar_shape: e.target
+                              .value as Appearance['avatar_shape'],
+                          }),
+                        )
+                      }
+                    >
+                      <option value="circle">Cercle</option>
+                      <option value="rounded">Arrondi</option>
+                      <option value="square">Carré</option>
+                    </select>
+                  </label>
+                  <label>
+                    Boutons
+                    <select
+                      value={appearance.button_style}
+                      onChange={(e) =>
+                        void save(
+                          updateDraft({
+                            button_style: e.target
+                              .value as Appearance['button_style'],
+                          }),
+                        )
+                      }
+                    >
+                      <option value="solid">Pleins</option>
+                      <option value="glass">Verre</option>
+                      <option value="outline">Contour</option>
+                      <option value="minimal">Discrets</option>
+                    </select>
+                  </label>
+                  <label>
+                    Arrondi · {appearance.card_radius}px
+                    <input
+                      type="range"
+                      min="0"
+                      max="48"
+                      value={appearance.card_radius}
+                      onChange={(e) =>
+                        updateDraft({ card_radius: Number(e.target.value) })
+                      }
+                      onPointerUp={() => void save(appearanceRef.current)}
+                      onKeyUp={() => void save(appearanceRef.current)}
+                    />
+                  </label>
+                  <label>
+                    Opacité · {Math.round(appearance.card_opacity * 100)}%
+                    <input
+                      type="range"
+                      min="35"
+                      max="100"
+                      value={Math.round(appearance.card_opacity * 100)}
+                      onChange={(e) =>
+                        updateDraft({
+                          card_opacity: Number(e.target.value) / 100,
+                        })
+                      }
+                      onPointerUp={() => void save(appearanceRef.current)}
+                      onKeyUp={() => void save(appearanceRef.current)}
+                    />
+                  </label>
+                  <label>
+                    Verre · {appearance.card_blur}px
+                    <input
+                      type="range"
+                      min="0"
+                      max="32"
+                      value={appearance.card_blur}
+                      onChange={(e) =>
+                        updateDraft({ card_blur: Number(e.target.value) })
+                      }
+                      onPointerUp={() => void save(appearanceRef.current)}
+                      onKeyUp={() => void save(appearanceRef.current)}
+                    />
+                  </label>
+                </div>
+              </motion.section>
+            )}
             {activeSection === 'ambiance' && (
               <section className="appearance-stage-section">
                 <div className="appearance-stage-heading">
@@ -345,17 +470,17 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           </div>
         </section>
       </div>
-      <aside
-        className={`editor-preview appearance-live-preview${showMobilePreview ? ' mobile-visible' : ''}`}
-      >
-        <div className="phone-frame">
-          <QardPreview
-            key={`${appearance.animation_enabled}-${appearance.animation_style}`}
-            data={preview}
-            compact
-          />
-        </div>
-      </aside>
+      {!isMobile && (
+        <aside className="editor-preview appearance-live-preview">
+          <div className="phone-frame">
+            <QardPreview
+              key={`${appearance.animation_enabled}-${appearance.animation_style}`}
+              data={preview}
+              compact
+            />
+          </div>
+        </aside>
+      )}
     </div>
   );
 }

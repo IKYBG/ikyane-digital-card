@@ -70,6 +70,7 @@ export function SettingsForm({
     };
   }, [slug, profile.slug]);
   async function saveProfile() {
+    if (busy) return;
     if (!name.trim()) {
       setStatusTone('error');
       return setStatus('Ajoute un nom affiché.');
@@ -82,69 +83,97 @@ export function SettingsForm({
       );
     }
     setBusy('profile');
-    setStatusTone('loading');
-    setStatus('Enregistrement…');
-    if (parsed.data !== profile.slug) {
-      const response = await fetch('/api/profile/slug', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ slug: parsed.data }),
-      });
-      if (!response.ok) {
-        setBusy(null);
-        setStatusTone('error');
-        return setStatus((await response.json()).error);
+    try {
+      setStatusTone('loading');
+      setStatus('Enregistrement…');
+      if (parsed.data !== profile.slug) {
+        const response = await fetch('/api/profile/slug', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ slug: parsed.data }),
+        });
+        if (!response.ok) {
+          setBusy(null);
+          setStatusTone('error');
+          return setStatus((await response.json()).error);
+        }
       }
+      const { error } = await createClient()
+        .from('qard_profiles')
+        .update({ display_name: name.trim() })
+        .eq('id', profile.id);
+      setStatusTone(error ? 'error' : 'success');
+      setStatus(error ? error.message : 'Profil enregistré');
+      setBusy(null);
+      router.refresh();
+    } catch {
+      setStatusTone('error');
+      setStatus('Connexion interrompue. Réessayez.');
+    } finally {
+      setBusy(null);
     }
-    const { error } = await createClient()
-      .from('qard_profiles')
-      .update({ display_name: name.trim() })
-      .eq('id', profile.id);
-    setStatusTone(error ? 'error' : 'success');
-    setStatus(error ? error.message : 'Profil enregistré');
-    setBusy(null);
-    router.refresh();
   }
   async function saveAccount() {
+    if (busy) return;
+    if (email === accountEmail && !password) {
+      setStatusTone('success');
+      setStatus('Aucune modification à enregistrer.');
+      return;
+    }
     if (!email.trim()) {
       setStatusTone('error');
       return setStatus('Ajoute une adresse email valide.');
     }
     setBusy('account');
-    setStatusTone('loading');
-    setStatus('Enregistrement…');
-    const changes: { email?: string; password?: string } = {};
-    if (email !== accountEmail) changes.email = email;
-    if (password) changes.password = password;
-    const { error } = await createClient().auth.updateUser(changes);
-    setStatusTone(error ? 'error' : 'success');
-    setStatus(
-      error
-        ? error.message
-        : changes.email
-          ? 'Vérifie le nouvel email pour confirmer.'
-          : 'Compte mis à jour',
-    );
-    setPassword('');
-    setBusy(null);
+    try {
+      setStatusTone('loading');
+      setStatus('Enregistrement…');
+      const changes: { email?: string; password?: string } = {};
+      if (email !== accountEmail) changes.email = email;
+      if (password) changes.password = password;
+      const { error } = await createClient().auth.updateUser(changes);
+      setStatusTone(error ? 'error' : 'success');
+      setStatus(
+        error
+          ? error.message
+          : changes.email
+            ? 'Vérifie le nouvel email pour confirmer.'
+            : 'Compte mis à jour',
+      );
+      if (!error) setPassword('');
+    } catch {
+      setStatusTone('error');
+      setStatus('Connexion interrompue. Réessayez.');
+    } finally {
+      setBusy(null);
+    }
   }
   async function removeAccount() {
-    if (deleteText !== 'SUPPRIMER') return;
+    if (busy || deleteText !== 'SUPPRIMER') return;
     setBusy('delete');
-    setStatusTone('loading');
-    setStatus('Suppression…');
-    const response = await fetch('/api/account', {
-      method: 'DELETE',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ confirmation: deleteText }),
-    });
-    if (!response.ok) {
-      setBusy(null);
+    try {
+      setStatusTone('loading');
+      setStatus('Suppression…');
+      const response = await fetch('/api/account', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ confirmation: deleteText }),
+      });
+      if (!response.ok) {
+        setBusy(null);
+        setStatusTone('error');
+        return setStatus(
+          'Suppression impossible. Reconnecte-toi puis réessaie.',
+        );
+      }
+      router.push('/');
+      router.refresh();
+    } catch {
       setStatusTone('error');
-      return setStatus('Suppression impossible. Reconnecte-toi puis réessaie.');
+      setStatus('Suppression non confirmée. Reconnectez-vous pour vérifier.');
+    } finally {
+      setBusy(null);
     }
-    router.push('/');
-    router.refresh();
   }
   return (
     <div className="settings-stack">

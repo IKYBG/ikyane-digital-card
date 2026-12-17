@@ -61,7 +61,17 @@ export function QardPreview({
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [isFlipping, setIsFlipping] = useState(false);
   const focusAfterFlip = useRef(false);
-  useEffect(() => {
+  const gestureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (tiltFrameRef.current !== null)
+        cancelAnimationFrame(tiltFrameRef.current);
+      if (gestureTimer.current !== null) clearTimeout(gestureTimer.current);
+    },
+    [],
+  );
+  const finishFlip = () => {
+    setIsFlipping(false);
     if (!focusAfterFlip.current) return;
     cardRef.current
       ?.querySelector<HTMLElement>(
@@ -69,7 +79,7 @@ export function QardPreview({
       )
       ?.focus({ preventScroll: true });
     focusAfterFlip.current = false;
-  }, [side]);
+  };
   const enabledLinks = data.links.filter(
     (link) => link.enabled && isSafePublicUrl(link.platform, link.url),
   );
@@ -183,7 +193,8 @@ export function QardPreview({
     if (!isClick && !isHorizontalDrag) return;
     dragFlippedRef.current = true;
     flip();
-    window.setTimeout(() => {
+    if (gestureTimer.current !== null) clearTimeout(gestureTimer.current);
+    gestureTimer.current = setTimeout(() => {
       dragFlippedRef.current = false;
     }, 320);
   };
@@ -194,7 +205,7 @@ export function QardPreview({
     dragFlippedRef.current = false;
   };
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || event.pointerType === 'touch') return;
+    if (reducedMotion || isFlipping || event.pointerType === 'touch') return;
     const element = cardRef.current;
     if (!element) return;
     const clientX = event.clientX;
@@ -224,7 +235,7 @@ export function QardPreview({
       target={link.url.startsWith('http') ? '_blank' : undefined}
       rel="noreferrer"
       key={link.id}
-      className={`${styles.contactItem} qref-contact-item ${link.platform}`}
+      className={`${styles.contactItem} ${link.platform}`}
       data-qard-link-id={
         analyticsAttributes && !link.id.startsWith('profile-')
           ? link.id
@@ -259,7 +270,7 @@ export function QardPreview({
       }
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
-      className={`${styles.root} qard-premium buttons-${appearance.button_style} avatar-${appearance.avatar_shape} font-${appearance.font_family}${compact ? ` ${styles.compact}` : ''}`}
+      className={`${styles.root} buttons-${appearance.button_style} avatar-${appearance.avatar_shape} font-${appearance.font_family}${compact ? ` ${styles.compact}` : ''}`}
       style={vars}
     >
       <div
@@ -287,7 +298,7 @@ export function QardPreview({
                 ? { duration: 0 }
                 : { duration: qardMotion.flip, ease: [0.32, 0.03, 0.2, 1] }
             }
-            onAnimationComplete={() => setIsFlipping(false)}
+            onAnimationComplete={finishFlip}
             data-turning={isFlipping}
           >
             <section

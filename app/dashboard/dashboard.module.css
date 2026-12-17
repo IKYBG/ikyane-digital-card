@@ -30,15 +30,15 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(270px, 0.8fr);
-  gap: 44px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(230px, 0.8fr);
+  gap: clamp(20px, 3vw, 44px);
 }
 .main {
   min-width: 0;
 }
 .card {
   position: relative;
-  margin-bottom: 105px;
+  margin-bottom: 28px;
   background: var(--q-paper);
   border: 1px solid #fff7e6bd;
   border-radius: 36px;
@@ -95,10 +95,9 @@
   flex-shrink: 0;
 }
 .ticket {
-  position: absolute;
-  left: 8%;
-  right: 6%;
-  top: calc(100% - 34px);
+  position: relative;
+  margin: 18px -3px -105px 3px;
+  top: 0;
   display: flex;
   align-items: center;
   gap: 18px;
@@ -160,7 +159,8 @@
   gap: 14px;
   margin: 26px 4px 0;
 }
-.actions a {
+.actions a,
+.actions button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -327,8 +327,6 @@
     height: 42px;
   }
   .ticket {
-    left: 8%;
-    right: 6%;
     padding: 17px 23px;
   }
   .ticket > span:last-child {
@@ -347,7 +345,8 @@
   .actions {
     gap: 14px;
   }
-  .actions a {
+  .actions a,
+  .actions button {
     font-size: 16px;
     padding: 9px 5px;
   }
@@ -412,4 +411,71 @@
   clip-path: none;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 64' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 42C80-4 110 37 200 27S330 10 400 0V64H0Z'/%3E%3C/svg%3E")
     0 0/100% 100% no-repeat;
+}
+
+@media (min-width: 1001px) and (max-width: 1200px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .card {
+    margin-bottom: 108px;
+  }
+}
+@media (min-width: 1201px) {
+  .card {
+    margin-bottom: 108px;
+  }
+}
+@media (max-width: 370px) {
+  .card {
+    padding-inline: 16px;
+  }
+  .identity {
+    gap: 10px;
+  }
+  .identity h2 {
+    font-size: 23px;
+  }
+  .identity p {
+    font-size: 16px;
+  }
+  .edit {
+    width: 36px;
+    height: 44px;
+  }
+  .ticket {
+    padding: 14px 10px;
+  }
+  .ticket > span:last-child {
+    padding-left: 10px;
+  }
+  .ticket strong {
+    font-size: 18px;
+    white-space: normal;
+  }
+  .actions {
+    margin-inline: 0;
+    gap: 10px;
+  }
+  .actions a,
+  .actions button {
+    font-size: 14px;
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .share {
+    margin-inline: -22px;
+    padding-inline: 28px;
+  }
+}
+@media (min-width: 1001px) {
+  .share {
+    margin-inline: 0;
+    border-radius: 0 0 24px 24px;
+  }
 }
