@@ -1,13 +1,7 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  QrCode,
-  UserRound,
-  Link2,
-} from 'lucide-react';
+import { ArrowRight, QrCode, UserRound, Link2 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { QardLogo } from './QardLogo';
 import { qardMotion } from '@/lib/qard/motion';
@@ -16,22 +10,20 @@ export function Landing() {
   return (
     <main className="qard-landing">
       <header>
-        <QardLogo />
         <nav aria-label="Navigation principale">
-          <Link href="/pricing">Les offres</Link>
-          <Link href="/login" className="outline-pill">
-            Se connecter <ArrowUpRight size={17} />
-          </Link>
+          <Link href="/card">Exemple</Link>
+          <Link href="/pricing">Tarifs</Link>
+          <Link href="/login">Connexion</Link>
         </nav>
       </header>
       <section className="landing-intro">
         <div className="landing-photograph">
           <Image
-            src="/design/rencontre-signup.webp"
+            src="/design/rencontre-landing.webp"
             alt="Deux personnes se rencontrent dans une rue ensoleillée"
             fill
             priority
-            sizes="(min-width: 900px) 57vw, 100vw"
+            sizes="100vw"
           />
         </div>
         <motion.div
@@ -40,27 +32,22 @@ export function Landing() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: qardMotion.ease }}
         >
-          <span className="landing-caption">
-            Chaque rencontre peut compter.
-          </span>
-          <h1>
-            Scanne.
-            <br />
-            Une nouvelle façon
-            <br />
-            de se présenter.
+          <h1 className="landing-wordmark" aria-label="Qard">
+            Qard<span aria-hidden="true">*</span>
           </h1>
           <p>
-            Votre photo, vos réseaux, vos coordonnées.
+            Quelques secondes pour se rencontrer.
             <br />
-            Une carte à votre image, partagée en un geste.
+            Un scan pour se retrouver.
           </p>
-          <Link className="button" href="/signup">
-            Créer ma Qard <ArrowRight size={23} />
-          </Link>
-          <span className="landing-reassurance">
-            Gratuit. Sans application à télécharger.
-          </span>
+          <div className="qard-landing-actions">
+            <Link className="landing-cta landing-cta-primary" href="/signup">
+              Créer ma Qard <ArrowRight aria-hidden="true" />
+            </Link>
+            <Link className="landing-cta landing-cta-example" href="/card">
+              Voir un exemple <ArrowRight aria-hidden="true" />
+            </Link>
+          </div>
         </motion.div>
       </section>
       <section className="landing-how" aria-label="Comment fonctionne Qard">
