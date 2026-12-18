@@ -588,3 +588,19 @@ html:has(.dashboard-shell) {
     margin-inline: -36px;
   }
 }
+
+/* Successful sign-in: the form yields while navigation loads, with no delay. */
+.auth-form[data-entering='true'] {
+  animation: q-auth-depart 220ms var(--q-ease) both;
+}
+@keyframes q-auth-depart {
+  to {
+    opacity: 0.35;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-form[data-entering='true'] {
+    animation: none;
+  }
+}

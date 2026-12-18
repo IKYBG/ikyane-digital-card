@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useReducedMotion } from 'motion/react';
 import { WorkspaceSkeleton } from './WorkspaceSkeleton';
+import { useAuthArrival } from '@/components/qard/MotionProvider';
 import { qardMotion } from '@/lib/qard/motion';
 
 const workspaceOrder = [
@@ -19,6 +20,7 @@ const position = (path: string) =>
 
 /** Keep Next's route boundary mounted; only the settled destination is animated. */
 export function WorkspaceStage({ children }: { children: React.ReactNode }) {
+  const authArrival = useAuthArrival();
   const path = usePathname();
   const reduced = useReducedMotion();
   const content = useRef<HTMLDivElement>(null);
@@ -27,6 +29,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   useLayoutEffect(() => {
     const node = content.current;
     if (!node) return;
+    const fromLogin = authArrival?.consume() ?? false;
     const changed = previous.current !== path;
     const direction = position(path) >= position(previous.current) ? 1 : -1;
     previous.current = path;
@@ -42,22 +45,24 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       if (loading || started) return;
       started = true;
       observer.disconnect();
-      if (!changed || reduced) return;
+      if ((!changed && !fromLogin) || reduced) return;
       const horizontal = matchMedia('(max-width: 1000px)').matches;
       const offset = direction * (horizontal ? 12 : 8);
       node.dataset.navigationDirection = direction > 0 ? 'forward' : 'back';
       arrival = node.animate(
         [
           {
-            opacity: 0.75,
-            transform: horizontal
-              ? `translate3d(${offset}px, 0, 0)`
-              : `translate3d(0, ${offset}px, 0)`,
+            opacity: fromLogin ? 0 : 0.75,
+            transform: fromLogin
+              ? 'translate3d(0, 16px, 0)'
+              : horizontal
+                ? `translate3d(${offset}px, 0, 0)`
+                : `translate3d(0, ${offset}px, 0)`,
           },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
         {
-          duration: qardMotion.page * 1000,
+          duration: fromLogin ? 340 : qardMotion.page * 1000,
           easing: 'cubic-bezier(.25, .46, .45, .94)',
         },
       );
@@ -76,7 +81,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       observer.disconnect();
       arrival?.cancel();
     };
-  }, [path, reduced]);
+  }, [path, reduced, authArrival]);
 
   return (
     <div className="workspace-stage" data-workspace-route={path}>

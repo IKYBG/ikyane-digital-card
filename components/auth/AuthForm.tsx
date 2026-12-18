@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
+import { useAuthArrival } from '@/components/qard/MotionProvider';
 import { safeRedirectPath } from '@/lib/security/redirect';
 
 type Mode = 'login' | 'signup' | 'forgot';
@@ -27,6 +28,7 @@ function authErrorMessage(error: unknown) {
 }
 
 export function AuthForm({ mode }: { mode: Mode }) {
+  const authArrival = useAuthArrival();
   const search = useSearchParams();
   const router = useRouter();
   const [entering, startEntering] = useTransition();
@@ -104,6 +106,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           throw new Error('La session n’a pas pu être créée. Réessaie.');
         const requested = search.get('next');
         const destination = safeRedirectPath(requested);
+        if (destination.startsWith('/dashboard')) authArrival?.begin();
         startEntering(() => {
           router.replace(destination);
         });
@@ -135,6 +138,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <form
       className={`auth-form auth-form-card auth-mode-${mode}`}
+      data-entering={entering}
       onSubmit={submit}
       aria-busy={loading || entering}
     >

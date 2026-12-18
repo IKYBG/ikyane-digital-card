@@ -1,8 +1,16 @@
 'use client';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { qardMotion } from '@/lib/qard/motion';
+
+const AuthArrivalContext = createContext<{
+  begin: () => void;
+  consume: () => boolean;
+} | null>(null);
+export function useAuthArrival() {
+  return useContext(AuthArrivalContext);
+}
 
 function scene(path: string) {
   if (path.startsWith('/dashboard')) return 'workspace';
@@ -16,6 +24,20 @@ function scene(path: string) {
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const reduced = useReducedMotion();
+  const pendingArrival = useRef(false);
+  const authArrival = useMemo(
+    () => ({
+      begin: () => {
+        pendingArrival.current = true;
+      },
+      consume: () => {
+        const pending = pendingArrival.current;
+        pendingArrival.current = false;
+        return pending;
+      },
+    }),
+    [],
+  );
   const progress = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const sync = () => {
@@ -77,18 +99,26 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     return () => observer.disconnect();
   }, [path]);
   return (
-    <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
-      <div className="navigation-progress" ref={progress} aria-hidden="true" />
-      <motion.div
-        key={scene(path)}
-        className="qard-scene"
-        initial={reduced ? false : { opacity: 0.35 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
-      >
-        {children}
-      </motion.div>
-    </MotionConfig>
+    <AuthArrivalContext.Provider value={authArrival}>
+      <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
+        <div
+          className="navigation-progress"
+          ref={progress}
+          aria-hidden="true"
+        />
+        <motion.div
+          key={scene(path)}
+          className="qard-scene"
+          initial={
+            reduced || scene(path) === 'workspace' ? false : { opacity: 0.35 }
+          }
+          animate={{ opacity: 1 }}
+          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+        >
+          {children}
+        </motion.div>
+      </MotionConfig>
+    </AuthArrivalContext.Provider>
   );
 }
 /** Animate live content so every control remains usable during navigation. */
