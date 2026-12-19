@@ -1,0 +1,82 @@
+/* Interpolate shared colours once at the root, including gradient stops.
+   No overlay, page snapshot, React frame loop or blocked interactions. */
+@property --q-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #382512;
+}
+@property --q-brown {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #59371e;
+}
+@property --q-muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #917b62;
+}
+@property --q-cream {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f4e7d2;
+}
+@property --q-paper-start {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f6ead7;
+}
+@property --q-paper-middle {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ead8bf;
+}
+@property --q-paper-end {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f7ecd9;
+}
+@property --q-palette-field {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fff7e9;
+}
+@property --q-palette-dark {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #59371e;
+}
+@property --q-palette-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b5997355;
+}
+@property --q-palette-rotation {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+html {
+  transition:
+    --q-ink 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-brown 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-muted 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-cream 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-paper-start 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-paper-middle 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-paper-end 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-palette-field 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-palette-dark 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-palette-border 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    --q-palette-rotation 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html:not([data-qard-palette]) .dashboard-background-shade:before {
+  transition: filter 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  html {
+    transition-duration: 0s;
+  }
+  .dashboard-background-shade:before {
+    transition: none;
+  }
+}

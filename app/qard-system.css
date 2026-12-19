@@ -28,7 +28,12 @@
   --q-ink: #382512;
   --q-cream: #f4e7d2;
   --q-muted: #917b62;
-  --q-paper: linear-gradient(125deg, #f6ead7, #ead8bf 75%, #f7ecd9);
+  --q-paper: linear-gradient(
+    125deg,
+    var(--q-paper-start),
+    var(--q-paper-middle) 75%,
+    var(--q-paper-end)
+  );
   --q-shadow: 0 16px 24px -8px #2c160c66, inset 0 1px 1px #fff8e6;
   --q-raised: 0 8px 10px -3px #52331955, inset 0 1px 2px #fff9e9;
   --q-ease: cubic-bezier(0.22, 1, 0.36, 1);
