@@ -54,7 +54,10 @@ export function QardDialog({
     return () => {
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', escape);
-      const restoreFocus = modal || dialog?.contains(document.activeElement);
+      const restoreFocus =
+        modal ||
+        dialog?.contains(document.activeElement) ||
+        document.activeElement === document.body;
       if (dialog?.open) dialog.close();
       if (trigger?.isConnected && restoreFocus)
         trigger.focus({ preventScroll: true });
