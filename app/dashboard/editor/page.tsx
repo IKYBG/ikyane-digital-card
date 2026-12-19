@@ -5,11 +5,7 @@ export default async function EditorPage() {
   const data = await getCurrentQard();
   return (
     <div className="identity-workspace">
-      <DashboardHeader
-        eyebrow="Studio Qard"
-        title="Votre carte"
-        description="Modifiez vos informations et vérifiez le résultat en direct."
-      />
+      <DashboardHeader eyebrow="Studio Qard" title="Votre carte" />
       <ProfileEditor data={data} />
     </div>
   );

@@ -55,64 +55,56 @@ const mobileQuestions = [
   {
     kind: 'profile',
     field: 'email_public',
-    label: 'Quel est votre email public ?',
-    hint: 'Il permettra de vous écrire directement.',
+    label: 'Email public',
     placeholder: 'vous@exemple.fr',
     type: 'email',
   },
   {
     kind: 'profile',
     field: 'phone_public',
-    label: 'Quel est votre numéro de téléphone ?',
-    hint: 'Vos contacts pourront vous appeler en un geste.',
+    label: 'Téléphone',
     placeholder: '+33 6 00 00 00 00',
     type: 'tel',
   },
   {
     kind: 'profile',
     field: 'website',
-    label: 'Avez-vous un site web ?',
-    hint: 'Portfolio, boutique ou page personnelle.',
+    label: 'Site web',
     placeholder: 'https://votresite.fr',
     type: 'url',
   },
   {
     kind: 'social',
     field: 'instagram',
-    label: 'Quel est votre Instagram ?',
-    hint: 'Votre identifiant suffit.',
+    label: 'Instagram',
     placeholder: '@votrecompte',
     type: 'text',
   },
   {
     kind: 'social',
     field: 'snapchat',
-    label: 'Quel est votre Snapchat ?',
-    hint: 'Ajoutez votre nom d’utilisateur.',
+    label: 'Snapchat',
     placeholder: 'votrecompte',
     type: 'text',
   },
   {
     kind: 'social',
     field: 'tiktok',
-    label: 'Quel est votre TikTok ?',
-    hint: 'Ajoutez votre nom d’utilisateur.',
+    label: 'TikTok',
     placeholder: '@votrecompte',
     type: 'text',
   },
   {
     kind: 'social',
     field: 'discord',
-    label: 'Quel est votre Discord ?',
-    hint: 'Ajoutez votre nom d’utilisateur Discord.',
+    label: 'Discord',
     placeholder: 'votre.pseudo',
     type: 'text',
   },
   {
     kind: 'social',
     field: 'github',
-    label: 'Quel est votre GitHub ?',
-    hint: 'Ajoutez votre nom d’utilisateur.',
+    label: 'GitHub',
     placeholder: 'votrecompte',
     type: 'text',
   },
@@ -497,7 +489,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
             <div>
               <span>Ma Qard</span>
               <h1>Mon identité</h1>
-              <p>Ajoutez les informations visibles sur votre carte.</p>
             </div>
             <div className={`save-state ${status}`} aria-live="polite">
               <Save size={14} />
@@ -763,9 +754,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 }}
               />
             </div>
-            <p>Configuration guidée</p>
             <h2 id="mobile-guide-title">{currentQuestion.label}</h2>
-            <small>{currentQuestion.hint}</small>
             <input
               aria-label={currentQuestion.label}
               aria-invalid={Boolean(guideError)}

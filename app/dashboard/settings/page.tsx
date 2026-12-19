@@ -6,11 +6,7 @@ export default async function SettingsPage() {
   const { email } = await requireUser();
   return (
     <>
-      <DashboardHeader
-        eyebrow="Compte"
-        title="Réglages"
-        description="Gérez votre adresse publique et votre accès."
-      />
+      <DashboardHeader eyebrow="Compte" title="Réglages" />
       <SettingsForm profile={profile} accountEmail={email ?? ''} />
     </>
   );

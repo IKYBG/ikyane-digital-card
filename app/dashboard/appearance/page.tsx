@@ -5,11 +5,7 @@ export default async function AppearancePage() {
   const data = await getCurrentQard();
   return (
     <>
-      <DashboardHeader
-        eyebrow="Apparence"
-        title="Votre style"
-        description="Composez une carte qui vous ressemble."
-      />
+      <DashboardHeader eyebrow="Apparence" title="Votre style" />
       <AppearanceEditor data={data} />
     </>
   );

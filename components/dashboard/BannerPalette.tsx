@@ -30,7 +30,7 @@ export function BannerPalette({ banner }: { banner: string | null }) {
         keys.forEach((key) => root.style.removeProperty(key));
         resetTimer = setTimeout(() => {
           delete root.dataset.qardPalette;
-        }, 700);
+        }, 1150);
         return;
       }
       const tokens = bannerTokens(hue);

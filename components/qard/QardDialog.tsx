@@ -64,32 +64,44 @@ export function QardDialog({
     };
   }, [modal, id]);
   return createPortal(
-    <dialog
-      ref={ref}
-      id={id}
-      className={className}
-      aria-label={label}
-      inert={!present}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <motion.div
-        className="q-dialog-content"
-        initial={reduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{
-          opacity: 0,
-          scale: reduced ? 1 : 0.97,
-          y: reduced ? 0 : 8,
-          transition: { duration: qardMotion.fast },
+    <>
+      {!modal && (
+        <motion.div
+          className="q-dialog-backdrop"
+          aria-hidden="true"
+          initial={{ opacity: reduced ? 1 : 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduced ? 0 : qardMotion.fast }}
+        />
+      )}
+      <dialog
+        ref={ref}
+        id={id}
+        className={className}
+        aria-label={label}
+        inert={!present}
+        onCancel={(event) => {
+          event.preventDefault();
+          onClose();
         }}
-        transition={qardMotion.spring}
       >
-        {children}
-      </motion.div>
-    </dialog>,
+        <motion.div
+          className="q-dialog-content"
+          initial={reduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{
+            opacity: 0,
+            scale: reduced ? 1 : 0.97,
+            y: reduced ? 0 : 8,
+            transition: { duration: qardMotion.fast },
+          }}
+          transition={qardMotion.spring}
+        >
+          {children}
+        </motion.div>
+      </dialog>
+    </>,
     document.body,
   );
 }

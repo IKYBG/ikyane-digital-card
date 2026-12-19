@@ -907,12 +907,6 @@
   padding-top: 24px;
   margin-top: 12px;
 }
-.profile-chapters-intro {
-  margin: 0 0 16px;
-  color: var(--q-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
 .profile-chapter-tabs {
   display: flex;
   padding: 5px;
@@ -951,22 +945,6 @@
 }
 .profile-chapters [role='tabpanel'][hidden] {
   display: none;
-}
-.profile-chapter-heading {
-  margin: 24px 0 20px;
-}
-.profile-chapter-heading h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.5px;
-  color: var(--q-ink);
-}
-.profile-chapter-heading p {
-  margin: 0;
-  color: #636363;
-  font-size: 13px;
-  line-height: 1.6;
 }
 .profile-chapter-next {
   display: flex;

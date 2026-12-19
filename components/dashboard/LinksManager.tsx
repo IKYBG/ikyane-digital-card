@@ -304,10 +304,6 @@ export function LinksManager({
               <h2>
                 {editingId ? 'Modifier le contact' : 'Ajouter un contact'}
               </h2>
-              <p>
-                Choisissez un service, puis saisissez simplement votre
-                identifiant.
-              </p>
             </div>
             {editingId && (
               <button
@@ -464,7 +460,6 @@ export function LinksManager({
             <div>
               <span className="panel-kicker">Visible sur votre Qard</span>
               <h2>Mes contacts</h2>
-              <p>Activez, modifiez ou réordonnez sans quitter cette page.</p>
             </div>
             <span>{links.length}</span>
           </div>

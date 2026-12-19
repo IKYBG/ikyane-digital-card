@@ -144,7 +144,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
       aria-busy={loading || entering}
     >
       <h1>{title}</h1>
-      {mode === 'forgot' && <p>Recevez un lien pour retrouver votre accès.</p>}
       <label>
         Adresse e-mail
         <input

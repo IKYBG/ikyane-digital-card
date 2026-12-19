@@ -129,7 +129,6 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             <div>
               <span>Apparence de votre Qard</span>
               <h2>Palette & matière</h2>
-              <p>Choisissez une palette, puis ajustez ses finitions.</p>
             </div>
             <div className="qstyle-mobile-preview">
               <QardPreviewDialog data={preview} label="Aperçu" />
@@ -176,7 +175,6 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               >
                 <div className="qstyle-stage-heading">
                   <h3>Votre finition</h3>
-                  <p>Chaque réglage reste propre à votre carte.</p>
                 </div>
                 <div className="qstyle-detail-grid">
                   <label>
@@ -306,7 +304,6 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               <section className="qstyle-stage-section">
                 <div className="qstyle-stage-heading">
                   <h3>Une palette qui vous ressemble</h3>
-                  <p>Des couleurs accordées, du fond jusqu’aux boutons.</p>
                 </div>
                 <button
                   type="button"
@@ -431,7 +428,6 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               <section className="qstyle-stage-section">
                 <div className="qstyle-stage-heading">
                   <h3>Mouvement</h3>
-                  <p>Définissez l’arrivée de la carte à l’écran.</p>
                 </div>
                 <div className="qstyle-motion-grid">
                   {[

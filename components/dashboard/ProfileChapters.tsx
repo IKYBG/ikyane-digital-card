@@ -6,21 +6,9 @@ import { ArrowRight } from 'lucide-react';
 import { qardMotion } from '@/lib/qard/motion';
 
 const chapters = [
-  {
-    label: 'Vous',
-    title: 'Comment vous présenter ?',
-    hint: 'Votre nom complet et votre métier, si vous souhaitez les partager.',
-  },
-  {
-    label: 'Votre univers',
-    title: 'Ce qui vous ressemble.',
-    hint: 'Un lieu, une école, quelques passions : donnez envie de vous connaître.',
-  },
-  {
-    label: 'Contact',
-    title: 'Gardons le contact.',
-    hint: 'Choisissez les coordonnées que vos visiteurs pourront utiliser.',
-  },
+  { label: 'Vous' },
+  { label: 'Votre univers' },
+  { label: 'Contact' },
 ];
 
 /** Short, freely accessible chapters. Inputs stay mounted so drafts are retained. */
@@ -39,9 +27,6 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
       className="profile-chapters"
       aria-label="Personnaliser les informations"
     >
-      <p className="profile-chapters-intro">
-        À votre rythme. Ces informations sont facultatives.
-      </p>
       <div
         className="profile-chapter-tabs"
         role="tablist"
@@ -98,10 +83,6 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
           }}
           transition={{ duration: reduced ? 0 : 0.18, ease: qardMotion.ease }}
         >
-          <header className="profile-chapter-heading">
-            <h2>{chapter.title}</h2>
-            <p>{chapter.hint}</p>
-          </header>
           <div className="editor-section-body">{panels[index]}</div>
           {index < chapters.length - 1 && (
             <button
