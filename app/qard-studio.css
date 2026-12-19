@@ -788,3 +788,21 @@
     height: 40px;
   }
 }
+
+.image-cropper .media-upload-error {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #a3694d66;
+  border-radius: 16px;
+  background: #f7e5d6;
+  color: #713e29;
+}
+.image-cropper .media-upload-error p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.image-cropper .media-upload-error .button {
+  margin-top: 12px;
+  min-height: 40px;
+}

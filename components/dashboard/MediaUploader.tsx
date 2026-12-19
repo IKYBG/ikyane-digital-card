@@ -1,5 +1,7 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence } from 'motion/react';
 import { QardDialog } from '@/components/qard/QardDialog';
 import { useRef, useState } from 'react';
@@ -13,7 +15,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
-import { uploadProfileImage } from '@/lib/qard/upload';
+import { ProfileUploadError, uploadProfileImage } from '@/lib/qard/upload';
 import { createClient } from '@/lib/supabase/client';
 
 export function MediaUploader({
@@ -34,8 +36,10 @@ export function MediaUploader({
   variant?: 'card';
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [selection, setSelection] = useState<{
     file: File;
     preview: string;
@@ -59,6 +63,7 @@ export function MediaUploader({
     )
       return setError(`Photos : ${maxMb} Mo · GIF : 3 Mo, 20 s maximum.`);
     setError('');
+    setSessionExpired(false);
     setCrop({ zoom: 1, x: 0, y: 0 });
     setSelection({ file, preview: URL.createObjectURL(file) });
   }
@@ -71,6 +76,7 @@ export function MediaUploader({
     if (!selection) return;
     setLoading(true);
     setError('');
+    setSessionExpired(false);
     try {
       const animated = selection.file.type === 'image/gif';
       const prepared = animated
@@ -106,6 +112,9 @@ export function MediaUploader({
       if (previousPath)
         await supabase.storage.from(bucket).remove([previousPath]);
     } catch (caught) {
+      setSessionExpired(
+        caught instanceof ProfileUploadError && caught.code === 'session',
+      );
       setError(caught instanceof Error ? caught.message : 'Upload impossible');
     } finally {
       setLoading(false);
@@ -199,7 +208,11 @@ export function MediaUploader({
           {variant ? <X size={17} /> : <Trash2 size={17} />}
         </button>
       )}
-      {error && <small className="field-error">{error}</small>}
+      {error && !selection && (
+        <small className="field-error" role="alert">
+          {error}
+        </small>
+      )}
       <AnimatePresence>
         {selection && (
           <QardDialog
@@ -305,6 +318,19 @@ export function MediaUploader({
                   />
                 </label>
               </div>
+              {error && (
+                <div className="media-upload-error" role="alert">
+                  <p>{error}</p>
+                  {sessionExpired && (
+                    <Link
+                      href={`/login?next=${encodeURIComponent(pathname)}`}
+                      className="button button-ghost"
+                    >
+                      Me reconnecter
+                    </Link>
+                  )}
+                </div>
+              )}
               <footer>
                 <button
                   type="button"
@@ -324,7 +350,11 @@ export function MediaUploader({
                   ) : (
                     <Check size={17} />
                   )}
-                  Utiliser ce cadrage
+                  {loading
+                    ? 'Envoi en cours…'
+                    : selection.file.type === 'image/gif'
+                      ? 'Utiliser ce GIF'
+                      : 'Utiliser ce cadrage'}
                 </button>
               </footer>
             </section>
