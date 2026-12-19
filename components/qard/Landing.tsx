@@ -8,21 +8,21 @@ import { qardMotion } from '@/lib/qard/motion';
 export function Landing() {
   const reduced = useReducedMotion();
   const photo = {
-    alt: 'Deux personnes se rencontrent dans une rue ensoleillée',
+    alt: 'Deux personnes échangent un regard sous une colonnade',
     sizes: '100vw',
     priority: true,
   };
   const desktop = getImageProps({
     ...photo,
-    src: '/design/rencontre-selected-desktop.webp',
-    width: 1920,
-    height: 1080,
+    src: '/design/rencontre-colonnade-desktop.webp',
+    width: 1672,
+    height: 941,
   }).props;
   const mobile = getImageProps({
     ...photo,
-    src: '/design/rencontre-selected-landing.webp',
-    width: 900,
-    height: 1750,
+    src: '/design/rencontre-colonnade-mobile.webp',
+    width: 814,
+    height: 1933,
   }).props;
   return (
     <main className="qard-landing">
