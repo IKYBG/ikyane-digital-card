@@ -1,4 +1,5 @@
 'use client';
+import { ProfileChapters } from './ProfileChapters';
 import { SurfaceLight } from '@/components/qard/SurfaceLight';
 import { LivingWave } from '@/components/qard/LivingWave';
 import { useRouter } from 'next/navigation';
@@ -20,11 +21,9 @@ import {
   Pencil,
   Check,
   ChevronRight,
-  ContactRound,
   Eye,
   EyeOff,
   Globe2,
-  IdCard,
   Save,
   SlidersHorizontal,
   X,
@@ -579,20 +578,8 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <Pencil size={19} />
               </label>
             </div>
-            <details
-              open
-              className="editor-section profile-form-section profile-public-section"
-            >
-              <summary aria-label="Afficher ou masquer les informations à propos de vous">
-                <span className="section-icon">
-                  <IdCard size={17} />
-                </span>
-                <span>
-                  <b>À propos de vous</b>
-                  <small>Ce que vos contacts découvriront</small>
-                </span>
-              </summary>
-              <div className="editor-section-body">
+            <ProfileChapters>
+              <>
                 <div className="field-row two">
                   <label>
                     Prénom
@@ -611,56 +598,42 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     />
                   </label>
                 </div>
-                <div className="field-row two">
-                  <label>
-                    Métier
-                    <input
-                      {...register('job_title')}
-                      placeholder="Votre métier"
-                      autoComplete="organization-title"
-                    />
-                  </label>
-                  <label>
-                    Entreprise / école
-                    <input
-                      {...register('company')}
-                      placeholder="Votre entreprise ou école"
-                      autoComplete="organization"
-                    />
-                  </label>
-                </div>
+                <label>
+                  Métier
+                  <input
+                    placeholder="Votre métier"
+                    autoComplete="organization-title"
+                    {...register('job_title')}
+                  />
+                </label>
+              </>
+              <>
+                <label>
+                  Entreprise / école
+                  <input
+                    placeholder="Votre entreprise ou école"
+                    autoComplete="organization"
+                    {...register('company')}
+                  />
+                </label>
                 <label>
                   Localisation
                   <input
-                    {...register('location')}
                     placeholder="Votre ville"
                     autoComplete="address-level2"
+                    {...register('location')}
                   />
                 </label>
                 <label>
-                  Bio
+                  Quelques mots sur vous
                   <textarea
+                    rows={3}
+                    placeholder="Ce qui vous anime, ce que vous aimeriez partager…"
                     {...register('bio')}
-                    rows={4}
-                    placeholder="Présentez-vous en quelques lignes. Les retours à la ligne seront conservés."
                   />
                 </label>
-              </div>
-            </details>
-            <details
-              open
-              className="editor-section profile-form-section contact-direct-section"
-            >
-              <summary>
-                <span className="section-icon">
-                  <ContactRound size={17} />
-                </span>
-                <span>
-                  <b>Coordonnées</b>
-                  <small>Les moyens de vous joindre · facultatif</small>
-                </span>
-              </summary>
-              <div className="editor-section-body contact-direct-fields">
+              </>
+              <>
                 <label>
                   Email public
                   <input
@@ -686,15 +659,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   Site web
                   <input
                     type="url"
-                    {...register('website')}
                     placeholder="https://…"
+                    {...register('website')}
                   />
                   {errors.website && (
                     <small role="alert">{errors.website.message}</small>
                   )}
                 </label>
-              </div>
-            </details>
+              </>
+            </ProfileChapters>
             <details className="editor-section profile-form-section publication-section">
               <summary>
                 <span className="section-icon">

@@ -562,7 +562,7 @@
   }
 }
 
-/* Navigation extension: the dock capsule, in a lighter caramel material. */
+/* Navigation uses the same paper, ink and relief as the identity card. */
 .qard-menu-sheet {
   position: fixed;
   inset: auto 0 86px;
@@ -573,14 +573,12 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  border: 1px solid #f4dfbfaa;
+  border: 1px solid #fff7e6bd;
   border-radius: 32px;
   padding: 24px;
   color: #4a3322;
-  background: linear-gradient(145deg, #e1c4a0, #c8a47c);
-  box-shadow:
-    0 12px 40px #3c230c33,
-    inset 0 1px #fff4df99;
+  background: var(--q-paper);
+  box-shadow: var(--q-shadow);
 }
 .qard-menu-sheet::backdrop {
   background: #3925181a;
@@ -628,8 +626,8 @@
   align-items: center;
   gap: 14px;
   padding: 13px 15px;
-  background: #faecd34d;
-  border: 1px solid #f8e4c64d;
+  background: transparent;
+  border: 1px solid #b59b7544;
   border-radius: 24px;
   color: #4a3322;
   text-decoration: none;
@@ -900,4 +898,104 @@
     border-top: 1px solid #b5997344;
     padding-top: 25px;
   }
+}
+
+/* The identity form shares the card's paper and the dock's sliding selection. */
+.profile-chapters {
+  border-top: 1px solid #b59b7544;
+  padding-top: 24px;
+  margin-top: 12px;
+}
+.profile-chapters-intro {
+  margin: 0 0 16px;
+  color: var(--q-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.profile-chapter-tabs {
+  display: flex;
+  padding: 5px;
+  gap: 2px;
+  background: #d7c2a549;
+  border: 1px solid #b59b7533;
+  border-radius: 30px;
+}
+.profile-chapter-tabs button {
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: #806b54;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 160ms;
+}
+.profile-chapter-tabs button[aria-selected='true'] {
+  color: var(--q-ink);
+}
+.profile-chapter-selection {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--q-paper);
+  box-shadow:
+    0 3px 6px #52331920,
+    inset 0 1px #fff9e9;
+}
+.profile-chapters [role='tabpanel'][hidden] {
+  display: none;
+}
+.profile-chapter-heading {
+  margin: 24px 0 20px;
+}
+.profile-chapter-heading h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  color: var(--q-ink);
+}
+.profile-chapter-heading p {
+  margin: 0;
+  color: #806b54;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.profile-chapter-next {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 20px;
+  padding: 12px 18px;
+  border: 1px solid #b59b7577;
+  border-radius: 30px;
+  background: var(--q-paper);
+  color: var(--q-ink);
+  font-size: 14px;
+  box-shadow:
+    0 3px 6px -2px #52331930,
+    inset 0 1px #fff9e9;
+  cursor: pointer;
+  transition: transform 140ms var(--q-ease);
+}
+.profile-chapter-next:active {
+  transform: scale(0.985);
+}
+.profile-chapters button:focus-visible {
+  outline: 2px solid #785332;
+  outline-offset: 3px;
+}
+.dashboard-shell .q-identity-paper .editor-section summary::after {
+  background: transparent;
+  color: var(--q-ink);
+  box-shadow: none;
 }

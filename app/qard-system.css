@@ -469,7 +469,7 @@ select {
       url('/design/lumiere-smooth-hd.webp') 2x
     )
     center top/cover;
-  animation: q-daylight-travel 24s cubic-bezier(0.45, 0, 0.55, 1) -5s infinite;
+  animation: q-daylight-travel 12s cubic-bezier(0.45, 0, 0.55, 1) -5s infinite;
   transform-origin: 60% 20%;
 }
 /* Only the photographic daylight moves; no artificial veil over the app. */
@@ -3354,6 +3354,7 @@ html[data-motion-lite='true'] .q-surface-light:before {
     padding-bottom: 0;
   }
   .dashboard-background-shade:before {
-    background-position: 72% top;
+    background-image: url('/design/lumiere-clear-portrait.webp');
+    background-position: center top;
   }
 }

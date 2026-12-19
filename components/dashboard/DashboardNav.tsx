@@ -192,7 +192,7 @@ export function DashboardNav({
             onClick={() => setMoreOpen(false)}
             aria-label={label}
             aria-current={isActive(path, href) ? 'page' : undefined}
-            className={isActive(path, href) ? 'active' : ''}
+            className={!moreOpen && isActive(path, href) ? 'active' : ''}
           >
             <span className="mobile-nav-icon">
               <Icon size={23} />
