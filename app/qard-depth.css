@@ -3,7 +3,7 @@
 :root {
   --q-paper-depth:
     linear-gradient(var(--q-cream), transparent 70px),
-    radial-gradient(ellipse at 50% 12%, rgb(18 24 22 / 0.065), transparent 66%),
+    radial-gradient(ellipse at 50% 12%, rgb(18 24 22 / 0.08), transparent 66%),
     var(--q-paper);
 }
 .auth-paper,

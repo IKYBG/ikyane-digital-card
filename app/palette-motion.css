@@ -25,13 +25,13 @@
   --q-muted: #666b6d;
   --q-cream: #f7f7f5;
   --q-paper-start: #ffffff;
-  --q-paper-middle: #f1f2f0;
+  --q-paper-middle: #eff0ee;
   /* Contact shadow anchors the surface; a wider, lighter shadow supplies depth. */
   --q-shadow:
-    0 2px 4px rgb(18 24 22 / 0.08), 0 14px 30px -10px rgb(18 24 22 / 0.28),
+    0 2px 4px rgb(18 24 22 / 0.08), 0 16px 34px -10px rgb(18 24 22 / 0.31),
     inset 0 1px 0 #fff;
   --q-raised:
-    0 2px 3px rgb(18 24 22 / 0.08), 0 7px 14px -4px rgb(18 24 22 / 0.23),
+    0 2px 3px rgb(18 24 22 / 0.08), 0 8px 16px -4px rgb(18 24 22 / 0.26),
     inset 0 1px 0 #fff;
   --q-paper-end: #ffffff;
 }
