@@ -184,22 +184,63 @@
   border-radius: 30px;
   box-shadow: var(--q-shadow);
 }
+.shareLabel {
+  margin: 0 0 12px;
+  color: var(--q-muted);
+  font-size: 13px;
+  text-align: center;
+}
 .url {
   display: flex;
-  gap: 14px;
   align-items: center;
-  font-size: 18px;
-  letter-spacing: -0.4px;
-  margin: 0 0 20px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #b5997330;
+  gap: 12px;
+  min-height: 54px;
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border: 1px solid #b89a734f;
+  border-radius: 40px;
+  background: var(--q-paper);
+  color: var(--q-ink);
+  box-shadow:
+    0 4px 8px -4px #52331945,
+    inset 0 1px 1px #fff9e9;
+  font-size: clamp(13px, 3.65vw, 16px);
+  letter-spacing: -0.3px;
+  text-decoration: none;
+  transition:
+    transform 160ms var(--q-ease),
+    box-shadow 180ms var(--q-ease);
 }
 .url span {
-  overflow-wrap: anywhere;
+  flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .url svg {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
+}
+.url > svg:last-child {
+  transition: transform 180ms var(--q-ease);
+}
+@media (hover: hover) {
+  .url:hover {
+    box-shadow:
+      0 6px 12px -5px #52331955,
+      inset 0 1px 1px #fff9e9;
+  }
+  .url:hover > svg:last-child {
+    transform: translate(2px, -2px);
+  }
+}
+.url:active {
+  transform: scale(0.985);
+}
+.url:focus-visible {
+  outline: 2px solid #785332;
+  outline-offset: 4px;
 }
 @media (max-width: 1100px) and (min-width: 1001px) {
   .main {
@@ -317,6 +358,7 @@
     margin: 64px -42px 0;
     padding: 24px 48px calc(124px + env(safe-area-inset-bottom));
     background: var(--q-cream);
+    min-height: max(300px, calc(100svh - 520px));
   }
   .share > .shareWave {
     display: block;
@@ -325,10 +367,7 @@
     fill: var(--q-cream);
   }
   .url {
-    font-size: 17px;
-    gap: 12px;
     margin-bottom: 16px;
-    padding-bottom: 20px;
   }
   .url svg {
     width: 20px;
@@ -410,9 +449,6 @@
     padding-inline: 38px;
     margin-top: 64px;
   }
-  .url {
-    font-size: 16px;
-  }
 }
 
 .ticket {
@@ -454,5 +490,21 @@
   .actions a,
   .actions button {
     font-size: 13px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .shareLabel {
+    display: none;
+  }
+  .share {
+    padding-inline: 38px;
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .url,
+  .url > svg:last-child {
+    transition: none;
   }
 }

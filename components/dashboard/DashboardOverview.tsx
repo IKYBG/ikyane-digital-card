@@ -78,10 +78,18 @@ export function DashboardOverview({
           </div>
           <section className={styles.share}>
             <LivingWave className={styles.shareWave} />
-            <p className={styles.url}>
+            <p className={styles.shareLabel}>Votre lien personnel</p>
+            <a
+              className={styles.url}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Ouvrir ma Qard publique"
+            >
               <Link2 size={24} />
               <span>{url.replace(/^https?:\/\//, '')}</span>
-            </p>
+              <ArrowUpRight size={18} />
+            </a>
             <ShareActions url={url} published={profile.published} />
           </section>
         </div>

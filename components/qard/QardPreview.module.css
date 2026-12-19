@@ -88,7 +88,11 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/design/lumiere.webp') center/cover;
+  background: image-set(
+      url('/design/lumiere-smooth-mobile.webp') 1x,
+      url('/design/lumiere-smooth-hd.webp') 2x
+    )
+    center/cover;
   mix-blend-mode: soft-light;
   opacity: 0.5;
 }

@@ -579,25 +579,36 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <Pencil size={19} />
               </label>
             </div>
-            <details className="editor-section profile-form-section profile-public-section">
+            <details
+              open
+              className="editor-section profile-form-section profile-public-section"
+            >
               <summary aria-label="Afficher ou masquer les informations à propos de vous">
                 <span className="section-icon">
                   <IdCard size={17} />
                 </span>
                 <span>
-                  <b>Informations</b>
-                  <small>Nom, métier, lieu et bio</small>
+                  <b>À propos de vous</b>
+                  <small>Ce que vos contacts découvriront</small>
                 </span>
               </summary>
               <div className="editor-section-body">
                 <div className="field-row two">
                   <label>
                     Prénom
-                    <input {...register('first_name')} />
+                    <input
+                      type="text"
+                      placeholder="Votre prénom"
+                      {...register('first_name')}
+                    />
                   </label>
                   <label>
                     Nom
-                    <input {...register('last_name')} />
+                    <input
+                      type="text"
+                      placeholder="Votre nom"
+                      {...register('last_name')}
+                    />
                   </label>
                 </div>
                 <div className="field-row two">
@@ -605,6 +616,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     Métier
                     <input
                       {...register('job_title')}
+                      placeholder="Votre métier"
                       autoComplete="organization-title"
                     />
                   </label>
@@ -612,6 +624,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     Entreprise / école
                     <input
                       {...register('company')}
+                      placeholder="Votre entreprise ou école"
                       autoComplete="organization"
                     />
                   </label>
@@ -620,6 +633,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   Localisation
                   <input
                     {...register('location')}
+                    placeholder="Votre ville"
                     autoComplete="address-level2"
                   />
                 </label>
@@ -633,27 +647,40 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 </label>
               </div>
             </details>
-            <details className="editor-section profile-form-section contact-direct-section">
+            <details
+              open
+              className="editor-section profile-form-section contact-direct-section"
+            >
               <summary>
                 <span className="section-icon">
                   <ContactRound size={17} />
                 </span>
                 <span>
                   <b>Coordonnées</b>
-                  <small>Email, téléphone et site</small>
+                  <small>Les moyens de vous joindre · facultatif</small>
                 </span>
               </summary>
               <div className="editor-section-body contact-direct-fields">
                 <label>
                   Email public
-                  <input type="email" {...register('email_public')} />
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    placeholder="vous@exemple.fr"
+                    {...register('email_public')}
+                  />
                   {errors.email_public && (
                     <small role="alert">{errors.email_public.message}</small>
                   )}
                 </label>
                 <label>
                   Téléphone
-                  <input type="tel" {...register('phone_public')} />
+                  <input
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="Votre numéro"
+                    {...register('phone_public')}
+                  />
                 </label>
                 <label>
                   Site web

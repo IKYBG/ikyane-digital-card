@@ -562,29 +562,29 @@
   }
 }
 
-/* Light navigation sheet, one scroll region, independent of old modal styles. */
+/* Navigation extension: the dock capsule, in a lighter caramel material. */
 .qard-menu-sheet {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto 0 86px;
   margin: 0 auto max(12px, env(safe-area-inset-bottom));
   width: min(440px, calc(100vw - 24px));
   max-width: none;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 116px);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  border: 1px solid #fff9ec;
-  border-radius: 30px;
+  border: 1px solid #f4dfbfaa;
+  border-radius: 32px;
   padding: 24px;
   color: #4a3322;
-  background: linear-gradient(145deg, #fff5e3, #edddc3);
+  background: linear-gradient(145deg, #e1c4a0, #c8a47c);
   box-shadow:
     0 12px 40px #3c230c33,
-    inset 0 1px #fff;
+    inset 0 1px #fff4df99;
 }
 .qard-menu-sheet::backdrop {
-  background: #4d342836;
-  backdrop-filter: blur(3px);
+  background: #3925181a;
+  backdrop-filter: none;
 }
 .qard-menu-sheet .q-dialog-content {
   overflow: visible;
@@ -604,7 +604,7 @@
 .qard-menu-sheet h2 {
   font-size: 27px;
   letter-spacing: -0.8px;
-  font-weight: 500;
+  font-weight: 600;
   margin: 4px 0 0;
   color: #4a3322;
 }
@@ -627,8 +627,10 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 10px;
-  border-radius: 16px;
+  padding: 13px 15px;
+  background: #faecd34d;
+  border: 1px solid #f8e4c64d;
+  border-radius: 24px;
   color: #4a3322;
   text-decoration: none;
   transition:
@@ -638,19 +640,19 @@
 .qard-menu-sheet nav a > svg {
   width: 23px;
   height: 23px;
-  padding: 10px;
+  padding: 2px;
   box-sizing: content-box;
   flex: none;
-  background: #fff7e9;
-  border: 1px solid #ddc9ac;
+  background: transparent;
+  border: 0;
   border-radius: 14px;
-  box-shadow: 0 2px 3px #71492012;
+  box-shadow: none;
   color: #795436;
 }
 .qard-menu-sheet nav b {
   display: block;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .qard-menu-sheet nav small {
   display: block;
@@ -696,7 +698,7 @@
 }
 @media (hover: hover) {
   .qard-menu-sheet nav a:hover {
-    background: #e2ccb066;
+    background: #fff1dca6;
   }
 }
 @media (max-height: 620px) {
@@ -711,7 +713,7 @@
     padding-block: 8px;
   }
   .qard-menu-sheet nav a > svg {
-    padding: 7px;
+    padding: 2px;
   }
   .qard-menu-sheet nav small {
     font-size: 11px;
@@ -805,4 +807,97 @@
 .image-cropper .media-upload-error .button {
   margin-top: 12px;
   min-height: 40px;
+}
+
+/* Identity: explicit editable fields, with optional settings kept secondary. */
+.dashboard-shell .q-identity-paper .editor-section {
+  padding-top: 6px;
+}
+.dashboard-shell .q-identity-paper .editor-section summary {
+  padding: 20px 0 18px;
+  min-height: 64px;
+}
+.q-identity-paper .section-icon {
+  background: transparent;
+  color: #745236;
+}
+.dashboard-shell .q-identity-paper .editor-section-body {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 28px;
+}
+.dashboard-shell .q-identity-paper .editor-section-body label:not(.toggle-row) {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #62472f;
+}
+.dashboard-shell
+  .q-identity-paper
+  .editor-section-body
+  :is(input:not([type='checkbox']), textarea) {
+  width: 100%;
+  min-width: 0;
+  background: #fff7e8a6;
+  border: 1px solid #ad8c6566;
+  border-radius: 14px;
+  padding: 13px 14px;
+  min-height: 48px;
+  color: #402c1d;
+  box-shadow: inset 0 1px 2px #6b472b09;
+  font-size: 16px;
+}
+.dashboard-shell
+  .q-identity-paper
+  .editor-section-body
+  :is(input, textarea):focus {
+  outline: 2px solid #926e48;
+  outline-offset: 2px;
+  background: #fff8eb;
+}
+.dashboard-shell .q-identity-paper .editor-section-body ::placeholder {
+  color: #927b65;
+  opacity: 1;
+}
+.dashboard-shell .q-identity-paper .editor-section summary::after {
+  content: '⌄';
+  font-size: 22px;
+  border: 0;
+  transform: none;
+}
+.dashboard-shell .q-identity-paper .editor-section[open] summary::after {
+  transform: rotate(180deg);
+}
+@media (max-width: 600px) {
+  .q-identity-paper .field-row.two {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
+/* Shared paper continues through the contact form and list, without a brown seam. */
+@media (max-width: 1000px) {
+  .q-links-layout {
+    gap: 0;
+  }
+  .dashboard-shell .q-links-layout > .contacts-panel {
+    margin: -1px -28px 0;
+    padding: 28px 28px 56px;
+    border: 0;
+    border-radius: 0 0 30px 30px;
+    box-shadow: none;
+    background: linear-gradient(#edddc3, #e7d2b4);
+  }
+  .q-link-form .link-entry-surface {
+    background: linear-gradient(#d8bd9b, #efe0c8 80px, #edddc3);
+    margin-bottom: 0;
+  }
+  .link-entry-surface > .living-wave {
+    fill: #d8bd9b;
+  }
+  .q-links-layout > .contacts-panel .list-heading {
+    border-top: 1px solid #b5997344;
+    padding-top: 25px;
+  }
 }
