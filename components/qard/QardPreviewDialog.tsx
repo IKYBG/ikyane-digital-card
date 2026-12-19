@@ -14,7 +14,13 @@ const Preview = dynamic(
     ),
   },
 );
-export function QardPreviewDialog({ data }: { data: QardData }) {
+export function QardPreviewDialog({
+  data,
+  label = 'Voir ma Qard',
+}: {
+  data: QardData;
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const presentation = resolveAppearance(data.appearance);
@@ -28,7 +34,7 @@ export function QardPreviewDialog({ data }: { data: QardData }) {
         whileTap={{ scale: 0.97 }}
         aria-haspopup="dialog"
       >
-        Voir ma Qard <ArrowUpRight size={20} />
+        {label} <ArrowUpRight size={20} />
       </motion.button>
       <AnimatePresence>
         {open && (

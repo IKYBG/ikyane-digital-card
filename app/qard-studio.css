@@ -1,3 +1,9 @@
+.appearance-mobile-preview {
+  display: none;
+}
+.dashboard-shell .appearance-tabs button > svg {
+  color: currentColor;
+}
 /* Editing surfaces share the app's warm materials; the card keeps its palette. */
 .dashboard-shell .appearance-layout {
   display: grid;
@@ -396,7 +402,44 @@
     border-radius: 26px;
   }
   .dashboard-shell .appearance-studio-head h2 {
-    font-size: 27px;
+    font-size: 22px;
+    margin: 0;
+  }
+  .dashboard-shell .appearance-studio-head {
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 18px;
+  }
+  .dashboard-shell .appearance-studio-head > div:first-child > span,
+  .dashboard-shell .appearance-studio-head p {
+    display: none;
+  }
+  .dashboard-shell .appearance-studio-head .appearance-mobile-preview {
+    display: block;
+    margin: 0;
+    width: auto;
+    flex: none;
+    padding: 0;
+  }
+  .dashboard-shell .appearance-studio-head .overview-preview-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    padding: 9px 13px;
+    min-height: 40px;
+    font-size: 13px;
+    background: transparent;
+    color: #543a24;
+    border: 1px solid #bba082;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  .dashboard-shell .appearance-studio-head output {
+    flex-basis: 100%;
+  }
+  .dashboard-shell .appearance-studio-head output:empty {
+    display: none;
   }
   .dashboard-shell .appearance-tabs {
     position: sticky;

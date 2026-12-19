@@ -123,9 +123,6 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   }
   return (
     <div className="appearance-layout">
-      <div className="mobile-preview-toggle">
-        <QardPreviewDialog data={preview} />
-      </div>
       <div className="appearance-controls">
         <section className="panel appearance-studio appearance-studio-v2">
           <header className="appearance-studio-head">
@@ -133,6 +130,9 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               <span>Apparence de votre Qard</span>
               <h2>Palette & matière</h2>
               <p>Choisissez une palette, puis ajustez ses finitions.</p>
+            </div>
+            <div className="appearance-mobile-preview">
+              <QardPreviewDialog data={preview} label="Aperçu" />
             </div>
             <output
               aria-live="polite"

@@ -480,7 +480,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
         <form
           className="editor-form q-identity-form"
           onSubmit={(e) => e.preventDefault()}
-          onChangeCapture={() => setStatus('dirty')}
+          onChangeCapture={(event) => {
+            // Media is persisted only after confirming the crop/animation.
+            if (
+              event.target instanceof HTMLInputElement &&
+              event.target.type === 'file'
+            )
+              return;
+            setStatus('dirty');
+          }}
           onBlurCapture={() => {
             if (isDirty) void persistProfileValues(getValues());
           }}
