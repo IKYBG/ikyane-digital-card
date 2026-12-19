@@ -228,13 +228,13 @@ export function DashboardNav({
           <QardDialog
             id="dashboard-mobile-more"
             label="Navigation"
-            className="mobile-more-sheet"
+            className="qard-menu-sheet"
             onClose={() => setMoreOpen(false)}
           >
             <header>
               <div>
-                <span>Navigation</span>
-                <h2 id="mobile-more-title">Plus d’options</h2>
+                <span>Qard</span>
+                <h2 id="mobile-more-title">Votre espace</h2>
               </div>
               <button
                 type="button"
@@ -296,7 +296,7 @@ export function DashboardNav({
                 <Chevron />
               </Link>
             </nav>
-            <div className="mobile-more-footer">
+            <div className="qard-menu-footer">
               <Link href="/dashboard" onClick={() => setMoreOpen(false)}>
                 <Home size={17} /> Mon espace
               </Link>
@@ -318,7 +318,7 @@ export function DashboardNav({
 
 function Chevron() {
   return (
-    <span className="mobile-more-chevron" aria-hidden="true">
+    <span className="qard-menu-chevron" aria-hidden="true">
       ›
     </span>
   );

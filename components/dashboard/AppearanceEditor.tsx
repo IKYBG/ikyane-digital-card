@@ -122,16 +122,16 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     });
   }
   return (
-    <div className="appearance-layout">
-      <div className="appearance-controls">
-        <section className="panel appearance-studio appearance-studio-v2">
-          <header className="appearance-studio-head">
+    <div className="qstyle-layout">
+      <div className="qstyle-controls">
+        <section className="qstyle-studio">
+          <header className="qstyle-studio-head">
             <div>
               <span>Apparence de votre Qard</span>
               <h2>Palette & matière</h2>
               <p>Choisissez une palette, puis ajustez ses finitions.</p>
             </div>
-            <div className="appearance-mobile-preview">
+            <div className="qstyle-mobile-preview">
               <QardPreviewDialog data={preview} label="Aperçu" />
             </div>
             <output
@@ -141,7 +141,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               {status}
             </output>
           </header>
-          <nav className="appearance-tabs" aria-label="Catégories d’apparence">
+          <nav className="qstyle-tabs" aria-label="Catégories d’apparence">
             {[
               ['ambiance', 'Ambiance', Palette],
               ['mouvement', 'Mouvement', Waves],
@@ -156,8 +156,8 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               >
                 {activeSection === id && (
                   <motion.i
-                    className="appearance-selection"
-                    layoutId="appearance-section"
+                    className="qstyle-selection"
+                    layoutId="qstyle-section"
                     transition={qardMotion.spring}
                   />
                 )}
@@ -167,18 +167,18 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             ))}
           </nav>
 
-          <div className="appearance-stage">
+          <div className="qstyle-stage">
             {activeSection === 'details' && (
               <motion.section
-                className="appearance-stage-section"
+                className="qstyle-stage-section"
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <div className="appearance-stage-heading">
+                <div className="qstyle-stage-heading">
                   <h3>Votre finition</h3>
                   <p>Chaque réglage reste propre à votre carte.</p>
                 </div>
-                <div className="appearance-detail-grid">
+                <div className="qstyle-detail-grid">
                   <label>
                     Couleur des boutons
                     <input
@@ -303,14 +303,14 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               </motion.section>
             )}
             {activeSection === 'ambiance' && (
-              <section className="appearance-stage-section">
-                <div className="appearance-stage-heading">
+              <section className="qstyle-stage-section">
+                <div className="qstyle-stage-heading">
                   <h3>Une palette qui vous ressemble</h3>
                   <p>Des couleurs accordées, du fond jusqu’aux boutons.</p>
                 </div>
                 <button
                   type="button"
-                  className="signature-palette"
+                  className="qstyle-signature"
                   aria-label="Appliquer la signature Qard marron beige crème"
                   onClick={() =>
                     void save({
@@ -337,7 +337,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                   </span>
                 </button>
                 <div
-                  className="appearance-theme-categories"
+                  className="qstyle-theme-categories"
                   role="tablist"
                   aria-label="Familles de styles"
                 >
@@ -354,31 +354,31 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                     </button>
                   ))}
                 </div>
-                <div className="theme-grid appearance-theme-grid">
+                <div className="qstyle-theme-grid">
                   {appearanceThemes
                     .filter((theme) => theme.category === themeCategory)
                     .map((theme) => (
                       <button
                         key={theme.id}
                         type="button"
-                        className={`appearance-theme-card${appearance.theme === theme.id ? ' selected' : ''}`}
+                        className={`qstyle-theme-card${appearance.theme === theme.id ? ' selected' : ''}`}
                         onClick={() => pickTheme(theme)}
                       >
                         <span
-                          className="appearance-theme-visual"
+                          className="qstyle-theme-visual"
                           style={{ background: theme.bg, color: theme.text }}
                         >
-                          <span className="appearance-theme-visual-head">
+                          <span className="qstyle-theme-visual-head">
                             <small>Qard</small>
                             <i style={{ background: theme.accent }} />
                           </span>
-                          <span className="appearance-theme-portrait" />
-                          <span className="appearance-theme-lines">
+                          <span className="qstyle-theme-portrait" />
+                          <span className="qstyle-theme-lines">
                             <b />
                             <i />
                           </span>
                           <span
-                            className="appearance-theme-visual-action"
+                            className="qstyle-theme-visual-action"
                             style={{
                               background:
                                 theme.buttonStyle === 'solid'
@@ -388,11 +388,11 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                             }}
                           />
                         </span>
-                        <span className="appearance-theme-meta">
+                        <span className="qstyle-theme-meta">
                           <b>{theme.name}</b>
                           <small>{theme.description}</small>
                         </span>
-                        <span className="appearance-theme-state">
+                        <span className="qstyle-theme-state">
                           {theme.pro && data.profile.plan !== 'pro' && (
                             <Lock size={13} aria-label="Premium" />
                           )}
@@ -403,8 +403,8 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                       </button>
                     ))}
                 </div>
-                <label className="visual-toggle">
-                  <span className="photo-demo">
+                <label className="qstyle-banner-toggle">
+                  <span className="qstyle-photo-icon">
                     <ImageIcon size={19} />
                   </span>
                   <span>
@@ -428,12 +428,12 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             )}
 
             {activeSection === 'mouvement' && (
-              <section className="appearance-stage-section">
-                <div className="appearance-stage-heading">
+              <section className="qstyle-stage-section">
+                <div className="qstyle-stage-heading">
                   <h3>Mouvement</h3>
                   <p>Définissez l’arrivée de la carte à l’écran.</p>
                 </div>
-                <div className="visual-option-grid motion-options">
+                <div className="qstyle-motion-grid">
                   {[
                     ['none', 'Fixe'],
                     ['fade', 'Fondu'],
@@ -470,10 +470,10 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         </section>
       </div>
       {!isMobile && (
-        <aside className="editor-preview appearance-live-preview">
+        <aside className="qstyle-live-preview">
           <p className="studio-preview-label">Votre Qard · aperçu en direct</p>
           <div
-            className="phone-frame"
+            className="qstyle-preview-frame"
             style={{
               background: presentation.background,
               color: presentation.canvasText,

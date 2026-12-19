@@ -484,11 +484,6 @@
   box-shadow: 0 18px 50px rgb(88 51 32 / 0.085);
   backdrop-filter: blur(18px) saturate(108%);
 }
-.dashboard-shell .appearance-studio-v2 {
-  color: var(--experience-ink);
-  border-color: var(--experience-line);
-  backdrop-filter: blur(18px) saturate(108%);
-}
 .dashboard-shell .sortable-link {
   color: var(--experience-ink);
   border-color: var(--experience-line);
@@ -523,19 +518,10 @@
 .dashboard-shell .editor-section h2 {
   color: var(--experience-ink);
 }
-.dashboard-shell .appearance-studio-head h2 {
-  color: var(--experience-ink);
-}
 .dashboard-shell .control-heading p {
   color: var(--experience-copy);
 }
 .dashboard-shell .list-heading p {
-  color: var(--experience-copy);
-}
-.dashboard-shell .appearance-studio-head p {
-  color: var(--experience-copy);
-}
-.dashboard-shell .appearance-stage-heading p {
   color: var(--experience-copy);
 }
 .dashboard-shell input {
@@ -597,38 +583,6 @@
   color: #664b3e;
   border-color: var(--experience-line);
   background: #f4e4d7;
-}
-.dashboard-shell .mobile-preview-toggle {
-  color: #664b3e;
-  border-color: var(--experience-line);
-  background: #f4e4d7;
-}
-.dashboard-shell .appearance-tabs {
-  border-color: rgb(101 61 40 / 0.1);
-}
-.dashboard-shell .appearance-theme-categories {
-  border-color: rgb(101 61 40 / 0.1);
-}
-.dashboard-shell .appearance-tabs button {
-  color: #8a7062;
-}
-.dashboard-shell .appearance-theme-categories button {
-  color: #8a7062;
-}
-.dashboard-shell .appearance-tabs button.active {
-  color: #472f24;
-}
-.dashboard-shell .appearance-theme-categories button.active {
-  color: #472f24;
-  background: #fff9f1;
-  box-shadow: 0 8px 22px rgb(98 57 36 / 0.09);
-}
-.dashboard-shell .appearance-theme-card {
-  color: #4a3227;
-}
-.dashboard-shell .appearance-studio-v2 .visual-option-grid > button.selected {
-  border-color: rgb(205 112 67 / 0.4) !important;
-  background: #f8ddca !important;
 }
 .dashboard-shell .sortable-link:hover {
   border-color: rgb(187 99 57 / 0.24);
@@ -696,9 +650,6 @@
 }
 .analytics-empty-links .button {
   flex: 0 0 auto;
-}
-.mobile-more-backdrop {
-  display: none;
 }
 
 @media (hover: hover) {
@@ -774,9 +725,6 @@
 }
 
 @media (max-width: 900px) {
-  body:has(.mobile-more-backdrop) {
-    overflow: hidden;
-  }
   .pricing-page .pricing-grid {
     width: min(640px, calc(100% - 28px));
     grid-template-columns: 1fr;
@@ -938,9 +886,6 @@
   .dashboard-shell .editor-section {
     border-radius: 20px;
   }
-  .dashboard-shell .appearance-studio-v2 {
-    border-radius: 20px;
-  }
   .dashboard-shell .settings-section {
     border-radius: 20px;
   }
@@ -975,22 +920,6 @@
 }
 
 /* 2026 Qard studio: one calm, tactile editing language across profile, style and links. */
-.dashboard-shell .appearance-studio-v2 {
-  --studio-surface: #fffaf3;
-  --studio-soft: #f6e9dc;
-  --studio-line: rgb(91 56 38 / 0.13);
-  --studio-accent: #c9653d;
-  --studio-ink: #33231c;
-  --studio-copy: #786052;
-}
-.dashboard-shell .appearance-studio-v2 {
-  border: 1px solid var(--studio-line);
-  border-radius: 24px;
-  background: rgb(255 250 243 / 0.94) !important;
-  box-shadow:
-    0 18px 50px rgb(79 47 29 / 0.08),
-    inset 0 1px 0 rgb(255 255 255 / 0.8);
-}
 .dashboard-shell .section-icon {
   color: var(--studio-accent);
 }
@@ -1003,23 +932,6 @@
   border-radius: 12px;
   background: #f4dfd0;
 }
-
-.dashboard-shell .appearance-studio-v2 {
-  overflow: hidden;
-}
-.dashboard-shell .appearance-studio-head {
-  padding: 24px 24px 20px;
-  border-bottom: 1px solid var(--studio-line);
-}
-.dashboard-shell .appearance-studio-head > div > span {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--studio-accent);
-  font-size: 0.61rem;
-  font-weight: 820;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-}
 .dashboard-shell .panel-kicker {
   display: block;
   margin-bottom: 6px;
@@ -1028,64 +940,6 @@
   font-weight: 820;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-}
-.dashboard-shell .appearance-tabs {
-  margin: 14px 18px 0;
-  padding: 5px;
-  border-radius: 14px;
-  background: #f0dfd1;
-}
-.dashboard-shell .appearance-stage {
-  padding: 20px 22px 24px;
-}
-.dashboard-shell .appearance-theme-categories {
-  padding: 5px;
-  border-radius: 14px;
-  background: #f0dfd1;
-}
-.dashboard-shell .appearance-theme-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.dashboard-shell .appearance-theme-card {
-  position: relative;
-  gap: 10px !important;
-  padding: 9px !important;
-  border: 1px solid var(--studio-line) !important;
-  border-radius: 18px !important;
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 220ms ease !important;
-}
-.dashboard-shell .appearance-theme-card:hover {
-  transform: translateY(-3px);
-  border-color: rgb(201 101 61 / 0.3) !important;
-  background: #fff8f0 !important;
-  box-shadow: 0 14px 30px rgb(92 51 30 / 0.1) !important;
-}
-.dashboard-shell .appearance-theme-visual {
-  min-height: 116px;
-  border-radius: 13px;
-}
-.dashboard-shell .appearance-theme-meta b {
-  font-size: 0.73rem;
-}
-.dashboard-shell .appearance-theme-meta small {
-  color: var(--studio-copy);
-  font-size: 0.59rem;
-}
-.dashboard-shell .appearance-studio-v2 .visual-option-grid > button {
-  border: 1px solid var(--studio-line) !important;
-  border-radius: 16px;
-  color: var(--studio-ink);
-  background: #f8eee5 !important;
-}
-.dashboard-shell .appearance-studio-v2 .visual-toggle {
-  border: 1px solid var(--studio-line) !important;
-  border-radius: 16px;
-  color: var(--studio-ink);
-  background: #f8eee5 !important;
 }
 .dashboard-shell .links-layout > section {
   min-width: 0;
@@ -1102,18 +956,6 @@
 }
 .dashboard-shell .sortable-link:hover {
   transform: none;
-}
-
-@media (max-width: 760px) {
-  .dashboard-shell .appearance-theme-grid {
-    grid-template-columns: 1fr;
-  }
-  .dashboard-shell .appearance-stage {
-    padding: 17px;
-  }
-  .dashboard-shell .appearance-studio-head {
-    padding: 20px 18px 17px;
-  }
 }
 
 /* Profile studio — a single editorial workspace instead of stacked cards. */

@@ -1,3 +1,4 @@
+import { DashboardHeader } from './DashboardHeader';
 import { LivingWave } from '@/components/qard/LivingWave';
 import styles from '@/app/dashboard/dashboard.module.css';
 
@@ -138,21 +139,50 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
   if (kind === 'appearance')
     return (
       <div className="sk-screen" aria-hidden="true">
-        <Header title="Choisissez votre style" />
-        <div className="sk-editor-grid">
-          <section className="sk-panel">
-            <div className="sk-actions">
-              <i className="sk-pill" />
-              <i className="sk-pill" />
-            </div>
-            <div className="sk-themes">
-              {[0, 1, 2, 3, 4, 5].map((n) => (
-                <i key={n} />
+        <DashboardHeader
+          title="Votre style"
+          description="Composez une carte qui vous ressemble."
+        />
+        <div className="qstyle-layout">
+          <section className="qstyle-studio">
+            <header className="qstyle-studio-head">
+              <div>
+                <span>Apparence de votre Qard</span>
+                <h2>Palette & matière</h2>
+                <p>Choisissez une palette, puis ajustez ses finitions.</p>
+              </div>
+              <div className="qstyle-mobile-preview">
+                <i className="sk-pill" />
+              </div>
+            </header>
+            <div className="sk-style-tabs">
+              {[0, 1, 2].map((n) => (
+                <Bar key={n} />
               ))}
             </div>
-            <Fields />
+            <div className="qstyle-stage-heading">
+              <h3>Une palette qui vous ressemble</h3>
+              <p>Des couleurs accordées, du fond jusqu’aux boutons.</p>
+            </div>
+            <div className="sk-style-signature">
+              <Bar wide />
+            </div>
+            <div className="sk-style-families">
+              {[0, 1, 2].map((n) => (
+                <i className="sk-pill" key={n} />
+              ))}
+            </div>
+            <div className="qstyle-theme-grid sk-style-themes">
+              {[0, 1, 2, 3].map((n) => (
+                <div key={n}>
+                  <i />
+                  <Bar wide />
+                  <Bar />
+                </div>
+              ))}
+            </div>
           </section>
-          <aside className="sk-preview">
+          <aside className="sk-preview sk-style-preview">
             <div className="sk-banner" />
             <Fields />
           </aside>
@@ -164,7 +194,7 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
       <div className="sk-screen" aria-hidden="true">
         <Header title="Vos statistiques" />
         <div className="sk-metrics">
-          {[0, 1, 2, 3].map((n) => (
+          {[0, 1, 2, 3, 4].map((n) => (
             <section className="sk-panel" key={n}>
               <Bar />
               <Bar wide />

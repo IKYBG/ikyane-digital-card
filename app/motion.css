@@ -515,26 +515,6 @@
 .auth-topbar .outline-pill:hover svg {
   translate: -3px 0;
 }
-.mobile-more-sheet nav a {
-  transition:
-    background-color 180ms,
-    scale 130ms;
-}
-.mobile-more-sheet nav a:hover {
-  background: #f4dfbb0c;
-}
-.mobile-more-sheet nav a:active {
-  scale: 0.985;
-}
-.mobile-more-sheet nav .mobile-more-chevron {
-  transition: translate 180ms;
-}
-.mobile-more-sheet nav a:hover .mobile-more-chevron {
-  translate: 3px 0;
-}
-.mobile-more-sheet .q-dialog-content > nav {
-  gap: 0;
-}
 @media (prefers-reduced-motion: reduce) {
   .workspace-loading-reserve,
   .sk-screen * {
