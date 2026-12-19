@@ -86,3 +86,44 @@ describe('animated media upload route', () => {
     );
   });
 });
+
+describe('still image upload', () => {
+  it('uses the verified owner for a cropped photo, ignoring submitted ownership', async () => {
+    const photo = await sharp({
+      create: { width: 40, height: 28, channels: 3, background: 'tan' },
+    })
+      .webp()
+      .toBuffer();
+    const form = new FormData();
+    form.set('bucket', 'banners');
+    form.set('userId', 'stale-owner');
+    form.set(
+      'file',
+      new Blob([new Uint8Array(photo)], { type: 'image/webp' }),
+      'crop.webp',
+    );
+    const response = await POST(
+      new Request('http://localhost:3000/api/media', {
+        method: 'POST',
+        body: form,
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.upload.mock.calls[0][0]).toMatch(/^real-owner\//);
+  });
+  it('never exposes internal storage policy errors', async () => {
+    const photo = await sharp({
+      create: { width: 2, height: 2, channels: 3, background: 'tan' },
+    })
+      .webp()
+      .toBuffer();
+    mocks.upload.mockResolvedValue({
+      error: new Error('new row violates row-level security policy'),
+    });
+    const response = await POST(
+      request(new Blob([new Uint8Array(photo)], { type: 'image/webp' })),
+    );
+    expect(response.status).toBe(500);
+    expect((await response.json()).error).toBe('Envoi impossible. Réessayez.');
+  });
+});

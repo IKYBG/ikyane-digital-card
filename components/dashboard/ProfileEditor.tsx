@@ -559,8 +559,8 @@ export function ProfileEditor({ data }: { data: QardData }) {
             className="q-identity-paper"
             aria-label="Informations de la carte"
           >
+            <LivingWave />
             <div className="q-edit-fields">
-              <LivingWave />
               <label>
                 <UserRound />
                 <span>

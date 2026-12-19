@@ -190,7 +190,8 @@
 }
 .cropper-stage img {
   object-fit: cover;
-  transition: transform 80ms linear;
+  pointer-events: none;
+  user-select: none;
 }
 .cropper-stage i {
   position: absolute;
@@ -1123,4 +1124,42 @@
     inset: 8px;
     border-radius: 24px;
   }
+}
+
+.cropper-stage[data-interactive='true'] {
+  touch-action: none;
+  cursor: grab;
+}
+.cropper-stage[data-dragging='true'] {
+  cursor: grabbing;
+}
+.cropper-stage:focus-visible {
+  outline: 2px solid var(--q-brown);
+  outline-offset: 4px;
+}
+.cropper-gestures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--q-muted);
+}
+.cropper-gestures > div {
+  display: flex;
+  gap: 6px;
+}
+.cropper-gestures button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #b5997355;
+  border-radius: 50%;
+  background: var(--q-cream);
+  color: var(--q-ink);
+}
+.cropper-gestures button:disabled {
+  opacity: 0.4;
 }
