@@ -28,7 +28,7 @@ export function LivingWave({ className = '' }: { className?: string }) {
       const crest = Math.sin(t * 0.46);
       path.current?.setAttribute(
         'd',
-        `M0 ${42 + 7 * swell}C${80 + 18 * undertow} ${-4 + 16 * crest} ${110 + 14 * swell} ${37 - 13 * undertow} 200 ${27 + 10 * crest}S${330 - 20 * crest} ${10 + 13 * swell} 400 ${8 + 6 * undertow}V64H0Z`,
+        `M0 ${38 + 12 * swell}C${80 + 28 * undertow} ${-4 + 24 * crest} ${110 + 24 * swell} ${37 - 20 * undertow} 200 ${27 + 16 * crest}S${330 - 28 * crest} ${14 + 19 * swell} 400 ${12 + 10 * undertow}V64H0Z`,
       );
       frame = requestAnimationFrame(tick);
     };
@@ -38,10 +38,13 @@ export function LivingWave({ className = '' }: { className?: string }) {
       if (preference.matches) path.current?.setAttribute('d', resting);
       else if (visible && !document.hidden) frame = requestAnimationFrame(tick);
     };
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      sync();
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      },
+      { rootMargin: '80px' },
+    );
     observer.observe(element);
     preference.addEventListener('change', sync);
     document.addEventListener('visibilitychange', sync);

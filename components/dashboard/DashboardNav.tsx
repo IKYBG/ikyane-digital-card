@@ -226,6 +226,7 @@ export function DashboardNav({
       <AnimatePresence>
         {moreOpen && (
           <QardDialog
+            modal={false}
             id="dashboard-mobile-more"
             label="Navigation"
             className="qard-menu-sheet"

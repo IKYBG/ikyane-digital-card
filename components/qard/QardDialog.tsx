@@ -11,28 +11,55 @@ export function QardDialog({
   label,
   className,
   onClose,
+  modal = true,
 }: {
   children: React.ReactNode;
   id?: string;
   label: string;
   className?: string;
   onClose: () => void;
+  modal?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
   const present = useIsPresent();
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     const dialog = ref.current;
     const trigger =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    dialog?.showModal();
-    return () => {
-      if (dialog?.open) dialog.close();
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    if (modal) dialog?.showModal();
+    else dialog?.show();
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || dialog?.contains(target)) return;
+      if (
+        target.closest('[aria-controls]')?.getAttribute('aria-controls') === id
+      )
+        return;
+      close.current();
     };
-  }, []);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close.current();
+    };
+    if (!modal) {
+      document.addEventListener('pointerdown', dismiss);
+      document.addEventListener('keydown', escape);
+    }
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+      const restoreFocus = modal || dialog?.contains(document.activeElement);
+      if (dialog?.open) dialog.close();
+      if (trigger?.isConnected && restoreFocus)
+        trigger.focus({ preventScroll: true });
+    };
+  }, [modal, id]);
   return createPortal(
     <dialog
       ref={ref}

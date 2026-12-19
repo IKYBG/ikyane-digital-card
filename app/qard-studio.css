@@ -564,6 +564,7 @@
 
 /* Navigation uses the same paper, ink and relief as the identity card. */
 .qard-menu-sheet {
+  z-index: 100;
   position: fixed;
   inset: auto 0 86px;
   margin: 0 auto max(12px, env(safe-area-inset-bottom));
@@ -998,4 +999,61 @@
   background: transparent;
   color: var(--q-ink);
   box-shadow: none;
+}
+
+/* A restrained banner-derived palette: light paper, dark ink, muted accents. */
+html[data-qard-palette='true'] .dashboard-background-shade:before {
+  filter: blur(1.4px) saturate(0.55) hue-rotate(var(--q-palette-rotation));
+}
+html[data-qard-palette='true'] .dashboard-shell {
+  background: var(--q-palette-dark) !important;
+}
+html[data-qard-palette='true'] :is(.dashboard-sidebar, .mobile-dashboard-nav) {
+  background: var(--q-palette-dark) !important;
+  border-color: var(--q-palette-border);
+}
+html[data-qard-palette='true'] .dashboard-mobile-topbar > a:last-child {
+  background: var(--q-palette-dark);
+  color: var(--q-cream);
+}
+html[data-qard-palette='true']
+  :is(
+    .qard-menu-sheet,
+    .qard-menu-sheet a,
+    .qard-menu-sheet button,
+    .qard-menu-sheet h2,
+    .q-edit-fields,
+    .profile-chapters,
+    .profile-chapters input,
+    .profile-chapters textarea
+  ) {
+  color: var(--q-ink);
+}
+html[data-qard-palette='true']
+  :is(
+    .qard-menu-sheet small,
+    .qard-menu-sheet header span,
+    .profile-chapter-heading p,
+    .q-identity-paper label
+  ) {
+  color: var(--q-muted);
+}
+html[data-qard-palette='true']
+  .dashboard-shell
+  .q-identity-paper
+  .editor-section-body
+  :is(input, textarea) {
+  background: var(--q-palette-field);
+  border-color: var(--q-palette-border);
+  color: var(--q-ink);
+}
+html[data-qard-palette='true']
+  :is(.q-home-share .button, .q-home-share button, .overview-preview-button) {
+  border-color: var(--q-palette-border);
+}
+html[data-qard-palette='true'] .qard-menu-sheet nav svg {
+  color: var(--q-muted);
+}
+html[data-qard-palette='true'] .qard-menu-sheet header button {
+  background: var(--q-paper);
 }
