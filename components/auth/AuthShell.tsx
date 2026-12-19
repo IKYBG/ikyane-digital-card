@@ -24,7 +24,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             transition={{ duration: reduced ? 0 : qardMotion.page }}
           >
             <Image
-              src={`/design/rencontre-neutral-${signup ? 'signup' : 'login'}.webp`}
+              src={`/design/rencontre-selected-${signup ? 'signup' : 'login'}.webp`}
               alt="Une rencontre dans une rue ensoleillée"
               fill
               priority

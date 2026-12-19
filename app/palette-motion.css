@@ -25,7 +25,14 @@
   --q-muted: #666b6d;
   --q-cream: #f7f7f5;
   --q-paper-start: #ffffff;
-  --q-paper-middle: #f7f7f5;
+  --q-paper-middle: #f3f4f2;
+  /* Contact shadow anchors the surface; a wider, lighter shadow supplies depth. */
+  --q-shadow:
+    0 2px 4px rgb(18 24 22 / 0.08), 0 12px 28px -10px rgb(18 24 22 / 0.24),
+    inset 0 1px 0 #fff;
+  --q-raised:
+    0 2px 3px rgb(18 24 22 / 0.08), 0 6px 12px -4px rgb(18 24 22 / 0.19),
+    inset 0 1px 0 #fff;
   --q-paper-end: #ffffff;
 }
 html {
@@ -46,6 +53,17 @@ html {
   filter: grayscale(1) brightness(0.7) blur(1.4px);
   mix-blend-mode: luminosity;
   opacity: 0.8;
+}
+.dashboard-background-shade:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgb(0 0 0 / 0.13),
+    transparent 48%,
+    rgb(0 0 0 / 0.08)
+  );
 }
 .dashboard-sidebar,
 .mobile-dashboard-nav {
