@@ -29,6 +29,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { resolveAppearance } from '@/lib/qard/appearance';
 import { createClient } from '@/lib/supabase/client';
 import { profileSchema, socialLinkSchema } from '@/lib/qard/validation';
 import type { QardData, SocialLink } from '@/types/database';
@@ -706,7 +707,14 @@ export function ProfileEditor({ data }: { data: QardData }) {
       <aside
         className={`editor-preview editor-live-card${previewVisible ? ' mobile-preview-open' : ''}`}
       >
-        <div className="phone-frame">
+        <div
+          className="phone-frame"
+          style={{
+            background: resolveAppearance(preview.appearance).background,
+            padding: 18,
+            borderRadius: 30,
+          }}
+        >
           {previewVisible && <QardPreview data={preview} compact />}
         </div>
       </aside>

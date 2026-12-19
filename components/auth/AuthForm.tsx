@@ -88,6 +88,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         });
         if (authError) throw authError;
         if (data.session) {
+          authArrival?.begin();
           startEntering(() => {
             router.replace('/onboarding');
           });

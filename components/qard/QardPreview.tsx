@@ -133,6 +133,7 @@ export function QardPreview({
   const presentation = resolveAppearance(appearance);
   const vars = {
     '--preview-accent': presentation.accent,
+    '--public-ink': presentation.canvasText,
     '--preview-text': presentation.text,
     '--preview-on-accent': presentation.onAccent,
     '--preview-surface-rgb': presentation.surfaceRgb,

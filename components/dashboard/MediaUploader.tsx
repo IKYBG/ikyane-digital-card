@@ -13,6 +13,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
+import { uploadProfileImage } from '@/lib/qard/upload';
 import { createClient } from '@/lib/supabase/client';
 
 export function MediaUploader({
@@ -50,10 +51,13 @@ export function MediaUploader({
   function select(file?: File) {
     if (!file) return;
     if (
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-      file.size > maxMb * 1024 * 1024
+      !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(
+        file.type,
+      ) ||
+      file.size >
+        (file.type === 'image/gif' ? Math.min(maxMb, 3) : maxMb) * 1024 * 1024
     )
-      return setError(`JPG, PNG ou WebP · ${maxMb} Mo maximum.`);
+      return setError(`Photos : ${maxMb} Mo · GIF : 3 Mo, 20 s maximum.`);
     setError('');
     setCrop({ zoom: 1, x: 0, y: 0 });
     setSelection({ file, preview: URL.createObjectURL(file) });
@@ -68,18 +72,29 @@ export function MediaUploader({
     setLoading(true);
     setError('');
     try {
-      const prepared = await prepareImage(selection.file, bucket, crop);
+      const animated = selection.file.type === 'image/gif';
+      const prepared = animated
+        ? selection.file
+        : await prepareImage(selection.file, bucket, crop);
       const supabase = createClient();
-      const path = `${userId}/${crypto.randomUUID()}.webp`;
-      const { error: uploadError } = await supabase.storage
-        .from(bucket)
-        .upload(path, prepared, {
-          contentType: 'image/webp',
-          cacheControl: '3600',
-        });
-      if (uploadError) throw uploadError;
-      const nextUrl = supabase.storage.from(bucket).getPublicUrl(path)
-        .data.publicUrl;
+      let path: string;
+      let nextUrl: string;
+      if (animated) {
+        const uploaded = await uploadProfileImage(bucket, prepared);
+        path = uploaded.path;
+        nextUrl = uploaded.url;
+      } else {
+        path = `${userId}/${crypto.randomUUID()}.webp`;
+        const { error: uploadError } = await supabase.storage
+          .from(bucket)
+          .upload(path, prepared, {
+            contentType: 'image/webp',
+            cacheControl: '3600',
+          });
+        if (uploadError) throw uploadError;
+        nextUrl = supabase.storage.from(bucket).getPublicUrl(path)
+          .data.publicUrl;
+      }
       const previousPath = value ? objectPath(value) : null;
       try {
         await onChange(nextUrl);
@@ -144,15 +159,15 @@ export function MediaUploader({
         <span>{label}</span>
         <small>
           {bucket === 'avatars'
-            ? 'Recadrée et optimisée automatiquement'
-            : 'Recadrée au format exact de votre Qard'}
+            ? 'Photo ou GIF animé · 3 Mo pour une animation'
+            : 'Photo ou GIF animé · 3 Mo, 20 s pour une animation'}
         </small>
       </div>
       <input
         ref={input}
         type="file"
         hidden
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         onChange={(event) => select(event.target.files?.[0])}
       />
       <button
@@ -195,11 +210,17 @@ export function MediaUploader({
             <section>
               <header>
                 <div>
-                  <span>Ajuster l’image</span>
+                  <span>
+                    {selection.file.type === 'image/gif'
+                      ? 'Votre animation'
+                      : 'Ajuster l’image'}
+                  </span>
                   <small>
-                    {bucket === 'avatars'
-                      ? 'Placez votre visage au centre du cercle.'
-                      : 'Tout ce cadre sera visible, jusque dans les coins arrondis.'}
+                    {selection.file.type === 'image/gif'
+                      ? 'Animation conservée. Le GIF est ajusté au cadre sans recadrage.'
+                      : bucket === 'avatars'
+                        ? 'Placez votre visage au centre du cercle.'
+                        : 'Tout ce cadre sera visible, jusque dans les coins arrondis.'}
                   </small>
                 </div>
                 <button
@@ -227,7 +248,10 @@ export function MediaUploader({
                 />
                 <i aria-hidden="true" />
               </div>
-              <div className="cropper-controls">
+              <div
+                className="cropper-controls"
+                hidden={selection.file.type === 'image/gif'}
+              >
                 <label>
                   <span>
                     <ZoomIn size={15} /> Zoom

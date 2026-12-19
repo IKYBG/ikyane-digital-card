@@ -7,8 +7,8 @@ export default async function AppearancePage() {
     <>
       <DashboardHeader
         eyebrow="Apparence"
-        title="Choisissez votre style"
-        description="Commencez par un thème. Les réglages avancés restent facultatifs."
+        title="Votre style"
+        description="Composez une carte qui vous ressemble."
       />
       <AppearanceEditor data={data} />
     </>

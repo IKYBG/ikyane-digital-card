@@ -41,10 +41,10 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   box-shadow:
-    0 18px 22px -7px #28130775,
-    0 1px 2px #fff3d4c9,
-    inset 0 1px 1px #fff8e6;
-  border: 1px solid #fff4dc9e;
+    0 20px 50px -18px #090c1559,
+    0 1px 2px #ffffff38,
+    inset 0 1px 0 #ffffff45;
+  border: 1px solid color-mix(in srgb, var(--preview-text) 18%, transparent);
   background: linear-gradient(
     125deg,
     rgb(var(--preview-surface-rgb)/0.99),
@@ -69,8 +69,8 @@
   position: relative;
   height: 200px;
   flex-shrink: 0;
-  border-radius: calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px)
-    22px 22px;
+  border-radius: max(0px, calc(var(--card-radius) - 1px))
+    max(0px, calc(var(--card-radius) - 1px)) 22px 22px;
   overflow: hidden;
   background: var(--preview-bg);
 }
@@ -113,7 +113,7 @@
   width: 118px;
   height: 118px;
   border-radius: 50%;
-  border: 2px solid #fff7e6;
+  border: 2px solid rgb(var(--preview-surface-rgb));
   box-shadow: 0 8px 11px -3px #3a241259;
   background: var(--card-material);
   display: grid;
@@ -247,7 +247,7 @@
   position: relative;
   width: 80px;
   height: 80px;
-  border: 2px solid #fff5e0;
+  border: 2px solid rgb(var(--preview-surface-rgb));
   border-radius: 50%;
   box-shadow: 0 6px 9px #422b1744;
   overflow: hidden;
@@ -402,7 +402,7 @@
 }
 .compact .branding {
   margin-top: 25px;
-  color: #ead6b8;
+  color: var(--public-ink, var(--preview-text));
 }
 .root:global(.font-serif) {
   font-family: Georgia, serif;
@@ -542,4 +542,9 @@
 }
 .root:global(.font-geist) {
   font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+.branding {
+  color: var(--public-ink, var(--preview-text));
+  opacity: 0.7;
 }

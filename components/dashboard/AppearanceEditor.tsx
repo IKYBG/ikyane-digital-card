@@ -9,6 +9,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Check, ImageIcon, Lock, Palette, Waves } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
+  resolveAppearance,
   appearanceThemeCategories,
   appearanceThemes,
   type AppearanceThemeCategory,
@@ -45,6 +46,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   const appearanceRef = useRef(data.appearance);
   const saveSequence = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const presentation = resolveAppearance(appearance);
   const preview = useMemo(() => ({ ...data, appearance }), [data, appearance]);
 
   function updateDraft(patch: Partial<Appearance>) {
@@ -128,12 +130,9 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         <section className="panel appearance-studio appearance-studio-v2">
           <header className="appearance-studio-head">
             <div>
-              <span>Studio Qard</span>
-              <h2>Apparence</h2>
-              <p>
-                Choisissez votre palette. La structure et la lisibilité de votre
-                Qard restent toujours identiques.
-              </p>
+              <span>Apparence de votre Qard</span>
+              <h2>Palette & matière</h2>
+              <p>Choisissez une palette, puis ajustez ses finitions.</p>
             </div>
             <output
               aria-live="polite"
@@ -287,12 +286,12 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                     />
                   </label>
                   <label>
-                    Verre · {appearance.card_blur}px
+                    Verre · {Math.min(12, appearance.card_blur)}px
                     <input
                       type="range"
                       min="0"
-                      max="32"
-                      value={appearance.card_blur}
+                      max="12"
+                      value={Math.min(12, appearance.card_blur)}
                       onChange={(e) =>
                         updateDraft({ card_blur: Number(e.target.value) })
                       }
@@ -306,11 +305,8 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             {activeSection === 'ambiance' && (
               <section className="appearance-stage-section">
                 <div className="appearance-stage-heading">
-                  <h3>Ambiance</h3>
-                  <p>
-                    {appearanceThemes.length} palettes, une même expérience
-                    claire pour tous vos contacts.
-                  </p>
+                  <h3>Une palette qui vous ressemble</h3>
+                  <p>Des couleurs accordées, du fond jusqu’aux boutons.</p>
                 </div>
                 <button
                   type="button"
@@ -475,7 +471,14 @@ export function AppearanceEditor({ data }: { data: QardData }) {
       </div>
       {!isMobile && (
         <aside className="editor-preview appearance-live-preview">
-          <div className="phone-frame">
+          <p className="studio-preview-label">Votre Qard · aperçu en direct</p>
+          <div
+            className="phone-frame"
+            style={{
+              background: presentation.background,
+              color: presentation.canvasText,
+            }}
+          >
             <QardPreview
               key={`${appearance.animation_enabled}-${appearance.animation_style}`}
               data={preview}

@@ -439,16 +439,36 @@ export function resolveAppearance(appearance: Appearance) {
     appearance.background_type === 'image' && isValidBackground('image', value)
       ? `url(${JSON.stringify(value)}) center / cover no-repeat`
       : value || theme.bg;
-  const darkText = relativeLuminance(text) < 0.42;
+  const darkText = relativeLuminance(text) < 0.179;
+  // The card material belongs to the selected palette, rather than a fixed
+  // cream/black surface unrelated to the public background.
+  const base = darkText ? [247, 241, 230] : [18, 24, 35];
+  const tint = [1, 3, 5].map((index) =>
+    parseInt(accent.slice(index, index + 2), 16),
+  );
+  const surfaceRgb = base
+    .map((value, index) => Math.round(value * 0.94 + tint[index] * 0.06))
+    .join(' ');
+  const canvasHex =
+    background.match(/#[0-9a-f]{6}/i)?.[0] ??
+    theme.bg.match(/#[0-9a-f]{6}/i)?.[0] ??
+    '#53331c';
 
   return {
     accent,
     text,
     background,
-    onAccent: relativeLuminance(accent) > 0.48 ? '#07111c' : '#ffffff',
-    surfaceRgb: darkText ? '245 231 211' : '25 22 21',
-    radius: theme.cardRadius,
-    opacity: theme.cardOpacity,
-    blur: theme.cardBlur,
+    onAccent: relativeLuminance(accent) > 0.179 ? '#07111c' : '#ffffff',
+    surfaceRgb,
+    canvasText: relativeLuminance(canvasHex) > 0.179 ? '#30251d' : '#f6eddf',
+    radius: Number.isFinite(appearance.card_radius)
+      ? Math.min(48, Math.max(0, appearance.card_radius))
+      : theme.cardRadius,
+    opacity: Number.isFinite(appearance.card_opacity)
+      ? Math.min(1, Math.max(0.35, appearance.card_opacity))
+      : theme.cardOpacity,
+    blur: Number.isFinite(appearance.card_blur)
+      ? Math.min(12, Math.max(0, appearance.card_blur))
+      : theme.cardBlur,
   };
 }

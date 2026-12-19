@@ -2913,15 +2913,6 @@ select {
 .dashboard-shell .appearance-stage-heading h3 {
   color: #52371f;
 }
-.dashboard-shell .appearance-theme-card.selected {
-  background: #e8d1b3 !important;
-  border-color: #79532d !important;
-  box-shadow: 0 0 0 2px #79532d22 !important;
-}
-.dashboard-shell .appearance-theme-card {
-  background: #f4e4cc !important;
-  border-color: #bda07b77 !important;
-}
 .dashboard-shell .appearance-theme-meta b {
   color: #4d321b;
 }

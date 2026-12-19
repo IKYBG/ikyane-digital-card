@@ -25,12 +25,14 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
   const content = useRef<HTMLDivElement>(null);
   const previous = useRef(path);
+  const firstArrival = useRef(true);
 
   useLayoutEffect(() => {
     const node = content.current;
     if (!node) return;
-    const fromLogin = authArrival?.consume() ?? false;
+    const authenticatedArrival = authArrival?.consume() ?? false;
     const changed = previous.current !== path;
+    if (changed) firstArrival.current = false;
     const direction = position(path) >= position(previous.current) ? 1 : -1;
     previous.current = path;
     let arrival: Animation | undefined;
@@ -45,7 +47,11 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       if (loading || started) return;
       started = true;
       observer.disconnect();
-      if ((!changed && !fromLogin) || reduced) return;
+      const fromLogin = firstArrival.current || authenticatedArrival;
+      if ((!changed && !fromLogin) || reduced) {
+        if (reduced) firstArrival.current = false;
+        return;
+      }
       const horizontal = matchMedia('(max-width: 1000px)').matches;
       const offset = direction * (horizontal ? 12 : 8);
       node.dataset.navigationDirection = direction > 0 ? 'forward' : 'back';
@@ -66,6 +72,9 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
           easing: 'cubic-bezier(.25, .46, .45, .94)',
         },
       );
+      arrival.onfinish = () => {
+        firstArrival.current = false;
+      };
     };
     // Streaming can settle without rerendering this shared layout. Observe only
     // until ready; form edits and late previews must never cancel the arrival.

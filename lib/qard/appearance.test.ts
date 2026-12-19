@@ -41,10 +41,8 @@ describe('appearance rendering', () => {
     expect(isValidBackground('color', appearance.background_value)).toBe(false);
   });
 
-  it('keeps the same finishing values across every palette', () => {
-    expect(resolveAppearance({ ...appearance, card_radius: 0 }).radius).toBe(
-      30,
-    );
+  it('applies the selected finish while bounding the costly blur', () => {
+    expect(resolveAppearance({ ...appearance, card_radius: 0 }).radius).toBe(0);
     expect(resolveAppearance({ ...appearance, card_blur: 32 }).blur).toBe(12);
   });
 
@@ -76,5 +74,30 @@ describe('appearance rendering', () => {
         expect(theme.cardRadius).toBe(30);
       }
     }
+  });
+});
+
+describe('coherent public material', () => {
+  it('tints dark cards toward their palette instead of unrelated black', () => {
+    const visual = resolveAppearance(appearance);
+    const [red, , blue] = visual.surfaceRgb.split(' ').map(Number);
+    expect(blue).toBeGreaterThan(red);
+    expect(visual.canvasText).toBe('#f6eddf');
+  });
+  it('keeps light cards and their public canvas readable', () => {
+    const visual = resolveAppearance({
+      ...appearance,
+      theme: 'frost',
+      background_value: '#f0f3f8',
+      background_type: 'color',
+      text_color: '#101c68',
+    });
+    expect(
+      visual.surfaceRgb
+        .split(' ')
+        .map(Number)
+        .every((value) => value > 200),
+    ).toBe(true);
+    expect(visual.canvasText).toBe('#30251d');
   });
 });

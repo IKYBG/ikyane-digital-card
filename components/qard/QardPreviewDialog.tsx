@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { QardDialog } from './QardDialog';
+import { resolveAppearance } from '@/lib/qard/appearance';
 import type { QardData } from '@/types/database';
 const Preview = dynamic(
   () => import('./QardPreview').then((m) => m.QardPreview),
@@ -16,6 +17,7 @@ const Preview = dynamic(
 export function QardPreviewDialog({ data }: { data: QardData }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const presentation = resolveAppearance(data.appearance);
   return (
     <LayoutGroup id={id}>
       <motion.button
@@ -38,6 +40,10 @@ export function QardPreviewDialog({ data }: { data: QardData }) {
             <motion.div
               layoutId="preview-surface"
               className="q-preview-surface"
+              style={{
+                background: presentation.background,
+                color: presentation.canvasText,
+              }}
             >
               <button
                 className="q-preview-close"
