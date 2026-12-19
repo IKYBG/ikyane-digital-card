@@ -37,10 +37,20 @@
 }
 html {
   transition:
-    --q-personal-backdrop 1100ms cubic-bezier(0.22, 1, 0.36, 1),
-    --q-personal-accent 1100ms cubic-bezier(0.22, 1, 0.36, 1),
-    --q-personal-accent-soft 1100ms cubic-bezier(0.22, 1, 0.36, 1),
-    --q-personal-accent-border 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+    --q-personal-backdrop var(--q-palette-duration, 1100ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    --q-personal-accent var(--q-palette-duration, 1100ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    --q-personal-accent-soft var(--q-palette-duration, 1100ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    --q-personal-accent-border var(--q-palette-duration, 1100ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+/* A new dashboard session inherits the neutral auth/landing atmosphere first.
+   Sidebar navigation keeps the mounted palette; later uploads use the shorter fade. */
+html[data-qard-palette-phase='arrival'] {
+  --q-palette-duration: 2600ms;
+  --q-palette-ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 .qard-site.dashboard-shell {
   background: var(--q-personal-backdrop) !important;
