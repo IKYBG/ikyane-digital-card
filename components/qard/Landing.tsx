@@ -14,13 +14,13 @@ export function Landing() {
   };
   const desktop = getImageProps({
     ...photo,
-    src: '/design/rencontre-desktop.webp',
+    src: '/design/rencontre-neutral-desktop.webp',
     width: 1920,
     height: 1080,
   }).props;
   const mobile = getImageProps({
     ...photo,
-    src: '/design/rencontre-landing.webp',
+    src: '/design/rencontre-neutral-landing.webp',
     width: 900,
     height: 1750,
   }).props;

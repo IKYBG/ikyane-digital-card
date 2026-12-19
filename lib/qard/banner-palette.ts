@@ -27,6 +27,7 @@ export function bannerHue(pixels: ArrayLike<number>): number | null {
 export function bannerTokens(hue: number): Record<string, string> {
   const h = ((hue % 360) + 360) % 360;
   return {
+    '--q-personal-backdrop': `hsl(${h} 30% 18%)`,
     '--q-personal-accent': `hsl(${h} 28% 26%)`,
     '--q-personal-accent-soft': `hsl(${h} 22% 94%)`,
     '--q-personal-accent-border': `hsl(${h} 20% 67%)`,

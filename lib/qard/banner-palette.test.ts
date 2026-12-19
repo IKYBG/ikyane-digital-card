@@ -34,7 +34,12 @@ describe('banner palette', () => {
     for (let h = 0; h < 360; h += 15) {
       const tokens = bannerTokens(h);
       expect(
-        Object.keys(tokens).every((key) => key.startsWith('--q-personal-accent')),
+        contrastRatio(hex(tokens['--q-personal-backdrop']), '#ffffff'),
+      ).toBeGreaterThanOrEqual(7);
+      expect(tokens).not.toHaveProperty('--q-cream');
+      expect(tokens).not.toHaveProperty('--q-ink');
+      expect(
+        Object.keys(tokens).every((key) => key.startsWith('--q-personal-')),
       ).toBe(true);
       expect(
         contrastRatio(hex(tokens['--q-personal-accent']), '#ffffff'),
