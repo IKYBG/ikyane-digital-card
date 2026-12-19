@@ -27,16 +27,8 @@ export function bannerHue(pixels: ArrayLike<number>): number | null {
 export function bannerTokens(hue: number): Record<string, string> {
   const h = ((hue % 360) + 360) % 360;
   return {
-    '--q-ink': `hsl(${h} 18% 19%)`,
-    '--q-brown': `hsl(${h} 20% 27%)`,
-    '--q-muted': `hsl(${h} 12% 40%)`,
-    '--q-cream': `hsl(${h} 24% 93%)`,
-    '--q-paper-start': `hsl(${h} 30% 95%)`,
-    '--q-paper-middle': `hsl(${h} 22% 88%)`,
-    '--q-paper-end': `hsl(${h} 30% 95%)`,
-    '--q-palette-field': `hsl(${h} 24% 97%)`,
-    '--q-palette-dark': `hsl(${h} 22% 23%)`,
-    '--q-palette-border': `hsl(${h} 16% 65% / .35)`,
-    '--q-palette-rotation': `${h - 28}deg`,
+    '--q-personal-accent': `hsl(${h} 28% 26%)`,
+    '--q-personal-accent-soft': `hsl(${h} 22% 94%)`,
+    '--q-personal-accent-border': `hsl(${h} 20% 67%)`,
   };
 }

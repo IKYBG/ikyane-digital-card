@@ -311,16 +311,16 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                 <button
                   type="button"
                   className="qstyle-signature"
-                  aria-label="Appliquer la signature Qard marron beige crème"
+                  aria-label="Appliquer la signature Qard blanc et anthracite"
                   onClick={() =>
                     void save({
                       ...appearanceRef.current,
-                      theme: 'apricot-paper',
+                      theme: 'frost',
                       background_type: 'gradient',
                       background_value:
-                        'linear-gradient(145deg, #53331c, #936b45)',
-                      accent_color: '#59371e',
-                      text_color: '#382512',
+                        'linear-gradient(145deg, #ffffff, #f7f7f5)',
+                      accent_color: '#303638',
+                      text_color: '#252728',
                       button_style: 'solid',
                       font_family: 'inter',
                       avatar_shape: 'circle',
@@ -333,7 +333,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                   <i aria-hidden="true" />
                   <span>
                     <b>La signature Qard</b>
-                    <small>Marron, beige et crème</small>
+                    <small>Blanc doux et anthracite</small>
                   </span>
                 </button>
                 <div

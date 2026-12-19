@@ -152,7 +152,7 @@
   color: #b33f74;
 }
 .particle[data-platform='snapchat'] > span {
-  color: #8c7200;
+  color: #393939;
 }
 .particle[data-platform='phone'],
 .particle[data-platform='email'] {

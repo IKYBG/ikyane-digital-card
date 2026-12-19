@@ -34,14 +34,6 @@ export function BannerPalette({ banner }: { banner: string | null }) {
         return;
       }
       const tokens = bannerTokens(hue);
-      const current =
-        parseFloat(
-          getComputedStyle(root).getPropertyValue('--q-palette-rotation'),
-        ) || 0;
-      const target = parseFloat(tokens['--q-palette-rotation']);
-      // Follow the short arc; never sweep through a full rainbow.
-      tokens['--q-palette-rotation'] =
-        `${current + ((((target - current) % 360) + 540) % 360) - 180}deg`;
       Object.entries(tokens).forEach(([key, value]) =>
         root.style.setProperty(key, value),
       );

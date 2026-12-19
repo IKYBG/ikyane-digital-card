@@ -30,22 +30,19 @@ describe('banner palette', () => {
       bannerHue([40, 90, 190, 255, 40, 90, 190, 255, 190, 90, 40, 255]),
     ).toBe(225);
   });
-  it('constrains saturated source colours to pale surfaces and dark readable ink', () => {
+  it('keeps accents readable without changing surface or text tokens', () => {
     for (let h = 0; h < 360; h += 15) {
       const tokens = bannerTokens(h);
       expect(
-        contrastRatio(hex(tokens['--q-ink']), hex(tokens['--q-cream'])),
+        Object.keys(tokens).every((key) => key.startsWith('--q-personal-accent')),
+      ).toBe(true);
+      expect(
+        contrastRatio(hex(tokens['--q-personal-accent']), '#ffffff'),
       ).toBeGreaterThanOrEqual(7);
       expect(
         contrastRatio(
-          hex(tokens['--q-cream']),
-          hex(tokens['--q-palette-dark']),
-        ),
-      ).toBeGreaterThanOrEqual(7);
-      expect(
-        contrastRatio(
-          hex(tokens['--q-muted']),
-          hex(tokens['--q-palette-field']),
+          hex(tokens['--q-personal-accent']),
+          hex(tokens['--q-personal-accent-soft']),
         ),
       ).toBeGreaterThanOrEqual(4.5);
     }

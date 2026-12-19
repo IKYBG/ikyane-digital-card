@@ -118,7 +118,7 @@
   height: 118px;
   border-radius: 50%;
   border: 2px solid rgb(var(--preview-surface-rgb));
-  box-shadow: 0 8px 11px -3px #3a241259;
+  box-shadow: 0 8px 11px -3px #27272759;
   background: var(--card-material);
   display: grid;
   place-items: center;
@@ -192,13 +192,13 @@
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  border: 1px solid #fff1d316;
+  border: 1px solid #fafafa16;
   border-radius: 45px;
   padding: 14px 22px;
   min-height: 54px;
   background: var(--preview-accent);
   color: var(--preview-on-accent);
-  box-shadow: 0 8px 12px -4px #3f240c55;
+  box-shadow: 0 8px 12px -4px #27272755;
   font-family: inherit;
   font-weight: 600;
   font-size: 18px;
@@ -211,7 +211,7 @@
 }
 .contactButton:hover,
 .backFlip:hover {
-  box-shadow: 0 12px 18px -5px #3f240c66;
+  box-shadow: 0 12px 18px -5px #27272766;
   transform: translateY(-1px);
 }
 .contactButton:active,
@@ -253,7 +253,7 @@
   height: 80px;
   border: 2px solid rgb(var(--preview-surface-rgb));
   border-radius: 50%;
-  box-shadow: 0 6px 9px #422b1744;
+  box-shadow: 0 6px 9px #27272744;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -335,10 +335,10 @@
     rgb(var(--preview-surface-rgb)),
     rgb(var(--preview-surface-rgb)/0.8)
   );
-  border: 1px solid #fff4db60;
+  border: 1px solid #fafafa60;
   box-shadow:
-    0 5px 7px -2px #492c1444,
-    inset 0 1px 2px #fff6df77;
+    0 5px 7px -2px #27272744,
+    inset 0 1px 2px #fafafa77;
 }
 .contactIcon svg {
   width: 24px;
@@ -363,7 +363,7 @@
 .branding {
   display: block;
   text-align: center;
-  color: #8a6e4e;
+  color: #636363;
   font-size: 13px;
   margin: 77px 0 0;
   position: relative;
@@ -375,7 +375,7 @@
 .download {
   display: block;
   text-align: center;
-  color: #f8e6c9;
+  color: #fafafa;
   font-size: 13px;
   margin: 18px auto -33px;
   text-decoration: underline;

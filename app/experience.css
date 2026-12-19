@@ -10,9 +10,9 @@
   left: 10px;
   padding: 11px 15px;
   border-radius: 12px;
-  color: #fff9ef;
-  background: #33231c;
-  box-shadow: 0 12px 30px rgb(44 27 19 / 0.2);
+  color: #ffffff;
+  background: #272727;
+  box-shadow: 0 12px 30px rgb(39 39 39 / 0.2);
   transform: translateY(-150%);
   transition: transform 160ms ease;
 }
@@ -29,16 +29,16 @@
   padding: 8px 10px 8px 16px;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 22px;
-  color: #fff8ee;
-  background: rgb(35 25 20 / 0.96);
-  box-shadow: 0 18px 45px rgb(52 31 21 / 0.14);
+  color: #ffffff;
+  background: rgb(24 24 24 / 0.96);
+  box-shadow: 0 18px 45px rgb(39 39 39 / 0.14);
   backdrop-filter: blur(20px) saturate(120%);
 }
 .pricing-page .marketing-nav .qard-logo img {
   filter: none;
 }
 .pricing-page .marketing-nav nav > a:not(.button) {
-  color: rgb(255 248 238 / 0.68);
+  color: rgb(255 255 255 / 0.68);
 }
 .pricing-page .marketing-nav .button {
   border-radius: 999px;
@@ -57,12 +57,12 @@
   background:
     radial-gradient(
       circle at 12% 10%,
-      rgb(244 179 133 / 0.34),
+      rgb(237 237 237 / 0.34),
       transparent 24%
     ),
     radial-gradient(
       circle at 88% 30%,
-      rgb(255 216 179 / 0.34),
+      rgb(247 247 247 / 0.34),
       transparent 28%
     ),
     var(--experience-paper);
@@ -80,7 +80,7 @@
 .pricing-ambient i {
   position: absolute;
   display: block;
-  border: 1px solid rgb(194 107 62 / 0.13);
+  border: 1px solid rgb(133 133 133 / 0.13);
   border-radius: 46% 54% 63% 37% / 52% 43% 57% 48%;
   animation: experience-orbit 13s ease-in-out infinite alternate;
 }
@@ -102,7 +102,7 @@
   left: 58%;
   width: 90px;
   aspect-ratio: 1;
-  background: rgb(236 132 77 / 0.07);
+  background: rgb(216 216 216 / 0.07);
   animation-delay: -9s;
 }
 .pricing-page .pricing-hero {
@@ -119,8 +119,8 @@
   gap: 7px;
   border: 1px solid var(--experience-line);
   border-radius: 999px;
-  color: #765243;
-  background: rgb(255 250 241 / 0.58);
+  color: #636363;
+  background: rgb(255 255 255 / 0.58);
   font: 720 0.68rem/1 var(--font-geist-mono);
   letter-spacing: 0.08em;
 }
@@ -148,7 +148,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #8b7467;
+  color: #858585;
   font-size: 0.72rem;
 }
 .pricing-promise i {
@@ -178,7 +178,7 @@
 }
 .pricing-page .pricing-grid article.featured {
   border-color: rgb(255 255 255 / 0.08);
-  box-shadow: 0 28px 80px rgb(59 35 24 / 0.24);
+  box-shadow: 0 28px 80px rgb(39 39 39 / 0.24);
 }
 .pricing-plan-head {
   display: flex;
@@ -191,23 +191,23 @@
   display: grid;
   place-items: center;
   border-radius: 13px;
-  color: #a45532;
-  background: #f8dfcc;
+  color: #636363;
+  background: #fafafa;
 }
 .pricing-plan-head > div {
   display: grid;
   gap: 3px;
 }
 .pricing-plan-head > div > small {
-  color: #8a6c5c;
+  color: #858585;
   font-size: 0.62rem;
   font-weight: 680;
 }
 .pricing-grid .featured .pricing-plan-head > div > small {
-  color: rgb(255 239 220 / 0.56);
+  color: rgb(250 250 250 / 0.56);
 }
 .pricing-grid .featured .pricing-plan-head > span {
-  color: #fff4e7;
+  color: #ffffff;
   background: rgb(255 255 255 / 0.1);
 }
 .pricing-page .pricing-grid h2 {
@@ -231,24 +231,24 @@
   font-size: 0.88rem;
 }
 .pricing-page .pricing-grid .featured > p {
-  color: rgb(255 244 230 / 0.65);
+  color: rgb(255 255 255 / 0.65);
 }
 .pricing-page .pricing-grid .featured > div span {
-  color: rgb(255 244 230 / 0.65);
+  color: rgb(255 255 255 / 0.65);
 }
 .pricing-page .pricing-grid .featured li {
-  color: rgb(255 244 230 / 0.65);
+  color: rgb(255 255 255 / 0.65);
 }
 .pricing-page .pricing-grid article > small {
   margin-top: 34px;
-  color: #8c7568;
+  color: #858585;
   font-size: 0.67rem;
   font-weight: 720;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .pricing-page .pricing-grid .featured > small {
-  color: rgb(255 239 220 / 0.48);
+  color: rgb(250 250 250 / 0.48);
 }
 .pricing-page .pricing-grid ul {
   margin: 0;
@@ -256,14 +256,14 @@
   gap: 12px;
 }
 .pricing-page .pricing-grid li {
-  color: #5d493e;
+  color: #393939;
   font-size: 0.8rem;
 }
 .pricing-page .pricing-grid li svg {
-  color: #d36f3e;
+  color: #858585;
 }
 .pricing-page .pricing-grid .featured li svg {
-  color: #f5aa7c;
+  color: #ededed;
 }
 .pricing-page .pricing-grid .button {
   min-height: 52px;
@@ -271,22 +271,22 @@
   border-radius: 999px;
 }
 .pricing-page .pricing-grid article:not(.featured) .button {
-  color: #fff9f0;
-  border-color: #2e2019;
-  background: #2e2019;
+  color: #ffffff;
+  border-color: #272727;
+  background: #272727;
 }
 .pricing-page .pricing-grid .featured .button {
-  border-color: #fff4e6;
-  color: #2e2019;
-  background: #fff4e6;
+  border-color: #ffffff;
+  color: #272727;
+  background: #ffffff;
 }
 .pricing-page .pricing-grid article > b {
   top: 26px;
   right: 26px;
   padding: 7px 10px;
   border-radius: 999px;
-  color: #322019;
-  background: #f7b98f;
+  color: #272727;
+  background: #ededed;
 }
 .pricing-assurance {
   width: min(980px, calc(100% - 32px));
@@ -303,11 +303,11 @@
   gap: 13px;
   border: 1px solid var(--experience-line);
   border-radius: 20px;
-  background: rgb(255 250 241 / 0.55);
+  background: rgb(255 255 255 / 0.55);
 }
 .pricing-assurance article > svg {
   flex: none;
-  color: #c66439;
+  color: #858585;
 }
 .pricing-assurance span {
   display: block;
@@ -317,17 +317,17 @@
 }
 .pricing-assurance b {
   margin-bottom: 4px;
-  color: #35241c;
+  color: #272727;
   font-size: 0.76rem;
 }
 .pricing-assurance span {
-  color: #816d61;
+  color: #858585;
   font-size: 0.67rem;
   line-height: 1.4;
 }
 .pricing-page .pricing-note {
   margin-top: 0;
-  color: #816d61;
+  color: #858585;
 }
 .pricing-page .marketing-footer {
   border-top-color: var(--experience-line);
@@ -342,7 +342,7 @@
   backdrop-filter: none;
 }
 .auth-form-card .eyebrow {
-  color: #765b4e !important;
+  color: #636363 !important;
   border-color: var(--experience-line);
   background: rgb(255 255 255 / 0.3);
 }
@@ -358,13 +358,13 @@
   color: var(--experience-copy);
 }
 .auth-form-card label {
-  color: #60493d;
+  color: #393939;
 }
 .auth-form-card input {
   min-height: 52px;
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  background: rgb(255 253 249 / 0.76);
+  background: rgb(255 255 255 / 0.76);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8);
   transition:
     border-color 180ms ease,
@@ -372,39 +372,39 @@
     transform 180ms ease;
 }
 .auth-form-card input:focus {
-  border-color: #d8794d;
-  background: #fffdf8;
-  box-shadow: 0 0 0 4px rgb(216 121 77 / 0.11);
+  border-color: #d8d8d8;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgb(216 216 216 / 0.11);
   transform: translateY(-1px);
 }
 .auth-form-card .button {
   min-height: 52px;
   border-radius: 14px;
-  color: #fff8ef;
-  background: #2d1f19;
-  box-shadow: 0 14px 34px rgb(48 29 20 / 0.16);
+  color: #ffffff;
+  background: #272727;
+  box-shadow: 0 14px 34px rgb(39 39 39 / 0.16);
 }
 .auth-form-card .button-ghost {
-  color: #4e392f;
+  color: #393939;
   border-color: var(--experience-line);
-  background: #f4e5d8;
+  background: #fafafa;
   box-shadow: none;
 }
 .auth-form-card footer a {
-  color: #9d4f2d;
+  color: #636363;
 }
 .auth-form-card .password-field button {
-  color: #7e685c;
+  color: #636363;
 }
 
 /* Dashboard — a quiet workspace with clear depth and responsive navigation */
 .dashboard-shell {
   --q-bg: var(--experience-paper);
-  --q-panel: rgb(255 250 242 / 0.9);
-  --q-panel-2: #f5e6d8;
+  --q-panel: rgb(255 255 255 / 0.9);
+  --q-panel-2: #fafafa;
   --q-line: var(--experience-line);
   --q-muted: var(--experience-copy);
-  --q-accent: #d87345;
+  --q-accent: #858585;
   position: relative;
   grid-template-columns: 246px minmax(0, 1fr);
   color: var(--experience-ink);
@@ -417,18 +417,18 @@
   border-radius: 24px;
 }
 .dashboard-sidebar .qard-logo {
-  color: #fff8ee;
+  color: #ffffff;
 }
 .dashboard-sidebar .qard-logo img {
   filter: none;
 }
 .dashboard-sidebar .plan-badge {
-  color: #ffd8bc;
-  border-color: rgb(255 217 187 / 0.16);
+  color: #f7f7f7;
+  border-color: rgb(247 247 247 / 0.16);
   background: rgb(255 255 255 / 0.06);
 }
 .sidebar-section-label {
-  color: rgb(255 239 221 / 0.4);
+  color: rgb(250 250 250 / 0.4);
 }
 .dashboard-sidebar nav a {
   transition:
@@ -437,7 +437,7 @@
     transform 240ms var(--experience-spring);
 }
 .dashboard-sidebar .sidebar-bottom a {
-  color: rgb(255 242 225 / 0.58);
+  color: rgb(255 255 255 / 0.58);
   border-radius: 13px;
   transition:
     color 180ms ease,
@@ -445,7 +445,7 @@
     transform 240ms var(--experience-spring);
 }
 .dashboard-sidebar .sidebar-bottom button {
-  color: rgb(255 242 225 / 0.58);
+  color: rgb(255 255 255 / 0.58);
   border-radius: 13px;
   transition:
     color 180ms ease,
@@ -453,17 +453,17 @@
     transform 240ms var(--experience-spring);
 }
 .dashboard-sidebar nav a.active {
-  border-color: rgb(255 216 184 / 0.12);
+  border-color: rgb(247 247 247 / 0.12);
 }
 .dashboard-sidebar nav a > i {
-  background: #f0a175;
+  background: #ededed;
 }
 .dashboard-sidebar .sidebar-icon {
   background: rgb(255 255 255 / 0.045);
 }
 .dashboard-sidebar nav a.active .sidebar-icon {
-  color: #3b2419;
-  background: #f2b087;
+  color: #272727;
+  background: #ededed;
 }
 .dashboard-sidebar .sidebar-bottom {
   border-color: rgb(255 255 255 / 0.08);
@@ -480,27 +480,27 @@
 .dashboard-shell .editor-section {
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  background: rgb(255 250 242 / 0.88);
-  box-shadow: 0 18px 50px rgb(88 51 32 / 0.085);
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: 0 18px 50px rgb(57 57 57 / 0.085);
   backdrop-filter: blur(18px) saturate(108%);
 }
 .dashboard-shell .sortable-link {
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  box-shadow: 0 18px 50px rgb(88 51 32 / 0.085);
+  box-shadow: 0 18px 50px rgb(57 57 57 / 0.085);
   backdrop-filter: blur(18px) saturate(108%);
 }
 .dashboard-shell .mobile-card-controls {
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  background: rgb(255 250 242 / 0.88);
+  background: rgb(255 255 255 / 0.88);
   backdrop-filter: blur(18px) saturate(108%);
 }
 .dashboard-shell .settings-section {
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  background: rgb(255 250 242 / 0.88);
-  box-shadow: 0 18px 50px rgb(88 51 32 / 0.085);
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: 0 18px 50px rgb(57 57 57 / 0.085);
   backdrop-filter: blur(18px) saturate(108%);
 }
 .dashboard-shell .panel-title {
@@ -527,7 +527,7 @@
 .dashboard-shell input {
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  background: rgb(255 253 249 / 0.82);
+  background: rgb(255 255 255 / 0.82);
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,
@@ -536,7 +536,7 @@
 .dashboard-shell textarea {
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  background: rgb(255 253 249 / 0.82);
+  background: rgb(255 255 255 / 0.82);
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,
@@ -545,57 +545,57 @@
 .dashboard-shell select {
   color: var(--experience-ink);
   border-color: var(--experience-line);
-  background: rgb(255 253 249 / 0.82);
+  background: rgb(255 255 255 / 0.82);
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,
     transform 180ms ease;
 }
 .dashboard-shell input:focus {
-  border-color: #d9794d;
-  background: #fffdf9;
-  box-shadow: 0 0 0 4px rgb(217 121 77 / 0.1);
+  border-color: #d8d8d8;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgb(216 216 216 / 0.1);
   transform: translateY(-1px);
 }
 .dashboard-shell textarea:focus {
-  border-color: #d9794d;
-  background: #fffdf9;
-  box-shadow: 0 0 0 4px rgb(217 121 77 / 0.1);
+  border-color: #d8d8d8;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgb(216 216 216 / 0.1);
   transform: translateY(-1px);
 }
 .dashboard-shell select:focus {
-  border-color: #d9794d;
-  background: #fffdf9;
-  box-shadow: 0 0 0 4px rgb(217 121 77 / 0.1);
+  border-color: #d8d8d8;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgb(216 216 216 / 0.1);
   transform: translateY(-1px);
 }
 .dashboard-shell .button-ghost {
-  color: #664b3e;
+  color: #636363;
   border-color: var(--experience-line);
-  background: #f4e4d7;
+  background: #fafafa;
 }
 .dashboard-shell .text-button {
-  color: #664b3e;
+  color: #636363;
   border-color: var(--experience-line);
-  background: #f4e4d7;
+  background: #fafafa;
 }
 .dashboard-shell .mobile-preview-visibility {
-  color: #664b3e;
+  color: #636363;
   border-color: var(--experience-line);
-  background: #f4e4d7;
+  background: #fafafa;
 }
 .dashboard-shell .sortable-link:hover {
-  border-color: rgb(187 99 57 / 0.24);
+  border-color: rgb(133 133 133 / 0.24);
 }
 .auth-legal-note {
   margin: -2px 0 0;
-  color: #806b60;
+  color: #858585;
   font-size: 0.68rem;
   line-height: 1.55;
   text-align: center;
 }
 .auth-legal-note a {
-  color: #5a3b2d;
+  color: #393939;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -629,11 +629,11 @@
   text-underline-offset: 2px;
 }
 .dashboard-shell .qard-toast.is-error {
-  color: #fff7f2;
+  color: #ffffff;
   background: #7f3528;
 }
 .dashboard-shell .icon-danger.confirming {
-  color: #fff8f3;
+  color: #ffffff;
   background: #a34131;
   transform: scale(1.06);
 }
@@ -654,38 +654,38 @@
 
 @media (hover: hover) {
   .pricing-page .pricing-grid article:hover {
-    border-color: rgb(179 94 50 / 0.26);
-    box-shadow: 0 34px 90px rgb(91 52 31 / 0.16);
+    border-color: rgb(133 133 133 / 0.26);
+    box-shadow: 0 34px 90px rgb(57 57 57 / 0.16);
     transform: translateY(-8px) rotateX(0.5deg);
   }
   .dashboard-sidebar nav a:hover {
-    color: #fff8ed;
+    color: #ffffff;
     background: rgb(255 255 255 / 0.07);
     transform: translateX(2px);
   }
   .dashboard-sidebar .sidebar-bottom a:hover {
-    color: #fff8ed;
+    color: #ffffff;
     background: rgb(255 255 255 / 0.07);
     transform: translateX(2px);
   }
   .dashboard-sidebar .sidebar-bottom button:hover {
-    color: #fff8ed;
+    color: #ffffff;
     background: rgb(255 255 255 / 0.07);
     transform: translateX(2px);
   }
   .dashboard-shell .panel:hover {
-    border-color: rgb(181 96 54 / 0.24);
-    box-shadow: 0 26px 70px rgb(88 51 32 / 0.12);
+    border-color: rgb(133 133 133 / 0.24);
+    box-shadow: 0 26px 70px rgb(57 57 57 / 0.12);
     transform: translateY(-3px);
   }
   .dashboard-shell .editor-section:hover {
-    border-color: rgb(181 96 54 / 0.24);
-    box-shadow: 0 26px 70px rgb(88 51 32 / 0.12);
+    border-color: rgb(133 133 133 / 0.24);
+    box-shadow: 0 26px 70px rgb(57 57 57 / 0.12);
     transform: translateY(-3px);
   }
   .dashboard-shell .settings-section:hover {
-    border-color: rgb(181 96 54 / 0.24);
-    box-shadow: 0 26px 70px rgb(88 51 32 / 0.12);
+    border-color: rgb(133 133 133 / 0.24);
+    box-shadow: 0 26px 70px rgb(57 57 57 / 0.12);
     transform: translateY(-3px);
   }
 }
@@ -755,14 +755,14 @@
     justify-content: space-between;
     border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 20px;
-    color: #fff8ed;
-    background: rgb(42 29 23 / 0.94);
-    box-shadow: 0 18px 45px rgb(70 41 28 / 0.18);
+    color: #ffffff;
+    background: rgb(39 39 39 / 0.94);
+    box-shadow: 0 18px 45px rgb(39 39 39 / 0.18);
     backdrop-filter: blur(20px) saturate(120%);
     transform: translateX(-50%);
   }
   .dashboard-mobile-topbar .qard-logo {
-    color: #fff8ed;
+    color: #ffffff;
   }
   .dashboard-mobile-topbar .qard-logo img {
     width: 32px;
@@ -776,8 +776,8 @@
     align-items: center;
     gap: 7px;
     border-radius: 13px;
-    color: #38241b;
-    background: #f3b28a;
+    color: #272727;
+    background: #ededed;
     font-size: 0.72rem;
     font-weight: 720;
   }
@@ -786,12 +786,12 @@
   }
   .mobile-dashboard-nav {
     border-color: rgb(255 255 255 / 0.1);
-    color: #fff4e6;
-    background: rgb(42 29 23 / 0.95);
-    box-shadow: 0 20px 52px rgb(67 39 26 / 0.3);
+    color: #ffffff;
+    background: rgb(39 39 39 / 0.95);
+    box-shadow: 0 20px 52px rgb(39 39 39 / 0.3);
   }
   .mobile-dashboard-nav a {
-    color: rgb(255 239 220 / 0.52);
+    color: rgb(250 250 250 / 0.52);
   }
   .mobile-dashboard-nav > button {
     padding: 0;
@@ -801,7 +801,7 @@
     justify-content: center;
     gap: 4px;
     border: 0;
-    color: rgb(255 239 220 / 0.52);
+    color: rgb(250 250 250 / 0.52);
     background: transparent;
     font: inherit;
   }
@@ -810,20 +810,20 @@
     font-weight: 700;
   }
   .mobile-dashboard-nav a.active {
-    color: #fff7ec;
+    color: #ffffff;
   }
   .mobile-dashboard-nav > button.active {
-    color: #fff7ec;
+    color: #ffffff;
   }
   .mobile-dashboard-nav a.active .mobile-nav-icon {
-    color: #3a251b;
-    background: #f1a879;
-    box-shadow: 0 9px 24px rgb(207 112 64 / 0.28);
+    color: #272727;
+    background: #ededed;
+    box-shadow: 0 9px 24px rgb(133 133 133 / 0.28);
   }
   .mobile-dashboard-nav > button.active .mobile-nav-icon {
-    color: #3a251b;
-    background: #f1a879;
-    box-shadow: 0 9px 24px rgb(207 112 64 / 0.28);
+    color: #272727;
+    background: #ededed;
+    box-shadow: 0 9px 24px rgb(133 133 133 / 0.28);
   }
 }
 
@@ -930,7 +930,7 @@
   flex: none;
   place-items: center;
   border-radius: 12px;
-  background: #f4dfd0;
+  background: #fafafa;
 }
 .dashboard-shell .panel-kicker {
   display: block;
@@ -951,7 +951,7 @@
 .dashboard-shell .sortable-link {
   min-width: 0;
   border-radius: 17px;
-  background: rgb(255 250 243 / 0.94) !important;
+  background: rgb(255 255 255 / 0.94) !important;
   transform-origin: center;
 }
 .dashboard-shell .sortable-link:hover {
@@ -967,7 +967,7 @@
   margin-bottom: 14px;
   padding: 8px;
   border-radius: 16px;
-  box-shadow: 0 12px 34px rgb(72 43 27 / 0.07);
+  box-shadow: 0 12px 34px rgb(39 39 39 / 0.07);
 }
 .dashboard-shell .mobile-preview-visibility {
   min-height: 42px;

@@ -20,14 +20,14 @@
   align-items: center;
   gap: 10px;
   font-size: 15px;
-  color: #e8d8c0 !important;
+  color: #f7f7f7 !important;
   margin: 0;
 }
 .status i {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #cbb495;
+  background: #ededed;
 }
 .status[data-published='true'] i {
   background: #52bb85;
@@ -47,7 +47,7 @@
   position: relative;
   margin: 0;
   background: var(--q-paper);
-  border: 1px solid #fff7e6bd;
+  border: 1px solid #ffffffbd;
   border-radius: 36px;
   padding: 18px 22px;
   box-shadow: var(--q-shadow);
@@ -79,16 +79,16 @@
 .avatarFallback {
   width: 105px;
   height: 105px;
-  border: 2px solid #fff8e9;
+  border: 2px solid #ffffff;
   object-fit: cover;
   border-radius: 50%;
-  box-shadow: 0 8px 10px #38200e40;
+  box-shadow: 0 8px 10px #27272740;
   flex-shrink: 0;
 }
 .avatarFallback {
   display: grid;
   place-items: center;
-  background: #e1c4a0;
+  background: #ededed;
   font-size: 44px;
 }
 .edit {
@@ -111,7 +111,7 @@
   gap: 18px;
   padding: 18px 22px;
   background: var(--q-paper);
-  border: 1px solid #fff5e3;
+  border: 1px solid #ffffff;
   border-radius: 27px;
   box-shadow: var(--q-shadow);
   transform: translateZ(0);
@@ -133,7 +133,7 @@
   flex-shrink: 0;
 }
 .ticket > span:last-child {
-  border-left: 1px solid #aa876844;
+  border-left: 1px solid #85858544;
   padding-left: 18px;
 }
 .ticket strong {
@@ -147,7 +147,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border: 1px solid #bba082;
+  border: 1px solid #d8d8d8;
   border-radius: 40px;
   padding: 5px 13px;
   margin-top: 8px;
@@ -165,14 +165,14 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border: 1px solid #ead8bbb3;
-  color: #f5e6cf;
+  border: 1px solid #f7f7f7b3;
+  color: #fafafa;
   border-radius: 40px;
   flex: 1;
   padding: 11px 8px;
   font-size: 17px;
-  background: #d7b58b22;
-  box-shadow: 0 6px 12px #29160820;
+  background: #ededed22;
+  box-shadow: 0 6px 12px #18181820;
 }
 .share {
   grid-column: 2;
@@ -197,13 +197,13 @@
   min-height: 54px;
   margin: 0 0 18px;
   padding: 14px 18px;
-  border: 1px solid #b89a734f;
+  border: 1px solid #d8d8d84f;
   border-radius: 40px;
   background: var(--q-paper);
   color: var(--q-ink);
   box-shadow:
-    0 4px 8px -4px #52331945,
-    inset 0 1px 1px #fff9e9;
+    0 4px 8px -4px #27272745,
+    inset 0 1px 1px #ffffff;
   font-size: clamp(13px, 3.65vw, 16px);
   letter-spacing: -0.3px;
   text-decoration: none;
@@ -228,8 +228,8 @@
 @media (hover: hover) {
   .url:hover {
     box-shadow:
-      0 6px 12px -5px #52331955,
-      inset 0 1px 1px #fff9e9;
+      0 6px 12px -5px #27272755,
+      inset 0 1px 1px #ffffff;
   }
   .url:hover > svg:last-child {
     transform: translate(2px, -2px);
@@ -239,7 +239,7 @@
   transform: scale(0.985);
 }
 .url:focus-visible {
-  outline: 2px solid #785332;
+  outline: 2px solid #636363;
   outline-offset: 4px;
 }
 @media (max-width: 1100px) and (min-width: 1001px) {
@@ -291,7 +291,7 @@
     width: 56px;
     height: 56px;
     border-width: 1px;
-    box-shadow: 0 4px 7px #38200e30;
+    box-shadow: 0 4px 7px #27272730;
   }
   .avatarFallback {
     font-size: 26px;
@@ -324,7 +324,7 @@
     width: 100px;
     height: 100px;
     border-radius: 22px;
-    border: 1px solid #fff9ec90;
+    border: 1px solid #ffffff90;
   }
   .qrTile svg {
     width: 68px;
