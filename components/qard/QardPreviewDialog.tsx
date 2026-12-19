@@ -17,9 +17,11 @@ const Preview = dynamic(
 export function QardPreviewDialog({
   data,
   label = 'Voir ma Qard',
+  triggerClassName,
 }: {
   data: QardData;
   label?: string;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -28,7 +30,7 @@ export function QardPreviewDialog({
     <LayoutGroup id={id}>
       <motion.button
         type="button"
-        className="overview-preview-button"
+        className={triggerClassName ?? 'overview-preview-button'}
         layoutId="preview-surface"
         onClick={() => setOpen(true)}
         whileTap={{ scale: 0.97 }}

@@ -1,5 +1,6 @@
 'use client';
 import { ProfileChapters } from './ProfileChapters';
+import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { SurfaceLight } from '@/components/qard/SurfaceLight';
 import { LivingWave } from '@/components/qard/LivingWave';
 import { useRouter } from 'next/navigation';
@@ -525,6 +526,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </header>
           <fieldset className="profile-form-section q-identity-section">
             <div className="q-edit-card">
+              <QardPreviewDialog
+                data={preview}
+                label="Ouvrir l’aperçu de ma Qard"
+                triggerClassName="q-edit-card-preview-trigger"
+              />
               <SurfaceLight />
               <MediaUploader
                 bucket="banners"
