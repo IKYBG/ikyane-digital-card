@@ -2,8 +2,8 @@
    The solid first layer meets the wave exactly, without a shaded seam. */
 :root {
   --q-paper-depth:
-    linear-gradient(var(--q-cream), transparent 90px),
-    radial-gradient(ellipse at 50% 12%, rgb(18 24 22 / 0.045), transparent 66%),
+    linear-gradient(var(--q-cream), transparent 70px),
+    radial-gradient(ellipse at 50% 12%, rgb(18 24 22 / 0.065), transparent 66%),
     var(--q-paper);
 }
 .auth-paper,
