@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion, useIsPresent } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
@@ -12,6 +12,7 @@ export function QardDialog({
   className,
   onClose,
   modal = true,
+  surfaceMotion = false,
 }: {
   children: React.ReactNode;
   id?: string;
@@ -19,10 +20,13 @@ export function QardDialog({
   className?: string;
   onClose: () => void;
   modal?: boolean;
+  surfaceMotion?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
   const present = useIsPresent();
+  const [shown, setShown] = useState(false);
+  const [settled, setSettled] = useState(false);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -37,6 +41,13 @@ export function QardDialog({
       dialog?.showModal();
       dialog?.focus({ preventScroll: true });
     } else dialog?.show();
+    // showModal changes display/top-layer membership. Let the fully mounted
+    // card paint before starting its compositor animation (especially WebKit).
+    let frame = 0;
+    if (surfaceMotion)
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => setShown(true));
+      });
     const dismiss = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element) || dialog?.contains(target)) return;
@@ -54,6 +65,7 @@ export function QardDialog({
       document.addEventListener('keydown', escape);
     }
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', escape);
       const restoreFocus =
@@ -64,7 +76,7 @@ export function QardDialog({
       if (trigger?.isConnected && restoreFocus)
         trigger.focus({ preventScroll: true });
     };
-  }, [modal, id]);
+  }, [modal, id, surfaceMotion]);
   return createPortal(
     <>
       {!modal && (
@@ -80,10 +92,51 @@ export function QardDialog({
       <motion.dialog
         ref={ref}
         data-closing={!present || undefined}
-        initial={{ opacity: reduced ? 1 : 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: reduced ? 0 : 0.14, ease: qardMotion.ease }}
+        data-surface-motion={surfaceMotion || undefined}
+        data-transitioning={
+          (surfaceMotion && !reduced && (!settled || !present)) || undefined
+        }
+        initial={
+          surfaceMotion && !reduced
+            ? {
+                opacity: 0.01,
+                transform: 'translate3d(0, 12px, 0) scale(0.96)',
+              }
+            : { opacity: reduced ? 1 : 0 }
+        }
+        animate={
+          surfaceMotion && !reduced && !shown
+            ? {
+                opacity: 0.01,
+                transform: 'translate3d(0, 12px, 0) scale(0.96)',
+              }
+            : surfaceMotion && !reduced
+              ? { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+              : { opacity: 1 }
+        }
+        exit={
+          surfaceMotion && !reduced
+            ? {
+                opacity: 0,
+                transform: 'translate3d(0, 8px, 0) scale(0.97)',
+                transition: { duration: 0.2, ease: qardMotion.ease },
+              }
+            : { opacity: 0 }
+        }
+        transition={{
+          duration: reduced ? 0 : surfaceMotion ? 0.28 : 0.14,
+          ease: qardMotion.ease,
+        }}
+        onAnimationComplete={(definition) => {
+          if (
+            shown &&
+            present &&
+            typeof definition === 'object' &&
+            'opacity' in definition &&
+            definition.opacity === 1
+          )
+            setSettled(true);
+        }}
         id={id}
         className={className}
         aria-label={label}

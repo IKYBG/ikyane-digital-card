@@ -129,3 +129,19 @@ html:has(dialog:modal) .qard-scene *::after {
 .q-preview-dialog:focus {
   outline: none;
 }
+/* A single native transform/opacity track carries the complete preview.
+   Keep its filtered ornament still while this surface is being composited. */
+.q-preview-dialog[data-transitioning] {
+  will-change: transform, opacity;
+}
+.q-preview-dialog[data-transitioning] *,
+.q-preview-dialog[data-transitioning] *::before,
+.q-preview-dialog[data-transitioning] *::after {
+  animation-play-state: paused !important;
+}
+.q-preview-dialog[data-surface-motion]::backdrop {
+  animation-duration: 280ms;
+}
+.q-preview-dialog[data-surface-motion][data-closing]::backdrop {
+  animation-duration: 200ms;
+}

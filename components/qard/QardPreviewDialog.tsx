@@ -1,6 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { QardDialog } from './QardDialog';
@@ -8,12 +7,13 @@ import { BannerScene } from './BannerScene';
 import { loadTrace } from '@/lib/qard/ornament-traces';
 import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
-const loadPreview = () => import('./QardPreview').then((m) => m.QardPreview);
-const Preview = dynamic(loadPreview, {
-  loading: () => (
-    <div className="preview-loading">Ouverture de votre Qard…</div>
-  ),
-});
+// Keep the resolved component, not a second lazy wrapper that can suspend on
+// its first mount even after the underlying import has been warmed.
+let readyPreview: typeof import('./QardPreview').QardPreview | undefined;
+const loadPreview = () =>
+  readyPreview
+    ? Promise.resolve(readyPreview)
+    : import('./QardPreview').then((m) => (readyPreview = m.QardPreview));
 export function QardPreviewDialog({
   data,
   label = 'Voir ma Qard',
@@ -24,34 +24,68 @@ export function QardPreviewDialog({
   triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const mounted = useRef(true);
+  const [Preview, setPreview] = useState<typeof readyPreview>(
+    () => readyPreview,
+  );
   const warmPreview = useCallback(() => {
-    void loadPreview().catch(() => {});
     const motif = ornamentId(data.appearance.ornament);
-    if (motif !== 'none') void loadTrace(motif).catch(() => {});
+    return Promise.all([
+      loadPreview(),
+      motif === 'none' ? Promise.resolve() : loadTrace(motif).catch(() => {}),
+    ]);
   }, [data.appearance.ornament]);
-  useEffect(() => {
-    // Fetch the split preview before interaction, without mounting its SVG.
-    const timer = setTimeout(warmPreview, 600);
-    return () => clearTimeout(timer);
+  const prepare = useCallback(() => {
+    void warmPreview().catch(() => {});
   }, [warmPreview]);
+  useEffect(() => {
+    mounted.current = true;
+    // Fetch the split preview before interaction, without mounting its SVG.
+    const timer = setTimeout(prepare, 600);
+    return () => {
+      mounted.current = false;
+      clearTimeout(timer);
+    };
+  }, [prepare]);
+  const showPreview = async () => {
+    setPreparing(true);
+    setFailed(false);
+    try {
+      const [Component] = await warmPreview();
+      if (mounted.current) {
+        setPreview(() => Component);
+        setOpen(true);
+      }
+    } catch {
+      if (mounted.current) setFailed(true);
+    } finally {
+      if (mounted.current) setPreparing(false);
+    }
+  };
   return (
     <>
       <button
         type="button"
         className={triggerClassName ?? 'overview-preview-button'}
-        onClick={() => setOpen(true)}
-        onPointerEnter={warmPreview}
-        onPointerDown={warmPreview}
-        onFocus={warmPreview}
+        onClick={showPreview}
+        disabled={preparing}
+        aria-busy={preparing}
+        onPointerEnter={prepare}
+        onPointerDown={prepare}
+        onFocus={prepare}
         aria-haspopup="dialog"
       >
         {label} <ArrowUpRight size={20} />
       </button>
+      {failed && <p role="alert">L’aperçu n’a pas pu se charger. Réessayez.</p>}
       <AnimatePresence>
-        {open && (
+        {open && Preview && (
           <QardDialog
             label="Aperçu de ma Qard"
             className="q-preview-dialog"
+            surfaceMotion
             onClose={() => setOpen(false)}
           >
             <div>
