@@ -30,6 +30,7 @@
   will-change: transform;
 }
 .face {
+  will-change: opacity;
   grid-area: 1/1;
   min-width: 0;
   min-height: 570px;
@@ -51,22 +52,22 @@
   backdrop-filter: blur(min(var(--preview-blur), 12px));
   -webkit-backdrop-filter: blur(min(var(--preview-blur), 12px));
 }
-/* Keep the two layouts mounted, but paint only the selected surface. The
-   common support is animated by Web Animations; faces never rotate or scale
-   independently. Visibility changes once, at the narrow midpoint. */
+/* Both faces remain paintable. Their opacity is switched by the same native
+   timeline as the support transform, avoiding a visibility/rasterization reset
+   at the narrow midpoint on WebKit. */
 .front {
-  visibility: visible;
+  opacity: 1;
 }
 .back {
-  visibility: hidden;
+  opacity: 0;
   padding: 16px;
   min-height: 570px;
 }
 .flip[data-side='back'] > .front {
-  visibility: hidden;
+  opacity: 0;
 }
 .flip[data-side='back'] > .back {
-  visibility: visible;
+  opacity: 1;
 }
 /* Pause only the compositor animation: do not unmount/repaint the relief or
    remove its promoted layer on the frame where a touch starts the card turn. */
@@ -542,7 +543,8 @@
     transform: none;
     transition: none;
   }
-  .flip {
+  .flip,
+  .face {
     will-change: auto;
   }
   .contactItem,

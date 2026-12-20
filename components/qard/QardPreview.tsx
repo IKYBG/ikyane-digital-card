@@ -309,6 +309,7 @@ export function QardPreview({
         <div className={styles.stage} ref={cardRef} onKeyDown={handleCardKey}>
           <div className={styles.flip} data-side={side} ref={flipRef}>
             <section
+              data-card-face="front"
               className={`${styles.face} ${styles.front}`}
               aria-hidden={side !== 'front'}
               inert={side !== 'front'}
@@ -390,6 +391,7 @@ export function QardPreview({
               </div>
             </section>
             <section
+              data-card-face="back"
               className={`${styles.face} ${styles.back}${denseContacts ? ` ${styles.backDense}` : ''}`}
               aria-hidden={side !== 'back'}
               inert={side !== 'back'}

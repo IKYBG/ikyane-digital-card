@@ -6,35 +6,51 @@ let animations: {
   resolve: () => void;
   reject: () => void;
   cancel: ReturnType<typeof vi.fn>;
+  startTime: number | null;
+  target: string;
 }[];
 let element: HTMLElement;
-let visibility: EventTarget & { hidden: boolean };
+let visibility: EventTarget & {
+  hidden: boolean;
+  timeline: { currentTime: number };
+};
+const createAnimation = (target: string) =>
+  vi.fn(() => {
+    let resolve!: () => void;
+    let reject!: () => void;
+    const finished = new Promise<void>((yes, no) => {
+      resolve = yes;
+      reject = () => no(new Error('cancelled'));
+    });
+    const animation = {
+      finished,
+      resolve,
+      reject,
+      cancel: vi.fn(() => reject()),
+      startTime: null as number | null,
+      target,
+    };
+    animations.push(animation);
+    return animation;
+  });
 beforeEach(() => {
   vi.useFakeTimers();
   animations = [];
-  visibility = Object.assign(new EventTarget(), { hidden: false });
+  visibility = Object.assign(new EventTarget(), {
+    hidden: false,
+    timeline: { currentTime: 1234 },
+  });
   vi.stubGlobal('document', visibility);
   vi.stubGlobal('location', { search: '' });
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  const outgoing = { animate: createAnimation('outgoing') };
+  const incoming = { animate: createAnimation('incoming') };
   element = {
     dataset: {},
-    style: { removeProperty: vi.fn() },
-    animate: vi.fn(() => {
-      let resolve!: () => void;
-      let reject!: () => void;
-      const finished = new Promise<void>((yes, no) => {
-        resolve = yes;
-        reject = () => no(new Error('cancelled'));
-      });
-      const animation = {
-        finished,
-        resolve,
-        reject,
-        cancel: vi.fn(() => reject()),
-      };
-      animations.push(animation);
-      return animation;
-    }),
+    style: {},
+    querySelector: (selector: string) =>
+      selector.includes(':not') ? outgoing : incoming,
+    animate: createAnimation('support'),
   } as unknown as HTMLElement;
 });
 afterEach(() => {
@@ -42,7 +58,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('keeps the outgoing content until its actual animation finishes, then opens and unlocks', async () => {
+it('keeps one continuous transform alive across the midpoint, without an inline edge or React commit', async () => {
   const swap = vi.fn();
   const finish = vi.fn();
   const pending = turnCard(element, {
@@ -50,20 +66,38 @@ it('keeps the outgoing content until its actual animation finishes, then opens a
     finish,
     signal: new AbortController().signal,
   });
-  await vi.advanceTimersByTimeAsync(500);
-  expect(swap).not.toHaveBeenCalled(); // no midpoint timer or CSS delay
-  expect(animations).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(270);
+  expect(swap).not.toHaveBeenCalled();
+  expect(animations.filter((a) => a.target === 'support')).toHaveLength(1);
+  expect(animations.every((a) => a.startTime === 1234)).toBe(true);
+  expect(animations.every((a) => a.cancel.mock.calls.length === 0)).toBe(true);
+  expect(element.style).toEqual({});
+  animations.forEach((a) => a.resolve());
+  await pending;
+  expect(swap).toHaveBeenCalledOnce();
+  expect(finish).toHaveBeenCalledOnce();
+  expect(element.dataset.turning).toBeUndefined();
+});
+
+it('holds final painted effects until both face effects have finished and React is committed', async () => {
+  const finish = vi.fn();
+  const swap = vi.fn(() =>
+    expect(animations.every((a) => a.cancel.mock.calls.length === 0)).toBe(
+      true,
+    ),
+  );
+  const pending = turnCard(element, {
+    swap,
+    finish,
+    signal: new AbortController().signal,
+  });
   animations[0].resolve();
   await Promise.resolve();
-  expect(swap).toHaveBeenCalledTimes(1);
-  expect(animations).toHaveLength(2);
-  expect(finish).not.toHaveBeenCalled();
-  animations[1].resolve();
+  expect(swap).not.toHaveBeenCalled();
+  animations.slice(1).forEach((a) => a.resolve());
   await pending;
-  expect(finish).toHaveBeenCalledTimes(1);
-  expect(element.dataset.turning).toBeUndefined();
-  // oxlint-disable-next-line typescript/unbound-method -- this property is a test spy
-  expect(element.style.removeProperty).toHaveBeenCalledWith('transform');
+  expect(swap).toHaveBeenCalledOnce();
+  expect(finish).toHaveBeenCalledOnce();
 });
 
 it('settles immediately without animations when reduced motion is requested', async () => {
@@ -80,7 +114,7 @@ it('settles immediately without animations when reduced motion is requested', as
   expect(finish).toHaveBeenCalledOnce();
 });
 
-it('recovers a suspended animation without leaving the card locked at its edge', async () => {
+it('recovers a suspended animation without leaving the card locked', async () => {
   const swap = vi.fn();
   const finish = vi.fn();
   const pending = turnCard(element, {
@@ -103,8 +137,6 @@ it('finishes the destination when Safari backgrounds the tab mid-turn', async ()
     finish,
     signal: new AbortController().signal,
   });
-  animations[0].resolve();
-  await Promise.resolve();
   visibility.hidden = true;
   visibility.dispatchEvent(new Event('visibilitychange'));
   await pending;

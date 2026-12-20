@@ -1,5 +1,5 @@
-/** Animate one painted support; commit the destination only at the narrow edge.
- * No CSS delay, 3D backface culling, or simultaneous face transitions participate.
+/** One continuous transform timeline. Face opacity changes on that same clock,
+ * without cancelling/replacing the transform or repainting React at the edge.
  */
 export async function turnCard(
   element: HTMLElement,
@@ -15,39 +15,30 @@ export async function turnCard(
     reducedMotion?: boolean;
   },
 ) {
-  let animation: Animation | undefined;
-  let swapped = false;
+  const animations: Animation[] = [];
+  let committed = false;
   const commit = () => {
-    if (!swapped && !signal.aborted) {
-      swapped = true;
+    if (!committed && !signal.aborted) {
+      committed = true;
       swap();
     }
   };
-  const cancel = () => animation?.cancel();
+  const cancel = () => animations.forEach((animation) => animation.cancel());
   signal.addEventListener('abort', cancel, { once: true });
-  // Backgrounded tabs may suspend the animation clock. Release the interaction
-  // immediately instead of waiting for a transitionend that may never arrive.
   const onVisibility = () => {
     if (document.hidden) cancel();
   };
   document.addEventListener('visibilitychange', onVisibility);
   element.dataset.turning = 'true';
-  const edge = 'skewY(3deg) scaleX(0.035)';
-  const open = 'skewY(0deg) scaleX(1)';
   const started = performance.now();
   const diagnostic = new URLSearchParams(location.search).has('motionDebug');
-  let phase: 'closing' | 'opening' = 'closing';
-  const samples: {
-    t: number;
-    phase: string;
-    animationMs: number | null;
-    state: string;
-  }[] = [];
+  const samples: { t: number; animationMs: number | null; state: string }[] =
+    [];
   let frame = 0;
   const sample = () => {
+    const animation = animations[0];
     samples.push({
       t: Math.round(performance.now() - started),
-      phase,
       animationMs:
         typeof animation?.currentTime === 'number'
           ? Math.round(animation.currentTime)
@@ -57,37 +48,78 @@ export async function turnCard(
     frame = requestAnimationFrame(sample);
   };
   if (diagnostic) frame = requestAnimationFrame(sample);
-  // This is a recovery bound, not a phase timer. Normal phases are sequenced by
-  // the browser's animation completion promise, including on slow devices.
+  // Recovery only: the normal sequence has no phase timers or JS midpoint.
   const recovery = setTimeout(cancel, 1200);
   let fallback = false;
-  let midpointMs: number | null = null;
   try {
     if (signal.aborted) return;
-    if (reducedMotion || typeof element.animate !== 'function') {
+    const outgoing = element.querySelector<HTMLElement>(
+      '[data-card-face]:not([inert])',
+    );
+    const incoming = element.querySelector<HTMLElement>(
+      '[data-card-face][inert]',
+    );
+    if (
+      reducedMotion ||
+      typeof element.animate !== 'function' ||
+      !outgoing ||
+      !incoming
+    ) {
       commit();
       return;
     }
-    animation = element.animate([{ transform: open }, { transform: edge }], {
-      duration: 230,
-      easing: 'cubic-bezier(.45,0,.75,.55)',
-      fill: 'forwards',
-    });
-    await animation.finished;
-    if (signal.aborted) return;
-    // Persist the edge before replacing the outgoing animation. The caller
-    // synchronously commits both visibility and accessibility at this point.
-    element.style.transform = edge;
-    midpointMs = Math.round(performance.now() - started);
+    const open = 'skewY(0deg) scaleX(1)';
+    const edge = 'skewY(3deg) scaleX(0.035)';
+    const timing: KeyframeAnimationOptions = { duration: 500, fill: 'both' };
+    animations.push(
+      element.animate(
+        [
+          { transform: open, offset: 0, easing: 'cubic-bezier(.45,0,.75,.55)' },
+          { transform: edge, offset: 0.46 },
+          {
+            transform: edge,
+            offset: 0.54,
+            easing: 'cubic-bezier(.2,.45,.55,1)',
+          },
+          { transform: open, offset: 1 },
+        ],
+        timing,
+      ),
+    );
+    // Discrete opacity changes within the 40ms edge interval. The faces stay
+    // mounted and visible to the painter throughout; no visibility toggle,
+    // inline edge transform, or React commit interrupts the compositor.
+    animations.push(
+      outgoing.animate(
+        [
+          { opacity: 1, offset: 0, easing: 'steps(1, end)' },
+          { opacity: 0, offset: 0.5 },
+          { opacity: 0, offset: 1 },
+        ],
+        timing,
+      ),
+    );
+    animations.push(
+      incoming.animate(
+        [
+          { opacity: 0, offset: 0, easing: 'steps(1, end)' },
+          { opacity: 1, offset: 0.5 },
+          { opacity: 1, offset: 1 },
+        ],
+        timing,
+      ),
+    );
+    // All effects use an identical document-timeline origin, also on WebKit.
+    const origin = document.timeline.currentTime;
+    if (typeof origin === 'number') {
+      animations.forEach((animation) => {
+        animation.startTime = origin;
+      });
+    }
+    await Promise.all(animations.map((animation) => animation.finished));
+    // The completed effects hold their final paint until this synchronous
+    // commit makes CSS/accessibility agree. Cancellation now changes no pixels.
     commit();
-    animation.cancel();
-    phase = 'opening';
-    animation = element.animate([{ transform: edge }, { transform: open }], {
-      duration: 230,
-      easing: 'cubic-bezier(.2,.45,.55,1)',
-      fill: 'forwards',
-    });
-    await animation.finished;
   } catch {
     fallback = true;
     commit();
@@ -96,8 +128,7 @@ export async function turnCard(
     cancelAnimationFrame(frame);
     signal.removeEventListener('abort', cancel);
     document.removeEventListener('visibilitychange', onVisibility);
-    animation?.cancel();
-    element.style.removeProperty('transform');
+    cancel();
     delete element.dataset.turning;
     if (!signal.aborted) finish();
     if (diagnostic && !signal.aborted) {
@@ -105,12 +136,11 @@ export async function turnCard(
         new CustomEvent('qard-motion-report', {
           bubbles: true,
           detail: {
-            version: 'single-support-v1',
+            version: 'continuous-compositor-v2',
             userAgent: navigator.userAgent,
             reducedMotion,
             slowUpdate: matchMedia('(update: slow)').matches,
             elapsedMs: Math.round(performance.now() - started),
-            midpointMs,
             fallback,
             samples,
           },
