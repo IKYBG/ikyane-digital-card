@@ -33,7 +33,7 @@ dialog:modal::backdrop {
   background: rgb(18 24 22 / 0.18);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
-  animation: q-backdrop-enter 300ms ease-out both;
+  animation: q-backdrop-enter 140ms ease-out both;
 }
 /* The menu stays non-modal: its dock remains clickable through this visual layer. */
 .q-dialog-backdrop {
@@ -56,7 +56,7 @@ dialog:modal::backdrop {
 
 /* Keep the native top layer alive until both the surface and veil have faded. */
 dialog[data-closing]::backdrop {
-  animation: q-backdrop-leave 280ms ease-out both;
+  animation: q-backdrop-leave 140ms ease-out both;
 }
 @keyframes q-backdrop-enter {
   from {
@@ -116,4 +116,16 @@ dialog[data-closing]::backdrop {
   dialog:modal::backdrop {
     animation: none;
   }
+}
+
+/* Keep the underlying scene still while the native modal owns interaction.
+   The dialog portal lives outside .qard-scene and remains animated. */
+html:has(dialog:modal) .qard-scene *,
+html:has(dialog:modal) .qard-scene *::before,
+html:has(dialog:modal) .qard-scene *::after {
+  animation-play-state: paused !important;
+}
+/* The dialog itself receives programmatic focus; controls retain focus rings. */
+.q-preview-dialog:focus {
+  outline: none;
 }

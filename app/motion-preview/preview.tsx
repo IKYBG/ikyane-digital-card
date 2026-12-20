@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { QardData } from '@/types/database';
+import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { QardPreview } from '@/components/qard/QardPreview';
 import { BannerScene } from '@/components/qard/BannerScene';
 import {
@@ -34,6 +35,7 @@ export function MotionPreview({ data }: { data: QardData }) {
           color: '#202524',
         }}
       >
+        <QardPreviewDialog data={data} label="Tester l’aperçu" />
         <label>
           Motif{' '}
           <select

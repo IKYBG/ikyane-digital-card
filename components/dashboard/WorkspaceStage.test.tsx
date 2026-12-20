@@ -3,11 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const hooks = vi.hoisted(() => ({
   refs: [] as unknown[],
   effect: null as null | (() => () => void),
+  report: null as null | ((loading: boolean) => void),
   reduced: false,
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   useRef: () => ({ current: hooks.refs.shift() }),
+  useCallback: (fn: unknown) => fn,
+  useContext: () => hooks.report,
   useLayoutEffect: (fn: () => () => void) => {
     hooks.effect = fn;
   },
@@ -20,107 +23,97 @@ vi.mock('./WorkspaceSkeleton', () => ({ WorkspaceSkeleton: () => null }));
 vi.mock('@/components/qard/MotionProvider', () => ({
   useAuthArrival: () => null,
 }));
-import { WorkspaceStage } from './WorkspaceStage';
+import { WorkspaceStage, WorkspaceLoading } from './WorkspaceStage';
 
 function setup(reduced = false) {
-  let notify = (_records: unknown[]) => {};
-  let fallbacks: unknown[] = [];
-  const animation = () => ({
-    cancel: vi.fn(),
-    onfinish: null as null | (() => void),
+  const frames = new Map<number, FrameRequestCallback>();
+  let frameId = 0;
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    frames.set(++frameId, fn);
+    return frameId;
   });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  const observer = vi.fn();
+  vi.stubGlobal('MutationObserver', observer);
   const content = {
-    querySelectorAll: vi.fn(() => fallbacks),
     parentElement: { setAttribute: vi.fn() },
-    dataset: {},
-    animate: vi.fn(animation),
+    animate: vi.fn(() => ({ cancel: vi.fn() })),
   };
-  const overlay = { replaceChildren: vi.fn(), animate: vi.fn(animation) };
-  const clone = {};
-  const fallback = { getClientRects: () => [1], cloneNode: () => clone };
-  vi.stubGlobal(
-    'MutationObserver',
-    class {
-      constructor(fn: (records: unknown[]) => void) {
-        notify = fn;
-      }
-      observe() {}
-      disconnect() {}
-    },
-  );
-  class FakeElement {
-    style = { display: '' };
-  }
-  vi.stubGlobal('HTMLElement', FakeElement);
-  vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  hooks.refs = [content, overlay, '/dashboard/appearance', false];
+  hooks.refs = [content, false, null, 0, true];
   hooks.reduced = reduced;
-  WorkspaceStage({ children: null });
+  const view = WorkspaceStage({ children: null });
+  hooks.report = view.props.value;
   const cleanup = hooks.effect!();
   return {
     content,
-    overlay,
-    clone,
+    observer,
     cleanup,
-    notify: () => notify([{ type: 'childList' }]),
-    animateFrame: () =>
-      notify([
-        {
-          type: 'attributes',
-          attributeName: 'style',
-          target: new FakeElement(),
-        },
-      ]),
-    load: () => {
-      fallbacks = [fallback];
-      notify([{ type: 'childList' }]);
+    frames,
+    paint: () => {
+      const pending = [...frames.values()];
+      frames.clear();
+      pending.forEach((fn) => fn(0));
     },
-    settle: () => {
-      fallbacks = [];
-      notify([{ type: 'childList' }]);
+    load: () => {
+      WorkspaceLoading();
+      return hooks.effect!();
     },
   };
 }
-
 afterEach(() => vi.unstubAllGlobals());
 describe('workspace loading handoff', () => {
-  it('crossfades each same-URL loading cycle but never replays on ordinary edits', () => {
+  it('reveals only after a loading boundary leaves, including a same-URL refresh', () => {
     const s = setup();
+    const finishLoading = s.load();
+    s.paint();
     expect(s.content.animate).not.toHaveBeenCalled();
-    s.load();
-    s.settle();
-    expect(s.overlay.replaceChildren).toHaveBeenLastCalledWith(s.clone);
-    expect(s.content.animate).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ opacity: 0 }),
-        expect.objectContaining({ opacity: 1 }),
-      ]),
-      expect.objectContaining({ duration: 240 }),
+    expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
+      'aria-busy',
+      'true',
     );
-    s.notify();
+    finishLoading();
+    s.paint();
     expect(s.content.animate).toHaveBeenCalledTimes(1);
-    s.overlay.animate.mock.results[0].value.onfinish!();
-    expect(s.overlay.replaceChildren).toHaveBeenLastCalledWith();
-    s.load();
-    s.settle();
+    expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
+      'aria-busy',
+      'false',
+    );
+    const nextLoading = s.load();
+    nextLoading();
+    s.paint();
     expect(s.content.animate).toHaveBeenCalledTimes(2);
+    expect(s.content.animate).toHaveBeenLastCalledWith(
+      [{ opacity: 0.72 }, { opacity: 1 }],
+      expect.objectContaining({ duration: 140 }),
+    );
     s.cleanup();
     expect(s.content.animate.mock.results[1].value.cancel).toHaveBeenCalled();
   });
-  it('does not rescan or measure the route for each Motion transform update', () => {
+  it('does not watch style mutations or run an idle animation loop', () => {
     const s = setup();
-    s.content.querySelectorAll.mockClear();
-    for (let frame = 0; frame < 60; frame++) s.animateFrame();
-    expect(s.content.querySelectorAll).not.toHaveBeenCalled();
+    s.paint();
+    expect(s.observer).not.toHaveBeenCalled();
+    expect(s.frames.size).toBe(0);
+    for (let frame = 0; frame < 60; frame++) s.paint();
+    expect(s.content.animate).toHaveBeenCalledTimes(1);
     s.cleanup();
   });
-  it('respects reduced motion without leaving an outgoing layer', () => {
-    const s = setup(true);
-    s.load();
-    s.settle();
-    expect(s.content.animate).not.toHaveBeenCalled();
-    expect(s.overlay.animate).not.toHaveBeenCalled();
+  it('cancels a pending reveal on unmount', () => {
+    const s = setup();
     s.cleanup();
-    expect(s.overlay.replaceChildren).toHaveBeenLastCalledWith();
+    s.paint();
+    expect(s.content.animate).not.toHaveBeenCalled();
+  });
+  it('respects reduced motion while releasing the busy state', () => {
+    const s = setup(true);
+    const finishLoading = s.load();
+    finishLoading();
+    s.paint();
+    expect(s.content.animate).not.toHaveBeenCalled();
+    expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
+      'aria-busy',
+      'false',
+    );
+    s.cleanup();
   });
 });

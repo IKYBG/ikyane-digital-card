@@ -1,19 +1,19 @@
 'use client';
-import { useId, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { QardDialog } from './QardDialog';
 import { BannerScene } from './BannerScene';
+import { loadTrace } from '@/lib/qard/ornament-traces';
+import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
-const Preview = dynamic(
-  () => import('./QardPreview').then((m) => m.QardPreview),
-  {
-    loading: () => (
-      <div className="preview-loading">Ouverture de votre Qard…</div>
-    ),
-  },
-);
+const loadPreview = () => import('./QardPreview').then((m) => m.QardPreview);
+const Preview = dynamic(loadPreview, {
+  loading: () => (
+    <div className="preview-loading">Ouverture de votre Qard…</div>
+  ),
+});
 export function QardPreviewDialog({
   data,
   label = 'Voir ma Qard',
@@ -24,19 +24,29 @@ export function QardPreviewDialog({
   triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const id = useId();
+  const warmPreview = useCallback(() => {
+    void loadPreview().catch(() => {});
+    const motif = ornamentId(data.appearance.ornament);
+    if (motif !== 'none') void loadTrace(motif).catch(() => {});
+  }, [data.appearance.ornament]);
+  useEffect(() => {
+    // Fetch the split preview before interaction, without mounting its SVG.
+    const timer = setTimeout(warmPreview, 600);
+    return () => clearTimeout(timer);
+  }, [warmPreview]);
   return (
-    <LayoutGroup id={id}>
-      <motion.button
+    <>
+      <button
         type="button"
         className={triggerClassName ?? 'overview-preview-button'}
-        layoutId="preview-surface"
         onClick={() => setOpen(true)}
-        whileTap={{ scale: 0.97 }}
+        onPointerEnter={warmPreview}
+        onPointerDown={warmPreview}
+        onFocus={warmPreview}
         aria-haspopup="dialog"
       >
         {label} <ArrowUpRight size={20} />
-      </motion.button>
+      </button>
       <AnimatePresence>
         {open && (
           <QardDialog
@@ -44,7 +54,7 @@ export function QardPreviewDialog({
             className="q-preview-dialog"
             onClose={() => setOpen(false)}
           >
-            <motion.div layoutId="preview-surface">
+            <div>
               <BannerScene
                 banner={data.profile.banner_url}
                 className="q-preview-surface"
@@ -59,10 +69,10 @@ export function QardPreviewDialog({
                 </button>
                 <Preview data={data} />
               </BannerScene>
-            </motion.div>
+            </div>
           </QardDialog>
         )}
       </AnimatePresence>
-    </LayoutGroup>
+    </>
   );
 }

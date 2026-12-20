@@ -74,16 +74,16 @@ export function QardDialog({
           initial={{ opacity: reduced ? 1 : 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduced ? 0 : 0.3 }}
+          transition={{ duration: reduced ? 0 : 0.14 }}
         />
       )}
       <motion.dialog
         ref={ref}
         data-closing={!present || undefined}
-        initial={false}
+        initial={{ opacity: reduced ? 1 : 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: reduced ? 0 : 0.3, ease: qardMotion.ease }}
+        transition={{ duration: reduced ? 0 : 0.14, ease: qardMotion.ease }}
         id={id}
         className={className}
         aria-label={label}
@@ -94,20 +94,7 @@ export function QardDialog({
           onClose();
         }}
       >
-        <motion.div
-          className="q-dialog-content"
-          initial={reduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{
-            opacity: 0,
-            scale: reduced ? 1 : 0.97,
-            y: reduced ? 0 : 8,
-            transition: { duration: reduced ? 0 : 0.3, ease: qardMotion.ease },
-          }}
-          transition={qardMotion.spring}
-        >
-          {children}
-        </motion.div>
+        <div className="q-dialog-content">{children}</div>
       </motion.dialog>
     </>,
     document.body,
