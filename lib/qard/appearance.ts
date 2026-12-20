@@ -422,53 +422,29 @@ function relativeLuminance(hex: string) {
   return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
 }
 
-export function resolveAppearance(appearance: Appearance) {
-  const theme = themeFor(appearance.theme);
-  const accent = hexPattern.test(appearance.accent_color)
-    ? appearance.accent_color
-    : theme.accent;
+export function cardTheme(appearance: Appearance): 'qard-light' | 'qard-dark' {
+  if (appearance.theme === 'qard-light' || appearance.theme === 'qard-dark')
+    return appearance.theme;
   const text = hexPattern.test(appearance.text_color)
     ? appearance.text_color
-    : theme.text;
-  const value = compatibleBackgroundValue(
-    appearance.background_type,
-    appearance.background_value,
-    appearance.theme,
-  );
-  const background =
-    appearance.background_type === 'image' && isValidBackground('image', value)
-      ? `url(${JSON.stringify(value)}) center / cover no-repeat`
-      : value || theme.bg;
-  const darkText = relativeLuminance(text) < 0.179;
-  // The card material belongs to the selected palette, rather than a fixed
-  // cream/black surface unrelated to the public background.
-  const base = darkText ? [247, 241, 230] : [18, 24, 35];
-  const tint = [1, 3, 5].map((index) =>
-    parseInt(accent.slice(index, index + 2), 16),
-  );
-  const surfaceRgb = base
-    .map((value, index) => Math.round(value * 0.94 + tint[index] * 0.06))
-    .join(' ');
-  const canvasHex =
-    background.match(/#[0-9a-f]{6}/i)?.[0] ??
-    theme.bg.match(/#[0-9a-f]{6}/i)?.[0] ??
-    '#53331c';
+    : themeFor(appearance.theme).text;
+  return relativeLuminance(text) < 0.179 ? 'qard-light' : 'qard-dark';
+}
 
+/** The banner owns colour; the theme only changes the card's light/dark material. */
+export function resolveAppearance(appearance: Appearance) {
+  const light = cardTheme(appearance) === 'qard-light';
   return {
-    accent,
-    text,
-    background,
-    onAccent: relativeLuminance(accent) > 0.179 ? '#07111c' : '#ffffff',
-    surfaceRgb,
-    canvasText: relativeLuminance(canvasHex) > 0.179 ? '#30251d' : '#f6eddf',
-    radius: Number.isFinite(appearance.card_radius)
-      ? Math.min(48, Math.max(0, appearance.card_radius))
-      : theme.cardRadius,
-    opacity: Number.isFinite(appearance.card_opacity)
-      ? Math.min(1, Math.max(0.35, appearance.card_opacity))
-      : theme.cardOpacity,
-    blur: Number.isFinite(appearance.card_blur)
-      ? Math.min(12, Math.max(0, appearance.card_blur))
-      : theme.cardBlur,
+    accent: light ? 'var(--q-personal-accent)' : '#f7f9fc',
+    text: light ? '#252728' : '#f7f9fc',
+    background: 'var(--q-banner-gradient)',
+    onAccent: light ? '#ffffff' : 'var(--q-personal-accent)',
+    surface: light
+      ? '#fafbfc'
+      : 'color-mix(in srgb, var(--q-personal-backdrop) 48%, #161c24)',
+    canvasText: '#f7f9fc',
+    radius: 30,
+    opacity: 1,
+    blur: 0,
   };
 }

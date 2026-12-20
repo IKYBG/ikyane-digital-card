@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { bannerHue, bannerTokens } from '@/lib/qard/banner-palette';
+import { bannerTokens } from '@/lib/qard/banner-palette';
 
-const cache = new Map<string, number | null>();
+import { sampleBanner } from '@/lib/qard/banner-sample';
 const keys = Object.keys(bannerTokens(0));
 
 /** One small sample per banner; scoped to the dashboard's lifetime, including portals. */
@@ -72,35 +72,12 @@ export function BannerPalette({ banner }: { banner: string | null }) {
       apply(null);
       return cleanup;
     }
-    if (cache.has(banner)) {
-      apply(cache.get(banner)!);
-      return cleanup;
-    }
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.decoding = 'async';
-    image.onload = () => {
-      if (cancelled) return;
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 32;
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (!context) return;
-        context.drawImage(image, 0, 0, 32, 32);
-        const hue = bannerHue(context.getImageData(0, 0, 32, 32).data);
-        if (cache.size >= 20) cache.clear();
-        cache.set(banner, hue);
-        apply(hue);
-      } catch {
-        // Keep the current palette if sampling fails; never flash back to brown.
-      }
-    };
-    image.onerror = () => {};
-    image.src = banner;
-    return () => {
-      cleanup();
-      image.onload = image.onerror = null;
-    };
+    void sampleBanner(banner)
+      .then(apply)
+      .catch(() => {
+        // A failed sample retains the current palette.
+      });
+    return cleanup;
   }, [banner]);
   return null;
 }

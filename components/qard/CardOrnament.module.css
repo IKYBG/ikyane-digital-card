@@ -1,0 +1,9 @@
+.frame {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}

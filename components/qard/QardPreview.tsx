@@ -23,7 +23,8 @@ import {
   MapPin,
 } from 'lucide-react';
 import type { QardData, SocialLink } from '@/types/database';
-import { resolveAppearance } from '@/lib/qard/appearance';
+import { CardOrnament } from './CardOrnament';
+import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
 import { isSafePublicUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from './SocialIcon';
 
@@ -136,7 +137,7 @@ export function QardPreview({
     '--public-ink': presentation.canvasText,
     '--preview-text': presentation.text,
     '--preview-on-accent': presentation.onAccent,
-    '--preview-surface-rgb': presentation.surfaceRgb,
+    '--preview-surface': presentation.surface,
     '--preview-radius': `${presentation.radius}px`,
     '--preview-opacity': presentation.opacity,
     '--preview-blur': `${presentation.blur}px`,
@@ -156,6 +157,7 @@ export function QardPreview({
     cardRef.current?.style.setProperty('--ly', '18%');
   };
   const flip = () => {
+    if (isFlipping) return;
     focusAfterFlip.current = Boolean(
       cardRef.current?.contains(document.activeElement),
     );
@@ -271,8 +273,9 @@ export function QardPreview({
       }
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
-      className={`${styles.root} buttons-${appearance.button_style} avatar-${appearance.avatar_shape} font-${appearance.font_family}${compact ? ` ${styles.compact}` : ''}`}
+      className={`${styles.root} buttons-solid avatar-circle font-inter${compact ? ` ${styles.compact}` : ''}`}
       style={vars}
+      data-material={cardTheme(appearance)}
     >
       <div
         className={styles.shell}
@@ -283,6 +286,20 @@ export function QardPreview({
         }}
         onClickCapture={handleGestureClickCapture}
       >
+        <motion.div
+          className={styles.groundShadow}
+          aria-hidden="true"
+          initial={false}
+          animate={
+            isFlipping
+              ? { scaleX: [1, 0.25, 1], opacity: [0.36, 0.12, 0.36] }
+              : { scaleX: 1, opacity: 0.36 }
+          }
+          transition={{
+            duration: reducedMotion ? 0 : qardMotion.flip,
+            ease: [0.32, 0.03, 0.2, 1],
+          }}
+        />
         <div
           className={styles.stage}
           ref={cardRef}
@@ -307,6 +324,10 @@ export function QardPreview({
               aria-hidden={side !== 'front'}
               inert={side !== 'front'}
             >
+              <CardOrnament
+                motif={appearance.ornament}
+                still={side !== 'front'}
+              />
               <div className={styles.banner}>
                 {visual ? (
                   <Image
@@ -384,6 +405,10 @@ export function QardPreview({
               aria-hidden={side !== 'back'}
               inert={side !== 'back'}
             >
+              <CardOrnament
+                motif={appearance.ornament}
+                still={side !== 'back'}
+              />
               <div className={styles.backBanner}>
                 {visual ? (
                   <Image

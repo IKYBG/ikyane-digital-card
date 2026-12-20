@@ -1,61 +1,34 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { motion } from 'motion/react';
-import { qardMotion } from '@/lib/qard/motion';
+import { useMemo, useRef, useState, useId } from 'react';
+import { Check, Palette, Sparkles } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
 import { useCompactViewport } from '@/components/qard/useCompactViewport';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
-import { useMemo, useRef, useState } from 'react';
-import { Check, ImageIcon, Lock, Palette, Waves } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
-import {
-  resolveAppearance,
-  appearanceThemeCategories,
-  appearanceThemes,
-  type AppearanceThemeCategory,
-} from '@/lib/qard/appearance';
+import { CardOrnament } from '@/components/qard/CardOrnament';
+import { BannerScene } from '@/components/qard/BannerScene';
+import { cardTheme } from '@/lib/qard/appearance';
+import { ornaments, ornamentId } from '@/lib/qard/ornaments';
 import { appearanceSchema } from '@/lib/qard/validation';
 import type { Appearance, QardData } from '@/types/database';
-
 const QardPreview = dynamic(
-  () =>
-    import('@/components/qard/QardPreview').then(
-      (module) => module.QardPreview,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="preview-loading">Chargement de l’aperçu…</div>
-    ),
-  },
+  () => import('@/components/qard/QardPreview').then((m) => m.QardPreview),
+  { ssr: false },
 );
 
 export function AppearanceEditor({ data }: { data: QardData }) {
   const router = useRouter();
   const [appearance, setAppearance] = useState(data.appearance);
   const [status, setStatus] = useState('');
+  const [section, setSection] = useState<'theme' | 'motif'>('theme');
   const isMobile = useCompactViewport();
-  const initialThemeCategory =
-    appearanceThemes.find((theme) => theme.id === data.appearance.theme)
-      ?.category ?? 'essential';
-  const [themeCategory, setThemeCategory] =
-    useState<AppearanceThemeCategory>(initialThemeCategory);
-  const [activeSection, setActiveSection] = useState<
-    'ambiance' | 'mouvement' | 'details'
-  >('ambiance');
+  const uid = useId();
   const appearanceRef = useRef(data.appearance);
   const saveSequence = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  const presentation = resolveAppearance(appearance);
   const preview = useMemo(() => ({ ...data, appearance }), [data, appearance]);
-
-  function updateDraft(patch: Partial<Appearance>) {
-    const next = { ...appearanceRef.current, ...patch };
-    appearanceRef.current = next;
-    setAppearance(next);
-    return next;
-  }
-
+  const theme = cardTheme(appearance);
   async function save(next: Appearance) {
     appearanceRef.current = next;
     setAppearance(next);
@@ -85,7 +58,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         if (error || !saved) {
           setStatus(
             error?.message
-              ? `Erreur : ${error.message}`
+              ? 'Erreur : enregistrement impossible. Réessayez.'
               : 'Erreur d’enregistrement',
           );
           return;
@@ -101,35 +74,13 @@ export function AppearanceEditor({ data }: { data: QardData }) {
       });
     await saveQueue.current;
   }
-  function pickTheme(theme: (typeof appearanceThemes)[number]) {
-    if (theme.pro && data.profile.plan !== 'pro') {
-      setStatus('Réservé au plan Premium');
-      return;
-    }
-    void save({
-      ...appearanceRef.current,
-      theme: theme.id,
-      background_type: theme.bg.startsWith('#') ? 'color' : 'gradient',
-      background_value: theme.bg,
-      accent_color: theme.accent,
-      text_color: theme.text,
-      button_style: theme.buttonStyle,
-      font_family: theme.fontFamily,
-      avatar_shape: theme.avatarShape,
-      card_opacity: theme.cardOpacity,
-      card_blur: theme.cardBlur,
-      card_radius: theme.cardRadius,
-    });
-  }
+
   return (
     <div className="qstyle-layout">
       <div className="qstyle-controls">
-        <section className="qstyle-studio">
+        <section className="qstyle-studio qstyle-refined">
           <header className="qstyle-studio-head">
-            <div>
-              <span>Apparence de votre Qard</span>
-              <h2>Palette & matière</h2>
-            </div>
+            <h2>Votre carte</h2>
             <div className="qstyle-mobile-preview">
               <QardPreviewDialog data={preview} label="Aperçu" />
             </div>
@@ -140,347 +91,141 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               {status}
             </output>
           </header>
-          <nav className="qstyle-tabs" aria-label="Catégories d’apparence">
-            {[
-              ['ambiance', 'Ambiance', Palette],
-              ['mouvement', 'Mouvement', Waves],
-              ['details', 'Détails', Palette],
-            ].map(([id, label, Icon]) => (
+          <div
+            className="qstyle-tabs"
+            role="tablist"
+            aria-label="Style de la carte"
+          >
+            {(['theme', 'motif'] as const).map((id, i) => (
               <button
-                key={id as string}
+                key={id}
                 type="button"
-                className={activeSection === id ? 'active' : ''}
-                onClick={() => setActiveSection(id as typeof activeSection)}
-                aria-pressed={activeSection === id}
+                role="tab"
+                id={`${uid}-${id}`}
+                aria-selected={section === id}
+                aria-controls={`${uid}-panel`}
+                tabIndex={section === id ? 0 : -1}
+                className={section === id ? 'active' : ''}
+                onClick={() => setSection(id)}
+                onKeyDown={(event) => {
+                  if (
+                    ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                      event.key,
+                    )
+                  ) {
+                    event.preventDefault();
+                    const next =
+                      event.key === 'Home'
+                        ? 'theme'
+                        : event.key === 'End'
+                          ? 'motif'
+                          : i === 0
+                            ? 'motif'
+                            : 'theme';
+                    setSection(next);
+                    document.getElementById(`${uid}-${next}`)?.focus();
+                  }
+                }}
               >
-                {activeSection === id && (
-                  <motion.i
-                    className="qstyle-selection"
-                    layoutId="qstyle-section"
-                    transition={qardMotion.spring}
-                  />
+                {id === 'theme' ? (
+                  <Palette size={18} />
+                ) : (
+                  <Sparkles size={18} />
                 )}
-                <Icon size={17} />
-                <span>{label as string}</span>
+                {id === 'theme' ? 'Thème' : 'Motif'}
               </button>
             ))}
-          </nav>
-
-          <div className="qstyle-stage">
-            {activeSection === 'details' && (
-              <motion.section
-                className="qstyle-stage-section"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <div className="qstyle-stage-heading">
-                  <h3>Votre finition</h3>
-                </div>
-                <div className="qstyle-detail-grid">
-                  <label>
-                    Couleur des boutons
-                    <input
-                      type="color"
-                      value={appearance.accent_color}
-                      onChange={(e) =>
-                        void save(updateDraft({ accent_color: e.target.value }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Couleur du texte
-                    <input
-                      type="color"
-                      value={appearance.text_color}
-                      onChange={(e) =>
-                        void save(updateDraft({ text_color: e.target.value }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Typographie
-                    <select
-                      value={appearance.font_family}
-                      onChange={(e) =>
-                        void save(
-                          updateDraft({
-                            font_family: e.target
-                              .value as Appearance['font_family'],
-                          }),
-                        )
-                      }
-                    >
-                      <option value="inter">Qard Sans</option>
-                      <option value="geist">Système</option>
-                      <option value="serif">Éditoriale</option>
-                      <option value="mono">Monospace</option>
-                    </select>
-                  </label>
-                  <label>
-                    Portrait
-                    <select
-                      value={appearance.avatar_shape}
-                      onChange={(e) =>
-                        void save(
-                          updateDraft({
-                            avatar_shape: e.target
-                              .value as Appearance['avatar_shape'],
-                          }),
-                        )
-                      }
-                    >
-                      <option value="circle">Cercle</option>
-                      <option value="rounded">Arrondi</option>
-                      <option value="square">Carré</option>
-                    </select>
-                  </label>
-                  <label>
-                    Boutons
-                    <select
-                      value={appearance.button_style}
-                      onChange={(e) =>
-                        void save(
-                          updateDraft({
-                            button_style: e.target
-                              .value as Appearance['button_style'],
-                          }),
-                        )
-                      }
-                    >
-                      <option value="solid">Pleins</option>
-                      <option value="glass">Verre</option>
-                      <option value="outline">Contour</option>
-                      <option value="minimal">Discrets</option>
-                    </select>
-                  </label>
-                  <label>
-                    Arrondi · {appearance.card_radius}px
-                    <input
-                      type="range"
-                      min="0"
-                      max="48"
-                      value={appearance.card_radius}
-                      onChange={(e) =>
-                        updateDraft({ card_radius: Number(e.target.value) })
-                      }
-                      onPointerUp={() => void save(appearanceRef.current)}
-                      onKeyUp={() => void save(appearanceRef.current)}
-                    />
-                  </label>
-                  <label>
-                    Opacité · {Math.round(appearance.card_opacity * 100)}%
-                    <input
-                      type="range"
-                      min="35"
-                      max="100"
-                      value={Math.round(appearance.card_opacity * 100)}
-                      onChange={(e) =>
-                        updateDraft({
-                          card_opacity: Number(e.target.value) / 100,
-                        })
-                      }
-                      onPointerUp={() => void save(appearanceRef.current)}
-                      onKeyUp={() => void save(appearanceRef.current)}
-                    />
-                  </label>
-                  <label>
-                    Verre · {Math.min(12, appearance.card_blur)}px
-                    <input
-                      type="range"
-                      min="0"
-                      max="12"
-                      value={Math.min(12, appearance.card_blur)}
-                      onChange={(e) =>
-                        updateDraft({ card_blur: Number(e.target.value) })
-                      }
-                      onPointerUp={() => void save(appearanceRef.current)}
-                      onKeyUp={() => void save(appearanceRef.current)}
-                    />
-                  </label>
-                </div>
-              </motion.section>
-            )}
-            {activeSection === 'ambiance' && (
-              <section className="qstyle-stage-section">
-                <div className="qstyle-stage-heading">
-                  <h3>Une palette qui vous ressemble</h3>
-                </div>
-                <button
-                  type="button"
-                  className="qstyle-signature"
-                  aria-label="Appliquer la signature Qard blanc et anthracite"
-                  onClick={() =>
-                    void save({
-                      ...appearanceRef.current,
-                      theme: 'frost',
-                      background_type: 'gradient',
-                      background_value:
-                        'linear-gradient(145deg, #ffffff, #f7f7f5)',
-                      accent_color: '#303638',
-                      text_color: '#252728',
-                      button_style: 'solid',
-                      font_family: 'inter',
-                      avatar_shape: 'circle',
-                      card_radius: 30,
-                      card_opacity: 0.96,
-                      card_blur: 12,
-                    })
-                  }
-                >
-                  <i aria-hidden="true" />
-                  <span>
-                    <b>La signature Qard</b>
-                    <small>Blanc doux et anthracite</small>
-                  </span>
-                </button>
-                <div
-                  className="qstyle-theme-categories"
-                  role="tablist"
-                  aria-label="Familles de styles"
-                >
-                  {appearanceThemeCategories.map((category) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={themeCategory === category.id}
-                      className={themeCategory === category.id ? 'active' : ''}
-                      onClick={() => setThemeCategory(category.id)}
-                    >
-                      {category.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="qstyle-theme-grid">
-                  {appearanceThemes
-                    .filter((theme) => theme.category === themeCategory)
-                    .map((theme) => (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        className={`qstyle-theme-card${appearance.theme === theme.id ? ' selected' : ''}`}
-                        onClick={() => pickTheme(theme)}
-                      >
-                        <span
-                          className="qstyle-theme-visual"
-                          style={{ background: theme.bg, color: theme.text }}
-                        >
-                          <span className="qstyle-theme-visual-head">
-                            <small>Qard</small>
-                            <i style={{ background: theme.accent }} />
-                          </span>
-                          <span className="qstyle-theme-portrait" />
-                          <span className="qstyle-theme-lines">
-                            <b />
-                            <i />
-                          </span>
-                          <span
-                            className="qstyle-theme-visual-action"
-                            style={{
-                              background:
-                                theme.buttonStyle === 'solid'
-                                  ? theme.accent
-                                  : 'transparent',
-                              borderColor: theme.accent,
-                            }}
-                          />
-                        </span>
-                        <span className="qstyle-theme-meta">
-                          <b>{theme.name}</b>
-                          <small>{theme.description}</small>
-                        </span>
-                        <span className="qstyle-theme-state">
-                          {theme.pro && data.profile.plan !== 'pro' && (
-                            <Lock size={13} aria-label="Premium" />
-                          )}
-                          {appearance.theme === theme.id && (
-                            <Check size={15} aria-label="Sélectionné" />
-                          )}
-                        </span>
-                      </button>
-                    ))}
-                </div>
-                <label className="qstyle-banner-toggle">
-                  <span className="qstyle-photo-icon">
-                    <ImageIcon size={19} />
-                  </span>
-                  <span>
-                    <b>Afficher ma bannière</b>
-                    <small>
-                      {data.profile.avatar_url || data.profile.banner_url
-                        ? 'La photo de couverture apparaît en haut de votre carte'
-                        : 'Ajoutez d’abord une photo dans Profil'}
-                    </small>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={appearance.show_banner}
-                    disabled={!data.profile.banner_url}
-                    onChange={(e) =>
-                      void save(updateDraft({ show_banner: e.target.checked }))
+          </div>
+          <div
+            id={`${uid}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${uid}-${section}`}
+          >
+            {section === 'theme' ? (
+              <div className="qstyle-material-grid">
+                {(['qard-light', 'qard-dark'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="qstyle-choice"
+                    aria-pressed={theme === id}
+                    onClick={() =>
+                      void save({
+                        ...appearanceRef.current,
+                        theme: id,
+                        text_color: id === 'qard-light' ? '#252728' : '#f7f9fc',
+                        accent_color:
+                          id === 'qard-light' ? '#303638' : '#f7f9fc',
+                        button_style: 'solid',
+                        font_family: 'inter',
+                        avatar_shape: 'circle',
+                        card_radius: 30,
+                        card_opacity: 1,
+                        card_blur: 0,
+                      })
                     }
-                  />
-                </label>
-              </section>
-            )}
-
-            {activeSection === 'mouvement' && (
-              <section className="qstyle-stage-section">
-                <div className="qstyle-stage-heading">
-                  <h3>Mouvement</h3>
-                </div>
-                <div className="qstyle-motion-grid">
-                  {[
-                    ['none', 'Fixe'],
-                    ['fade', 'Fondu'],
-                    ['slide', 'Glissement'],
-                    ['subtle-scale', 'Approche'],
-                  ].map(([item, label]) => (
-                    <button
-                      key={item}
-                      className={
-                        appearance.animation_style === item ? 'selected' : ''
-                      }
-                      onClick={() =>
-                        void save(
-                          updateDraft({
-                            animation_style: item,
-                            animation_enabled: item !== 'none',
-                          }),
-                        )
-                      }
+                  >
+                    <span className="qstyle-sample" data-material={id}>
+                      <span className="qstyle-sample-banner" />
+                      <span className="qstyle-sample-avatar" />
+                      <span className="qstyle-sample-line" />
+                      <span className="qstyle-sample-line short" />
+                      <span className="qstyle-sample-cta" />
+                    </span>
+                    <span className="qstyle-choice-label">
+                      {id === 'qard-light' ? 'Clair' : 'Sombre'}
+                      {theme === id && <Check size={17} />}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="qstyle-motif-grid">
+                {ornaments.map((motif) => (
+                  <button
+                    type="button"
+                    key={motif.id}
+                    className="qstyle-choice"
+                    aria-pressed={ornamentId(appearance.ornament) === motif.id}
+                    onClick={() =>
+                      void save({
+                        ...appearanceRef.current,
+                        ornament: motif.id,
+                      })
+                    }
+                  >
+                    <span
+                      className="qstyle-sample qstyle-motif-sample"
+                      data-material={theme}
                     >
-                      <i className={item} />
-                      <span>
-                        <b>{label}</b>
-                      </span>
-                      {appearance.animation_style === item && (
-                        <Check size={15} />
+                      <span className="qstyle-sample-banner" />
+                      <span className="qstyle-sample-avatar" />
+                      <span className="qstyle-sample-line" />
+                      <span className="qstyle-sample-line short" />
+                      <span className="qstyle-sample-cta" />
+                      <CardOrnament motif={motif.id} still />
+                    </span>
+                    <span className="qstyle-choice-label">
+                      {motif.name}
+                      {ornamentId(appearance.ornament) === motif.id && (
+                        <Check size={17} />
                       )}
-                    </button>
-                  ))}
-                </div>
-              </section>
+                    </span>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         </section>
       </div>
       {!isMobile && (
         <aside className="qstyle-live-preview">
-          <p className="studio-preview-label">Votre Qard · aperçu en direct</p>
-          <div
+          <BannerScene
+            banner={data.profile.banner_url}
             className="qstyle-preview-frame"
-            style={{
-              background: presentation.background,
-              color: presentation.canvasText,
-            }}
           >
-            <QardPreview
-              key={`${appearance.animation_enabled}-${appearance.animation_style}`}
-              data={preview}
-              compact
-            />
-          </div>
+            <QardPreview data={preview} compact />
+          </BannerScene>
         </aside>
       )}
     </div>

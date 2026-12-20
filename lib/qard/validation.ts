@@ -102,7 +102,26 @@ export const socialLinkSchema = z.object({
 });
 
 export const appearanceSchema = z.object({
+  ornament: z
+    .enum([
+      'none',
+      'flame',
+      'aster',
+      'spark',
+      'stellar',
+      'silk',
+      'lace',
+      'branch',
+      'scroll',
+      'orbit',
+      'ribbon',
+      'roots',
+      'weave',
+    ])
+    .default('none'),
   theme: z.enum([
+    'qard-light',
+    'qard-dark',
     'midnight-glass',
     'frost',
     'graphite',

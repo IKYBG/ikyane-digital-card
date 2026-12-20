@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { QardDialog } from './QardDialog';
-import { resolveAppearance } from '@/lib/qard/appearance';
+import { BannerScene } from './BannerScene';
 import type { QardData } from '@/types/database';
 const Preview = dynamic(
   () => import('./QardPreview').then((m) => m.QardPreview),
@@ -25,7 +25,6 @@ export function QardPreviewDialog({
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const presentation = resolveAppearance(data.appearance);
   return (
     <LayoutGroup id={id}>
       <motion.button
@@ -45,23 +44,21 @@ export function QardPreviewDialog({
             className="q-preview-dialog"
             onClose={() => setOpen(false)}
           >
-            <motion.div
-              layoutId="preview-surface"
-              className="q-preview-surface"
-              style={{
-                background: presentation.background,
-                color: presentation.canvasText,
-              }}
-            >
-              <button
-                className="q-preview-close"
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Fermer l’aperçu"
+            <motion.div layoutId="preview-surface">
+              <BannerScene
+                banner={data.profile.banner_url}
+                className="q-preview-surface"
               >
-                <X size={22} />
-              </button>
-              <Preview data={data} />
+                <button
+                  className="q-preview-close"
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Fermer l’aperçu"
+                >
+                  <X size={22} />
+                </button>
+                <Preview data={data} />
+              </BannerScene>
             </motion.div>
           </QardDialog>
         )}

@@ -1,0 +1,141 @@
+:root {
+  --q-banner-gradient:
+    radial-gradient(
+      ellipse at 30% 5%,
+      color-mix(in srgb, var(--q-personal-backdrop) 86%, #fff),
+      transparent 75%
+    ),
+    var(--q-personal-backdrop);
+}
+.qard-banner-scene {
+  /* Recompute locally so portals/public cards inherit their own sampled palette. */
+  --q-banner-gradient:
+    radial-gradient(
+      ellipse at 30% 5%,
+      color-mix(in srgb, var(--q-personal-backdrop) 86%, #fff),
+      transparent 75%
+    ),
+    var(--q-personal-backdrop);
+  --public-background: var(--q-banner-gradient);
+  --public-ink: #f7f9fc;
+  background: var(--q-banner-gradient);
+  color: #f7f9fc;
+  transition:
+    --q-personal-backdrop 1600ms ease,
+    --q-personal-accent 1600ms ease;
+}
+.q-preview-surface.qard-banner-scene {
+  padding: 28px 20px 36px;
+}
+.qstyle-refined .qstyle-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qstyle-material-grid,
+.qstyle-motif-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.qstyle-choice {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #25272816;
+  border-radius: 22px;
+  padding: 20px 15px 12px;
+  background: #f4f5f5;
+  color: #252728;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.qstyle-choice[aria-pressed='true'] {
+  border-color: var(--q-personal-accent);
+  background: var(--q-personal-accent-soft);
+}
+.qstyle-choice:focus-visible {
+  outline: 2px solid var(--q-personal-accent);
+  outline-offset: 3px;
+}
+.qstyle-choice-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.qstyle-choice-label svg {
+  color: var(--q-personal-accent);
+  flex-shrink: 0;
+}
+.qstyle-sample {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 360 / 520;
+  border-radius: 13px;
+  background: #fafbfc;
+  color: var(--q-personal-accent);
+  box-shadow: 0 7px 12px -8px #10182080;
+  --ornament-color: var(--q-personal-accent);
+  --ornament-mid: color-mix(in srgb, var(--q-personal-accent) 72%, #fff);
+  --ornament-light: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
+}
+.qstyle-sample[data-material='qard-dark'] {
+  background: color-mix(in srgb, var(--q-personal-backdrop) 48%, #161c24);
+  color: #f7f9fc;
+  --ornament-color: color-mix(in srgb, var(--q-personal-accent) 70%, #fff);
+  --ornament-mid: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
+  --ornament-light: #fff;
+}
+.qstyle-sample-banner {
+  height: 34%;
+  background: var(--q-banner-gradient);
+  border-radius: 13px 13px 0 0;
+}
+.qstyle-sample-avatar {
+  width: 26%;
+  aspect-ratio: 1;
+  background: var(--q-personal-accent-border);
+  border: 2px solid #ffffff80;
+  border-radius: 50%;
+  margin: -12% 9% 12%;
+  z-index: 1;
+}
+.qstyle-sample-line {
+  width: 68%;
+  height: 3%;
+  margin: 0 10% 7%;
+  background: currentColor;
+  opacity: 0.25;
+  border-radius: 3px;
+}
+.qstyle-sample-line.short {
+  width: 46%;
+}
+.qstyle-sample-cta {
+  height: 9%;
+  margin: auto 9% 9%;
+  border-radius: 20px;
+  background: currentColor;
+}
+@media (min-width: 1200px) {
+  .qstyle-motif-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  .qard-banner-scene {
+    transition: none;
+  }
+}
+
+.q-editor-card-scene {
+  padding: 24px;
+  border-radius: 30px;
+}

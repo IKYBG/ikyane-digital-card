@@ -5,7 +5,7 @@
   color: var(--preview-text);
   font-family: 'Qard Sans', Arial, sans-serif;
   --card-radius: var(--preview-radius, 30px);
-  --card-material: rgb(var(--preview-surface-rgb)/var(--preview-opacity));
+  --card-material: var(--preview-surface);
   --rx: 0deg;
   --ry: 0deg;
   --lx: 50%;
@@ -13,6 +13,8 @@
   isolation: isolate;
 }
 .shell {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   touch-action: pan-y;
   perspective: 1600px;
@@ -41,19 +43,19 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   box-shadow:
-    0 20px 50px -18px #090c1559,
+    0 5px 12px -8px #090c1559,
     0 1px 2px #ffffff38,
     inset 0 1px 0 #ffffff45;
   border: 1px solid color-mix(in srgb, var(--preview-text) 18%, transparent);
   background: linear-gradient(
     125deg,
-    rgb(var(--preview-surface-rgb)/0.99),
+    var(--preview-surface),
     var(--card-material)
   );
   position: relative;
   display: flex;
   flex-direction: column;
-  overflow: clip;
+  overflow: visible;
   backdrop-filter: blur(min(var(--preview-blur), 12px));
   -webkit-backdrop-filter: blur(min(var(--preview-blur), 12px));
 }
@@ -110,14 +112,14 @@
   position: relative;
   min-height: 92px;
   margin-top: -44px;
-  align-items: end;
+  align-items: start;
 }
 .avatar {
   position: relative;
   width: 118px;
   height: 118px;
   border-radius: 50%;
-  border: 2px solid rgb(var(--preview-surface-rgb));
+  border: 2px solid var(--preview-surface);
   box-shadow: 0 8px 11px -3px #27272759;
   background: var(--card-material);
   display: grid;
@@ -131,6 +133,7 @@
   object-fit: cover;
 }
 .nameRow {
+  padding-top: 50px;
   padding-bottom: 0;
   min-width: 0;
 }
@@ -251,7 +254,7 @@
   position: relative;
   width: 80px;
   height: 80px;
-  border: 2px solid rgb(var(--preview-surface-rgb));
+  border: 2px solid var(--preview-surface);
   border-radius: 50%;
   box-shadow: 0 6px 9px #27272744;
   overflow: hidden;
@@ -332,8 +335,8 @@
   border-radius: 12px;
   background: linear-gradient(
     130deg,
-    rgb(var(--preview-surface-rgb)),
-    rgb(var(--preview-surface-rgb)/0.8)
+    var(--preview-surface),
+    var(--preview-surface)
   );
   border: 1px solid #fafafa60;
   box-shadow:
@@ -563,6 +566,9 @@
     gap: 12px;
     margin-top: -30px;
   }
+  .nameRow {
+    padding-top: 36px;
+  }
   .avatar {
     width: 88px;
     height: 88px;
@@ -585,4 +591,30 @@
   .contactButton span {
     white-space: normal;
   }
+}
+
+.groundShadow {
+  position: absolute;
+  inset: auto 5% -28px;
+  height: 75px;
+  background: radial-gradient(ellipse, #060e19 0%, transparent 70%);
+  filter: blur(13px);
+  pointer-events: none;
+  z-index: -1;
+  transform-origin: center;
+}
+.root {
+  --ornament-color: color-mix(in srgb, var(--q-personal-accent) 70%, #fff);
+  --ornament-mid: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
+  --ornament-light: #fff;
+}
+.root[data-material='qard-light'] {
+  --ornament-color: var(--q-personal-accent);
+  --ornament-mid: color-mix(in srgb, var(--q-personal-accent) 72%, #fff);
+  --ornament-light: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
+}
+/* The banner is clipped independently; the frame can follow the outside edge. */
+.face {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
