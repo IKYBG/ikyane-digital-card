@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bannerHue, bannerTokens } from './banner-palette';
+import { bannerColour, bannerHue, bannerTokens } from './banner-palette';
 import { contrastRatio } from './qr';
 
 function hex(hsl: string) {
@@ -29,6 +29,31 @@ describe('banner palette', () => {
     expect(
       bannerHue([40, 90, 190, 255, 40, 90, 190, 255, 190, 90, 40, 255]),
     ).toBe(225);
+  });
+  it('preserves the photographed hue and differentiates muted and vivid banners', () => {
+    const muted = bannerColour([70, 100, 75, 255])!;
+    const vivid = bannerColour([20, 150, 42, 255])!;
+    expect(muted.hue).toBeCloseTo(130);
+    expect(muted.saturation).toBeLessThan(vivid.saturation);
+    expect(bannerTokens(muted)['--q-personal-ornament-colour']).not.toEqual(
+      bannerTokens(vivid)['--q-personal-ornament-colour'],
+    );
+    const [hue, saturation] = bannerTokens(muted)
+      ['--q-personal-ornament-colour'].match(/[\d.]+/g)!
+      .map(Number);
+    expect(hue).toBeCloseTo(130);
+    expect(saturation).toBeLessThan(20);
+  });
+  it('resets coloured imagery to neutral and handles red across the hue boundary', () => {
+    expect(bannerColour([100, 100, 100, 255])?.saturation).toBe(0);
+    expect(bannerColour([255, 0, 0, 0])).toBeNull();
+    const red = bannerColour([190, 40, 45, 255, 190, 45, 40, 255])!;
+    expect(Math.min(red.hue, 360 - red.hue)).toBeLessThan(2);
+    expect(
+      bannerTokens(bannerColour([100, 100, 100, 255])!)[
+        '--q-personal-ornament-colour'
+      ],
+    ).toContain('0.00%');
   });
   it('keeps accents readable without changing surface or text tokens', () => {
     for (let h = 0; h < 360; h += 15) {

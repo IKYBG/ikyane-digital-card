@@ -59,7 +59,7 @@ export function CardOrnament({
         >
           <stop offset="0" stopColor="#fff" stopOpacity="0" />
           <stop offset=".35" stopColor="#fff" stopOpacity="0" />
-          <stop offset=".5" stopColor="#fff" stopOpacity=".3" />
+          <stop offset=".5" stopColor="#fff" stopOpacity=".16" />
           <stop offset=".65" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
           {!reduced && !still && (

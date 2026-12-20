@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { bannerTokens } from '@/lib/qard/banner-palette';
+import { bannerTokens, type BannerColour } from '@/lib/qard/banner-palette';
 
 import { sampleBanner } from '@/lib/qard/banner-sample';
 const keys = Object.keys(bannerTokens(0));
@@ -28,9 +28,9 @@ export function BannerPalette({ banner }: { banner: string | null }) {
     let arrivalTimer: ReturnType<typeof setTimeout> | undefined;
     let paintFrame = 0;
     const root = document.documentElement;
-    const apply = (hue: number | null) => {
+    const apply = (colour: BannerColour | null) => {
       if (cancelled) return;
-      if (hue === null) {
+      if (colour === null) {
         arriving.current = false;
         keys.forEach((key) => root.style.removeProperty(key));
         resetTimer = setTimeout(() => {
@@ -40,7 +40,7 @@ export function BannerPalette({ banner }: { banner: string | null }) {
       }
       const paint = () => {
         if (cancelled) return;
-        Object.entries(bannerTokens(hue)).forEach(([key, value]) =>
+        Object.entries(bannerTokens(colour)).forEach(([key, value]) =>
           root.style.setProperty(key, value),
         );
         root.dataset.qardPalette = 'true';

@@ -1,16 +1,25 @@
-/** Keep the banner's colour family, with restrained saturation and readable depth. */
-export function bannerHue(pixels: ArrayLike<number>): number | null {
+export type BannerColour = {
+  hue: number;
+  saturation: number;
+  lightness: number;
+};
+
+/** Sample actual midtones, preserving their saturation instead of inventing a neon palette. */
+export function bannerColour(pixels: ArrayLike<number>): BannerColour | null {
   const buckets = Array.from({ length: 24 }, () => 0);
+  const samples: Array<BannerColour & { weight: number }> = [];
+  let visible = 0;
   for (let i = 0; i + 3 < pixels.length; i += 4) {
     if (pixels[i + 3] < 180) continue;
+    visible++;
     const r = pixels[i] / 255,
       g = pixels[i + 1] / 255,
       b = pixels[i + 2] / 255;
     const max = Math.max(r, g, b),
       min = Math.min(r, g, b),
       delta = max - min;
-    const light = (max + min) / 2;
-    if (delta < 0.1 || light < 0.12 || light > 0.9) continue;
+    const lightness = (max + min) / 2;
+    if (delta < 0.035 || lightness < 0.12 || lightness > 0.9) continue;
     let hue =
       max === r
         ? (g - b) / delta
@@ -18,24 +27,68 @@ export function bannerHue(pixels: ArrayLike<number>): number | null {
           ? (b - r) / delta + 2
           : (r - g) / delta + 4;
     hue = (hue * 60 + 360) % 360;
-    buckets[Math.round(hue / 15) % 24] += delta * (1 - Math.abs(light - 0.5));
+    const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+    const weight = Math.sqrt(delta) * (1 - Math.abs(lightness - 0.5));
+    buckets[Math.round(hue / 15) % 24] += weight;
+    samples.push({ hue, saturation, lightness, weight });
   }
-  const strongest = Math.max(...buckets);
-  return strongest > 0 ? buckets.indexOf(strongest) * 15 : null;
+  if (!visible) return null;
+  if (!samples.length) return { hue: 0, saturation: 0, lightness: 0.5 };
+  const dominant = buckets.indexOf(Math.max(...buckets)) * 15;
+  let sum = 0,
+    offset = 0,
+    saturation = 0,
+    lightness = 0;
+  for (const sample of samples) {
+    const distance = ((sample.hue - dominant + 540) % 360) - 180;
+    if (Math.abs(distance) > 30) continue;
+    sum += sample.weight;
+    offset += distance * sample.weight;
+    saturation += sample.saturation * sample.weight;
+    lightness += sample.lightness * sample.weight;
+  }
+  // Sparse coloured details must not turn a mostly neutral photo into a vivid theme.
+  const coverage = Math.min(1, samples.length / visible / 0.35);
+  return {
+    hue: (dominant + offset / sum + 360) % 360,
+    saturation: (saturation / sum) * coverage,
+    lightness: lightness / sum,
+  };
 }
 
-export function bannerTokens(hue: number): Record<string, string> {
-  const h = ((hue % 360) + 360) % 360;
-  const blue = h >= 195 && h <= 250;
-  const sceneHue = blue ? h + 18 * Math.max(0, 1 - Math.abs(h - 210) / 40) : h;
+export function bannerHue(pixels: ArrayLike<number>): number | null {
+  const colour = bannerColour(pixels);
+  return colour && colour.saturation > 0
+    ? (Math.round(colour.hue / 15) * 15) % 360
+    : null;
+}
+
+export const neutralBanner: BannerColour = {
+  hue: 0,
+  saturation: 0,
+  lightness: 0.5,
+};
+
+export function bannerTokens(
+  colour: BannerColour | number,
+): Record<string, string> {
+  const sample =
+    typeof colour === 'number'
+      ? { hue: colour, saturation: 0.6, lightness: 0.4 }
+      : colour;
+  const h = ((sample.hue % 360) + 360) % 360;
+  const s = Math.max(0, Math.min(1, sample.saturation)) * 100;
+  const l = Math.max(35, Math.min(50, sample.lightness * 100));
+  const hsl = (saturation: number, lightness: number) =>
+    `hsl(${h.toFixed(2)} ${saturation.toFixed(2)}% ${lightness.toFixed(2)}%)`;
   return {
-    '--q-personal-art-hue': `${h}`,
-    '--q-personal-art-chroma': '1',
-    '--q-personal-scene-color': `hsl(${sceneHue} ${blue ? 78 : 52}% ${blue ? 33 : 27}%)`,
-    '--q-personal-card-ink': `hsl(${h} 42% 17%)`,
-    '--q-personal-backdrop': `hsl(${h} 48% 20%)`,
-    '--q-personal-accent': `hsl(${h} 42% 24%)`,
-    '--q-personal-accent-soft': `hsl(${h} 26% 94%)`,
-    '--q-personal-accent-border': `hsl(${h} 28% 67%)`,
+    '--q-personal-ornament-colour': hsl(Math.min(58, s * 0.72), l),
+    '--q-personal-ornament-shade': hsl(Math.min(45, s * 0.6), 30),
+    '--q-personal-scene-color': hsl(Math.min(52, s * 0.72), 26),
+    '--q-personal-card-ink': hsl(Math.min(35, s * 0.5), 17),
+    '--q-personal-backdrop': hsl(Math.min(48, s * 0.7), 20),
+    '--q-personal-accent': hsl(Math.min(42, s * 0.65), 24),
+    '--q-personal-accent-soft': hsl(Math.min(26, s * 0.4), 94),
+    '--q-personal-accent-border': hsl(Math.min(28, s * 0.45), 67),
   };
 }
