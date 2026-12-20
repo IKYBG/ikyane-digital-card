@@ -2,10 +2,10 @@
 import {
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   type SVGProps,
+  type CSSProperties,
 } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { ornamentId } from '@/lib/qard/ornaments';
@@ -16,7 +16,7 @@ import {
 } from '@/lib/qard/ornament-traces';
 import styles from './CardOrnament.module.css';
 
-import { bendContour, ornamentGestures } from '@/lib/qard/ornament-motion';
+import { ornamentGestures } from '@/lib/qard/ornament-motion';
 
 /** A subpixel lip gives even the finest filaments room for a lit and shaded side. */
 function MetalSurface({ fill, ...props }: SVGProps<SVGUseElement>) {
@@ -85,22 +85,18 @@ export function CardOrnament({
   }, [data, still, reduced]);
   const moving = visible && !reduced && !still;
   const gesture = kind === 'none' ? null : ornamentGestures[kind];
-  const contours = useMemo(() => {
-    if (!data || !gesture || !moving) return null;
-    const path = data.outline;
-    return [
-      path,
-      bendContour(path, gesture.amplitude, gesture.phase),
-      path,
-      bendContour(path, -gesture.amplitude, gesture.phase),
-      path,
-    ].join(';');
-  }, [data, gesture, moving]);
   if (!data || !gesture) return null;
   return (
     <svg
       ref={frame}
       className={styles.frame}
+      style={
+        {
+          '--ornament-period': `${gesture.period}s`,
+          '--ornament-pivot': gesture.pivot,
+          '--ornament-drift': gesture.drift,
+        } as CSSProperties
+      }
       viewBox="0 0 360 520"
       preserveAspectRatio="none"
       aria-hidden="true"
@@ -109,21 +105,9 @@ export function CardOrnament({
       data-motion={moving ? 'living' : 'still'}
     >
       <defs>
-        {/* Every layer shares one animated silhouette, so the bevel cannot drift
-            away from the contour during motion or the card flip. */}
-        <path id={`${id}-contour`} d={data.outline} fillRule="evenodd">
-          {contours && (
-            <animate
-              attributeName="d"
-              values={contours}
-              dur={`${gesture.period}s`}
-              repeatCount="indefinite"
-              calcMode="spline"
-              keyTimes="0;.25;.5;.75;1"
-              keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1"
-            />
-          )}
-        </path>
+        {/* A static shared silhouette is painted once. Motion only composites
+            this surface; repainting a 40KB path through 15 uses each frame is costly. */}
+        <path id={`${id}-contour`} d={data.outline} fillRule="evenodd" />
         {/* Offset differences describe the two sides of a shallow polished bevel.
             These are vector masks, not a blurred/raster displacement filter. */}
         {[
@@ -203,18 +187,6 @@ export function CardOrnament({
           <stop offset=".54" stopColor="var(--ornament-3)" />
           <stop offset=".72" stopColor="var(--ornament-1)" />
           <stop offset="1" stopColor="var(--ornament-1)" />
-          {moving && (
-            <animateTransform
-              attributeName="gradientTransform"
-              type="translate"
-              values={`0 0;${gesture.travel};0 0`}
-              dur={`${gesture.period + 6}s`}
-              repeatCount="indefinite"
-              calcMode="spline"
-              keyTimes="0;.5;1"
-              keySplines=".4 0 .6 1;.4 0 .6 1"
-            />
-          )}
         </linearGradient>
       </defs>
       <g mask={`url(#${id}-photo-clearance)`}>

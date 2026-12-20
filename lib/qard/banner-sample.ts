@@ -1,3 +1,4 @@
+import { getImageProps } from 'next/image';
 import { bannerColour, type BannerColour } from './banner-palette';
 
 // Dashboard, live preview and public card share one decode per image URL.
@@ -22,7 +23,13 @@ export function sampleBanner(banner: string): Promise<BannerColour | null> {
       }
     };
     image.onerror = () => reject(new Error('Banner unavailable'));
-    image.src = banner;
+    // A 32px sample must not download/decode the original multi-megapixel photo.
+    image.src = getImageProps({
+      src: banner,
+      alt: '',
+      width: 32,
+      height: 32,
+    }).props.src;
   });
   if (samples.size >= 20) samples.clear();
   samples.set(banner, result);

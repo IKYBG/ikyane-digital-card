@@ -9,3 +9,28 @@
   pointer-events: none;
   z-index: 3;
 }
+
+.frame {
+  transform-origin: var(--ornament-pivot, center);
+  animation: metal-drift var(--ornament-period, 14s) ease-in-out infinite
+    alternate;
+  animation-play-state: paused;
+}
+.frame[data-motion='living'] {
+  animation-play-state: running;
+}
+@keyframes metal-drift {
+  from {
+    translate: 0 0;
+    rotate: -0.035deg;
+  }
+  to {
+    translate: var(--ornament-drift);
+    rotate: 0.035deg;
+  }
+}
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  .frame {
+    animation: none;
+  }
+}

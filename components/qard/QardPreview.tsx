@@ -55,7 +55,6 @@ export function QardPreview({
     profile.display_name.trim() ||
     structuredName.join(' ');
   const cardRef = useRef<HTMLDivElement>(null);
-  const tiltFrameRef = useRef<number | null>(null);
   const dragFlippedRef = useRef(false);
   const gestureRef = useRef<{ x: number; y: number; time: number } | null>(
     null,
@@ -67,8 +66,6 @@ export function QardPreview({
   const gestureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
-      if (tiltFrameRef.current !== null)
-        cancelAnimationFrame(tiltFrameRef.current);
       if (gestureTimer.current !== null) clearTimeout(gestureTimer.current);
     },
     [],
@@ -148,22 +145,11 @@ export function QardPreview({
     '--text-primary': presentation.text,
   } as React.CSSProperties;
 
-  const resetTilt = () => {
-    if (tiltFrameRef.current !== null) {
-      window.cancelAnimationFrame(tiltFrameRef.current);
-      tiltFrameRef.current = null;
-    }
-    cardRef.current?.style.setProperty('--rx', '0deg');
-    cardRef.current?.style.setProperty('--ry', '0deg');
-    cardRef.current?.style.setProperty('--lx', '50%');
-    cardRef.current?.style.setProperty('--ly', '18%');
-  };
   const flip = () => {
     if (isFlipping) return;
     focusAfterFlip.current = Boolean(
       cardRef.current?.contains(document.activeElement),
     );
-    resetTilt();
     setIsFlipping(true);
     setSide((current) => (current === 'front' ? 'back' : 'front'));
   };
@@ -209,24 +195,6 @@ export function QardPreview({
     event.stopPropagation();
     dragFlippedRef.current = false;
   };
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || isFlipping || event.pointerType === 'touch') return;
-    const element = cardRef.current;
-    if (!element) return;
-    const clientX = event.clientX;
-    const clientY = event.clientY;
-    if (tiltFrameRef.current !== null) return;
-    tiltFrameRef.current = window.requestAnimationFrame(() => {
-      tiltFrameRef.current = null;
-      const bounds = element.getBoundingClientRect();
-      const x = (clientX - bounds.left) / bounds.width - 0.5;
-      const y = (clientY - bounds.top) / bounds.height - 0.5;
-      element.style.setProperty('--rx', `${-y * 3.4}deg`);
-      element.style.setProperty('--ry', `${x * 3.8}deg`);
-      element.style.setProperty('--lx', `${(x + 0.5) * 100}%`);
-      element.style.setProperty('--ly', `${(y + 0.5) * 100}%`);
-    });
-  };
   const frontTabIndex = side === 'front' ? 0 : -1;
   const backTabIndex = side === 'back' ? 0 : -1;
   const displayLinks = [...networkLinks, ...directLinks].filter((link) =>
@@ -241,6 +209,7 @@ export function QardPreview({
       rel="noreferrer"
       key={link.id}
       className={`${styles.contactItem} ${link.platform}`}
+      title={`${link.label || platformLabels[link.platform] || 'Lien'} : ${link.username || link.url}`}
       data-qard-link-id={
         analyticsAttributes && !link.id.startsWith('profile-')
           ? link.id
@@ -263,6 +232,7 @@ export function QardPreview({
   return (
     <motion.article
       initial={
+        publicView ||
         reducedMotion ||
         !appearance.animation_enabled ||
         appearance.animation_style === 'none'
@@ -277,7 +247,18 @@ export function QardPreview({
       transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
       className={`${styles.root} buttons-solid avatar-circle font-inter${compact ? ` ${styles.compact}` : ''}${publicView ? ` ${styles.publicView}` : ''}`}
       data-public-card={publicView || undefined}
-      style={vars}
+      data-many-contacts={displayLinks.length > 4 || undefined}
+      data-contact-grid={displayLinks.length > 8 || undefined}
+      style={
+        {
+          ...vars,
+          '--contact-count': Math.max(1, displayLinks.length),
+          '--contact-paired-rows': Math.max(
+            1,
+            Math.ceil(displayLinks.length / 2),
+          ),
+        } as React.CSSProperties
+      }
       data-material={cardTheme(appearance)}
     >
       <div
@@ -317,13 +298,7 @@ export function QardPreview({
             ease: [0.32, 0.03, 0.2, 1],
           }}
         />
-        <div
-          className={styles.stage}
-          ref={cardRef}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={resetTilt}
-          onKeyDown={handleCardKey}
-        >
+        <div className={styles.stage} ref={cardRef} onKeyDown={handleCardKey}>
           <motion.div
             className={styles.flip}
             initial={false}
@@ -343,7 +318,11 @@ export function QardPreview({
             >
               <CardOrnament
                 motif={appearance.ornament}
-                still={side !== 'front'}
+                still={
+                  isFlipping ||
+                  side !== 'front' ||
+                  !appearance.animation_enabled
+                }
               />
               <div className={styles.banner}>
                 {visual ? (
@@ -424,7 +403,9 @@ export function QardPreview({
             >
               <CardOrnament
                 motif={appearance.ornament}
-                still={side !== 'back'}
+                still={
+                  isFlipping || side !== 'back' || !appearance.animation_enabled
+                }
                 bannerDepth={110}
               />
               <div className={styles.backBanner}>

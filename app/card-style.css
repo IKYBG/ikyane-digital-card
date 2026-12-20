@@ -53,14 +53,14 @@
   background: var(--q-banner-gradient);
   color: #f7f9fc;
   transition:
-    --q-personal-ornament-colour 1600ms ease,
-    --q-personal-ornament-shade 1600ms ease,
-    --q-personal-scene-color 1600ms ease,
-    --q-personal-scene-light 1600ms ease,
-    --q-personal-scene-deep 1600ms ease,
-    --q-personal-card-ink 1600ms ease,
-    --q-personal-backdrop 1600ms ease,
-    --q-personal-accent 1600ms ease;
+    --q-personal-ornament-colour 240ms ease,
+    --q-personal-ornament-shade 240ms ease,
+    --q-personal-scene-color 240ms ease,
+    --q-personal-scene-light 240ms ease,
+    --q-personal-scene-deep 240ms ease,
+    --q-personal-card-ink 240ms ease,
+    --q-personal-backdrop 240ms ease,
+    --q-personal-accent 240ms ease;
 }
 .qard-scene-atmosphere {
   position: absolute;
@@ -72,7 +72,7 @@
 }
 .qard-scene-atmosphere i {
   position: absolute;
-  inset: -20%;
+  inset: -12%;
   background: radial-gradient(
     ellipse at 26% 25%,
     var(--q-personal-scene-light),
@@ -89,29 +89,23 @@
     transparent 65%
   );
   opacity: 0.7;
-  animation-name: q-scene-depth;
-  animation-duration: 37s;
+  animation: none;
 }
 .qard-banner-scene[data-scene-active='true'] > .qard-scene-atmosphere i {
   animation-play-state: running;
+}
+.qard-banner-scene:has([data-turning='true']) > .qard-scene-atmosphere i {
+  animation-play-state: paused;
 }
 @keyframes q-scene-drift {
   from {
     transform: translate(-4%, -3%) scale(1);
   }
   to {
-    transform: translate(10%, 7%) scale(1.08);
+    transform: translate(6%, 5%);
   }
 }
-@keyframes q-scene-depth {
-  from {
-    transform: translate(6%, 3%) scale(1.06);
-  }
-  to {
-    transform: translate(-8%, -6%) scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce), (update: slow) {
+@media (prefers-reduced-motion: reduce), (update: slow), (pointer: coarse) {
   .qard-scene-atmosphere i {
     animation: none;
   }
@@ -215,7 +209,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (prefers-reduced-motion: reduce), (update: slow) {
+@media (prefers-reduced-motion: reduce), (update: slow), (pointer: coarse) {
   .qard-banner-scene {
     transition: none;
   }

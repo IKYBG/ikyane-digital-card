@@ -1,12 +1,14 @@
 /* Override the legacy canvas spacing only on the QR/public route. The equal
-   64px header/footer allowances centre the card itself, not the logo + card. */
+   header/footer allowances centre the card itself, not the logo + card. */
 .page:global(.public-qard-shell) {
   min-height: 100svh !important;
   min-height: 100dvh !important;
-  padding: calc(64px + env(safe-area-inset-top))
+  padding: calc(56px + env(safe-area-inset-top))
     max(24px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
     max(24px, env(safe-area-inset-left)) !important;
   justify-content: center !important;
+  /* The decorative shadow must not create a hidden, focus-scrollable canvas. */
+  overflow: clip;
 }
 .page .brand {
   top: calc(16px + env(safe-area-inset-top));

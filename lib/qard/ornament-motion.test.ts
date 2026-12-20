@@ -1,34 +1,34 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { CardOrnament } from '@/components/qard/CardOrnament';
 import { ornaments } from './ornaments';
 import { loadTrace } from './ornament-traces';
-import { bendContour, ornamentGestures } from './ornament-motion';
 
-describe('vector ornament movement', () => {
-  it('keeps every reference contour interpolable and bounds its displacement', async () => {
+describe('cached ornament surfaces', () => {
+  it('shares each silhouette across its relief without per-frame SVG repaint animation', async () => {
     for (const { id } of ornaments) {
       if (id === 'none') continue;
-      const trace = await loadTrace(id);
-      const gesture = ornamentGestures[id];
-      for (const path of [trace.outline]) {
-        const bent = bendContour(path, gesture.amplitude, gesture.phase);
-        expect(bent.match(/[MLCZ]/g)).toEqual(path.match(/[MLCZ]/g));
-        const before = path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
-        const after = bent.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
-        expect(after).toHaveLength(before.length);
-        expect(
-          after.every(
-            (n, i) =>
-              Number.isFinite(n) &&
-              Math.abs(n - before[i]) <= gesture.amplitude + 0.01,
-          ),
-        ).toBe(true);
-        expect(after.some((n, i) => Math.abs(n - before[i]) > 0.5)).toBe(true);
+      await loadTrace(id);
+      const html = renderToStaticMarkup(
+        createElement(CardOrnament, { motif: id }),
+      );
+      expect(html.match(/<path /g)).toHaveLength(1);
+      expect(html).not.toContain('<animate');
+      expect(html).not.toContain('<filter');
+      const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+      for (const match of html.matchAll(/href="#([^"]+)"/g)) {
+        expect(ids).toContain(match[1]);
       }
     }
   });
-  it('moves matching points in connected contours together', () => {
-    const a = bendContour('M0 50L4 60Z', 5, 0.4);
-    const b = bendContour('M0 50L9 70Z', 5, 0.4);
-    expect(a.split('L')[0]).toBe(b.split('L')[0]);
+  it('does not animate a still thumbnail or emit a frame for no ornament', () => {
+    const html = renderToStaticMarkup(
+      createElement(CardOrnament, { motif: 'silk', still: true }),
+    );
+    expect(html).toContain('data-motion="still"');
+    expect(
+      renderToStaticMarkup(createElement(CardOrnament, { motif: 'none' })),
+    ).toBe('');
   });
 });

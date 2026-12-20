@@ -1,37 +1,21 @@
 import type { OrnamentId } from './ornaments';
 
-// Each contour stays vector-based: no texture/displacement filter, no raster
-// resampling of the fine reference lines. Connected contours share the same deformation field.
+// Subpixel compositor motion keeps the polished frame alive without rerasterizing
+// thousands of curve points and their bevel masks every animation frame.
 export const ornamentGestures: Record<
   Exclude<OrnamentId, 'none'>,
-  { amplitude: number; period: number; phase: number; travel: string }
+  { period: number; pivot: string; drift: string }
 > = {
-  flame: { amplitude: 5, period: 9, phase: 0, travel: '70 150' },
-  aster: { amplitude: 2.8, period: 13, phase: 0.4, travel: '100 30' },
-  spark: { amplitude: 3.2, period: 11, phase: 0.8, travel: '30 140' },
-  stellar: { amplitude: 2.6, period: 14, phase: 0.3, travel: '110 40' },
-  silk: { amplitude: 4.5, period: 12, phase: 1.1, travel: '100 100' },
-  lace: { amplitude: 3, period: 14, phase: 0.7, travel: '90 45' },
-  branch: { amplitude: 3.4, period: 13, phase: 1.4, travel: '25 150' },
-  scroll: { amplitude: 4, period: 12, phase: 1.8, travel: '110 70' },
-  orbit: { amplitude: 4, period: 14, phase: 2, travel: '120 90' },
-  ribbon: { amplitude: 5, period: 11, phase: 0.9, travel: '60 140' },
-  roots: { amplitude: 3.2, period: 14, phase: 1.6, travel: '20 150' },
-  weave: { amplitude: 3.8, period: 13, phase: 2.2, travel: '100 80' },
+  flame: { period: 10, pivot: '20% 80%', drift: '.4px -.5px' },
+  aster: { period: 14, pivot: '50% 50%', drift: '.2px -.3px' },
+  spark: { period: 12, pivot: '50% 80%', drift: '-.3px .3px' },
+  stellar: { period: 15, pivot: '50% 50%', drift: '.2px -.3px' },
+  silk: { period: 13, pivot: '80% 20%', drift: '.4px -.4px' },
+  lace: { period: 15, pivot: '50% 50%', drift: '-.2px .3px' },
+  branch: { period: 14, pivot: '50% 90%', drift: '.4px -.3px' },
+  scroll: { period: 13, pivot: '50% 50%', drift: '-.4px .3px' },
+  orbit: { period: 15, pivot: '50% 50%', drift: '.3px -.3px' },
+  ribbon: { period: 12, pivot: '20% 80%', drift: '.4px -.5px' },
+  roots: { period: 15, pivot: '50% 90%', drift: '-.3px .3px' },
+  weave: { period: 14, pivot: '50% 50%', drift: '.3px -.3px' },
 };
-
-/** Preserve every M/C/Z command and vertex count for continuous SVG morphs. */
-export function bendContour(path: string, amplitude: number, phase: number) {
-  return path.replace(/(-?[\d.]+)\s+(-?[\d.]+)/g, (_, sx, sy) => {
-    const x = Number(sx),
-      y = Number(sy);
-    const side = Math.pow(Math.abs(x - 180) / 180, 4);
-    const cap = Math.pow(Math.abs(y - 260) / 260, 4);
-    const sum = Math.max(0.01, side + cap);
-    const dx =
-      ((amplitude * side) / sum) *
-      (0.7 * Math.sin(y / 92 + phase) + 0.3 * Math.sin(y / 43 + phase));
-    const dy = ((amplitude * cap) / sum) * 0.75 * Math.sin(x / 68 + phase);
-    return `${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`;
-  });
-}
