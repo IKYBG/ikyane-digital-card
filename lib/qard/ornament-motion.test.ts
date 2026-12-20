@@ -22,6 +22,17 @@ describe('cached ornament surfaces', () => {
       }
     }
   });
+  it('avoids bevel masks in the twelve small picker thumbnails', () => {
+    const html = renderToStaticMarkup(
+      createElement(CardOrnament, {
+        motif: 'silk',
+        still: true,
+        thumbnail: true,
+      }),
+    );
+    expect(html.match(/<use /g)).toHaveLength(1);
+    expect(html).not.toContain('light-shoulder');
+  });
   it('does not animate a still thumbnail or emit a frame for no ornament', () => {
     const html = renderToStaticMarkup(
       createElement(CardOrnament, { motif: 'silk', still: true }),

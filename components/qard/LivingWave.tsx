@@ -12,7 +12,7 @@ export function LivingWave({ className = '' }: { className?: string }) {
     const element = svg.current;
     if (!element) return;
     const preference = matchMedia(
-      '(prefers-reduced-motion: reduce), (update: slow)',
+      '(prefers-reduced-motion: reduce), (update: slow), (pointer: coarse)',
     );
     let visible = false;
     let frame = 0;

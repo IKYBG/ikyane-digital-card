@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type TransitionEvent,
 } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
@@ -145,6 +146,21 @@ export function QardPreview({
     '--text-primary': presentation.text,
   } as React.CSSProperties;
 
+  // CSS owns the turn, including on WebKit. A cancelled/backgrounded transition
+  // must never leave the card locked; the timer is only a completion fallback.
+  useEffect(() => {
+    if (!isFlipping) return;
+    const timer = setTimeout(finishFlip, reducedMotion ? 0 : 600);
+    return () => clearTimeout(timer);
+  }, [isFlipping, reducedMotion]);
+  const handleTurnEnd = (event: TransitionEvent<HTMLDivElement>) => {
+    if (
+      event.propertyName === 'transform' &&
+      event.target instanceof HTMLElement &&
+      event.target.classList.contains(styles.face)
+    )
+      finishFlip();
+  };
   const flip = () => {
     if (isFlipping) return;
     focusAfterFlip.current = Boolean(
@@ -299,17 +315,11 @@ export function QardPreview({
           }}
         />
         <div className={styles.stage} ref={cardRef} onKeyDown={handleCardKey}>
-          <motion.div
+          <div
             className={styles.flip}
-            initial={false}
-            animate={{ rotateY: side === 'back' ? 180 : 0 }}
-            transition={
-              reducedMotion
-                ? { duration: 0 }
-                : { duration: qardMotion.flip, ease: [0.32, 0.03, 0.2, 1] }
-            }
-            onAnimationComplete={finishFlip}
+            data-side={side}
             data-turning={isFlipping}
+            onTransitionEnd={handleTurnEnd}
           >
             <section
               className={`${styles.face} ${styles.front}`}
@@ -414,7 +424,7 @@ export function QardPreview({
                     src={visual}
                     alt=""
                     fill
-                    sizes="(max-width: 640px) 84vw, 390px"
+                    sizes="(max-width: 640px) 90vw, 430px"
                   />
                 ) : (
                   <div className={styles.bannerPlaceholder} />
@@ -423,7 +433,7 @@ export function QardPreview({
               <div className={styles.backIdentity}>
                 <div className={styles.backAvatar}>
                   {avatarVisual ? (
-                    <Image src={avatarVisual} alt="" fill sizes="90px" />
+                    <Image src={avatarVisual} alt="" fill sizes="120px" />
                   ) : (
                     <span>{fullName.slice(0, 1).toUpperCase()}</span>
                   )}
@@ -451,7 +461,7 @@ export function QardPreview({
                 <span>Retour au profil</span>
               </button>
             </section>
-          </motion.div>
+          </div>
         </div>
       </div>
       {analyticsAttributes && side === 'back' && (

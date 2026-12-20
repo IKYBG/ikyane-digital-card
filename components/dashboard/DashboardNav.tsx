@@ -140,7 +140,9 @@ export function DashboardNav({
             <Link
               key={href}
               href={href}
-              prefetch={true}
+              onPointerEnter={() => router.prefetch(href)}
+              onFocus={() => router.prefetch(href)}
+              prefetch={null}
               aria-current={isActive(path, href) ? 'page' : undefined}
               className={isActive(path, href) ? 'active' : ''}
             >
@@ -155,10 +157,10 @@ export function DashboardNav({
           <Link href="/dashboard">
             <Home size={17} /> Mon espace
           </Link>
-          <Link href="/dashboard/qr" prefetch={true}>
+          <Link href="/dashboard/qr" prefetch={null}>
             <QrCode size={17} /> Mon QR code
           </Link>
-          <Link href="/dashboard/settings" prefetch={true}>
+          <Link href="/dashboard/settings" prefetch={null}>
             <Settings size={17} /> Réglages
           </Link>
           <Link
@@ -194,7 +196,7 @@ export function DashboardNav({
           <Link
             key={href}
             href={href}
-            prefetch={true}
+            prefetch={null}
             onClick={() => setMoreOpen(false)}
             aria-label={label}
             aria-current={isActive(path, href) ? 'page' : undefined}
@@ -254,7 +256,7 @@ export function DashboardNav({
             <nav aria-label="Navigation secondaire">
               <Link
                 href="/dashboard/analytics"
-                prefetch={true}
+                prefetch={null}
                 onClick={() => setMoreOpen(false)}
               >
                 <BarChart3 size={19} />
@@ -266,7 +268,7 @@ export function DashboardNav({
               </Link>
               <Link
                 href="/dashboard/qr"
-                prefetch={true}
+                prefetch={null}
                 onClick={() => setMoreOpen(false)}
               >
                 <QrCode size={19} />
@@ -278,7 +280,7 @@ export function DashboardNav({
               </Link>
               <Link
                 href="/dashboard/settings"
-                prefetch={true}
+                prefetch={null}
                 onClick={() => setMoreOpen(false)}
               >
                 <Settings size={19} />

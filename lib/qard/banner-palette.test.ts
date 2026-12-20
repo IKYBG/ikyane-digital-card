@@ -77,6 +77,23 @@ describe('banner palette', () => {
       ],
     ).toContain('0.00%');
   });
+  it('keeps red metal saturated even when a banner is mostly black', () => {
+    const pixels = [
+      ...Array.from({ length: 90 }, () => [8, 5, 5, 255]).flat(),
+      ...Array.from({ length: 10 }, () => [220, 12, 16, 255]).flat(),
+    ];
+    const colour = bannerColour(pixels)!;
+    const tokens = bannerTokens(colour);
+    const metal = tokens['--q-personal-ornament-colour']
+      .match(/[\d.]+/g)!
+      .map(Number);
+    const background = tokens['--q-personal-scene-color']
+      .match(/[\d.]+/g)!
+      .map(Number);
+    expect(Math.min(metal[0], 360 - metal[0])).toBeLessThan(3);
+    expect(metal[1]).toBeGreaterThan(80);
+    expect(background[1]).toBeLessThan(25);
+  });
   it('keeps accents readable without changing surface or text tokens', () => {
     for (let h = 0; h < 360; h += 15) {
       const tokens = bannerTokens(h);

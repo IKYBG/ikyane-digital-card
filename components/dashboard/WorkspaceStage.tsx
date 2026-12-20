@@ -112,12 +112,27 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
     };
     // Keep observing: a later Suspense cycle can settle without a URL change.
     // The started flag keeps form edits from replaying the arrival.
-    const observer = new MutationObserver(reveal);
+    const observer = new MutationObserver((records) => {
+      // Motion writes inline transforms every frame. Only route DOM changes or
+      // Next's hidden Suspense containers can change the loading state.
+      if (
+        records.some(
+          (record) =>
+            record.type === 'childList' ||
+            record.attributeName === 'hidden' ||
+            (record.target instanceof HTMLElement &&
+              (record.target.style.display === 'none' ||
+                record.oldValue?.includes('display: none'))),
+        )
+      )
+        reveal();
+    });
     observer.observe(node, {
       childList: true,
       subtree: true,
       attributes: true,
       attributeFilter: ['hidden', 'style'],
+      attributeOldValue: true,
     });
     reveal();
     return () => {

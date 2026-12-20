@@ -1,5 +1,6 @@
 export type BannerColour = {
   hue: number;
+  ornamentSaturation?: number;
   saturation: number;
   lightness: number;
   secondary?: { hue: number; saturation: number; lightness: number };
@@ -101,6 +102,7 @@ export function bannerColour(pixels: ArrayLike<number>): BannerColour | null {
   return {
     hue: (dominant + offset / sum + 360) % 360,
     saturation: (saturation / sum) * coverage,
+    ornamentSaturation: saturation / sum,
     lightness: lightness / sum,
     ...(secondary ? { secondary } : {}),
   };
@@ -128,6 +130,9 @@ export function bannerTokens(
       : colour;
   const h = ((sample.hue % 360) + 360) % 360;
   const s = Math.max(0, Math.min(1, sample.saturation)) * 100;
+  const metalS =
+    Math.max(0, Math.min(1, sample.ornamentSaturation ?? sample.saturation)) *
+    100;
   const l = Math.max(35, Math.min(50, sample.lightness * 100));
   const hsl = (saturation: number, lightness: number) =>
     `hsl(${h.toFixed(2)} ${saturation.toFixed(2)}% ${lightness.toFixed(2)}%)`;
@@ -135,10 +140,10 @@ export function bannerTokens(
   const sceneLight = `hsl(${companion.hue.toFixed(2)} ${Math.min(56, companion.saturation * 76).toFixed(2)}% 39%)`;
   return {
     '--q-personal-ornament-colour': hsl(
-      Math.min(78, s * 0.95),
+      Math.min(90, metalS * 0.95),
       Math.max(46, l),
     ),
-    '--q-personal-ornament-shade': hsl(Math.min(45, s * 0.6), 30),
+    '--q-personal-ornament-shade': hsl(Math.min(75, metalS * 0.8), 27),
     '--q-personal-scene-color': hsl(Math.min(52, s * 0.72), 26),
     '--q-personal-scene-light': sceneLight,
     '--q-personal-scene-deep': hsl(Math.min(50, s * 0.68), 15),

@@ -23,14 +23,14 @@ vi.mock('@/components/qard/MotionProvider', () => ({
 import { WorkspaceStage } from './WorkspaceStage';
 
 function setup(reduced = false) {
-  let notify = () => {};
+  let notify = (_records: unknown[]) => {};
   let fallbacks: unknown[] = [];
   const animation = () => ({
     cancel: vi.fn(),
     onfinish: null as null | (() => void),
   });
   const content = {
-    querySelectorAll: () => fallbacks,
+    querySelectorAll: vi.fn(() => fallbacks),
     parentElement: { setAttribute: vi.fn() },
     dataset: {},
     animate: vi.fn(animation),
@@ -41,13 +41,17 @@ function setup(reduced = false) {
   vi.stubGlobal(
     'MutationObserver',
     class {
-      constructor(fn: () => void) {
+      constructor(fn: (records: unknown[]) => void) {
         notify = fn;
       }
       observe() {}
       disconnect() {}
     },
   );
+  class FakeElement {
+    style = { display: '' };
+  }
+  vi.stubGlobal('HTMLElement', FakeElement);
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   hooks.refs = [content, overlay, '/dashboard/appearance', false];
   hooks.reduced = reduced;
@@ -58,14 +62,22 @@ function setup(reduced = false) {
     overlay,
     clone,
     cleanup,
-    notify: () => notify(),
+    notify: () => notify([{ type: 'childList' }]),
+    animateFrame: () =>
+      notify([
+        {
+          type: 'attributes',
+          attributeName: 'style',
+          target: new FakeElement(),
+        },
+      ]),
     load: () => {
       fallbacks = [fallback];
-      notify();
+      notify([{ type: 'childList' }]);
     },
     settle: () => {
       fallbacks = [];
-      notify();
+      notify([{ type: 'childList' }]);
     },
   };
 }
@@ -94,6 +106,13 @@ describe('workspace loading handoff', () => {
     expect(s.content.animate).toHaveBeenCalledTimes(2);
     s.cleanup();
     expect(s.content.animate.mock.results[1].value.cancel).toHaveBeenCalled();
+  });
+  it('does not rescan or measure the route for each Motion transform update', () => {
+    const s = setup();
+    s.content.querySelectorAll.mockClear();
+    for (let frame = 0; frame < 60; frame++) s.animateFrame();
+    expect(s.content.querySelectorAll).not.toHaveBeenCalled();
+    s.cleanup();
   });
   it('respects reduced motion without leaving an outgoing layer', () => {
     const s = setup(true);

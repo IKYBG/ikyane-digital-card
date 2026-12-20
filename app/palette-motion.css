@@ -37,19 +37,19 @@
 }
 html {
   transition:
-    --q-personal-backdrop var(--q-palette-duration, 1100ms)
+    --q-personal-backdrop var(--q-palette-duration, 240ms)
       var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    --q-personal-accent var(--q-palette-duration, 1100ms)
+    --q-personal-accent var(--q-palette-duration, 240ms)
       var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    --q-personal-accent-soft var(--q-palette-duration, 1100ms)
+    --q-personal-accent-soft var(--q-palette-duration, 240ms)
       var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    --q-personal-accent-border var(--q-palette-duration, 1100ms)
+    --q-personal-accent-border var(--q-palette-duration, 240ms)
       var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 /* A new dashboard session inherits the neutral auth/landing atmosphere first.
    Sidebar navigation keeps the mounted palette; later uploads use the shorter fade. */
 html[data-qard-palette-phase='arrival'] {
-  --q-palette-duration: 2600ms;
+  --q-palette-duration: 300ms;
   --q-palette-ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 .qard-site.dashboard-shell {
@@ -101,7 +101,7 @@ html[data-qard-palette-phase='arrival'] {
   color: var(--q-personal-accent);
   border-color: var(--q-personal-accent-border);
 }
-@media (prefers-reduced-motion: reduce), (update: slow) {
+@media (prefers-reduced-motion: reduce), (update: slow), (pointer: coarse) {
   html {
     transition-duration: 0s;
   }
@@ -111,4 +111,13 @@ html[data-qard-palette-phase='arrival'] {
 .mobile-dashboard-nav > a.active,
 .mobile-dashboard-nav > button.active {
   color: var(--q-personal-accent);
+}
+
+/* Reserve mobile rendering time for scrolling, typing and the card turn. */
+@media (pointer: coarse) {
+  .dashboard-background-shade::before,
+  .dashboard-background-shade::after,
+  .q-surface-light::before {
+    animation: none !important;
+  }
 }

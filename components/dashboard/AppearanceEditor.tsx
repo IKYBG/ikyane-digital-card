@@ -203,7 +203,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                       <span className="qstyle-sample-line" />
                       <span className="qstyle-sample-line short" />
                       <span className="qstyle-sample-cta" />
-                      <CardOrnament motif={motif.id} still />
+                      <CardOrnament motif={motif.id} still thumbnail />
                     </span>
                     <span className="qstyle-choice-label">
                       {motif.name}

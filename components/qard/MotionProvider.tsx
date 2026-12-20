@@ -110,7 +110,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
           key={scene(path)}
           className="qard-scene"
           initial={
-            reduced || scene(path) === 'workspace' ? false : { opacity: 0.35 }
+            reduced || ['workspace', 'card'].includes(scene(path)) ? false : { opacity: 0.35 }
           }
           animate={{ opacity: 1 }}
           transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}

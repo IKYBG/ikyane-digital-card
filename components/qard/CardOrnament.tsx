@@ -35,10 +35,12 @@ export function CardOrnament({
   motif,
   still = false,
   bannerDepth = 180,
+  thumbnail = false,
 }: {
   motif?: string;
   still?: boolean;
   bannerDepth?: number;
+  thumbnail?: boolean;
 }) {
   const id = useId().replace(/:/g, '');
   const reduced = useReducedMotion();
@@ -110,30 +112,31 @@ export function CardOrnament({
         <path id={`${id}-contour`} d={data.outline} fillRule="evenodd" />
         {/* Offset differences describe the two sides of a shallow polished bevel.
             These are vector masks, not a blurred/raster displacement filter. */}
-        {[
-          { name: 'light-shoulder', x: 0.6, y: 0.75 },
-          { name: 'light-edge', x: 0.22, y: 0.28 },
-          { name: 'dark-shoulder', x: -0.65, y: -0.8 },
-          { name: 'dark-edge', x: -0.24, y: -0.3 },
-        ].map(({ name, x, y }) => (
-          <mask
-            key={name}
-            id={`${id}-${name}`}
-            maskUnits="userSpaceOnUse"
-            x="-36"
-            y="-52"
-            width="432"
-            height="624"
-            style={{ maskType: 'luminance' }}
-          >
-            <MetalSurface href={`#${id}-contour`} fill="#fff" />
-            <MetalSurface
-              href={`#${id}-contour`}
-              fill="#000"
-              transform={`translate(${x} ${y})`}
-            />
-          </mask>
-        ))}
+        {!thumbnail &&
+          [
+            { name: 'light-shoulder', x: 0.6, y: 0.75 },
+            { name: 'light-edge', x: 0.22, y: 0.28 },
+            { name: 'dark-shoulder', x: -0.65, y: -0.8 },
+            { name: 'dark-edge', x: -0.24, y: -0.3 },
+          ].map(({ name, x, y }) => (
+            <mask
+              key={name}
+              id={`${id}-${name}`}
+              maskUnits="userSpaceOnUse"
+              x="-36"
+              y="-52"
+              width="432"
+              height="624"
+              style={{ maskType: 'luminance' }}
+            >
+              <MetalSurface href={`#${id}-contour`} fill="#fff" />
+              <MetalSurface
+                href={`#${id}-contour`}
+                fill="#000"
+                transform={`translate(${x} ${y})`}
+              />
+            </mask>
+          ))}
         {/* Keep the frame outside the photo crisp; soften only its inner filaments. */}
         <linearGradient id={`${id}-photo-sides`}>
           <stop offset="0" stopColor="#fff" />
@@ -189,49 +192,53 @@ export function CardOrnament({
           <stop offset="1" stopColor="var(--ornament-1)" />
         </linearGradient>
       </defs>
-      <g mask={`url(#${id}-photo-clearance)`}>
-        {/* A tight contact shadow follows the metal, without a luminous halo. */}
-        <MetalSurface
-          href={`#${id}-contour`}
-          transform="translate(.45 .85)"
-          fill="var(--metal-shadow)"
-          stroke="var(--metal-shadow)"
-          strokeWidth="1.1"
-          strokeLinejoin="round"
-          opacity=".12"
-        />
-        <MetalSurface
-          href={`#${id}-contour`}
-          transform="translate(.3 .55)"
-          fill="var(--metal-shadow)"
-          opacity=".42"
-        />
+      {thumbnail ? (
         <MetalSurface href={`#${id}-contour`} fill={`url(#${id}-material)`} />
-        <MetalSurface
-          href={`#${id}-contour`}
-          fill="var(--metal-shadow)"
-          opacity=".48"
-          mask={`url(#${id}-dark-shoulder)`}
-        />
-        <MetalSurface
-          href={`#${id}-contour`}
-          fill="var(--metal-shadow)"
-          opacity=".48"
-          mask={`url(#${id}-dark-edge)`}
-        />
-        <MetalSurface
-          href={`#${id}-contour`}
-          fill="var(--ornament-4)"
-          opacity=".64"
-          mask={`url(#${id}-light-shoulder)`}
-        />
-        <MetalSurface
-          href={`#${id}-contour`}
-          fill="var(--metal-light)"
-          opacity=".94"
-          mask={`url(#${id}-light-edge)`}
-        />
-      </g>
+      ) : (
+        <g mask={`url(#${id}-photo-clearance)`}>
+          {/* A tight contact shadow follows the metal, without a luminous halo. */}
+          <MetalSurface
+            href={`#${id}-contour`}
+            transform="translate(.45 .85)"
+            fill="var(--metal-shadow)"
+            stroke="var(--metal-shadow)"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+            opacity=".12"
+          />
+          <MetalSurface
+            href={`#${id}-contour`}
+            transform="translate(.3 .55)"
+            fill="var(--metal-shadow)"
+            opacity=".42"
+          />
+          <MetalSurface href={`#${id}-contour`} fill={`url(#${id}-material)`} />
+          <MetalSurface
+            href={`#${id}-contour`}
+            fill="var(--metal-shadow)"
+            opacity=".48"
+            mask={`url(#${id}-dark-shoulder)`}
+          />
+          <MetalSurface
+            href={`#${id}-contour`}
+            fill="var(--metal-shadow)"
+            opacity=".48"
+            mask={`url(#${id}-dark-edge)`}
+          />
+          <MetalSurface
+            href={`#${id}-contour`}
+            fill="var(--ornament-2)"
+            opacity=".58"
+            mask={`url(#${id}-light-shoulder)`}
+          />
+          <MetalSurface
+            href={`#${id}-contour`}
+            fill="var(--metal-light)"
+            opacity=".82"
+            mask={`url(#${id}-light-edge)`}
+          />
+        </g>
+      )}
     </svg>
   );
 }

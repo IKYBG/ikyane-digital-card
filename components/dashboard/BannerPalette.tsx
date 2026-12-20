@@ -35,7 +35,7 @@ export function BannerPalette({ banner }: { banner: string | null }) {
         keys.forEach((key) => root.style.removeProperty(key));
         resetTimer = setTimeout(() => {
           delete root.dataset.qardPalette;
-        }, 1150);
+        }, 300);
         return;
       }
       const paint = () => {
@@ -54,7 +54,7 @@ export function BannerPalette({ banner }: { banner: string | null }) {
             paint();
             arrivalTimer = setTimeout(() => {
               delete root.dataset.qardPalettePhase;
-            }, 2700);
+            }, 350);
           });
         });
       } else {
