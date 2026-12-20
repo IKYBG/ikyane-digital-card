@@ -36,6 +36,45 @@ function simplify(points, tolerance) {
   ];
 }
 const pair = (p) => p.map((n) => Number(n.toFixed(3))).join(' ');
+// Regularise the outline by arc length before fitting curves. Simplifying the
+// raw trace alone turns tiny threshold notches into visible triangular teeth.
+function regularise(points, perimeter) {
+  const count = Math.ceil(perimeter / 0.4);
+  const step = perimeter / count;
+  const samples = [];
+  let segment = 0,
+    travelled = 0;
+  for (let i = 0; i < count; i++) {
+    const target = i * step;
+    let length = distance(
+      points[segment],
+      points[(segment + 1) % points.length],
+    );
+    while (travelled + length < target && segment < points.length - 1) {
+      travelled += length;
+      segment++;
+      length = distance(points[segment], points[(segment + 1) % points.length]);
+    }
+    const a = points[segment],
+      b = points[(segment + 1) % points.length];
+    const t = length ? (target - travelled) / length : 0;
+    samples.push(a.map((n, k) => n + (b[k] - n) * t));
+  }
+  const sigma = 2.4;
+  const radius = Math.min(Math.floor(count / 2), Math.ceil((sigma * 3) / step));
+  return samples.map((_, i) => {
+    const point = [0, 0];
+    let total = 0;
+    for (let j = -radius; j <= radius; j++) {
+      const weight = Math.exp(-0.5 * ((j * step) / sigma) ** 2);
+      const neighbour = samples[(i + j + count) % count];
+      total += weight;
+      point[0] += neighbour[0] * weight;
+      point[1] += neighbour[1] * weight;
+    }
+    return point.map((n) => n / total);
+  });
+}
 function smoothContour(points) {
   let area = 0,
     perimeter = 0;
@@ -47,13 +86,14 @@ function smoothContour(points) {
   }
   // Discard isolated sub-pixel dust, never a long, thin filament.
   if (Math.abs(area) / 2 < 3 && perimeter < 14) return '';
+  points = regularise(points, perimeter);
   let split = 1;
   for (let i = 2; i < points.length; i++)
     if (distance(points[0], points[i]) > distance(points[0], points[split]))
       split = i;
   const p = [
-    ...simplify(points.slice(0, split + 1), 1.05).slice(0, -1),
-    ...simplify([...points.slice(split), points[0]], 1.05).slice(0, -1),
+    ...simplify(points.slice(0, split + 1), 0.22).slice(0, -1),
+    ...simplify([...points.slice(split), points[0]], 0.22).slice(0, -1),
   ];
   if (p.length < 3) return '';
   const tangents = p.map((v, i) => {
@@ -65,7 +105,7 @@ function smoothContour(points) {
       lb = distance(v, b);
     const dot =
       (incoming[0] * outgoing[0] + incoming[1] * outgoing[1]) / (la * lb || 1);
-    if (dot < -0.5) return [0, 0]; // retain the pointed flame/star tips
+    if (dot < -0.95) return [0, 0]; // retain only the very tips
     const direction = [b[0] - a[0], b[1] - a[1]],
       length = Math.hypot(...direction) || 1;
     const handle = Math.min(la, lb) * 0.3;
@@ -108,7 +148,7 @@ for (const filename of readdirSync(directory).filter((n) =>
   );
   writeFileSync(
     new URL(filename, directory),
-    JSON.stringify({ ...raw, geometry: 'smooth-cubic-v1', layers }) + '\n',
+    JSON.stringify({ ...raw, geometry: 'continuous-cubic-v2', layers }) + '\n',
   );
   console.log(
     filename,

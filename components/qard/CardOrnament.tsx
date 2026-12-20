@@ -11,6 +11,10 @@ import styles from './CardOrnament.module.css';
 
 import { bendContour, ornamentGestures } from '@/lib/qard/ornament-motion';
 
+// The reference's shadow bands are shading, not opaque cut-outs. Let the
+// banner show through them while keeping the fine luminous ridges crisp.
+const layerOpacity = [0.24, 0.5, 0.72, 0.86, 1, 1];
+
 export function CardOrnament({
   motif,
   still = false,
@@ -137,6 +141,7 @@ export function CardOrnament({
             key={i}
             href={`#${id}-shape-${i}`}
             fill={`var(--ornament-${i})`}
+            opacity={layerOpacity[i]}
           />
         ))}
         {moving && <use href={`#${id}-shape-0`} fill={`url(#${id}-glint)`} />}
