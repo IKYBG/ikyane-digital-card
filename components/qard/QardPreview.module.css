@@ -27,20 +27,15 @@
   grid-template-columns: 100%;
   position: relative;
 }
-.flip {
-  perspective: 1600px;
-  -webkit-perspective: 1600px;
-}
 .face {
   grid-area: 1/1;
   min-width: 0;
   min-height: 570px;
   border-radius: var(--card-radius);
-  /* Keep both surfaces painted, including their filtered ornaments. Avoid
-     visibility transitions and exactly edge-on planes: WebKit can cull those
-     layers and fail to restore them until the transform has finished. */
-  backface-visibility: visible;
-  -webkit-backface-visibility: visible;
+  /* Project the turn in 2D. Safari recordings showed full-size surfaces
+     jumping directly to the edge when filtered SVGs shared a 3D plane.
+     Scale/skew moves the complete painted face without 3D culling. */
+  transform-origin: center;
   will-change: transform;
   box-shadow:
     0 5px 12px -8px #090c1559,
@@ -63,25 +58,25 @@
   transition: transform 210ms cubic-bezier(0.45, 0, 0.8, 0.55);
 }
 .flip[data-side='back'] > .front {
-  transform: rotateY(-89.95deg);
+  transform: skewY(5deg) scaleX(0.008);
   transition-delay: 0s;
   transition-timing-function: cubic-bezier(0.45, 0, 0.8, 0.55);
   z-index: 0;
 }
 .flip[data-side='back'] > .back {
-  transform: rotateY(0deg);
+  transform: skewY(0deg) scaleX(1);
   transition-delay: 170ms;
   transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1);
   z-index: 1;
 }
 .front {
-  transform: rotateY(0deg);
+  transform: skewY(0deg) scaleX(1);
   transition-delay: 170ms;
   transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1);
   z-index: 1;
 }
 .back {
-  transform: rotateY(89.95deg);
+  transform: skewY(-5deg) scaleX(0.008);
   z-index: 0;
   padding: 16px;
   min-height: 570px;
