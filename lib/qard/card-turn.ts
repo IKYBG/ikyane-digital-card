@@ -49,6 +49,7 @@ export async function turnCard(
   let maxFrameGapMs = 0;
   let settled = false;
   const duration = 500;
+  const direction = outgoing.dataset.cardFace === 'back' ? -1 : 1;
   element.dataset.turning = 'true';
   outgoing.style.opacity = '1';
   incoming.style.opacity = '0';
@@ -76,7 +77,7 @@ export async function turnCard(
           new CustomEvent('qard-motion-report', {
             bubbles: true,
             detail: {
-              version: 'shared-relief-v4',
+              version: 'shared-relief-v5',
               userAgent: navigator.userAgent,
               reducedMotion,
               slowUpdate: matchMedia('(update: slow)').matches,
@@ -117,10 +118,11 @@ export async function turnCard(
         incoming.style.opacity = '1';
         incomingShown = true;
       }
-      const half = progress < 0.5 ? progress * 2 : (progress - 0.5) * 2;
-      const eased = (1 - Math.cos(Math.PI * half)) / 2;
-      const scale = progress < 0.5 ? 1 - 0.965 * eased : 0.035 + 0.965 * eased;
-      const skew = 3 * Math.sin(Math.PI * progress);
+      // Ease the whole rotation, not each half: momentum carries through the
+      // edge. Project a thin rounded edge without introducing 3D compositing.
+      const angle = (Math.PI * (1 - Math.cos(Math.PI * progress))) / 2;
+      const scale = Math.hypot(Math.cos(angle), 0.035 * Math.sin(angle));
+      const skew = direction * 1.4 * Math.sin(2 * angle);
       element.style.transform = `skewY(${skew.toFixed(4)}deg) scaleX(${scale.toFixed(5)})`;
       if (diagnostic) {
         samples.push({

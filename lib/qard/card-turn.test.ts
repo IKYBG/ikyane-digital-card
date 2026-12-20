@@ -29,7 +29,10 @@ beforeEach(() => {
     return frameId;
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
-  outgoing = { style: { opacity: '' } } as HTMLElement;
+  outgoing = {
+    dataset: { cardFace: 'front' },
+    style: { opacity: '' },
+  } as unknown as HTMLElement;
   incoming = { style: { opacity: '' } } as HTMLElement;
   element = {
     dataset: {},
@@ -80,6 +83,44 @@ it('paints both complete halves and changes the face only on the edge, before re
   expect(outgoing.style.opacity).toBe('');
   expect(incoming.style.opacity).toBe('');
   expect(element.dataset.turning).toBeUndefined();
+});
+
+it('carries through the edge without a second easing stop and reverses the return gesture', async () => {
+  const sampleTurn = async (face: string) => {
+    outgoing.dataset.cardFace = face;
+    const pending = turnCard(element, {
+      swap: vi.fn(),
+      finish: vi.fn(),
+      signal: new AbortController().signal,
+    });
+    const samples: { scale: number; skew: number }[] = [];
+    for (let t = 0; t <= 480; t += 16) {
+      advanceFrame(t);
+      samples.push({
+        scale: scale(),
+        skew: Number(element.style.transform.match(/skewY\(([^d]+)/)?.[1]),
+      });
+    }
+    finishFrames(496);
+    await pending;
+    return samples;
+  };
+  const front = await sampleTurn('front');
+  const back = await sampleTurn('back');
+  // At 60 Hz the edge remains legible but must not linger as a separate beat.
+  expect(front.filter((frame) => frame.scale < 0.1).length).toBeLessThanOrEqual(
+    3,
+  );
+  expect(front.every((frame) => frame.scale >= 0.035 && frame.scale <= 1)).toBe(
+    true,
+  );
+  expect(front.every((frame) => Math.abs(frame.skew) <= 1.4)).toBe(true);
+  expect(front.some((frame) => frame.skew > 0.5)).toBe(true);
+  expect(front.some((frame) => frame.skew < -0.5)).toBe(true);
+  back.forEach((frame, i) => {
+    expect(frame.scale).toBe(front[i].scale);
+    expect(frame.skew).toBeCloseTo(-front[i].skew);
+  });
 });
 
 it('does not consume the closing half while Safari delays the first frame', async () => {
