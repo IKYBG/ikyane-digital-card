@@ -17,11 +17,13 @@ const QardPreview = dynamic(
   { ssr: false },
 );
 
+const styleSections = ['motif', 'theme'] as const;
+
 export function AppearanceEditor({ data }: { data: QardData }) {
   const router = useRouter();
   const [appearance, setAppearance] = useState(data.appearance);
   const [status, setStatus] = useState('');
-  const [section, setSection] = useState<'theme' | 'motif'>('theme');
+  const [section, setSection] = useState<'theme' | 'motif'>('motif');
   const isMobile = useCompactViewport();
   const uid = useId();
   const appearanceRef = useRef(data.appearance);
@@ -96,7 +98,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             role="tablist"
             aria-label="Style de la carte"
           >
-            {(['theme', 'motif'] as const).map((id, i) => (
+            {styleSections.map((id, i) => (
               <button
                 key={id}
                 type="button"
@@ -116,12 +118,10 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                     event.preventDefault();
                     const next =
                       event.key === 'Home'
-                        ? 'theme'
+                        ? styleSections[0]
                         : event.key === 'End'
-                          ? 'motif'
-                          : i === 0
-                            ? 'motif'
-                            : 'theme';
+                          ? styleSections[styleSections.length - 1]
+                          : styleSections[(i + 1) % styleSections.length];
                     setSection(next);
                     document.getElementById(`${uid}-${next}`)?.focus();
                   }

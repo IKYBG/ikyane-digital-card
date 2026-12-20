@@ -9,8 +9,9 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
-  type TransitionEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
+import { turnCard } from '@/lib/qard/card-turn';
 import { motion, useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
 import { qardMotion } from '@/lib/qard/motion';
@@ -62,7 +63,20 @@ export function QardPreview({
   );
   const reducedMotion = useReducedMotion();
   const [side, setSide] = useState<'front' | 'back'>('front');
-  const [isFlipping, setIsFlipping] = useState(false);
+  const turningRef = useRef(false);
+  const turnAbortRef = useRef<AbortController | null>(null);
+  const flipRef = useRef<HTMLDivElement>(null);
+  const [motionReport, setMotionReport] = useState('');
+  useEffect(() => {
+    const element = flipRef.current;
+    const report = (event: Event) =>
+      setMotionReport(JSON.stringify((event as CustomEvent).detail, null, 2));
+    element?.addEventListener('qard-motion-report', report);
+    return () => {
+      turnAbortRef.current?.abort();
+      element?.removeEventListener('qard-motion-report', report);
+    };
+  }, []);
   const focusAfterFlip = useRef(false);
   const gestureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -72,7 +86,7 @@ export function QardPreview({
     [],
   );
   const finishFlip = () => {
-    setIsFlipping(false);
+    turningRef.current = false;
     if (!focusAfterFlip.current) return;
     cardRef.current
       ?.querySelector<HTMLElement>(
@@ -146,32 +160,24 @@ export function QardPreview({
     '--text-primary': presentation.text,
   } as React.CSSProperties;
 
-  // CSS owns the turn, including on WebKit. A cancelled/backgrounded transition
-  // must never leave the card locked; the timer is only a completion fallback.
-  useEffect(() => {
-    if (!isFlipping) return;
-    const timer = setTimeout(finishFlip, reducedMotion ? 0 : 600);
-    return () => clearTimeout(timer);
-  }, [isFlipping, reducedMotion]);
-  const handleTurnEnd = (event: TransitionEvent<HTMLDivElement>) => {
-    if (
-      event.propertyName === 'transform' &&
-      event.target instanceof HTMLElement &&
-      // The outgoing half ends first. Unlock/focus only after the incoming
-      // half has opened, otherwise rapid taps interrupt the second half.
-      event.target.classList.contains(
-        side === 'front' ? styles.front : styles.back,
-      )
-    )
-      finishFlip();
-  };
   const flip = () => {
-    if (isFlipping) return;
+    const element = flipRef.current;
+    if (turningRef.current || !element) return;
+    turningRef.current = true;
     focusAfterFlip.current = Boolean(
       cardRef.current?.contains(document.activeElement),
     );
-    setIsFlipping(true);
-    setSide((current) => (current === 'front' ? 'back' : 'front'));
+    const controller = new AbortController();
+    turnAbortRef.current = controller;
+    void turnCard(element, {
+      signal: controller.signal,
+      reducedMotion: Boolean(reducedMotion),
+      swap: () =>
+        flushSync(() =>
+          setSide((current) => (current === 'front' ? 'back' : 'front')),
+        ),
+      finish: finishFlip,
+    });
   };
   const handleCardKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
@@ -301,12 +307,7 @@ export function QardPreview({
           style={{ opacity: 0.52 }}
         />
         <div className={styles.stage} ref={cardRef} onKeyDown={handleCardKey}>
-          <div
-            className={styles.flip}
-            data-side={side}
-            data-turning={isFlipping}
-            onTransitionEnd={handleTurnEnd}
-          >
+          <div className={styles.flip} data-side={side} ref={flipRef}>
             <section
               className={`${styles.face} ${styles.front}`}
               aria-hidden={side !== 'front'}
@@ -452,6 +453,33 @@ export function QardPreview({
         >
           Enregistrer le contact
         </a>
+      )}
+      {motionReport && (
+        <details
+          style={{
+            position: 'relative',
+            marginTop: 16,
+            overflowWrap: 'anywhere',
+          }}
+        >
+          <summary>Diagnostic du retournement</summary>
+          <button
+            type="button"
+            onClick={() => navigator.clipboard.writeText(motionReport)}
+          >
+            Copier le diagnostic
+          </button>
+          <pre
+            style={{
+              maxHeight: 180,
+              overflow: 'auto',
+              fontSize: 10,
+              whiteSpace: 'pre-wrap',
+            }}
+          >
+            {motionReport}
+          </pre>
+        </details>
       )}
       {profile.show_branding && (
         <a className={styles.branding} href="/">

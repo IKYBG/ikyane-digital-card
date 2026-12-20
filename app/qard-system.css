@@ -3053,7 +3053,9 @@ html[data-motion-paused='true'] *::before {
 html[data-motion-paused='true'] *::after {
   animation-play-state: paused !important;
 }
-@media (prefers-reduced-motion: reduce), (update: slow) {
+/* Slow display updates limit ambient effects in their own components; they
+   must not collapse functional navigation transitions while retaining delays. */
+@media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

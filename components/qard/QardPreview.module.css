@@ -26,17 +26,14 @@
   display: grid;
   grid-template-columns: 100%;
   position: relative;
+  transform-origin: center;
+  will-change: transform;
 }
 .face {
   grid-area: 1/1;
   min-width: 0;
   min-height: 570px;
   border-radius: var(--card-radius);
-  /* Project the turn in 2D. Safari recordings showed full-size surfaces
-     jumping directly to the edge when filtered SVGs shared a 3D plane.
-     Scale/skew moves the complete painted face without 3D culling. */
-  transform-origin: center;
-  will-change: transform;
   box-shadow:
     0 5px 12px -8px #090c1559,
     0 1px 2px #ffffff38,
@@ -54,36 +51,23 @@
   backdrop-filter: blur(min(var(--preview-blur), 12px));
   -webkit-backdrop-filter: blur(min(var(--preview-blur), 12px));
 }
-.face {
-  transition: transform 210ms cubic-bezier(0.45, 0, 0.8, 0.55);
-}
-.flip[data-side='back'] > .front {
-  transform: skewY(5deg) scaleX(0.008);
-  transition-delay: 0s;
-  transition-timing-function: cubic-bezier(0.45, 0, 0.8, 0.55);
-  z-index: 0;
-}
-.flip[data-side='back'] > .back {
-  transform: skewY(0deg) scaleX(1);
-  transition-delay: 170ms;
-  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1);
-  z-index: 1;
-}
+/* Keep the two layouts mounted, but paint only the selected surface. The
+   common support is animated by Web Animations; faces never rotate or scale
+   independently. Visibility changes once, at the narrow midpoint. */
 .front {
-  transform: skewY(0deg) scaleX(1);
-  transition-delay: 170ms;
-  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1);
-  z-index: 1;
+  visibility: visible;
 }
 .back {
-  transform: skewY(-5deg) scaleX(0.008);
-  z-index: 0;
+  visibility: hidden;
   padding: 16px;
   min-height: 570px;
 }
-/* The incoming surface starts 40ms before the outgoing one reaches its edge.
-   No frame depends on revealing a previously hidden surface. Inactive content
-   stays non-interactive through the section's inert/aria-hidden attributes. */
+.flip[data-side='back'] > .front {
+  visibility: hidden;
+}
+.flip[data-side='back'] > .back {
+  visibility: visible;
+}
 /* Pause only the compositor animation: do not unmount/repaint the relief or
    remove its promoted layer on the frame where a touch starts the card turn. */
 .flip[data-turning='true'] [data-ornament],
@@ -558,8 +542,7 @@
     transform: none;
     transition: none;
   }
-  .face {
-    transition: none;
+  .flip {
     will-change: auto;
   }
   .contactItem,
