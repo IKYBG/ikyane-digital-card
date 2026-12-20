@@ -30,7 +30,6 @@
   will-change: transform;
 }
 .face {
-  will-change: opacity;
   grid-area: 1/1;
   min-width: 0;
   min-height: 570px;
@@ -52,9 +51,11 @@
   backdrop-filter: blur(min(var(--preview-blur), 12px));
   -webkit-backdrop-filter: blur(min(var(--preview-blur), 12px));
 }
-/* Both faces remain paintable. Their opacity is switched by the same native
-   timeline as the support transform, avoiding a visibility/rasterization reset
-   at the narrow midpoint on WebKit. */
+/* Keep both layouts ready. The turn controller writes geometry and face
+   opacity together in one frame; no opacity animation runs independently. */
+.flip[data-turning='true'] {
+  pointer-events: none;
+}
 .front {
   opacity: 1;
 }

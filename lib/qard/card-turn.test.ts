@@ -1,56 +1,41 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { turnCard } from './card-turn';
 
-let animations: {
-  finished: Promise<void>;
-  resolve: () => void;
-  reject: () => void;
-  cancel: ReturnType<typeof vi.fn>;
-  startTime: number | null;
-  target: string;
-}[];
 let element: HTMLElement;
-let visibility: EventTarget & {
-  hidden: boolean;
-  timeline: { currentTime: number };
+let outgoing: HTMLElement;
+let incoming: HTMLElement;
+let documentState: EventTarget & { hidden: boolean };
+let frames: Map<number, FrameRequestCallback>;
+let frameId: number;
+const advanceFrame = (now: number) => {
+  const pending = [...frames.values()];
+  frames.clear();
+  pending.forEach((callback) => callback(now));
 };
-const createAnimation = (target: string) =>
-  vi.fn(() => {
-    let resolve!: () => void;
-    let reject!: () => void;
-    const finished = new Promise<void>((yes, no) => {
-      resolve = yes;
-      reject = () => no(new Error('cancelled'));
-    });
-    const animation = {
-      finished,
-      resolve,
-      reject,
-      cancel: vi.fn(() => reject()),
-      startTime: null as number | null,
-      target,
-    };
-    animations.push(animation);
-    return animation;
-  });
+const scale = () =>
+  Number(element.style.transform.match(/scaleX\(([^)]+)/)?.[1]);
+const finishFrames = (start = 0) => {
+  for (let t = start; frames.size && t < start + 2000; t += 16) advanceFrame(t);
+};
 beforeEach(() => {
   vi.useFakeTimers();
-  animations = [];
-  visibility = Object.assign(new EventTarget(), {
-    hidden: false,
-    timeline: { currentTime: 1234 },
-  });
-  vi.stubGlobal('document', visibility);
+  frames = new Map();
+  frameId = 0;
+  documentState = Object.assign(new EventTarget(), { hidden: false });
+  vi.stubGlobal('document', documentState);
   vi.stubGlobal('location', { search: '' });
-  vi.stubGlobal('cancelAnimationFrame', vi.fn());
-  const outgoing = { animate: createAnimation('outgoing') };
-  const incoming = { animate: createAnimation('incoming') };
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    frames.set(++frameId, callback);
+    return frameId;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  outgoing = { style: { opacity: '' } } as HTMLElement;
+  incoming = { style: { opacity: '' } } as HTMLElement;
   element = {
     dataset: {},
-    style: {},
+    style: { transform: '' },
     querySelector: (selector: string) =>
       selector.includes(':not') ? outgoing : incoming,
-    animate: createAnimation('support'),
   } as unknown as HTMLElement;
 });
 afterEach(() => {
@@ -58,7 +43,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('keeps one continuous transform alive across the midpoint, without an inline edge or React commit', async () => {
+it('paints both complete halves and changes the face only on the edge, before reopening', async () => {
   const swap = vi.fn();
   const finish = vi.fn();
   const pending = turnCard(element, {
@@ -66,41 +51,97 @@ it('keeps one continuous transform alive across the midpoint, without an inline 
     finish,
     signal: new AbortController().signal,
   });
-  await vi.advanceTimersByTimeAsync(270);
-  expect(swap).not.toHaveBeenCalled();
-  expect(animations.filter((a) => a.target === 'support')).toHaveLength(1);
-  expect(animations.every((a) => a.startTime === 1234)).toBe(true);
-  expect(animations.every((a) => a.cancel.mock.calls.length === 0)).toBe(true);
-  expect(element.style).toEqual({});
-  animations.forEach((a) => a.resolve());
+  const closing: number[] = [];
+  const opening: number[] = [];
+  for (let t = 0; t <= 480; t += 16) {
+    advanceFrame(t);
+    if (outgoing.style.opacity === '1') closing.push(scale());
+    else opening.push(scale());
+    expect(swap).not.toHaveBeenCalled();
+    expect(incoming.style.opacity).toBe(
+      outgoing.style.opacity === '1' ? '0' : '1',
+    );
+  }
+  expect(closing[0]).toBe(1);
+  expect(closing.length).toBeGreaterThan(10);
+  expect(closing.every((value, i) => i === 0 || value < closing[i - 1])).toBe(
+    true,
+  );
+  expect(opening[0]).toBe(0.035);
+  expect(opening.length).toBeGreaterThan(10);
+  expect(opening.every((value, i) => i === 0 || value > opening[i - 1])).toBe(
+    true,
+  );
+  finishFrames(496);
   await pending;
   expect(swap).toHaveBeenCalledOnce();
   expect(finish).toHaveBeenCalledOnce();
+  expect(element.style.transform).toBe('');
+  expect(outgoing.style.opacity).toBe('');
+  expect(incoming.style.opacity).toBe('');
   expect(element.dataset.turning).toBeUndefined();
 });
 
-it('holds final painted effects until both face effects have finished and React is committed', async () => {
-  const finish = vi.fn();
-  const swap = vi.fn(() =>
-    expect(animations.every((a) => a.cancel.mock.calls.length === 0)).toBe(
-      true,
-    ),
-  );
+it('does not consume the closing half while Safari delays the first frame', async () => {
+  const swap = vi.fn();
   const pending = turnCard(element, {
     swap,
-    finish,
+    finish: vi.fn(),
     signal: new AbortController().signal,
   });
-  animations[0].resolve();
-  await Promise.resolve();
-  expect(swap).not.toHaveBeenCalled();
-  animations.slice(1).forEach((a) => a.resolve());
+  advanceFrame(500);
+  expect(scale()).toBe(1);
+  advanceFrame(516);
+  expect(scale()).toBeLessThan(1);
+  expect(scale()).toBeGreaterThan(0.9);
+  expect(outgoing.style.opacity).toBe('1');
+  finishFrames(532);
   await pending;
   expect(swap).toHaveBeenCalledOnce();
-  expect(finish).toHaveBeenCalledOnce();
 });
 
-it('settles immediately without animations when reduced motion is requested', async () => {
+it('bounds missed-frame progress and paints the midpoint instead of skipping a half-turn', async () => {
+  const controller = new AbortController();
+  const swap = vi.fn();
+  const pending = turnCard(element, {
+    swap,
+    finish: vi.fn(),
+    signal: controller.signal,
+  });
+  advanceFrame(0);
+  advanceFrame(400);
+  expect(scale()).toBeGreaterThan(0.9);
+  expect(outgoing.style.opacity).toBe('1');
+  for (let n = 2; n <= 8; n++) advanceFrame(n * 400);
+  expect(scale()).toBe(0.035);
+  expect(incoming.style.opacity).toBe('1');
+  expect(swap).not.toHaveBeenCalled();
+  controller.abort();
+  await pending;
+});
+
+it('commits React before restoring temporary styles and restores existing styles exactly', async () => {
+  element.style.transform = 'translateX(1px)';
+  outgoing.style.opacity = '.9';
+  incoming.style.opacity = '.1';
+  const swap = vi.fn(() => {
+    expect(scale()).toBe(1);
+    expect(incoming.style.opacity).toBe('1');
+  });
+  const pending = turnCard(element, {
+    swap,
+    finish: vi.fn(),
+    signal: new AbortController().signal,
+  });
+  finishFrames();
+  await pending;
+  expect(swap).toHaveBeenCalledOnce();
+  expect(element.style.transform).toBe('translateX(1px)');
+  expect(outgoing.style.opacity).toBe('.9');
+  expect(incoming.style.opacity).toBe('.1');
+});
+
+it('settles immediately for reduced motion without scheduling frames', async () => {
   const swap = vi.fn();
   const finish = vi.fn();
   await turnCard(element, {
@@ -109,12 +150,12 @@ it('settles immediately without animations when reduced motion is requested', as
     reducedMotion: true,
     signal: new AbortController().signal,
   });
-  expect(animations).toHaveLength(0);
+  expect(frames.size).toBe(0);
   expect(swap).toHaveBeenCalledOnce();
   expect(finish).toHaveBeenCalledOnce();
 });
 
-it('recovers a suspended animation without leaving the card locked', async () => {
+it('recovers a suspended frame clock without leaving the card locked', async () => {
   const swap = vi.fn();
   const finish = vi.fn();
   const pending = turnCard(element, {
@@ -122,10 +163,11 @@ it('recovers a suspended animation without leaving the card locked', async () =>
     finish,
     signal: new AbortController().signal,
   });
-  await vi.advanceTimersByTimeAsync(1300);
+  await vi.advanceTimersByTimeAsync(1800);
   await pending;
   expect(swap).toHaveBeenCalledOnce();
   expect(finish).toHaveBeenCalledOnce();
+  expect(frames.size).toBe(0);
   expect(element.dataset.turning).toBeUndefined();
 });
 
@@ -137,11 +179,13 @@ it('finishes the destination when Safari backgrounds the tab mid-turn', async ()
     finish,
     signal: new AbortController().signal,
   });
-  visibility.hidden = true;
-  visibility.dispatchEvent(new Event('visibilitychange'));
+  advanceFrame(0);
+  documentState.hidden = true;
+  documentState.dispatchEvent(new Event('visibilitychange'));
   await pending;
   expect(swap).toHaveBeenCalledOnce();
   expect(finish).toHaveBeenCalledOnce();
+  expect(frames.size).toBe(0);
 });
 
 it('cancels on unmount without changing React state or focusing detached content', async () => {
@@ -153,9 +197,12 @@ it('cancels on unmount without changing React state or focusing detached content
     finish,
     signal: controller.signal,
   });
+  advanceFrame(0);
   controller.abort();
   await pending;
   expect(swap).not.toHaveBeenCalled();
   expect(finish).not.toHaveBeenCalled();
+  expect(frames.size).toBe(0);
+  expect(element.style.transform).toBe('');
   expect(element.dataset.turning).toBeUndefined();
 });

@@ -1,5 +1,5 @@
-/** One continuous transform timeline. Face opacity changes on that same clock,
- * without cancelling/replacing the transform or repainting React at the edge.
+/** Drive geometry and the visible face from one painted-frame clock.
+ * No independently composited effects or React updates run during the turn.
  */
 export async function turnCard(
   element: HTMLElement,
@@ -15,137 +15,123 @@ export async function turnCard(
     reducedMotion?: boolean;
   },
 ) {
-  const animations: Animation[] = [];
-  let committed = false;
-  const commit = () => {
-    if (!committed && !signal.aborted) {
-      committed = true;
-      swap();
-    }
-  };
-  const cancel = () => animations.forEach((animation) => animation.cancel());
-  signal.addEventListener('abort', cancel, { once: true });
-  const onVisibility = () => {
-    if (document.hidden) cancel();
-  };
-  document.addEventListener('visibilitychange', onVisibility);
-  element.dataset.turning = 'true';
-  const started = performance.now();
-  const diagnostic = new URLSearchParams(location.search).has('motionDebug');
-  const samples: { t: number; animationMs: number | null; state: string }[] =
-    [];
-  let frame = 0;
-  const sample = () => {
-    const animation = animations[0];
-    samples.push({
-      t: Math.round(performance.now() - started),
-      animationMs:
-        typeof animation?.currentTime === 'number'
-          ? Math.round(animation.currentTime)
-          : null,
-      state: animation?.playState ?? 'pending',
-    });
-    frame = requestAnimationFrame(sample);
-  };
-  if (diagnostic) frame = requestAnimationFrame(sample);
-  // Recovery only: the normal sequence has no phase timers or JS midpoint.
-  const recovery = setTimeout(cancel, 1200);
-  let fallback = false;
-  try {
-    if (signal.aborted) return;
-    const outgoing = element.querySelector<HTMLElement>(
-      '[data-card-face]:not([inert])',
-    );
-    const incoming = element.querySelector<HTMLElement>(
-      '[data-card-face][inert]',
-    );
-    if (
-      reducedMotion ||
-      typeof element.animate !== 'function' ||
-      !outgoing ||
-      !incoming
-    ) {
-      commit();
-      return;
-    }
-    const open = 'skewY(0deg) scaleX(1)';
-    const edge = 'skewY(3deg) scaleX(0.035)';
-    const timing: KeyframeAnimationOptions = { duration: 500, fill: 'both' };
-    animations.push(
-      element.animate(
-        [
-          { transform: open, offset: 0, easing: 'cubic-bezier(.45,0,.75,.55)' },
-          { transform: edge, offset: 0.46 },
-          {
-            transform: edge,
-            offset: 0.54,
-            easing: 'cubic-bezier(.2,.45,.55,1)',
-          },
-          { transform: open, offset: 1 },
-        ],
-        timing,
-      ),
-    );
-    // Discrete opacity changes within the 40ms edge interval. The faces stay
-    // mounted and visible to the painter throughout; no visibility toggle,
-    // inline edge transform, or React commit interrupts the compositor.
-    animations.push(
-      outgoing.animate(
-        [
-          { opacity: 1, offset: 0, easing: 'steps(1, end)' },
-          { opacity: 0, offset: 0.5 },
-          { opacity: 0, offset: 1 },
-        ],
-        timing,
-      ),
-    );
-    animations.push(
-      incoming.animate(
-        [
-          { opacity: 0, offset: 0, easing: 'steps(1, end)' },
-          { opacity: 1, offset: 0.5 },
-          { opacity: 1, offset: 1 },
-        ],
-        timing,
-      ),
-    );
-    // All effects use an identical document-timeline origin, also on WebKit.
-    const origin = document.timeline.currentTime;
-    if (typeof origin === 'number') {
-      animations.forEach((animation) => {
-        animation.startTime = origin;
-      });
-    }
-    await Promise.all(animations.map((animation) => animation.finished));
-    // The completed effects hold their final paint until this synchronous
-    // commit makes CSS/accessibility agree. Cancellation now changes no pixels.
-    commit();
-  } catch {
-    fallback = true;
-    commit();
-  } finally {
-    clearTimeout(recovery);
-    cancelAnimationFrame(frame);
-    signal.removeEventListener('abort', cancel);
-    document.removeEventListener('visibilitychange', onVisibility);
-    cancel();
-    delete element.dataset.turning;
-    if (!signal.aborted) finish();
-    if (diagnostic && !signal.aborted) {
-      element.dispatchEvent(
-        new CustomEvent('qard-motion-report', {
-          bubbles: true,
-          detail: {
-            version: 'continuous-compositor-v2',
-            userAgent: navigator.userAgent,
-            reducedMotion,
-            slowUpdate: matchMedia('(update: slow)').matches,
-            elapsedMs: Math.round(performance.now() - started),
-            fallback,
-            samples,
-          },
-        }),
-      );
-    }
+  if (signal.aborted) return;
+  const outgoing = element.querySelector<HTMLElement>(
+    '[data-card-face]:not([inert])',
+  );
+  const incoming = element.querySelector<HTMLElement>(
+    '[data-card-face][inert]',
+  );
+  if (reducedMotion || !outgoing || !incoming) {
+    swap();
+    finish();
+    return;
   }
+
+  const previous = {
+    transform: element.style.transform,
+    outgoingOpacity: outgoing.style.opacity,
+    incomingOpacity: incoming.style.opacity,
+  };
+  const diagnostic = new URLSearchParams(location.search).has('motionDebug');
+  const started = performance.now();
+  const samples: {
+    t: number;
+    progress: number;
+    face: string;
+    scale: number;
+  }[] = [];
+  let frame = 0;
+  let elapsed = 0;
+  let previousFrame: number | null = null;
+  let incomingShown = false;
+  let maxFrameGapMs = 0;
+  let settled = false;
+  const duration = 500;
+  element.dataset.turning = 'true';
+  outgoing.style.opacity = '1';
+  incoming.style.opacity = '0';
+
+  await new Promise<void>((resolve) => {
+    const settle = (
+      reason: 'complete' | 'background' | 'timeout' | 'abort',
+    ) => {
+      if (settled) return;
+      settled = true;
+      cancelAnimationFrame(frame);
+      clearTimeout(recovery);
+      signal.removeEventListener('abort', abort);
+      document.removeEventListener('visibilitychange', visibility);
+      // Commit the destination before removing the temporary visual state.
+      // React's caller commits synchronously; restoring CSS then changes no face.
+      if (!signal.aborted) swap();
+      element.style.transform = previous.transform;
+      outgoing.style.opacity = previous.outgoingOpacity;
+      incoming.style.opacity = previous.incomingOpacity;
+      delete element.dataset.turning;
+      if (!signal.aborted) finish();
+      if (diagnostic && !signal.aborted) {
+        element.dispatchEvent(
+          new CustomEvent('qard-motion-report', {
+            bubbles: true,
+            detail: {
+              version: 'painted-frame-v3',
+              userAgent: navigator.userAgent,
+              reducedMotion,
+              slowUpdate: matchMedia('(update: slow)').matches,
+              elapsedMs: Math.round(performance.now() - started),
+              maxFrameGapMs: Math.round(maxFrameGapMs),
+              fallback: reason !== 'complete',
+              reason,
+              samples,
+            },
+          }),
+        );
+      }
+      resolve();
+    };
+    const abort = () => settle('abort');
+    const visibility = () => {
+      if (document.hidden) settle('background');
+    };
+    const recovery = setTimeout(() => settle('timeout'), 1800);
+    signal.addEventListener('abort', abort, { once: true });
+    document.addEventListener('visibilitychange', visibility);
+
+    const paint = (now: number) => {
+      if (settled) return;
+      // Start on the first frame actually supplied by the browser. A late first
+      // callback must not consume the closing half before it can be displayed.
+      const gap = previousFrame === null ? 0 : Math.max(0, now - previousFrame);
+      previousFrame = now;
+      maxFrameGapMs = Math.max(maxFrameGapMs, gap);
+      // A busy device may miss frames. Bound progress so it cannot skip an
+      // entire half-turn, and always paint the edge before opening the new face.
+      const next = Math.min(duration, elapsed + Math.min(gap, 34));
+      elapsed =
+        elapsed < duration / 2 && next >= duration / 2 ? duration / 2 : next;
+      const progress = elapsed / duration;
+      if (progress >= 0.5 && !incomingShown) {
+        outgoing.style.opacity = '0';
+        incoming.style.opacity = '1';
+        incomingShown = true;
+      }
+      const half = progress < 0.5 ? progress * 2 : (progress - 0.5) * 2;
+      const eased = (1 - Math.cos(Math.PI * half)) / 2;
+      const scale = progress < 0.5 ? 1 - 0.965 * eased : 0.035 + 0.965 * eased;
+      const skew = 3 * Math.sin(Math.PI * progress);
+      element.style.transform = `skewY(${skew.toFixed(4)}deg) scaleX(${scale.toFixed(5)})`;
+      if (diagnostic) {
+        samples.push({
+          t: Math.round(performance.now() - started),
+          progress: Number(progress.toFixed(3)),
+          face: incomingShown ? 'incoming' : 'outgoing',
+          scale: Number(scale.toFixed(4)),
+        });
+      }
+      if (elapsed === duration) settle('complete');
+      else frame = requestAnimationFrame(paint);
+    };
+    frame = requestAnimationFrame(paint);
+  });
 }
