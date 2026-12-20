@@ -1,4 +1,6 @@
 .frame {
+  --metal-shadow: color-mix(in srgb, var(--ornament-1), #071018 78%);
+  --metal-light: color-mix(in srgb, var(--preview-accent, #f7f9fc), #fff 24%);
   position: absolute;
   inset: 0;
   width: 100%;
