@@ -36,8 +36,9 @@
   min-width: 0;
   min-height: 570px;
   border-radius: var(--card-radius);
-  /* Each face only travels between the camera and its edge. WebKit never has
-     to cull a filtered SVG/text layer through the back of a 180-degree plane. */
+  /* Keep both surfaces painted, including their filtered ornaments. Avoid
+     visibility transitions and exactly edge-on planes: WebKit can cull those
+     layers and fail to restore them until the transform has finished. */
   backface-visibility: visible;
   -webkit-backface-visibility: visible;
   will-change: transform;
@@ -59,34 +60,35 @@
   -webkit-backdrop-filter: blur(min(var(--preview-blur), 12px));
 }
 .face {
-  transition:
-    transform 210ms cubic-bezier(0.45, 0, 0.8, 0.55),
-    visibility 0s linear 210ms;
+  transition: transform 210ms cubic-bezier(0.45, 0, 0.8, 0.55);
 }
 .flip[data-side='back'] > .front {
-  transform: rotateY(-90deg);
-  visibility: hidden;
-  transition-delay: 0s, 210ms;
-  transition-timing-function: cubic-bezier(0.45, 0, 0.8, 0.55), linear;
+  transform: rotateY(-89.95deg);
+  transition-delay: 0s;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.8, 0.55);
+  z-index: 0;
 }
 .flip[data-side='back'] > .back {
   transform: rotateY(0deg);
-  visibility: visible;
-  transition-delay: 210ms, 210ms;
-  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1), linear;
+  transition-delay: 170ms;
+  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1);
+  z-index: 1;
 }
 .front {
   transform: rotateY(0deg);
-  visibility: visible;
-  transition-delay: 210ms, 210ms;
-  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1), linear;
+  transition-delay: 170ms;
+  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1);
+  z-index: 1;
 }
 .back {
-  transform: rotateY(90deg);
-  visibility: hidden;
+  transform: rotateY(89.95deg);
+  z-index: 0;
   padding: 16px;
   min-height: 570px;
 }
+/* The incoming surface starts 40ms before the outgoing one reaches its edge.
+   No frame depends on revealing a previously hidden surface. Inactive content
+   stays non-interactive through the section's inert/aria-hidden attributes. */
 /* Pause only the compositor animation: do not unmount/repaint the relief or
    remove its promoted layer on the frame where a touch starts the card turn. */
 .flip[data-turning='true'] [data-ornament],
