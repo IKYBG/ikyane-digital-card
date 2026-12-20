@@ -1,7 +1,7 @@
 import type { OrnamentId } from './ornaments';
 
 // Each contour stays vector-based: no texture/displacement filter, no raster
-// resampling of the fine reference lines. Adjacent colour layers share the field.
+// resampling of the fine reference lines. Connected contours share the same deformation field.
 export const ornamentGestures: Record<
   Exclude<OrnamentId, 'none'>,
   { amplitude: number; period: number; phase: number; travel: string }

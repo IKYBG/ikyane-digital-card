@@ -11,10 +11,6 @@ import styles from './CardOrnament.module.css';
 
 import { bendContour, ornamentGestures } from '@/lib/qard/ornament-motion';
 
-// The reference's shadow bands are shading, not opaque cut-outs. Let the
-// banner show through them while keeping the fine luminous ridges crisp.
-const layerOpacity = [0.64, 0.82, 0.92, 0.97, 1, 1];
-
 export function CardOrnament({
   motif,
   still = false,
@@ -69,15 +65,14 @@ export function CardOrnament({
   const gesture = kind === 'none' ? null : ornamentGestures[kind];
   const contours = useMemo(() => {
     if (!data || !gesture || !moving) return null;
-    return data.layers.map((path) =>
-      [
-        path,
-        bendContour(path, gesture.amplitude, gesture.phase),
-        path,
-        bendContour(path, -gesture.amplitude, gesture.phase),
-        path,
-      ].join(';'),
-    );
+    const path = data.outline;
+    return [
+      path,
+      bendContour(path, gesture.amplitude, gesture.phase),
+      path,
+      bendContour(path, -gesture.amplitude, gesture.phase),
+      path,
+    ].join(';');
   }, [data, gesture, moving]);
   if (!data || !gesture) return null;
   return (
@@ -92,20 +87,21 @@ export function CardOrnament({
       data-motion={moving ? 'living' : 'still'}
     >
       <defs>
+        {/* One continuous material: threshold bands made smooth curves look chipped. */}
         <linearGradient
-          id={`${id}-glint`}
+          id={`${id}-material`}
           x1="0"
           y1="0"
-          x2="360"
-          y2="520"
+          x2="180"
+          y2="260"
           gradientUnits="userSpaceOnUse"
           spreadMethod="reflect"
         >
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset=".2" stopColor="var(--ornament-2)" stopOpacity="0" />
-          <stop offset=".5" stopColor="var(--ornament-5)" stopOpacity=".16" />
-          <stop offset=".8" stopColor="var(--ornament-2)" stopOpacity="0" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--ornament-2)" />
+          <stop offset=".28" stopColor="var(--ornament-3)" />
+          <stop offset=".5" stopColor="var(--ornament-5)" />
+          <stop offset=".72" stopColor="var(--ornament-3)" />
+          <stop offset="1" stopColor="var(--ornament-2)" />
           {moving && (
             <animateTransform
               attributeName="gradientTransform"
@@ -119,33 +115,20 @@ export function CardOrnament({
             />
           )}
         </linearGradient>
-        {data.layers.map((path, i) => (
-          <path key={i} id={`${id}-shape-${i}`} d={path} fillRule="evenodd">
-            {contours && (
-              <animate
-                attributeName="d"
-                values={contours[i]}
-                dur={`${gesture.period}s`}
-                repeatCount="indefinite"
-                calcMode="spline"
-                keyTimes="0;.25;.5;.75;1"
-                keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1"
-              />
-            )}
-          </path>
-        ))}
       </defs>
-      <g>
-        {data.layers.map((_, i) => (
-          <use
-            key={i}
-            href={`#${id}-shape-${i}`}
-            fill={`var(--ornament-${i})`}
-            opacity={layerOpacity[i]}
+      <path d={data.outline} fill={`url(#${id}-material)`} fillRule="evenodd">
+        {contours && (
+          <animate
+            attributeName="d"
+            values={contours}
+            dur={`${gesture.period}s`}
+            repeatCount="indefinite"
+            calcMode="spline"
+            keyTimes="0;.25;.5;.75;1"
+            keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1"
           />
-        ))}
-        {moving && <use href={`#${id}-shape-0`} fill={`url(#${id}-glint)`} />}
-      </g>
+        )}
+      </path>
     </svg>
   );
 }

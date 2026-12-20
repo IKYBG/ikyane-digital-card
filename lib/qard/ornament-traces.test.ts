@@ -7,8 +7,8 @@ describe('reference frame assets', () => {
     for (const { id } of ornaments) {
       if (id === 'none') continue;
       const trace = await loadTrace(id);
-      expect(trace.layers).toHaveLength(6);
-      for (const path of trace.layers) {
+      expect(trace.geometry).toBe('continuous-silhouette-v3');
+      for (const path of [trace.outline]) {
         expect(path.length).toBeGreaterThan(100);
         expect(path).toMatch(/^[MLCZ\d.\s-]+$/);
       }

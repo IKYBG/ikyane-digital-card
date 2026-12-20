@@ -1,5 +1,6 @@
-/** Refit the reference outlines as smooth cubic curves, keeping sharp tips.
- * Usage: node scripts/design/smooth-ornaments.mjs
+/** Repair the reference silhouette and refit it as smooth cubic curves.
+ * Usage: PYTHON=python3 node scripts/design/smooth-ornaments.mjs
+ * Python requires Shapely 2.1 (generation only).
  * The original traced assets remain reproducible in Git (137c0e2).
  */
 import { execFileSync } from 'node:child_process';
@@ -134,25 +135,33 @@ for (const filename of readdirSync(directory).filter((n) =>
       { encoding: 'utf8' },
     ),
   );
-  const layers = raw.layers.map((path) =>
-    path
-      .match(/M[^Z]+Z/g)
-      .map((contour) => {
-        const numbers = contour.match(/-?\d+(?:\.\d+)?/g).map(Number);
-        const points = [];
-        for (let i = 0; i < numbers.length; i += 2)
-          points.push(numbers.slice(i, i + 2));
-        return smoothContour(points);
-      })
-      .join(''),
+  const rings = raw.layers[0].match(/M[^Z]+Z/g).map((contour) => {
+    const numbers = contour.match(/-?\d+(?:\.\d+)?/g).map(Number);
+    const points = [];
+    for (let i = 0; i < numbers.length; i += 2)
+      points.push(numbers.slice(i, i + 2));
+    return points;
+  });
+  const repaired = JSON.parse(
+    execFileSync(
+      process.env.PYTHON || 'python3',
+      [new URL('./repair-ornament-outline.py', import.meta.url).pathname],
+      {
+        input: JSON.stringify(rings),
+        encoding: 'utf8',
+        maxBuffer: 8 * 1024 * 1024,
+      },
+    ),
   );
+  const outline = repaired.map(smoothContour).join('');
   writeFileSync(
     new URL(filename, directory),
-    JSON.stringify({ ...raw, geometry: 'continuous-cubic-v2', layers }) + '\n',
+    JSON.stringify({
+      source: raw.source,
+      cardBounds: raw.cardBounds,
+      geometry: 'continuous-silhouette-v3',
+      outline,
+    }) + '\n',
   );
-  console.log(
-    filename,
-    layers.reduce((sum, p) => sum + (p.match(/C/g)?.length || 0), 0),
-    'curves',
-  );
+  console.log(filename, (outline.match(/C/g) || []).length, 'curves');
 }

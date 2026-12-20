@@ -1,5 +1,5 @@
 import type { OrnamentId } from './ornaments';
-export type OrnamentTrace = { layers: string[] };
+export type OrnamentTrace = { outline: string; geometry: string };
 type Framed = Exclude<OrnamentId, 'none'>;
 const loaders = {
   flame: () => import('./ornament-data/flame.json'),

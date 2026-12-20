@@ -9,7 +9,7 @@ describe('vector ornament movement', () => {
       if (id === 'none') continue;
       const trace = await loadTrace(id);
       const gesture = ornamentGestures[id];
-      for (const path of trace.layers) {
+      for (const path of [trace.outline]) {
         const bent = bendContour(path, gesture.amplitude, gesture.phase);
         expect(bent.match(/[MLCZ]/g)).toEqual(path.match(/[MLCZ]/g));
         const before = path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
@@ -26,7 +26,7 @@ describe('vector ornament movement', () => {
       }
     }
   });
-  it('moves matching points in all colour layers together', () => {
+  it('moves matching points in connected contours together', () => {
     const a = bendContour('M0 50L4 60Z', 5, 0.4);
     const b = bendContour('M0 50L9 70Z', 5, 0.4);
     expect(a.split('L')[0]).toBe(b.split('L')[0]);
