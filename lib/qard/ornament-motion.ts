@@ -20,21 +20,18 @@ export const ornamentGestures: Record<
   weave: { amplitude: 3.8, period: 13, phase: 2.2, travel: '100 80' },
 };
 
-/** Preserve every M/L/Z command and vertex count for continuous SVG morphs. */
+/** Preserve every M/C/Z command and vertex count for continuous SVG morphs. */
 export function bendContour(path: string, amplitude: number, phase: number) {
-  return path.replace(
-    /([ML])(-?[\d.]+)\s+(-?[\d.]+)/g,
-    (_, command, sx, sy) => {
-      const x = Number(sx),
-        y = Number(sy);
-      const side = Math.pow(Math.abs(x - 180) / 180, 4);
-      const cap = Math.pow(Math.abs(y - 260) / 260, 4);
-      const sum = Math.max(0.01, side + cap);
-      const dx =
-        ((amplitude * side) / sum) *
-        (0.7 * Math.sin(y / 92 + phase) + 0.3 * Math.sin(y / 43 + phase));
-      const dy = ((amplitude * cap) / sum) * 0.75 * Math.sin(x / 68 + phase);
-      return `${command}${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`;
-    },
-  );
+  return path.replace(/(-?[\d.]+)\s+(-?[\d.]+)/g, (_, sx, sy) => {
+    const x = Number(sx),
+      y = Number(sy);
+    const side = Math.pow(Math.abs(x - 180) / 180, 4);
+    const cap = Math.pow(Math.abs(y - 260) / 260, 4);
+    const sum = Math.max(0.01, side + cap);
+    const dx =
+      ((amplitude * side) / sum) *
+      (0.7 * Math.sin(y / 92 + phase) + 0.3 * Math.sin(y / 43 + phase));
+    const dy = ((amplitude * cap) / sum) * 0.75 * Math.sin(x / 68 + phase);
+    return `${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`;
+  });
 }

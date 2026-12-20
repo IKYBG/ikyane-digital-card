@@ -11,7 +11,7 @@ describe('vector ornament movement', () => {
       const gesture = ornamentGestures[id];
       for (const path of trace.layers) {
         const bent = bendContour(path, gesture.amplitude, gesture.phase);
-        expect(bent.match(/[MLZ]/g)).toEqual(path.match(/[MLZ]/g));
+        expect(bent.match(/[MLCZ]/g)).toEqual(path.match(/[MLCZ]/g));
         const before = path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
         const after = bent.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
         expect(after).toHaveLength(before.length);

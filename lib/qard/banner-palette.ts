@@ -2,6 +2,7 @@ export type BannerColour = {
   hue: number;
   saturation: number;
   lightness: number;
+  secondary?: { hue: number; saturation: number; lightness: number };
 };
 
 /** Sample actual midtones, preserving their saturation instead of inventing a neon palette. */
@@ -49,10 +50,59 @@ export function bannerColour(pixels: ArrayLike<number>): BannerColour | null {
   }
   // Sparse coloured details must not turn a mostly neutral photo into a vivid theme.
   const coverage = Math.min(1, samples.length / visible / 0.35);
+  // Use a neighbouring hue actually present in the photo, never a synthetic
+  // complementary colour. Tiny accents cannot dominate the atmosphere.
+  const companion = buckets.reduce((best, weight, index) => {
+    const distance = Math.abs(((index * 15 - dominant + 540) % 360) - 180);
+    return distance >= 30 && distance <= 75 && weight > (buckets[best] || 0)
+      ? index
+      : best;
+  }, -1);
+  const neighbours =
+    companion >= 0 && buckets[companion] >= Math.max(...buckets) * 0.15
+      ? samples.filter(
+          (sample) =>
+            Math.abs(((sample.hue - companion * 15 + 540) % 360) - 180) <= 15,
+        )
+      : [];
+  const neighbourWeight = neighbours.reduce(
+    (total, sample) => total + sample.weight,
+    0,
+  );
+  const secondary =
+    neighbourWeight > 0
+      ? {
+          hue:
+            (companion * 15 +
+              neighbours.reduce(
+                (total, sample) =>
+                  total +
+                  (((sample.hue - companion * 15 + 540) % 360) - 180) *
+                    sample.weight,
+                0,
+              ) /
+                neighbourWeight +
+              360) %
+            360,
+          saturation:
+            (neighbours.reduce(
+              (total, sample) => total + sample.saturation * sample.weight,
+              0,
+            ) /
+              neighbourWeight) *
+            coverage,
+          lightness:
+            neighbours.reduce(
+              (total, sample) => total + sample.lightness * sample.weight,
+              0,
+            ) / neighbourWeight,
+        }
+      : undefined;
   return {
     hue: (dominant + offset / sum + 360) % 360,
     saturation: (saturation / sum) * coverage,
     lightness: lightness / sum,
+    ...(secondary ? { secondary } : {}),
   };
 }
 
@@ -72,7 +122,7 @@ export const neutralBanner: BannerColour = {
 export function bannerTokens(
   colour: BannerColour | number,
 ): Record<string, string> {
-  const sample =
+  const sample: BannerColour =
     typeof colour === 'number'
       ? { hue: colour, saturation: 0.6, lightness: 0.4 }
       : colour;
@@ -81,10 +131,14 @@ export function bannerTokens(
   const l = Math.max(35, Math.min(50, sample.lightness * 100));
   const hsl = (saturation: number, lightness: number) =>
     `hsl(${h.toFixed(2)} ${saturation.toFixed(2)}% ${lightness.toFixed(2)}%)`;
+  const companion = sample.secondary ?? sample;
+  const sceneLight = `hsl(${companion.hue.toFixed(2)} ${Math.min(56, companion.saturation * 76).toFixed(2)}% 39%)`;
   return {
     '--q-personal-ornament-colour': hsl(Math.min(58, s * 0.72), l),
     '--q-personal-ornament-shade': hsl(Math.min(45, s * 0.6), 30),
     '--q-personal-scene-color': hsl(Math.min(52, s * 0.72), 26),
+    '--q-personal-scene-light': sceneLight,
+    '--q-personal-scene-deep': hsl(Math.min(50, s * 0.68), 15),
     '--q-personal-card-ink': hsl(Math.min(35, s * 0.5), 17),
     '--q-personal-backdrop': hsl(Math.min(48, s * 0.7), 20),
     '--q-personal-accent': hsl(Math.min(42, s * 0.65), 24),

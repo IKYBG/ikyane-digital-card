@@ -8,6 +8,16 @@
   inherits: true;
   initial-value: #1c252b;
 }
+@property --q-personal-scene-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #646969;
+}
+@property --q-personal-scene-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #262929;
+}
 @property --q-personal-ornament-colour {
   syntax: '<color>';
   inherits: true;
@@ -28,6 +38,8 @@
     var(--q-personal-scene-color);
 }
 .qard-banner-scene {
+  position: relative;
+  isolation: isolate;
   /* Recompute locally so portals/public cards inherit their own sampled palette. */
   --q-banner-gradient:
     radial-gradient(
@@ -44,9 +56,65 @@
     --q-personal-ornament-colour 1600ms ease,
     --q-personal-ornament-shade 1600ms ease,
     --q-personal-scene-color 1600ms ease,
+    --q-personal-scene-light 1600ms ease,
+    --q-personal-scene-deep 1600ms ease,
     --q-personal-card-ink 1600ms ease,
     --q-personal-backdrop 1600ms ease,
     --q-personal-accent 1600ms ease;
+}
+.qard-scene-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+.qard-scene-atmosphere i {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    ellipse at 26% 25%,
+    var(--q-personal-scene-light),
+    transparent 62%
+  );
+  opacity: 0.8;
+  animation: q-scene-drift 28s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  animation-play-state: paused;
+}
+.qard-scene-atmosphere i + i {
+  background: radial-gradient(
+    ellipse at 76% 72%,
+    var(--q-personal-scene-deep),
+    transparent 65%
+  );
+  opacity: 0.7;
+  animation-name: q-scene-depth;
+  animation-duration: 37s;
+}
+.qard-banner-scene[data-scene-active='true'] > .qard-scene-atmosphere i {
+  animation-play-state: running;
+}
+@keyframes q-scene-drift {
+  from {
+    transform: translate(-4%, -3%) scale(1);
+  }
+  to {
+    transform: translate(10%, 7%) scale(1.08);
+  }
+}
+@keyframes q-scene-depth {
+  from {
+    transform: translate(6%, 3%) scale(1.06);
+  }
+  to {
+    transform: translate(-8%, -6%) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  .qard-scene-atmosphere i {
+    animation: none;
+  }
 }
 .q-preview-surface.qard-banner-scene {
   padding: 28px 20px 36px;

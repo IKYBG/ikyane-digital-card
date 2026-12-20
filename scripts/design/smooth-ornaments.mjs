@@ -1,0 +1,118 @@
+/** Refit the reference outlines as smooth cubic curves, keeping sharp tips.
+ * Usage: node scripts/design/smooth-ornaments.mjs
+ * The original traced assets remain reproducible in Git (137c0e2).
+ */
+import { execFileSync } from 'node:child_process';
+import { writeFileSync, readdirSync } from 'node:fs';
+const directory = new URL('../../lib/qard/ornament-data/', import.meta.url);
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function simplify(points, tolerance) {
+  if (points.length <= 2) return points;
+  const a = points[0],
+    b = points.at(-1),
+    dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    length = dx * dx + dy * dy;
+  let max = 0,
+    index = 0;
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i],
+      t = length
+        ? Math.max(
+            0,
+            Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length),
+          )
+        : 0;
+    const d = distance(p, [a[0] + t * dx, a[1] + t * dy]);
+    if (d > max) {
+      max = d;
+      index = i;
+    }
+  }
+  if (max <= tolerance) return [a, b];
+  return [
+    ...simplify(points.slice(0, index + 1), tolerance).slice(0, -1),
+    ...simplify(points.slice(index), tolerance),
+  ];
+}
+const pair = (p) => p.map((n) => Number(n.toFixed(3))).join(' ');
+function smoothContour(points) {
+  let area = 0,
+    perimeter = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i],
+      b = points[(i + 1) % points.length];
+    area += a[0] * b[1] - b[0] * a[1];
+    perimeter += distance(a, b);
+  }
+  // Discard isolated sub-pixel dust, never a long, thin filament.
+  if (Math.abs(area) / 2 < 3 && perimeter < 14) return '';
+  let split = 1;
+  for (let i = 2; i < points.length; i++)
+    if (distance(points[0], points[i]) > distance(points[0], points[split]))
+      split = i;
+  const p = [
+    ...simplify(points.slice(0, split + 1), 1.05).slice(0, -1),
+    ...simplify([...points.slice(split), points[0]], 1.05).slice(0, -1),
+  ];
+  if (p.length < 3) return '';
+  const tangents = p.map((v, i) => {
+    const a = p[(i + p.length - 1) % p.length],
+      b = p[(i + 1) % p.length];
+    const incoming = [v[0] - a[0], v[1] - a[1]],
+      outgoing = [b[0] - v[0], b[1] - v[1]];
+    const la = distance(a, v),
+      lb = distance(v, b);
+    const dot =
+      (incoming[0] * outgoing[0] + incoming[1] * outgoing[1]) / (la * lb || 1);
+    if (dot < -0.5) return [0, 0]; // retain the pointed flame/star tips
+    const direction = [b[0] - a[0], b[1] - a[1]],
+      length = Math.hypot(...direction) || 1;
+    const handle = Math.min(la, lb) * 0.3;
+    return direction.map((n) => (n / length) * handle);
+  });
+  let result = 'M' + pair(p[0]);
+  for (let i = 0; i < p.length; i++) {
+    const j = (i + 1) % p.length;
+    result +=
+      'C' +
+      pair(p[i].map((n, k) => n + tangents[i][k])) +
+      ' ' +
+      pair(p[j].map((n, k) => n - tangents[j][k])) +
+      ' ' +
+      pair(p[j]);
+  }
+  return result + 'Z';
+}
+for (const filename of readdirSync(directory).filter((n) =>
+  n.endsWith('.json'),
+)) {
+  const raw = JSON.parse(
+    execFileSync(
+      'git',
+      ['show', `137c0e2:lib/qard/ornament-data/${filename}`],
+      { encoding: 'utf8' },
+    ),
+  );
+  const layers = raw.layers.map((path) =>
+    path
+      .match(/M[^Z]+Z/g)
+      .map((contour) => {
+        const numbers = contour.match(/-?\d+(?:\.\d+)?/g).map(Number);
+        const points = [];
+        for (let i = 0; i < numbers.length; i += 2)
+          points.push(numbers.slice(i, i + 2));
+        return smoothContour(points);
+      })
+      .join(''),
+  );
+  writeFileSync(
+    new URL(filename, directory),
+    JSON.stringify({ ...raw, geometry: 'smooth-cubic-v1', layers }) + '\n',
+  );
+  console.log(
+    filename,
+    layers.reduce((sum, p) => sum + (p.match(/C/g)?.length || 0), 0),
+    'curves',
+  );
+}

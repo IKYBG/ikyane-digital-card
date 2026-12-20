@@ -10,7 +10,7 @@ describe('reference frame assets', () => {
       expect(trace.layers).toHaveLength(6);
       for (const path of trace.layers) {
         expect(path.length).toBeGreaterThan(100);
-        expect(path).toMatch(/^[MLZ\d.\s-]+$/);
+        expect(path).toMatch(/^[MLCZ\d.\s-]+$/);
       }
       expect(cachedTrace(id)).toBe(trace);
       expect(await loadTrace(id)).toBe(trace);

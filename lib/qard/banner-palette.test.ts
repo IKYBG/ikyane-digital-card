@@ -17,6 +17,28 @@ function hex(hsl: string) {
 }
 
 describe('banner palette', () => {
+  it('uses a substantial neighbouring banner hue for the atmosphere', () => {
+    const blue = [30, 60, 170, 255];
+    const cyan = [30, 170, 160, 255];
+    const colour = bannerColour([...blue, ...blue, ...blue, ...cyan])!;
+    expect(colour.secondary?.hue).toBeCloseTo(175.71, 1);
+    expect(bannerTokens(colour)['--q-personal-scene-light']).toContain(
+      '175.71',
+    );
+  });
+  it('does not invent companion hues from tiny accents or opposing colours', () => {
+    const blue = [30, 60, 170, 255];
+    const dominant = Array.from({ length: 20 }, () => blue).flat();
+    expect(
+      bannerColour([...dominant, 30, 170, 160, 255])?.secondary,
+    ).toBeUndefined();
+    expect(
+      bannerColour([...blue, ...blue, 170, 60, 30, 255])?.secondary,
+    ).toBeUndefined();
+    const neutral = bannerTokens(bannerColour([100, 100, 100, 255])!);
+    expect(neutral['--q-personal-scene-light']).toContain('0.00%');
+    expect(neutral['--q-personal-scene-deep']).toContain('0.00%');
+  });
   it('keeps the original palette for neutral or transparent imagery', () => {
     expect(bannerHue([128, 128, 128, 255, 255, 0, 0, 0])).toBeNull();
   });
