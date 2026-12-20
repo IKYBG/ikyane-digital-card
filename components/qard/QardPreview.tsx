@@ -308,16 +308,19 @@ export function QardPreview({
         />
         <div className={styles.stage} ref={cardRef} onKeyDown={handleCardKey}>
           <div className={styles.flip} data-side={side} ref={flipRef}>
+            {/* The metal belongs to the card, not to either face. Keeping one
+                continuously visible surface avoids revealing/rasterizing a
+                filtered SVG exactly at the narrow midpoint on Safari. */}
+            <CardOrnament
+              motif={appearance.ornament}
+              still={!appearance.animation_enabled}
+            />
             <section
               data-card-face="front"
               className={`${styles.face} ${styles.front}`}
               aria-hidden={side !== 'front'}
               inert={side !== 'front'}
             >
-              <CardOrnament
-                motif={appearance.ornament}
-                still={!appearance.animation_enabled}
-              />
               <div className={styles.banner}>
                 {visual ? (
                   <Image
@@ -396,11 +399,6 @@ export function QardPreview({
               aria-hidden={side !== 'back'}
               inert={side !== 'back'}
             >
-              <CardOrnament
-                motif={appearance.ornament}
-                still={!appearance.animation_enabled}
-                bannerDepth={110}
-              />
               <div className={styles.backBanner}>
                 {visual ? (
                   <Image

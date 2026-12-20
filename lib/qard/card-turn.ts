@@ -40,6 +40,7 @@ export async function turnCard(
     progress: number;
     face: string;
     scale: number;
+    gapMs: number;
   }[] = [];
   let frame = 0;
   let elapsed = 0;
@@ -75,7 +76,7 @@ export async function turnCard(
           new CustomEvent('qard-motion-report', {
             bubbles: true,
             detail: {
-              version: 'painted-frame-v3',
+              version: 'shared-relief-v4',
               userAgent: navigator.userAgent,
               reducedMotion,
               slowUpdate: matchMedia('(update: slow)').matches,
@@ -127,6 +128,7 @@ export async function turnCard(
           progress: Number(progress.toFixed(3)),
           face: incomingShown ? 'incoming' : 'outgoing',
           scale: Number(scale.toFixed(4)),
+          gapMs: Math.round(gap),
         });
       }
       if (elapsed === duration) settle('complete');

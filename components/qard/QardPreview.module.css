@@ -72,9 +72,7 @@
 }
 /* Pause only the compositor animation: do not unmount/repaint the relief or
    remove its promoted layer on the frame where a touch starts the card turn. */
-.flip[data-turning='true'] [data-ornament],
-.flip[data-side='front'] > .back [data-ornament],
-.flip[data-side='back'] > .front [data-ornament] {
+.flip[data-turning='true'] > [data-ornament] {
   animation-play-state: paused;
 }
 .contactButton,
