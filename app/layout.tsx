@@ -17,6 +17,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: 'Qard', statusBarStyle: 'default' },
+  icons: { apple: '/icons/qard-180.png' },
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
   ),

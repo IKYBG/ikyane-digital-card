@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { QardDialog } from '@/components/qard/QardDialog';
+import { NavBubble } from './NavBubble';
 import { QardLogo } from '@/components/qard/QardLogo';
 
 const items = [
@@ -175,14 +176,19 @@ export function DashboardNav({
         </div>
       </aside>
       <nav className="mobile-dashboard-nav" aria-label="Navigation dashboard">
-        <motion.i
-          className="nav-selection"
-          aria-hidden="true"
-          initial={false}
-          animate={{
-            x: `${Math.max(0, mobileItems.findIndex((item) => isActive(path, item.href)) < 0 || moreOpen ? 4 : mobileItems.findIndex((item) => isActive(path, item.href))) * 100}%`,
-          }}
-          transition={qardMotion.spring}
+        <NavBubble
+          index={
+            moreOpen
+              ? 4
+              : Math.max(
+                  0,
+                  mobileItems.findIndex((item) => isActive(path, item.href)) < 0
+                    ? 4
+                    : mobileItems.findIndex((item) =>
+                        isActive(path, item.href),
+                      ),
+                )
+          }
         />
         {mobileItems.map(({ href, label, shortLabel, icon: Icon }) => (
           <Link
