@@ -595,10 +595,14 @@
 
 .groundShadow {
   position: absolute;
-  inset: auto 5% -28px;
-  height: 75px;
-  background: radial-gradient(ellipse, #060e19 0%, transparent 70%);
-  filter: blur(13px);
+  inset: auto 2% -44px;
+  height: 88px;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    color-mix(in srgb, var(--q-personal-card-ink) 35%, #050808) 0%,
+    transparent 68%
+  );
+  filter: blur(16px);
   pointer-events: none;
   z-index: -1;
   transform-origin: center;

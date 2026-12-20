@@ -292,8 +292,8 @@ export function QardPreview({
           initial={false}
           animate={
             isFlipping
-              ? { scaleX: [1, 0.25, 1], opacity: [0.36, 0.12, 0.36] }
-              : { scaleX: 1, opacity: 0.36 }
+              ? { scaleX: [1, 0.2, 1], opacity: [0.52, 0.06, 0.52] }
+              : { scaleX: 1, opacity: 0.52 }
           }
           transition={{
             duration: reducedMotion ? 0 : qardMotion.flip,
