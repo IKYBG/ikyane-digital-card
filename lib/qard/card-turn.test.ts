@@ -88,7 +88,7 @@ it('recovers a suspended animation without leaving the card locked at its edge',
     finish,
     signal: new AbortController().signal,
   });
-  await vi.advanceTimersByTimeAsync(5100);
+  await vi.advanceTimersByTimeAsync(1300);
   await pending;
   expect(swap).toHaveBeenCalledOnce();
   expect(finish).toHaveBeenCalledOnce();

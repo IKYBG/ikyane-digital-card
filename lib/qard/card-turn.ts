@@ -59,7 +59,7 @@ export async function turnCard(
   if (diagnostic) frame = requestAnimationFrame(sample);
   // This is a recovery bound, not a phase timer. Normal phases are sequenced by
   // the browser's animation completion promise, including on slow devices.
-  const recovery = setTimeout(cancel, 5000);
+  const recovery = setTimeout(cancel, 1200);
   let fallback = false;
   let midpointMs: number | null = null;
   try {
