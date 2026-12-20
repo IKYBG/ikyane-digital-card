@@ -1,4 +1,4 @@
-/** Pick a stable hue from useful midtones; never copy a banner's saturation. */
+/** Keep the banner's colour family, with restrained saturation and readable depth. */
 export function bannerHue(pixels: ArrayLike<number>): number | null {
   const buckets = Array.from({ length: 24 }, () => 0);
   for (let i = 0; i + 3 < pixels.length; i += 4) {
@@ -27,9 +27,9 @@ export function bannerHue(pixels: ArrayLike<number>): number | null {
 export function bannerTokens(hue: number): Record<string, string> {
   const h = ((hue % 360) + 360) % 360;
   return {
-    '--q-personal-backdrop': `hsl(${h} 30% 18%)`,
-    '--q-personal-accent': `hsl(${h} 28% 26%)`,
-    '--q-personal-accent-soft': `hsl(${h} 22% 94%)`,
-    '--q-personal-accent-border': `hsl(${h} 20% 67%)`,
+    '--q-personal-backdrop': `hsl(${h} 48% 20%)`,
+    '--q-personal-accent': `hsl(${h} 42% 24%)`,
+    '--q-personal-accent-soft': `hsl(${h} 26% 94%)`,
+    '--q-personal-accent-border': `hsl(${h} 28% 67%)`,
   };
 }
