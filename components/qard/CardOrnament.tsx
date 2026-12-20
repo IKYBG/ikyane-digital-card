@@ -24,7 +24,7 @@ function MetalSurface({ fill, ...props }: SVGProps<SVGUseElement>) {
     <use
       fill={fill}
       stroke={fill}
-      strokeWidth=".5"
+      strokeWidth=".6"
       strokeLinejoin="round"
       {...props}
     />
@@ -96,7 +96,8 @@ export function CardOrnament({
         {
           '--ornament-period': `${gesture.period}s`,
           '--ornament-pivot': gesture.pivot,
-          '--ornament-drift': gesture.drift,
+          '--ornament-drift-x': gesture.drift.split(' ')[0],
+          '--ornament-drift-y': gesture.drift.split(' ')[1],
         } as CSSProperties
       }
       viewBox="0 0 360 520"
@@ -108,41 +109,79 @@ export function CardOrnament({
     >
       <defs>
         {/* A static shared silhouette is painted once. Motion only composites
-            this surface; repainting a 40KB path through 15 uses each frame is costly. */}
+            this surface; the lighting and path are not animated per frame. */}
         <path id={`${id}-contour`} d={data.outline} fillRule="evenodd" />
-        {/* Offset differences describe the two sides of a shallow polished bevel.
-            These are vector masks, not a blurred/raster displacement filter. */}
-        {!thumbnail &&
-          [
-            { name: 'light-shoulder', x: 0.6, y: 0.75 },
-            { name: 'light-edge', x: 0.22, y: 0.28 },
-            { name: 'dark-shoulder', x: -0.65, y: -0.8 },
-            { name: 'dark-edge', x: -0.24, y: -0.3 },
-          ].map(({ name, x, y }) => (
-            <mask
-              key={name}
-              id={`${id}-${name}`}
-              maskUnits="userSpaceOnUse"
-              x="-36"
-              y="-52"
-              width="432"
-              height="624"
-              style={{ maskType: 'luminance' }}
+        {/* A static rounded height field gives the filaments an actual lighting
+            response. It is composited as a single surface during the CSS drift. */}
+        {!thumbnail && (
+          <filter
+            id={`${id}-polished`}
+            x="-36"
+            y="-52"
+            width="432"
+            height="624"
+            filterUnits="userSpaceOnUse"
+            colorInterpolationFilters="sRGB"
+          >
+            <feGaussianBlur
+              in="SourceAlpha"
+              stdDeviation=".65"
+              result="height"
+            />
+            <feDiffuseLighting
+              in="height"
+              surfaceScale="1.8"
+              diffuseConstant=".9"
+              lightingColor="#fff"
+              result="diffuse"
             >
-              <MetalSurface href={`#${id}-contour`} fill="#fff" />
-              <MetalSurface
-                href={`#${id}-contour`}
-                fill="#000"
-                transform={`translate(${x} ${y})`}
-              />
-            </mask>
-          ))}
+              <feDistantLight azimuth="235" elevation="48" />
+            </feDiffuseLighting>
+            <feComposite
+              in="diffuse"
+              in2="SourceGraphic"
+              operator="arithmetic"
+              k1=".75"
+              k2="0"
+              k3=".35"
+              k4="0"
+              result="body"
+            />
+            <feSpecularLighting
+              in="height"
+              surfaceScale="1.8"
+              specularConstant="1.15"
+              specularExponent="12"
+              lightingColor="var(--metal-light)"
+              result="specular"
+            >
+              <feDistantLight azimuth="235" elevation="48" />
+            </feSpecularLighting>
+            <feComposite
+              in="specular"
+              in2="SourceAlpha"
+              operator="in"
+              result="reflection"
+            />
+            <feComposite
+              in="body"
+              in2="reflection"
+              operator="arithmetic"
+              k1="0"
+              k2="1"
+              k3="1"
+              k4="0"
+              result="metal"
+            />
+            <feComposite in="metal" in2="SourceAlpha" operator="in" />
+          </filter>
+        )}
         {/* Keep the frame outside the photo crisp; soften only its inner filaments. */}
         <linearGradient id={`${id}-photo-sides`}>
           <stop offset="0" stopColor="#fff" />
           <stop offset=".025" stopColor="#ddd" />
-          <stop offset=".07" stopColor="#666" />
-          <stop offset=".93" stopColor="#666" />
+          <stop offset=".07" stopColor="#ccc" />
+          <stop offset=".93" stopColor="#ccc" />
           <stop offset=".975" stopColor="#ddd" />
           <stop offset="1" stopColor="#fff" />
         </linearGradient>
@@ -183,13 +222,13 @@ export function CardOrnament({
           gradientUnits="userSpaceOnUse"
           spreadMethod="reflect"
         >
-          <stop offset="0" stopColor="var(--ornament-1)" />
-          <stop offset=".28" stopColor="var(--ornament-1)" />
-          <stop offset=".46" stopColor="var(--ornament-3)" />
-          <stop offset=".5" stopColor="var(--metal-light)" />
-          <stop offset=".54" stopColor="var(--ornament-3)" />
-          <stop offset=".72" stopColor="var(--ornament-1)" />
-          <stop offset="1" stopColor="var(--ornament-1)" />
+          <stop offset="0" stopColor="var(--metal-body)" />
+          <stop offset=".28" stopColor="var(--metal-body)" />
+          <stop offset=".42" stopColor="var(--ornament-2)" />
+          <stop offset=".5" stopColor="var(--ornament-4)" />
+          <stop offset=".58" stopColor="var(--ornament-2)" />
+          <stop offset=".72" stopColor="var(--metal-body)" />
+          <stop offset="1" stopColor="var(--metal-body)" />
         </linearGradient>
       </defs>
       {thumbnail ? (
@@ -199,43 +238,23 @@ export function CardOrnament({
           {/* A tight contact shadow follows the metal, without a luminous halo. */}
           <MetalSurface
             href={`#${id}-contour`}
-            transform="translate(.45 .85)"
+            transform="translate(.6 1.2)"
             fill="var(--metal-shadow)"
             stroke="var(--metal-shadow)"
-            strokeWidth="1.1"
+            strokeWidth="1.4"
             strokeLinejoin="round"
-            opacity=".12"
+            opacity=".22"
           />
           <MetalSurface
             href={`#${id}-contour`}
-            transform="translate(.3 .55)"
+            transform="translate(.35 .7)"
             fill="var(--metal-shadow)"
-            opacity=".42"
-          />
-          <MetalSurface href={`#${id}-contour`} fill={`url(#${id}-material)`} />
-          <MetalSurface
-            href={`#${id}-contour`}
-            fill="var(--metal-shadow)"
-            opacity=".48"
-            mask={`url(#${id}-dark-shoulder)`}
+            opacity=".85"
           />
           <MetalSurface
             href={`#${id}-contour`}
-            fill="var(--metal-shadow)"
-            opacity=".48"
-            mask={`url(#${id}-dark-edge)`}
-          />
-          <MetalSurface
-            href={`#${id}-contour`}
-            fill="var(--ornament-2)"
-            opacity=".58"
-            mask={`url(#${id}-light-shoulder)`}
-          />
-          <MetalSurface
-            href={`#${id}-contour`}
-            fill="var(--metal-light)"
-            opacity=".82"
-            mask={`url(#${id}-light-edge)`}
+            fill={`url(#${id}-material)`}
+            filter={`url(#${id}-polished)`}
           />
         </g>
       )}

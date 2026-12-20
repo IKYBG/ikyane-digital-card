@@ -1,7 +1,7 @@
 import type { OrnamentId } from './ornaments';
 
 // Subpixel compositor motion keeps the polished frame alive without rerasterizing
-// thousands of curve points and their bevel masks every animation frame.
+// thousands of curve points and their static lighting every animation frame.
 export const ornamentGestures: Record<
   Exclude<OrnamentId, 'none'>,
   { period: number; pivot: string; drift: string }

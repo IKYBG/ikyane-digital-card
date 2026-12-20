@@ -15,14 +15,19 @@ describe('cached ornament surfaces', () => {
       );
       expect(html.match(/<path /g)).toHaveLength(1);
       expect(html).not.toContain('<animate');
-      expect(html).not.toContain('<filter');
+      expect(html.match(/<filter /g)).toHaveLength(1);
+      expect(html).toContain('<feSpecularLighting');
+      expect(html).not.toContain('<feTurbulence');
+      expect(html).not.toContain('<feDisplacementMap');
+      // Full silhouettes are painted only for two contact shadows and the metal.
+      expect(html.match(/<use /g)).toHaveLength(3);
       const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
       for (const match of html.matchAll(/href="#([^"]+)"/g)) {
         expect(ids).toContain(match[1]);
       }
     }
   });
-  it('avoids bevel masks in the twelve small picker thumbnails', () => {
+  it('avoids lighting buffers in the twelve small picker thumbnails', () => {
     const html = renderToStaticMarkup(
       createElement(CardOrnament, {
         motif: 'silk',
@@ -31,7 +36,8 @@ describe('cached ornament surfaces', () => {
       }),
     );
     expect(html.match(/<use /g)).toHaveLength(1);
-    expect(html).not.toContain('light-shoulder');
+    expect(html).not.toContain('<filter');
+    expect(html).not.toContain('<feSpecularLighting');
   });
   it('does not animate a still thumbnail or emit a frame for no ornament', () => {
     const html = renderToStaticMarkup(

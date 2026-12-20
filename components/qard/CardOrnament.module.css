@@ -1,4 +1,5 @@
 .frame {
+  --metal-body: color-mix(in srgb, var(--ornament-1), #101521 15%);
   --metal-shadow: color-mix(in srgb, var(--ornament-1), #071018 78%);
   --metal-light: color-mix(in srgb, var(--preview-accent, #f7f9fc), #fff 24%);
   position: absolute;
@@ -18,19 +19,20 @@
 }
 .frame[data-motion='living'] {
   animation-play-state: running;
+  will-change: transform;
 }
 @keyframes metal-drift {
   from {
-    translate: 0 0;
-    rotate: -0.035deg;
+    transform: translate(0, 0) rotate(-0.035deg);
   }
   to {
-    translate: var(--ornament-drift);
-    rotate: 0.035deg;
+    transform: translate(var(--ornament-drift-x), var(--ornament-drift-y))
+      rotate(0.035deg);
   }
 }
 @media (prefers-reduced-motion: reduce), (update: slow) {
-  .frame {
+  .frame[data-motion] {
     animation: none;
+    will-change: auto;
   }
 }
