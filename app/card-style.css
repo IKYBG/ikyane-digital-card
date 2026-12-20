@@ -112,6 +112,8 @@
 }
 .q-preview-surface.qard-banner-scene {
   padding: 28px 20px 36px;
+  /* The page-wide card shadow must not enlarge the modal's scroll area. */
+  overflow: clip;
 }
 .qstyle-refined .qstyle-tabs {
   display: grid;

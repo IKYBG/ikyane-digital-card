@@ -23,3 +23,5 @@ Le flip validé par l’utilisateur (cadre partagé) et sa courbe v5 sont inchan
 88 tests, lint, TypeScript et build de production valides. Tests de cycle du skeleton adaptés : révélation après démontage, refresh à URL identique, annulation et réduction des animations. Contrôle navigateur local : ouverture/fermeture sans transformation des conteneurs, Escape, restitution du focus et absence de dialogue résiduel ; fin du skeleton avec aria-busy=false et opacité 1.
 
 Le laboratoire local `/motion-preview` emploie les vrais composants, mais ne constitue pas un test authentifié de navigation. La connexion au dashboard a été demandée : les onglets disponibles étaient déconnectés. Aucune mesure avant/après de la latence authentifiée ni validation physique Safari de ce lot n’est revendiquée.
+
+Contrôle supplémentaire en petite fenêtre : l’ombre ambiante de la carte (environ 798 px pour un contenu de 421 px) étendait la zone de défilement du dialogue à 610 px. La surface d’aperçu borne désormais cette ombre avec `overflow: clip` ; les ornements restent dans son espace intérieur. Cela corrige le défilement horizontal parasite sans modifier l’ombre de la page publique.
