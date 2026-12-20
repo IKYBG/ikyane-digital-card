@@ -39,10 +39,12 @@ export function QardPreview({
   data,
   compact = false,
   analyticsAttributes = false,
+  publicView = false,
 }: {
   data: QardData;
   compact?: boolean;
   analyticsAttributes?: boolean;
+  publicView?: boolean;
 }) {
   const { profile, appearance } = data;
   const structuredName = [profile.first_name, profile.last_name]
@@ -273,7 +275,8 @@ export function QardPreview({
       }
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
-      className={`${styles.root} buttons-solid avatar-circle font-inter${compact ? ` ${styles.compact}` : ''}`}
+      className={`${styles.root} buttons-solid avatar-circle font-inter${compact ? ` ${styles.compact}` : ''}${publicView ? ` ${styles.publicView}` : ''}`}
+      data-public-card={publicView || undefined}
       style={vars}
       data-material={cardTheme(appearance)}
     >
@@ -422,6 +425,7 @@ export function QardPreview({
               <CardOrnament
                 motif={appearance.ornament}
                 still={side !== 'back'}
+                bannerDepth={110}
               />
               <div className={styles.backBanner}>
                 {visual ? (

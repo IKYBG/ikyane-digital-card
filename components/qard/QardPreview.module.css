@@ -681,3 +681,36 @@
   width: 5cqw;
   height: 5cqw;
 }
+
+/* The hidden contact face must not stretch the public profile with empty space.
+   Both faces still occupy the same grid cell throughout the flip. Long profiles
+   may grow naturally; long contact lists scroll inside their own face. */
+.root.publicView {
+  flex: 0 0 auto;
+  padding-bottom: 64px;
+}
+.publicView .back {
+  contain: size;
+  min-height: 0;
+}
+.publicView .contactList {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.publicView .contactItem {
+  flex-shrink: 0;
+}
+.publicView .branding,
+.publicView .download {
+  position: absolute;
+  inset-inline: 0;
+  margin: 0 auto;
+  text-align: center;
+  color: var(--public-ink, var(--preview-text));
+}
+.publicView .branding {
+  bottom: 8px;
+}
+.publicView .download {
+  bottom: 32px;
+}

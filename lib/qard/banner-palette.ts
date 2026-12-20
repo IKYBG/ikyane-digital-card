@@ -134,7 +134,10 @@ export function bannerTokens(
   const companion = sample.secondary ?? sample;
   const sceneLight = `hsl(${companion.hue.toFixed(2)} ${Math.min(56, companion.saturation * 76).toFixed(2)}% 39%)`;
   return {
-    '--q-personal-ornament-colour': hsl(Math.min(58, s * 0.72), l),
+    '--q-personal-ornament-colour': hsl(
+      Math.min(78, s * 0.95),
+      Math.max(46, l),
+    ),
     '--q-personal-ornament-shade': hsl(Math.min(45, s * 0.6), 30),
     '--q-personal-scene-color': hsl(Math.min(52, s * 0.72), 26),
     '--q-personal-scene-light': sceneLight,

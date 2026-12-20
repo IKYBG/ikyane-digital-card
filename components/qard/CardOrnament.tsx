@@ -14,9 +14,11 @@ import { bendContour, ornamentGestures } from '@/lib/qard/ornament-motion';
 export function CardOrnament({
   motif,
   still = false,
+  bannerDepth = 180,
 }: {
   motif?: string;
   still?: boolean;
+  bannerDepth?: number;
 }) {
   const id = useId().replace(/:/g, '');
   const reduced = useReducedMotion();
@@ -87,6 +89,42 @@ export function CardOrnament({
       data-motion={moving ? 'living' : 'still'}
     >
       <defs>
+        {/* Keep the frame outside the photo crisp; soften only its inner filaments. */}
+        <linearGradient id={`${id}-photo-sides`}>
+          <stop offset="0" stopColor="#fff" />
+          <stop offset=".025" stopColor="#ddd" />
+          <stop offset=".07" stopColor="#666" />
+          <stop offset=".93" stopColor="#666" />
+          <stop offset=".975" stopColor="#ddd" />
+          <stop offset="1" stopColor="#fff" />
+        </linearGradient>
+        <linearGradient id={`${id}-photo-ends`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" />
+          <stop offset=".1" stopColor="#fff" stopOpacity="0" />
+          <stop offset=".78" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#fff" />
+        </linearGradient>
+        <mask
+          id={`${id}-photo-clearance`}
+          maskUnits="userSpaceOnUse"
+          x="-36"
+          y="-52"
+          width="432"
+          height="624"
+          style={{ maskType: 'luminance' }}
+        >
+          <rect x="-36" y="-52" width="432" height="624" fill="#fff" />
+          <rect
+            width="360"
+            height={bannerDepth}
+            fill={`url(#${id}-photo-sides)`}
+          />
+          <rect
+            width="360"
+            height={bannerDepth}
+            fill={`url(#${id}-photo-ends)`}
+          />
+        </mask>
         {/* One continuous material: threshold bands made smooth curves look chipped. */}
         <linearGradient
           id={`${id}-material`}
@@ -97,11 +135,11 @@ export function CardOrnament({
           gradientUnits="userSpaceOnUse"
           spreadMethod="reflect"
         >
-          <stop offset="0" stopColor="var(--ornament-2)" />
-          <stop offset=".28" stopColor="var(--ornament-3)" />
-          <stop offset=".5" stopColor="var(--ornament-5)" />
-          <stop offset=".72" stopColor="var(--ornament-3)" />
-          <stop offset="1" stopColor="var(--ornament-2)" />
+          <stop offset="0" stopColor="var(--ornament-1)" />
+          <stop offset=".28" stopColor="var(--ornament-2)" />
+          <stop offset=".5" stopColor="var(--preview-accent, #f7f9fc)" />
+          <stop offset=".72" stopColor="var(--ornament-2)" />
+          <stop offset="1" stopColor="var(--ornament-1)" />
           {moving && (
             <animateTransform
               attributeName="gradientTransform"
@@ -116,7 +154,12 @@ export function CardOrnament({
           )}
         </linearGradient>
       </defs>
-      <path d={data.outline} fill={`url(#${id}-material)`} fillRule="evenodd">
+      <path
+        d={data.outline}
+        fill={`url(#${id}-material)`}
+        fillRule="evenodd"
+        mask={`url(#${id}-photo-clearance)`}
+      >
         {contours && (
           <animate
             attributeName="d"
