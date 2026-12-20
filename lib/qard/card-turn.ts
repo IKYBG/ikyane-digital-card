@@ -36,12 +36,23 @@ export async function turnCard(
   const open = 'skewY(0deg) scaleX(1)';
   const started = performance.now();
   const diagnostic = new URLSearchParams(location.search).has('motionDebug');
-  const samples: { t: number; transform: string }[] = [];
+  let phase: 'closing' | 'opening' = 'closing';
+  const samples: {
+    t: number;
+    phase: string;
+    animationMs: number | null;
+    state: string;
+  }[] = [];
   let frame = 0;
   const sample = () => {
     samples.push({
       t: Math.round(performance.now() - started),
-      transform: getComputedStyle(element).transform,
+      phase,
+      animationMs:
+        typeof animation?.currentTime === 'number'
+          ? Math.round(animation.currentTime)
+          : null,
+      state: animation?.playState ?? 'pending',
     });
     frame = requestAnimationFrame(sample);
   };
@@ -70,6 +81,7 @@ export async function turnCard(
     midpointMs = Math.round(performance.now() - started);
     commit();
     animation.cancel();
+    phase = 'opening';
     animation = element.animate([{ transform: edge }, { transform: open }], {
       duration: 230,
       easing: 'cubic-bezier(.2,.45,.55,1)',
