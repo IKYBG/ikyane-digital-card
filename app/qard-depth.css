@@ -141,7 +141,7 @@ html:has(dialog:modal) .qard-scene *::after {
   inset: 0;
   width: 100%;
   max-width: none;
-  height: 100%;
+  height: 100dvh;
   max-height: none;
   margin: 0;
   padding: 0;
