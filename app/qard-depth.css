@@ -33,6 +33,7 @@ dialog:modal::backdrop {
   background: rgb(18 24 22 / 0.18);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+  animation: q-backdrop-enter 300ms ease-out both;
 }
 /* The menu stays non-modal: its dock remains clickable through this visual layer. */
 .q-dialog-backdrop {
@@ -50,5 +51,69 @@ dialog:modal::backdrop {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: rgb(18 24 22 / 0.22);
+  }
+}
+
+/* Keep the native top layer alive until both the surface and veil have faded. */
+dialog[data-closing]::backdrop {
+  animation: q-backdrop-leave 280ms ease-out both;
+}
+@keyframes q-backdrop-enter {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+    -webkit-backdrop-filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+}
+@keyframes q-backdrop-leave {
+  from {
+    opacity: 1;
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0);
+    -webkit-backdrop-filter: blur(0);
+  }
+}
+/* One tinted sheet, with transparent rows rather than alternating tiles. */
+.qard-menu-sheet {
+  background: color-mix(in srgb, var(--q-personal-accent) 12%, #fff);
+  border-color: color-mix(in srgb, var(--q-personal-accent) 18%, #fff);
+  color: var(--q-ink);
+}
+.qard-menu-sheet nav a {
+  border-color: transparent;
+}
+.qard-menu-sheet :is(h2, nav a > svg, .qard-menu-chevron) {
+  color: var(--q-personal-accent);
+}
+.qard-menu-sheet header button {
+  background: transparent;
+  color: var(--q-personal-accent);
+  border-color: color-mix(in srgb, var(--q-personal-accent) 18%, transparent);
+}
+.qard-menu-footer {
+  border-color: color-mix(in srgb, var(--q-personal-accent) 12%, transparent);
+}
+@media (hover: hover) {
+  .qard-menu-sheet nav a:hover {
+    background: color-mix(in srgb, var(--q-personal-accent) 7%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog:modal::backdrop {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  dialog:modal::backdrop {
+    animation: none;
   }
 }

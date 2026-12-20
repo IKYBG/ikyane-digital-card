@@ -57,32 +57,30 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       const horizontal = matchMedia('(max-width: 1000px)').matches;
       const offset = direction * (horizontal ? 12 : 8);
       node.dataset.navigationDirection = direction > 0 ? 'forward' : 'back';
-      if (sawLoading) node.dataset.loadingReveal = 'true';
       arrival = node.animate(
         [
           {
-            opacity: sawLoading ? 0.85 : fromLogin ? 0 : 0.75,
-            ...(sawLoading ? { maskPosition: '100% 0' } : {}),
-            transform: fromLogin
-              ? 'translate3d(0, 16px, 0)'
-              : horizontal
-                ? `translate3d(${offset}px, 0, 0)`
-                : `translate3d(0, ${offset}px, 0)`,
+            opacity: sawLoading ? 0.7 : fromLogin ? 0 : 0.85,
+            transform: sawLoading
+              ? 'translate3d(0, 0, 0)'
+              : fromLogin
+                ? 'translate3d(0, 16px, 0)'
+                : horizontal
+                  ? `translate3d(${offset}px, 0, 0)`
+                  : `translate3d(0, ${offset}px, 0)`,
           },
           {
             opacity: 1,
             transform: 'translate3d(0, 0, 0)',
-            ...(sawLoading ? { maskPosition: '0% 0' } : {}),
           },
         ],
         {
-          duration: sawLoading ? 560 : fromLogin ? 340 : qardMotion.page * 1000,
+          duration: sawLoading ? 240 : fromLogin ? 340 : qardMotion.page * 1000,
           easing: 'cubic-bezier(.25, .46, .45, .94)',
         },
       );
       arrival.onfinish = () => {
         firstArrival.current = false;
-        delete node.dataset.loadingReveal;
       };
     };
     // Streaming can settle without rerendering this shared layout. Observe only
@@ -98,7 +96,6 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
     return () => {
       observer.disconnect();
       arrival?.cancel();
-      delete node.dataset.loadingReveal;
     };
   }, [path, reduced, authArrival]);
 
