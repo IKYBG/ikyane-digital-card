@@ -4,6 +4,8 @@ import { AnimatePresence } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { QardDialog } from './QardDialog';
 import { BannerScene } from './BannerScene';
+import type { BannerColour } from '@/lib/qard/banner-palette';
+import { sampleBanner } from '@/lib/qard/banner-sample';
 import { loadTrace } from '@/lib/qard/ornament-traces';
 import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
@@ -14,6 +16,19 @@ const loadPreview = () =>
   readyPreview
     ? Promise.resolve(readyPreview)
     : import('./QardPreview').then((m) => (readyPreview = m.QardPreview));
+async function previewPalette(banner: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      sampleBanner(banner).catch(() => undefined),
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), 500);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export function QardPreviewDialog({
   data,
   label = 'Voir ma Qard',
@@ -26,6 +41,7 @@ export function QardPreviewDialog({
   const [open, setOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [initialColour, setInitialColour] = useState<BannerColour | null>();
   const mounted = useRef(true);
   const [Preview, setPreview] = useState<typeof readyPreview>(
     () => readyPreview,
@@ -34,9 +50,12 @@ export function QardPreviewDialog({
     const motif = ornamentId(data.appearance.ornament);
     return Promise.all([
       loadPreview(),
+      data.profile.banner_url
+        ? previewPalette(data.profile.banner_url)
+        : Promise.resolve(null),
       motif === 'none' ? Promise.resolve() : loadTrace(motif).catch(() => {}),
     ]);
-  }, [data.appearance.ornament]);
+  }, [data.appearance.ornament, data.profile.banner_url]);
   const prepare = useCallback(() => {
     void warmPreview().catch(() => {});
   }, [warmPreview]);
@@ -53,9 +72,10 @@ export function QardPreviewDialog({
     setPreparing(true);
     setFailed(false);
     try {
-      const [Component] = await warmPreview();
+      const [Component, colour] = await warmPreview();
       if (mounted.current) {
         setPreview(() => Component);
+        setInitialColour(colour);
         setOpen(true);
       }
     } catch {
@@ -91,6 +111,7 @@ export function QardPreviewDialog({
             <div>
               <BannerScene
                 banner={data.profile.banner_url}
+                initialColour={initialColour}
                 className="q-preview-surface"
               >
                 <button

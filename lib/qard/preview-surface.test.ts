@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { ornamentTextureSize, preparePreviewSurface } from './preview-surface';
+
+describe('prepared preview texture', () => {
+  it('retains native phone sharpness without unbounded DPR allocations', () => {
+    expect(ornamentTextureSize(400, 600, 3)).toEqual({
+      width: 1200,
+      height: 1800,
+    });
+    const large = ornamentTextureSize(1000, 2000, 4);
+    expect(large.width * large.height).toBeLessThanOrEqual(3_000_000);
+    expect(large.width / large.height).toBeCloseTo(0.5, 2);
+    expect(ornamentTextureSize(400, 600, 1)).toEqual({
+      width: 800,
+      height: 1200,
+    });
+  });
+  it('does not require a canvas or image decoder for a card without ornament', async () => {
+    const root = { querySelectorAll: () => [] } as unknown as HTMLElement;
+    const controller = new AbortController();
+    const restore = await preparePreviewSurface(root, controller.signal);
+    controller.abort();
+    expect(() => restore()).not.toThrow();
+  });
+  it('does not allocate an image after cancellation', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const root = {
+      querySelectorAll: () => [{ clientWidth: 360, clientHeight: 520 }],
+    } as unknown as HTMLElement;
+    await expect(
+      preparePreviewSurface(root, controller.signal),
+    ).resolves.toBeTypeOf('function');
+  });
+});
+
+// Exercise resource lifetime with a decoder, not a canvas implementation.
+import { afterEach, vi } from 'vitest';
+afterEach(() => vi.unstubAllGlobals());
+function surfaceFixture(fails = false) {
+  const clone = {
+    removeAttribute: vi.fn(),
+    setAttribute: vi.fn(),
+    querySelectorAll: () => [],
+    style: { setProperty: vi.fn() },
+  };
+  const svg = {
+    clientWidth: 360,
+    clientHeight: 520,
+    isConnected: true,
+    closest: () => null,
+    cloneNode: () => clone,
+    querySelectorAll: () => [],
+    hasAttribute: () => false,
+    getAttribute: () => 'metal',
+    style: { cssText: '', display: '', getPropertyValue: () => '' },
+    dataset: { ornament: 'silk' },
+    after: vi.fn(),
+  };
+  const canvas = {
+    width: 0,
+    height: 0,
+    style: {},
+    dataset: {},
+    setAttribute: vi.fn(),
+    remove: vi.fn(),
+    getContext: () => ({ drawImage: vi.fn() }),
+  };
+  vi.stubGlobal('getComputedStyle', () => ({
+    getPropertyValue: () => 'black',
+  }));
+  vi.stubGlobal(
+    'XMLSerializer',
+    class {
+      serializeToString() {
+        return '<svg/>';
+      }
+    },
+  );
+  vi.stubGlobal('window', { devicePixelRatio: 3 });
+  vi.stubGlobal('document', { createElement: () => canvas });
+  const revoke = vi.fn();
+  vi.stubGlobal('URL', {
+    createObjectURL: () => 'blob:ornament',
+    revokeObjectURL: revoke,
+  });
+  vi.stubGlobal(
+    'Image',
+    class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(value: string) {
+        if (value)
+          queueMicrotask(() => (fails ? this.onerror?.() : this.onload?.()));
+      }
+    },
+  );
+  return {
+    svg,
+    canvas,
+    revoke,
+    clone,
+    root: { querySelectorAll: () => [svg] } as unknown as HTMLElement,
+  };
+}
+describe('preview texture lifetime', () => {
+  it('keeps the filtered vector off the paint path and releases its texture on abort', async () => {
+    const s = surfaceFixture();
+    const controller = new AbortController();
+    const restore = await preparePreviewSurface(s.root, controller.signal);
+    expect(s.svg.style.display).toBe('none');
+    expect(s.svg.after).toHaveBeenCalledWith(s.canvas);
+    expect(s.canvas.width * s.canvas.height).toBeLessThanOrEqual(3_000_000);
+    expect(s.revoke).toHaveBeenCalledWith('blob:ornament');
+    // Inherited defaults must not override a <use> material in its instance tree.
+    expect(s.clone.style.setProperty).not.toHaveBeenCalled();
+    controller.abort();
+    expect(s.svg.style.display).toBe('');
+    expect(s.canvas.width).toBe(0);
+    restore();
+    expect(s.canvas.remove).toHaveBeenCalledOnce();
+  });
+  it('leaves the live vector visible and revokes URLs if the decoder fails', async () => {
+    const s = surfaceFixture(true);
+    const controller = new AbortController();
+    await preparePreviewSurface(s.root, controller.signal);
+    expect(s.svg.after).not.toHaveBeenCalled();
+    expect(s.svg.style.display).toBe('');
+    expect(s.revoke).toHaveBeenCalledWith('blob:ornament');
+    controller.abort();
+  });
+});
+
+it('opens with live vectors if serialization is unavailable', async () => {
+  const s = surfaceFixture();
+  vi.stubGlobal(
+    'XMLSerializer',
+    class {
+      serializeToString() {
+        throw new Error('unavailable');
+      }
+    },
+  );
+  const controller = new AbortController();
+  await expect(
+    preparePreviewSurface(s.root, controller.signal),
+  ).resolves.toBeTypeOf('function');
+  expect(s.svg.style.display).toBe('');
+  controller.abort();
+});

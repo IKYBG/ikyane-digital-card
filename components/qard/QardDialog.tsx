@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion, useIsPresent } from 'motion/react';
+import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 import { qardMotion } from '@/lib/qard/motion';
 
 /** A native modal retains focus, Escape and background inertness. */
@@ -44,9 +45,18 @@ export function QardDialog({
     // showModal changes display/top-layer membership. Let the fully mounted
     // card paint before starting its compositor animation (especially WebKit).
     let frame = 0;
+    const preparation = new AbortController();
     if (surfaceMotion)
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => setShown(true));
+        frame = requestAnimationFrame(() => {
+          if (!dialog) return;
+          void preparePreviewSurface(dialog, preparation.signal)
+            .catch(() => {})
+            .then(() => {
+              if (!preparation.signal.aborted)
+                frame = requestAnimationFrame(() => setShown(true));
+            });
+        });
       });
     const dismiss = (event: PointerEvent) => {
       const target = event.target;
@@ -66,6 +76,7 @@ export function QardDialog({
     }
     return () => {
       cancelAnimationFrame(frame);
+      preparation.abort();
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', escape);
       const restoreFocus =
@@ -96,47 +107,10 @@ export function QardDialog({
         data-transitioning={
           (surfaceMotion && !reduced && (!settled || !present)) || undefined
         }
-        initial={
-          surfaceMotion && !reduced
-            ? {
-                opacity: 0.01,
-                transform: 'translate3d(0, 12px, 0) scale(0.96)',
-              }
-            : { opacity: reduced ? 1 : 0 }
-        }
-        animate={
-          surfaceMotion && !reduced && !shown
-            ? {
-                opacity: 0.01,
-                transform: 'translate3d(0, 12px, 0) scale(0.96)',
-              }
-            : surfaceMotion && !reduced
-              ? { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
-              : { opacity: 1 }
-        }
-        exit={
-          surfaceMotion && !reduced
-            ? {
-                opacity: 0,
-                transform: 'translate3d(0, 8px, 0) scale(0.97)',
-                transition: { duration: 0.2, ease: qardMotion.ease },
-              }
-            : { opacity: 0 }
-        }
-        transition={{
-          duration: reduced ? 0 : surfaceMotion ? 0.28 : 0.14,
-          ease: qardMotion.ease,
-        }}
-        onAnimationComplete={(definition) => {
-          if (
-            shown &&
-            present &&
-            typeof definition === 'object' &&
-            'opacity' in definition &&
-            definition.opacity === 1
-          )
-            setSettled(true);
-        }}
+        initial={surfaceMotion ? false : { opacity: reduced ? 1 : 0 }}
+        animate={{ opacity: 1 }}
+        exit={surfaceMotion ? undefined : { opacity: 0 }}
+        transition={{ duration: reduced ? 0 : 0.14 }}
         id={id}
         className={className}
         aria-label={label}
@@ -147,7 +121,66 @@ export function QardDialog({
           onClose();
         }}
       >
-        <div className="q-dialog-content">{children}</div>
+        {surfaceMotion ? (
+          <>
+            <motion.div
+              className="q-preview-veil"
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0 : 0.2 }}
+            />
+            <motion.div
+              className="q-dialog-content"
+              initial={
+                surfaceMotion && !reduced
+                  ? {
+                      opacity: 0.01,
+                      transform: 'translate3d(0, 12px, 0) scale(0.96)',
+                    }
+                  : { opacity: reduced ? 1 : 0 }
+              }
+              animate={
+                surfaceMotion && !reduced && !shown
+                  ? {
+                      opacity: 0.01,
+                      transform: 'translate3d(0, 12px, 0) scale(0.96)',
+                    }
+                  : surfaceMotion && !reduced
+                    ? { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+                    : { opacity: 1 }
+              }
+              exit={
+                surfaceMotion && !reduced
+                  ? {
+                      opacity: 0,
+                      transform: 'translate3d(0, 8px, 0) scale(0.97)',
+                      transition: { duration: 0.2, ease: qardMotion.ease },
+                    }
+                  : { opacity: 0 }
+              }
+              transition={{
+                duration: reduced ? 0 : surfaceMotion ? 0.28 : 0.14,
+                ease: qardMotion.ease,
+              }}
+              onAnimationComplete={(definition) => {
+                if (
+                  shown &&
+                  present &&
+                  typeof definition === 'object' &&
+                  'opacity' in definition &&
+                  definition.opacity === 1
+                )
+                  setSettled(true);
+              }}
+            >
+              {children}
+            </motion.div>
+          </>
+        ) : (
+          <div className="q-dialog-content">{children}</div>
+        )}
       </motion.dialog>
     </>,
     document.body,

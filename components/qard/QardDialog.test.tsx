@@ -14,6 +14,7 @@ const hooks = vi.hoisted(() => ({
   setters: [] as ReturnType<typeof vi.fn>[],
   states: [] as boolean[],
   reduced: false,
+  prepare: vi.fn(async () => () => {}),
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -26,6 +27,9 @@ vi.mock('motion/react', () => ({
   motion: { dialog: 'dialog', div: 'div' },
   useReducedMotion: () => hooks.reduced,
   useIsPresent: () => true,
+}));
+vi.mock('@/lib/qard/preview-surface', () => ({
+  preparePreviewSurface: hooks.prepare,
 }));
 import { QardDialog } from './QardDialog';
 
@@ -71,6 +75,14 @@ function setup({ shown = false, reduced = false, surface = true } = {}) {
   }>;
   hooks.effects[0]();
   const cleanup = hooks.effects[1]() as () => void;
+  const host = result.props.children[1];
+  const surfaceElement = surface
+    ? (
+        host.props as unknown as {
+          children: ReactElement<{ children: ReactElement<DialogView>[] }>;
+        }
+      ).children.props.children[1]
+    : host;
   return {
     dialog,
     trigger,
@@ -78,7 +90,8 @@ function setup({ shown = false, reduced = false, surface = true } = {}) {
     setSettled,
     cleanup,
     frames,
-    props: result.props.children[1].props,
+    props: surfaceElement.props,
+    host: host.props,
     paint: () => {
       const batch = [...frames.values()];
       frames.clear();
@@ -86,25 +99,38 @@ function setup({ shown = false, reduced = false, surface = true } = {}) {
     },
   };
 }
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  hooks.prepare.mockReset();
+  hooks.prepare.mockResolvedValue(() => {});
+});
 describe('native preview entrance', () => {
-  it('opens the native top layer before releasing entrance after a paint', () => {
+  it('keeps the native host still and starts only after the relief texture is ready', async () => {
     const s = setup();
     expect(s.dialog.showModal).toHaveBeenCalledOnce();
     expect(s.setShown).not.toHaveBeenCalled();
     s.paint();
     expect(s.setShown).not.toHaveBeenCalled();
     s.paint();
+    expect(hooks.prepare).toHaveBeenCalledOnce();
+    expect(s.setShown).not.toHaveBeenCalled();
+    await Promise.resolve();
+    await Promise.resolve();
+    s.paint();
+    expect(s.host.animate).toEqual({ opacity: 1 });
     expect(s.setShown).toHaveBeenCalledWith(true);
     expect(s.frames.size).toBe(0);
     s.cleanup();
     expect(s.dialog.close).toHaveBeenCalledOnce();
     expect(s.trigger.focus).toHaveBeenCalledOnce();
   });
-  it('cancels the queued entrance if the preview unmounts immediately', () => {
+  it('cancels pending preparation when the preview unmounts', async () => {
     const s = setup();
     s.paint();
+    s.paint();
     s.cleanup();
+    await Promise.resolve();
+    await Promise.resolve();
     s.paint();
     expect(s.setShown).not.toHaveBeenCalled();
   });
@@ -120,7 +146,7 @@ describe('native preview entrance', () => {
     const s = setup({ reduced: true });
     expect(s.props.animate).toEqual({ opacity: 1 });
     expect(s.props.transition.duration).toBe(0);
-    expect(s.props['data-transitioning']).toBeUndefined();
+    expect(s.host['data-transitioning']).toBeUndefined();
     s.cleanup();
     const ordinary = setup({ surface: false });
     expect(ordinary.props.animate).toEqual({ opacity: 1 });

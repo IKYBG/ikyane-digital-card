@@ -18,10 +18,12 @@ export function BannerScene({
   banner,
   children,
   className = '',
+  initialColour,
 }: {
   banner: string | null;
   children: ReactNode;
   className?: string;
+  initialColour?: BannerColour | null;
 }) {
   const scene = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
@@ -44,7 +46,9 @@ export function BannerScene({
   const [palette, setPalette] = useState<{
     banner: string | null;
     colour: BannerColour | null;
-  } | null>(null);
+  } | null>(() =>
+    initialColour === undefined ? null : { banner, colour: initialColour },
+  );
   useEffect(() => {
     let active = true;
     if (banner)
@@ -64,6 +68,7 @@ export function BannerScene({
       className={`qard-banner-scene ${className}`}
       style={bannerTokens(colour ?? neutralBanner) as CSSProperties}
       data-scene-active={active}
+      data-palette-ready={!banner || palette?.banner === banner}
     >
       <div className="qard-scene-atmosphere" aria-hidden="true">
         <i />

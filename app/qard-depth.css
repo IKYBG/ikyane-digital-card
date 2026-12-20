@@ -129,19 +129,61 @@ html:has(dialog:modal) .qard-scene *::after {
 .q-preview-dialog:focus {
   outline: none;
 }
-/* A single native transform/opacity track carries the complete preview.
-   Keep its filtered ornament still while this surface is being composited. */
-.q-preview-dialog[data-transitioning] {
-  will-change: transform, opacity;
-}
+/* Pause ambient motion while the prepared panel enters or leaves. */
 .q-preview-dialog[data-transitioning] *,
 .q-preview-dialog[data-transitioning] *::before,
 .q-preview-dialog[data-transitioning] *::after {
   animation-play-state: paused !important;
 }
-.q-preview-dialog[data-surface-motion]::backdrop {
-  animation-duration: 280ms;
+/* The top-layer host never moves, fades, clips or scrolls. Its independent
+   child is the only animated surface, avoiding WebKit's dialog/backdrop group. */
+.q-preview-dialog[data-surface-motion] {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  will-change: auto;
 }
-.q-preview-dialog[data-surface-motion][data-closing]::backdrop {
-  animation-duration: 200ms;
+.q-preview-dialog[data-surface-motion][open] {
+  display: grid;
+  place-items: center;
+}
+.q-preview-dialog[data-surface-motion]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: none;
+}
+.q-preview-veil {
+  position: absolute;
+  inset: 0;
+  background: rgb(18 24 22 / 0.22);
+  pointer-events: none;
+}
+.q-preview-dialog[data-surface-motion] > .q-dialog-content {
+  position: relative;
+  width: min(430px, calc(100vw - 24px));
+  max-height: calc(
+    100dvh - max(12px, env(safe-area-inset-top)) -
+      max(12px, env(safe-area-inset-bottom))
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 64px 24px;
+  border-radius: 30px;
+  isolation: isolate;
+}
+.q-preview-dialog[data-transitioning] > .q-dialog-content {
+  will-change: transform, opacity;
+}
+/* The palette is already sampled before mount. Do not tween its registered
+   colour properties through a filtered SVG while preparing the texture. */
+.q-preview-dialog[data-surface-motion] .qard-banner-scene {
+  transition: none;
 }

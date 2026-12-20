@@ -35,7 +35,13 @@ export function MotionPreview({ data }: { data: QardData }) {
           color: '#202524',
         }}
       >
-        <QardPreviewDialog data={data} label="Tester l’aperçu" />
+        <QardPreviewDialog
+          data={{
+            ...data,
+            appearance: { ...data.appearance, ornament: motif },
+          }}
+          label="Tester l’aperçu"
+        />
         <label>
           Motif{' '}
           <select
