@@ -1,5 +1,6 @@
 'use client';
 import {
+  memo,
   useEffect,
   useId,
   useRef,
@@ -31,7 +32,7 @@ function MetalSurface({ fill, ...props }: SVGProps<SVGUseElement>) {
   );
 }
 
-export function CardOrnament({
+export const CardOrnament = memo(function CardOrnament({
   motif,
   still = false,
   bannerDepth = 180,
@@ -260,4 +261,4 @@ export function CardOrnament({
       )}
     </svg>
   );
-}
+});

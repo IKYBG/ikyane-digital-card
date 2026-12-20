@@ -157,7 +157,11 @@ export function QardPreview({
     if (
       event.propertyName === 'transform' &&
       event.target instanceof HTMLElement &&
-      event.target.classList.contains(styles.face)
+      // The outgoing half ends first. Unlock/focus only after the incoming
+      // half has opened, otherwise rapid taps interrupt the second half.
+      event.target.classList.contains(
+        side === 'front' ? styles.front : styles.back,
+      )
     )
       finishFlip();
   };
@@ -286,33 +290,15 @@ export function QardPreview({
         }}
         onClickCapture={handleGestureClickCapture}
       >
-        <motion.div
+        <div
           className={styles.ambientShadow}
           aria-hidden="true"
-          initial={false}
-          animate={
-            isFlipping
-              ? { scaleX: [1, 0.72, 1], opacity: [0.46, 0.18, 0.46] }
-              : { scaleX: 1, opacity: 0.46 }
-          }
-          transition={{
-            duration: reducedMotion ? 0 : qardMotion.flip,
-            ease: [0.32, 0.03, 0.2, 1],
-          }}
+          style={{ opacity: 0.46 }}
         />
-        <motion.div
+        <div
           className={styles.groundShadow}
           aria-hidden="true"
-          initial={false}
-          animate={
-            isFlipping
-              ? { scaleX: [1, 0.2, 1], opacity: [0.52, 0.06, 0.52] }
-              : { scaleX: 1, opacity: 0.52 }
-          }
-          transition={{
-            duration: reducedMotion ? 0 : qardMotion.flip,
-            ease: [0.32, 0.03, 0.2, 1],
-          }}
+          style={{ opacity: 0.52 }}
         />
         <div className={styles.stage} ref={cardRef} onKeyDown={handleCardKey}>
           <div
@@ -328,11 +314,7 @@ export function QardPreview({
             >
               <CardOrnament
                 motif={appearance.ornament}
-                still={
-                  isFlipping ||
-                  side !== 'front' ||
-                  !appearance.animation_enabled
-                }
+                still={!appearance.animation_enabled}
               />
               <div className={styles.banner}>
                 {visual ? (
@@ -413,9 +395,7 @@ export function QardPreview({
             >
               <CardOrnament
                 motif={appearance.ornament}
-                still={
-                  isFlipping || side !== 'back' || !appearance.animation_enabled
-                }
+                still={!appearance.animation_enabled}
                 bannerDepth={110}
               />
               <div className={styles.backBanner}>

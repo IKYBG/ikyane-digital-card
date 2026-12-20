@@ -16,7 +16,7 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 .stage {
   position: relative;
@@ -31,16 +31,16 @@
   perspective: 1600px;
   -webkit-perspective: 1600px;
 }
-.flip[data-turning='true'] > .face {
-  will-change: transform;
-}
 .face {
   grid-area: 1/1;
   min-width: 0;
   min-height: 570px;
   border-radius: var(--card-radius);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  /* Each face only travels between the camera and its edge. WebKit never has
+     to cull a filtered SVG/text layer through the back of a 180-degree plane. */
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+  will-change: transform;
   box-shadow:
     0 5px 12px -8px #090c1559,
     0 1px 2px #ffffff38,
@@ -59,21 +59,44 @@
   -webkit-backdrop-filter: blur(min(var(--preview-blur), 12px));
 }
 .face {
-  transition: transform 480ms cubic-bezier(0.32, 0.03, 0.2, 1);
+  transition:
+    transform 210ms cubic-bezier(0.45, 0, 0.8, 0.55),
+    visibility 0s linear 210ms;
 }
 .flip[data-side='back'] > .front {
-  transform: rotateY(-180deg) translateZ(1px);
+  transform: rotateY(-90deg);
+  visibility: hidden;
+  transition-delay: 0s, 210ms;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.8, 0.55), linear;
 }
 .flip[data-side='back'] > .back {
-  transform: rotateY(0deg) translateZ(1px);
+  transform: rotateY(0deg);
+  visibility: visible;
+  transition-delay: 210ms, 210ms;
+  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1), linear;
 }
 .front {
-  transform: rotateY(0deg) translateZ(1px);
+  transform: rotateY(0deg);
+  visibility: visible;
+  transition-delay: 210ms, 210ms;
+  transition-timing-function: cubic-bezier(0.2, 0.45, 0.55, 1), linear;
 }
 .back {
-  transform: rotateY(180deg) translateZ(1px);
+  transform: rotateY(90deg);
+  visibility: hidden;
   padding: 16px;
   min-height: 570px;
+}
+/* Pause only the compositor animation: do not unmount/repaint the relief or
+   remove its promoted layer on the frame where a touch starts the card turn. */
+.flip[data-turning='true'] [data-ornament],
+.flip[data-side='front'] > .back [data-ornament],
+.flip[data-side='back'] > .front [data-ornament] {
+  animation-play-state: paused;
+}
+.contactButton,
+.backFlip {
+  touch-action: manipulation;
 }
 .banner {
   position: relative;
