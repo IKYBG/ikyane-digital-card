@@ -26,7 +26,13 @@ export function bannerHue(pixels: ArrayLike<number>): number | null {
 
 export function bannerTokens(hue: number): Record<string, string> {
   const h = ((hue % 360) + 360) % 360;
+  const blue = h >= 195 && h <= 250;
+  const sceneHue = blue ? h + 18 * Math.max(0, 1 - Math.abs(h - 210) / 40) : h;
   return {
+    '--q-personal-art-hue': `${h}`,
+    '--q-personal-art-chroma': '1',
+    '--q-personal-scene-color': `hsl(${sceneHue} ${blue ? 78 : 52}% ${blue ? 33 : 27}%)`,
+    '--q-personal-card-ink': `hsl(${h} 42% 17%)`,
     '--q-personal-backdrop': `hsl(${h} 48% 20%)`,
     '--q-personal-accent': `hsl(${h} 42% 24%)`,
     '--q-personal-accent-soft': `hsl(${h} 26% 94%)`,

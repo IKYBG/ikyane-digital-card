@@ -603,18 +603,63 @@
   z-index: -1;
   transform-origin: center;
 }
-.root {
-  --ornament-color: color-mix(in srgb, var(--q-personal-accent) 70%, #fff);
-  --ornament-mid: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
-  --ornament-light: #fff;
-}
-.root[data-material='qard-light'] {
-  --ornament-color: var(--q-personal-accent);
-  --ornament-mid: color-mix(in srgb, var(--q-personal-accent) 72%, #fff);
-  --ornament-light: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
-}
 /* The banner is clipped independently; the frame can follow the outside edge. */
 .face {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* Match the supplied card proportions at every preview width. Long content can
+   still grow the card; only the banner/avatar/type scale with its actual width. */
+.root {
+  container-type: inline-size;
+}
+.root .face {
+  min-height: 135cqw;
+}
+.root .banner {
+  height: 46cqw;
+}
+.root .frontPanel {
+  padding: 0 6cqw 7cqw;
+}
+.root .identity {
+  grid-template-columns: 25cqw minmax(0, 1fr);
+  gap: 5cqw;
+  margin-top: -9cqw;
+  min-height: 25cqw;
+}
+.root .avatar {
+  width: 25cqw;
+  height: 25cqw;
+}
+.root .nameRow {
+  padding-top: 12cqw;
+}
+.root .nameRow h1 {
+  font-size: clamp(20px, 6cqw, 26px);
+}
+.root .nameRow p {
+  font-size: clamp(12px, 4.3cqw, 18px);
+}
+.root .identityFacts {
+  margin: 3cqw 0 7cqw;
+}
+.root .identityFacts p {
+  font-size: clamp(14px, 4.4cqw, 19px);
+  padding: 3cqw 1cqw;
+  gap: 4cqw;
+}
+.root .identityFacts svg {
+  width: 5cqw;
+  height: 5cqw;
+}
+.root .contactButton {
+  min-height: max(44px, 13.3cqw);
+  padding: 3cqw 5cqw;
+  font-size: clamp(14px, 4.5cqw, 19px);
+}
+.root .contactButton svg {
+  width: 5cqw;
+  height: 5cqw;
 }

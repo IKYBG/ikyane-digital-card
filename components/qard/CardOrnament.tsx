@@ -1,7 +1,12 @@
 'use client';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { ornamentId, ornamentPaths, ornamentStars } from '@/lib/qard/ornaments';
+import { ornamentId } from '@/lib/qard/ornaments';
+import {
+  cachedTrace,
+  loadTrace,
+  type OrnamentTrace,
+} from '@/lib/qard/ornament-traces';
 import styles from './CardOrnament.module.css';
 
 export function CardOrnament({
@@ -14,7 +19,25 @@ export function CardOrnament({
   const id = useId().replace(/:/g, '');
   const reduced = useReducedMotion();
   const kind = ornamentId(motif);
+  const [trace, setTrace] = useState<{
+    kind: string;
+    data: OrnamentTrace;
+  } | null>(null);
+  useEffect(() => {
+    if (kind === 'none') return;
+    let active = true;
+    void loadTrace(kind)
+      .then((data) => {
+        if (active) setTrace({ kind, data });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [kind]);
   if (kind === 'none') return null;
+  const data = trace?.kind === kind ? trace.data : cachedTrace(kind);
+  if (!data) return null;
   return (
     <svg
       className={styles.frame}
@@ -26,7 +49,7 @@ export function CardOrnament({
     >
       <defs>
         <linearGradient
-          id={id}
+          id={`${id}-glint`}
           x1="0"
           y1="0"
           x2="360"
@@ -34,17 +57,17 @@ export function CardOrnament({
           gradientUnits="userSpaceOnUse"
           spreadMethod="reflect"
         >
-          <stop offset="0" stopColor="var(--ornament-mid)" />
-          <stop offset=".25" stopColor="var(--ornament-light)" />
-          <stop offset=".47" stopColor="var(--ornament-color)" />
-          <stop offset=".72" stopColor="var(--ornament-light)" />
-          <stop offset="1" stopColor="var(--ornament-mid)" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset=".35" stopColor="#fff" stopOpacity="0" />
+          <stop offset=".5" stopColor="#fff" stopOpacity=".3" />
+          <stop offset=".65" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
           {!reduced && !still && (
             <animateTransform
               attributeName="gradientTransform"
               type="translate"
-              values="-35 -60;40 65;-35 -60"
-              dur="16s"
+              values="-120 -170;120 170;-120 -170"
+              dur="18s"
               repeatCount="indefinite"
               calcMode="spline"
               keyTimes="0;.5;1"
@@ -52,50 +75,19 @@ export function CardOrnament({
             />
           )}
         </linearGradient>
+        <path id={`${id}-shape`} d={data.layers[0]} fillRule="evenodd" />
       </defs>
-      <g
-        fill="none"
-        stroke={`url(#${id})`}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {kind === 'flame' && (
-          <g fill={`url(#${id})`} stroke="none" opacity=".8">
-            <path d="M5 95 C22 69 -13 60 0 29 C8 11 22 4 38 1 C13 16 6 36 15 50 C29 67 15 84 5 95Z" />
-            <path d="M24 13 C62 -4 73 20 99 10 C122 0 124 -8 143 -10 C128 -1 126 14 105 18 C75 25 61 3 24 13Z" />
-            <path d="M357 172 C337 199 346 212 356 226 C371 248 353 270 355 281 C362 253 360 245 351 232 C337 211 335 194 357 172Z" />
-            <path d="M350 478 C331 509 306 504 287 516 C264 533 244 504 214 512 C247 498 266 525 285 512 C309 497 334 507 350 478Z" />
-          </g>
-        )}
-        <rect
-          x="5"
-          y="5"
-          width="350"
-          height="510"
-          rx="25"
-          strokeWidth=".7"
-          opacity=".55"
-          vectorEffect="non-scaling-stroke"
+      {data.layers.map((path, i) => (
+        <path
+          key={i}
+          d={path}
+          fill={`var(--ornament-${i})`}
+          fillRule="evenodd"
         />
-        {ornamentPaths[kind].map((path, i) => (
-          <path
-            key={path}
-            d={path}
-            strokeWidth={i % 3 === 0 ? 1.65 : 0.85}
-            opacity={i % 3 === 2 ? 0.65 : 0.95}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-        {ornamentStars[kind]?.map(([x, y, r]) => (
-          <path
-            key={`${x}-${y}`}
-            d={`M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z`}
-            fill={`url(#${id})`}
-            strokeWidth=".6"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-      </g>
+      ))}
+      {!reduced && !still && (
+        <use href={`#${id}-shape`} fill={`url(#${id}-glint)`} />
+      )}
     </svg>
   );
 }

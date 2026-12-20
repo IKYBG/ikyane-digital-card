@@ -1,26 +1,42 @@
+@property --q-personal-scene-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #272b2c;
+}
+@property --q-personal-card-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1c252b;
+}
+:root {
+  --q-personal-art-hue: 210;
+  --q-personal-art-chroma: 0;
+}
 :root {
   --q-banner-gradient:
     radial-gradient(
       ellipse at 30% 5%,
-      color-mix(in srgb, var(--q-personal-backdrop) 86%, #fff),
+      color-mix(in srgb, var(--q-personal-scene-color) 97%, #fff),
       transparent 75%
     ),
-    var(--q-personal-backdrop);
+    var(--q-personal-scene-color);
 }
 .qard-banner-scene {
   /* Recompute locally so portals/public cards inherit their own sampled palette. */
   --q-banner-gradient:
     radial-gradient(
       ellipse at 30% 5%,
-      color-mix(in srgb, var(--q-personal-backdrop) 86%, #fff),
+      color-mix(in srgb, var(--q-personal-scene-color) 97%, #fff),
       transparent 75%
     ),
-    var(--q-personal-backdrop);
+    var(--q-personal-scene-color);
   --public-background: var(--q-banner-gradient);
   --public-ink: #f7f9fc;
   background: var(--q-banner-gradient);
   color: #f7f9fc;
   transition:
+    --q-personal-scene-color 1600ms ease,
+    --q-personal-card-ink 1600ms ease,
     --q-personal-backdrop 1600ms ease,
     --q-personal-accent 1600ms ease;
 }
@@ -87,7 +103,7 @@
   --ornament-light: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
 }
 .qstyle-sample[data-material='qard-dark'] {
-  background: color-mix(in srgb, var(--q-personal-backdrop) 48%, #161c24);
+  background: var(--q-personal-card-ink);
   color: #f7f9fc;
   --ornament-color: color-mix(in srgb, var(--q-personal-accent) 70%, #fff);
   --ornament-mid: color-mix(in srgb, var(--q-personal-accent) 35%, #fff);
@@ -138,4 +154,48 @@
 .q-editor-card-scene {
   padding: 24px;
   border-radius: 30px;
+}
+
+/* Traced blue, silver and white layers retain the original ribbon thickness.
+   Chroma becomes zero with a neutral banner; light cards keep a darker contour. */
+[data-material] {
+  --ornament-0: hsl(
+    calc(var(--q-personal-art-hue) + 10)
+      calc(62% * var(--q-personal-art-chroma)) 48%
+  );
+  --ornament-1: hsl(
+    calc(var(--q-personal-art-hue) + 4) calc(79% * var(--q-personal-art-chroma))
+      59%
+  );
+  --ornament-2: hsl(
+    calc(var(--q-personal-art-hue) + 4) calc(85% * var(--q-personal-art-chroma))
+      70%
+  );
+  --ornament-3: hsl(
+    calc(var(--q-personal-art-hue) + 8) calc(85% * var(--q-personal-art-chroma))
+      81%
+  );
+  --ornament-4: hsl(
+    calc(var(--q-personal-art-hue) + 8) calc(95% * var(--q-personal-art-chroma))
+      91%
+  );
+  --ornament-5: #f2f4ff;
+}
+[data-material='qard-light'] {
+  --ornament-0: hsl(
+    calc(var(--q-personal-art-hue) + 10)
+      calc(62% * var(--q-personal-art-chroma)) 35%
+  );
+  --ornament-1: hsl(
+    calc(var(--q-personal-art-hue) + 4) calc(69% * var(--q-personal-art-chroma))
+      46%
+  );
+  --ornament-2: hsl(
+    calc(var(--q-personal-art-hue) + 4) calc(70% * var(--q-personal-art-chroma))
+      60%
+  );
+  --ornament-3: hsl(
+    calc(var(--q-personal-art-hue) + 8) calc(70% * var(--q-personal-art-chroma))
+      72%
+  );
 }

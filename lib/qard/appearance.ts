@@ -439,9 +439,7 @@ export function resolveAppearance(appearance: Appearance) {
     text: light ? '#252728' : '#f7f9fc',
     background: 'var(--q-banner-gradient)',
     onAccent: light ? '#ffffff' : 'var(--q-personal-accent)',
-    surface: light
-      ? '#fafbfc'
-      : 'color-mix(in srgb, var(--q-personal-backdrop) 48%, #161c24)',
+    surface: light ? '#fafbfc' : 'var(--q-personal-card-ink, #1c252b)',
     canvasText: '#f7f9fc',
     radius: 30,
     opacity: 1,

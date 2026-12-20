@@ -36,6 +36,12 @@ describe('banner palette', () => {
       expect(
         contrastRatio(hex(tokens['--q-personal-backdrop']), '#ffffff'),
       ).toBeGreaterThanOrEqual(7);
+      expect(
+        contrastRatio(hex(tokens['--q-personal-scene-color']), '#ffffff'),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(hex(tokens['--q-personal-card-ink']), '#f7f9fc'),
+      ).toBeGreaterThanOrEqual(7);
       expect(tokens).not.toHaveProperty('--q-cream');
       expect(tokens).not.toHaveProperty('--q-ink');
       expect(
