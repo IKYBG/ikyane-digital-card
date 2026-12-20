@@ -33,8 +33,10 @@ export function QardDialog({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    if (modal) dialog?.showModal();
-    else dialog?.show();
+    if (modal) {
+      dialog?.showModal();
+      dialog?.focus({ preventScroll: true });
+    } else dialog?.show();
     const dismiss = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element) || dialog?.contains(target)) return;
@@ -80,6 +82,7 @@ export function QardDialog({
         id={id}
         className={className}
         aria-label={label}
+        tabIndex={-1}
         inert={!present}
         onCancel={(event) => {
           event.preventDefault();
