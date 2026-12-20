@@ -593,6 +593,20 @@
   }
 }
 
+.ambientShadow {
+  position: absolute;
+  inset: -18% calc(-1 * min(44vw, 260px)) -22%;
+  background: radial-gradient(
+    ellipse at 50% 52%,
+    color-mix(in srgb, var(--q-personal-card-ink) 45%, #030709) 0%,
+    color-mix(in srgb, var(--q-personal-card-ink) 32%, #030709) 24%,
+    color-mix(in srgb, var(--q-personal-card-ink) 30%, transparent) 48%,
+    transparent 74%
+  );
+  pointer-events: none;
+  z-index: -1;
+  transform-origin: center;
+}
 .groundShadow {
   position: absolute;
   inset: auto 2% -44px;

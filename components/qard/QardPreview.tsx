@@ -287,6 +287,20 @@ export function QardPreview({
         onClickCapture={handleGestureClickCapture}
       >
         <motion.div
+          className={styles.ambientShadow}
+          aria-hidden="true"
+          initial={false}
+          animate={
+            isFlipping
+              ? { scaleX: [1, 0.72, 1], opacity: [0.46, 0.18, 0.46] }
+              : { scaleX: 1, opacity: 0.46 }
+          }
+          transition={{
+            duration: reducedMotion ? 0 : qardMotion.flip,
+            ease: [0.32, 0.03, 0.2, 1],
+          }}
+        />
+        <motion.div
           className={styles.groundShadow}
           aria-hidden="true"
           initial={false}
