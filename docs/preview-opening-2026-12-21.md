@@ -16,7 +16,8 @@ confirmées dans le code ; leurs durées exactes sur l’iPhone ne sont pas mesu
   via Web Animations, sans boucle JS, clonage de page, attente de sortie ni flou.
   Le contenu reste interactif ; le réglage de réduction des animations est respecté.
 - Le module d’aperçu reste préchargé. La palette et le motif ne bloquent plus
-  l’ouverture. Une palette déjà calculée est utilisée immédiatement.
+  l’ouverture. Une palette déjà calculée est utilisée immédiatement. Un motif
+  arrivé tard déclenche ensuite sa préparation, sans retarder le panneau.
 - Le dialogue natif reste fixe ; seul son panneau conserve le mouvement de 280 ms.
   À froid, le matériau vectoriel et ses ombres apparaissent sans le filtre coûteux.
   L’éclairage complet est préparé pendant un temps libre **après** l’entrée.
@@ -30,7 +31,7 @@ confirmées dans le code ; leurs durées exactes sur l’iPhone ne sont pas mesu
 
 ## Contrôles
 
-102 tests : démarrage sans décodage, réutilisation, invalidation de palette,
+103 tests : démarrage sans décodage, réutilisation, invalidation de palette,
 expiration du cache, annulation, fermeture, lifecycle skeleton et reduced motion.
 Lint, TypeScript et build de production valides.
 

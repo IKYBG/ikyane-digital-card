@@ -14,6 +14,7 @@ export function QardDialog({
   onClose,
   modal = true,
   surfaceMotion = false,
+  surfaceReady = true,
 }: {
   children: React.ReactNode;
   id?: string;
@@ -22,6 +23,7 @@ export function QardDialog({
   onClose: () => void;
   modal?: boolean;
   surfaceMotion?: boolean;
+  surfaceReady?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
@@ -92,7 +94,13 @@ export function QardDialog({
     };
   }, [modal, id, surfaceMotion]);
   useEffect(() => {
-    if (!surfaceMotion || (!settled && !reduced) || !ref.current) return;
+    if (
+      !surfaceMotion ||
+      !surfaceReady ||
+      (!settled && !reduced) ||
+      !ref.current
+    )
+      return;
     const preparation = new AbortController();
     const dialog = ref.current;
     // The entrance is complete. Expensive lighting cannot delay its first frame.
@@ -109,7 +117,7 @@ export function QardDialog({
       else window.clearTimeout(idle);
       preparation.abort();
     };
-  }, [surfaceMotion, settled, reduced]);
+  }, [surfaceMotion, surfaceReady, settled, reduced]);
   return createPortal(
     <>
       {!modal && (

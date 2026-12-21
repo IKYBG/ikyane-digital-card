@@ -38,6 +38,7 @@ function setup({
   reduced = false,
   surface = true,
   settled = false,
+  surfaceReady = true,
 } = {}) {
   const frames = new Map<number, FrameRequestCallback>();
   let id = 0;
@@ -75,6 +76,7 @@ function setup({
     label: 'Preview',
     onClose: vi.fn(),
     surfaceMotion: surface,
+    surfaceReady,
   }) as unknown as ReactElement<{
     children: [unknown, ReactElement<DialogView>];
   }>;
@@ -182,4 +184,21 @@ it('schedules new lighting only after entrance, cancelling idle work on unmount'
   cleanup();
   expect(cancel).toHaveBeenCalledWith(7);
   resting.cleanup();
+});
+
+it('waits for a late motif only for lighting, never for opening', async () => {
+  const s = setup({ shown: true, settled: true, surfaceReady: false });
+  expect(hooks.effects[2]()).toBeUndefined();
+  s.paint();
+  s.paint();
+  await Promise.resolve();
+  await Promise.resolve();
+  s.paint();
+  expect(s.setShown).toHaveBeenCalledWith(true);
+  expect(hooks.prepare).toHaveBeenCalledWith(
+    s.dialog,
+    expect.any(AbortSignal),
+    { cacheOnly: true },
+  );
+  s.cleanup();
 });

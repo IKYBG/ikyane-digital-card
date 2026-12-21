@@ -6,7 +6,7 @@ import { QardDialog } from './QardDialog';
 import { BannerScene } from './BannerScene';
 import type { BannerColour } from '@/lib/qard/banner-palette';
 import { cachedBannerColour, sampleBanner } from '@/lib/qard/banner-sample';
-import { loadTrace } from '@/lib/qard/ornament-traces';
+import { cachedTrace, loadTrace } from '@/lib/qard/ornament-traces';
 import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
 // Keep the resolved component, not a second lazy wrapper that can suspend on
@@ -28,19 +28,27 @@ export function QardPreviewDialog({
   const [open, setOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [readyMotif, setReadyMotif] = useState<string>();
+  const motif = ornamentId(data.appearance.ornament);
+  const surfaceReady =
+    motif === 'none' || readyMotif === motif || !!cachedTrace(motif);
   const [initialColour, setInitialColour] = useState<BannerColour | null>();
   const mounted = useRef(true);
   const [Preview, setPreview] = useState<typeof readyPreview>(
     () => readyPreview,
   );
   const warmPreview = useCallback(() => {
-    const motif = ornamentId(data.appearance.ornament);
     // Palette sampling is optional work, never a gate on opening the dialog.
     if (data.profile.banner_url)
       void sampleBanner(data.profile.banner_url).catch(() => {});
-    if (motif !== 'none') void loadTrace(motif).catch(() => {});
+    if (motif !== 'none')
+      void loadTrace(motif)
+        .then(() => {
+          if (mounted.current) setReadyMotif(motif);
+        })
+        .catch(() => {});
     return loadPreview();
-  }, [data.appearance.ornament, data.profile.banner_url]);
+  }, [motif, data.profile.banner_url]);
   const prepare = useCallback(() => {
     void warmPreview().catch(() => {});
   }, [warmPreview]);
@@ -95,6 +103,7 @@ export function QardPreviewDialog({
             label="Aperçu de ma Qard"
             className="q-preview-dialog"
             surfaceMotion
+            surfaceReady={surfaceReady}
             onClose={() => setOpen(false)}
           >
             <div>
