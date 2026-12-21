@@ -38,10 +38,19 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
       if (reduced) return;
-      // A single short fade, without moving or cloning the whole destination.
+      // One compositor-only entrance; the destination remains interactive.
       animation.current = node.animate(
-        [{ opacity: fromLogin ? 0 : 0.72 }, { opacity: 1 }],
-        { duration: fromLogin ? 180 : 140, easing: 'ease-out' },
+        [
+          {
+            opacity: fromLogin ? 0 : 0.35,
+            transform: 'translate3d(0, 8px, 0)',
+          },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        {
+          duration: fromLogin ? 260 : 220,
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+        },
       );
     });
   }, [authArrival, cancel, reduced]);

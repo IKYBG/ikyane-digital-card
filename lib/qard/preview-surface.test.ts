@@ -35,8 +35,13 @@ describe('prepared preview texture', () => {
 });
 
 // Exercise resource lifetime with a decoder, not a canvas implementation.
-import { afterEach, vi } from 'vitest';
-afterEach(() => vi.unstubAllGlobals());
+import { afterEach, beforeEach, vi } from 'vitest';
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.advanceTimersByTime(60_000);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 function surfaceFixture(fails = false) {
   const clone = {
     removeAttribute: vi.fn(),
@@ -104,7 +109,7 @@ function surfaceFixture(fails = false) {
   };
 }
 describe('preview texture lifetime', () => {
-  it('keeps the filtered vector off the paint path and releases its texture on abort', async () => {
+  it('retains one detached texture for reopening, then releases it after expiry', async () => {
     const s = surfaceFixture();
     const controller = new AbortController();
     const restore = await preparePreviewSurface(s.root, controller.signal);
@@ -114,8 +119,11 @@ describe('preview texture lifetime', () => {
     expect(s.revoke).toHaveBeenCalledWith('blob:ornament');
     // Inherited defaults must not override a <use> material in its instance tree.
     expect(s.clone.style.setProperty).not.toHaveBeenCalled();
+    expect(s.clone.removeAttribute).toHaveBeenCalledWith('data-motion');
     controller.abort();
     expect(s.svg.style.display).toBe('');
+    expect(s.canvas.width).toBeGreaterThan(0);
+    vi.advanceTimersByTime(60_000);
     expect(s.canvas.width).toBe(0);
     restore();
     expect(s.canvas.remove).toHaveBeenCalledOnce();
@@ -146,5 +154,54 @@ it('opens with live vectors if serialization is unavailable', async () => {
     preparePreviewSurface(s.root, controller.signal),
   ).resolves.toBeTypeOf('function');
   expect(s.svg.style.display).toBe('');
+  controller.abort();
+});
+
+it('does no decoding on the opening path and reuses the prepared texture', async () => {
+  const s = surfaceFixture();
+  const opening = new AbortController();
+  await preparePreviewSurface(s.root, opening.signal, { cacheOnly: true });
+  expect(s.svg.after).not.toHaveBeenCalled();
+  expect(s.revoke).not.toHaveBeenCalled();
+  opening.abort();
+  const resting = new AbortController();
+  await preparePreviewSurface(s.root, resting.signal);
+  expect(s.svg.after).toHaveBeenCalledOnce();
+  resting.abort();
+  const reopened = new AbortController();
+  await preparePreviewSurface(s.root, reopened.signal, { cacheOnly: true });
+  expect(s.svg.after).toHaveBeenCalledTimes(2);
+  expect(s.revoke).toHaveBeenCalledOnce();
+  reopened.abort();
+});
+
+it('does not reuse lighting after the palette or geometry changes', async () => {
+  const s = surfaceFixture();
+  const first = new AbortController();
+  await preparePreviewSurface(s.root, first.signal);
+  first.abort();
+  vi.stubGlobal(
+    'XMLSerializer',
+    class {
+      serializeToString() {
+        return '<svg fill="red"/>';
+      }
+    },
+  );
+  const second = new AbortController();
+  await preparePreviewSurface(s.root, second.signal, { cacheOnly: true });
+  expect(s.svg.after).toHaveBeenCalledOnce();
+  await preparePreviewSurface(s.root, second.signal);
+  expect(s.revoke).toHaveBeenCalledTimes(2);
+  second.abort();
+});
+
+it('never starts a lighting pass while the dialog is closing', async () => {
+  const s = surfaceFixture();
+  Object.assign(s.root, { dataset: { closing: 'true' } });
+  const controller = new AbortController();
+  await preparePreviewSurface(s.root, controller.signal);
+  expect(s.svg.after).not.toHaveBeenCalled();
+  expect(s.revoke).not.toHaveBeenCalled();
   controller.abort();
 });

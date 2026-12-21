@@ -83,8 +83,11 @@ describe('workspace loading handoff', () => {
     s.paint();
     expect(s.content.animate).toHaveBeenCalledTimes(2);
     expect(s.content.animate).toHaveBeenLastCalledWith(
-      [{ opacity: 0.72 }, { opacity: 1 }],
-      expect.objectContaining({ duration: 140 }),
+      [
+        { opacity: 0.35, transform: 'translate3d(0, 8px, 0)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ],
+      expect.objectContaining({ duration: 220 }),
     );
     s.cleanup();
     expect(s.content.animate.mock.results[1].value.cancel).toHaveBeenCalled();

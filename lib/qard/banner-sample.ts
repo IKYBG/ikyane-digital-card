@@ -2,6 +2,8 @@ import { getImageProps } from 'next/image';
 import { bannerColour, type BannerColour } from './banner-palette';
 
 // Dashboard, live preview and public card share one decode per image URL.
+const colours = new Map<string, BannerColour | null>();
+export const cachedBannerColour = (banner: string) => colours.get(banner);
 const samples = new Map<string, Promise<BannerColour | null>>();
 export function sampleBanner(banner: string): Promise<BannerColour | null> {
   const cached = samples.get(banner);
@@ -17,7 +19,10 @@ export function sampleBanner(banner: string): Promise<BannerColour | null> {
         const context = canvas.getContext('2d', { willReadFrequently: true });
         if (!context) throw new Error('Image sampling unavailable');
         context.drawImage(image, 0, 0, 32, 32);
-        resolve(bannerColour(context.getImageData(0, 0, 32, 32).data));
+        const colour = bannerColour(context.getImageData(0, 0, 32, 32).data);
+        if (colours.size >= 20) colours.clear();
+        colours.set(banner, colour);
+        resolve(colour);
       } catch (error) {
         reject(error);
       }

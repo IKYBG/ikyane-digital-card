@@ -44,13 +44,16 @@ export function QardDialog({
     } else dialog?.show();
     // showModal changes display/top-layer membership. Let the fully mounted
     // card paint before starting its compositor animation (especially WebKit).
+    // Only reuse an existing texture here; never calculate lighting on click.
     let frame = 0;
     const preparation = new AbortController();
     if (surfaceMotion)
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           if (!dialog) return;
-          void preparePreviewSurface(dialog, preparation.signal)
+          void preparePreviewSurface(dialog, preparation.signal, {
+            cacheOnly: true,
+          })
             .catch(() => {})
             .then(() => {
               if (!preparation.signal.aborted)
@@ -88,6 +91,25 @@ export function QardDialog({
         trigger.focus({ preventScroll: true });
     };
   }, [modal, id, surfaceMotion]);
+  useEffect(() => {
+    if (!surfaceMotion || (!settled && !reduced) || !ref.current) return;
+    const preparation = new AbortController();
+    const dialog = ref.current;
+    // The entrance is complete. Expensive lighting cannot delay its first frame.
+    const prepare = () => {
+      void preparePreviewSurface(dialog, preparation.signal).catch(() => {});
+    };
+    const idle =
+      typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback(prepare, { timeout: 1000 })
+        : window.setTimeout(prepare, 0);
+    return () => {
+      if (typeof window.cancelIdleCallback === 'function')
+        window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+      preparation.abort();
+    };
+  }, [surfaceMotion, settled, reduced]);
   return createPortal(
     <>
       {!modal && (

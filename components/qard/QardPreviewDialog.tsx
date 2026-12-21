@@ -5,7 +5,7 @@ import { ArrowUpRight, X } from 'lucide-react';
 import { QardDialog } from './QardDialog';
 import { BannerScene } from './BannerScene';
 import type { BannerColour } from '@/lib/qard/banner-palette';
-import { sampleBanner } from '@/lib/qard/banner-sample';
+import { cachedBannerColour, sampleBanner } from '@/lib/qard/banner-sample';
 import { loadTrace } from '@/lib/qard/ornament-traces';
 import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
@@ -16,19 +16,6 @@ const loadPreview = () =>
   readyPreview
     ? Promise.resolve(readyPreview)
     : import('./QardPreview').then((m) => (readyPreview = m.QardPreview));
-async function previewPalette(banner: string) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      sampleBanner(banner).catch(() => undefined),
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => resolve(undefined), 500);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 export function QardPreviewDialog({
   data,
   label = 'Voir ma Qard',
@@ -48,13 +35,11 @@ export function QardPreviewDialog({
   );
   const warmPreview = useCallback(() => {
     const motif = ornamentId(data.appearance.ornament);
-    return Promise.all([
-      loadPreview(),
-      data.profile.banner_url
-        ? previewPalette(data.profile.banner_url)
-        : Promise.resolve(null),
-      motif === 'none' ? Promise.resolve() : loadTrace(motif).catch(() => {}),
-    ]);
+    // Palette sampling is optional work, never a gate on opening the dialog.
+    if (data.profile.banner_url)
+      void sampleBanner(data.profile.banner_url).catch(() => {});
+    if (motif !== 'none') void loadTrace(motif).catch(() => {});
+    return loadPreview();
   }, [data.appearance.ornament, data.profile.banner_url]);
   const prepare = useCallback(() => {
     void warmPreview().catch(() => {});
@@ -72,10 +57,14 @@ export function QardPreviewDialog({
     setPreparing(true);
     setFailed(false);
     try {
-      const [Component, colour] = await warmPreview();
+      const Component = await warmPreview();
       if (mounted.current) {
         setPreview(() => Component);
-        setInitialColour(colour);
+        setInitialColour(
+          data.profile.banner_url
+            ? cachedBannerColour(data.profile.banner_url)
+            : null,
+        );
         setOpen(true);
       }
     } catch {

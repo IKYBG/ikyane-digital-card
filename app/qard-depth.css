@@ -187,3 +187,9 @@ html:has(dialog:modal) .qard-scene *::after {
 .q-preview-dialog[data-surface-motion] .qard-banner-scene {
   transition: none;
 }
+
+/* The material and contact shadow paint immediately. The costly lighting pass
+   is substituted with a prepared texture after entrance, never during it. */
+.q-preview-dialog[data-surface-motion] svg[data-ornament] [filter] {
+  filter: none;
+}

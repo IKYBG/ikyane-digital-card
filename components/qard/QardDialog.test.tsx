@@ -33,7 +33,12 @@ vi.mock('@/lib/qard/preview-surface', () => ({
 }));
 import { QardDialog } from './QardDialog';
 
-function setup({ shown = false, reduced = false, surface = true } = {}) {
+function setup({
+  shown = false,
+  reduced = false,
+  surface = true,
+  settled = false,
+} = {}) {
   const frames = new Map<number, FrameRequestCallback>();
   let id = 0;
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
@@ -62,7 +67,7 @@ function setup({ shown = false, reduced = false, surface = true } = {}) {
     setSettled = vi.fn();
   hooks.effects = [];
   hooks.refs = [dialog, () => {}];
-  hooks.states = [shown, false];
+  hooks.states = [shown, settled];
   hooks.setters = [setShown, setSettled];
   hooks.reduced = reduced;
   const result = QardDialog({
@@ -105,14 +110,18 @@ afterEach(() => {
   hooks.prepare.mockResolvedValue(() => {});
 });
 describe('native preview entrance', () => {
-  it('keeps the native host still and starts only after the relief texture is ready', async () => {
+  it('keeps the native host still and starts without waiting for new lighting', async () => {
     const s = setup();
     expect(s.dialog.showModal).toHaveBeenCalledOnce();
     expect(s.setShown).not.toHaveBeenCalled();
     s.paint();
     expect(s.setShown).not.toHaveBeenCalled();
     s.paint();
-    expect(hooks.prepare).toHaveBeenCalledOnce();
+    expect(hooks.prepare).toHaveBeenCalledWith(
+      s.dialog,
+      expect.any(AbortSignal),
+      { cacheOnly: true },
+    );
     expect(s.setShown).not.toHaveBeenCalled();
     await Promise.resolve();
     await Promise.resolve();
@@ -153,4 +162,24 @@ describe('native preview entrance', () => {
     expect(ordinary.frames.size).toBe(0);
     ordinary.cleanup();
   });
+});
+
+it('schedules new lighting only after entrance, cancelling idle work on unmount', () => {
+  const request = vi.fn(() => 7),
+    cancel = vi.fn();
+  vi.stubGlobal('window', {
+    requestIdleCallback: request,
+    cancelIdleCallback: cancel,
+  });
+  const entering = setup();
+  expect(hooks.effects[2]()).toBeUndefined();
+  expect(request).not.toHaveBeenCalled();
+  entering.cleanup();
+  const resting = setup({ shown: true, settled: true });
+  const cleanup = hooks.effects[2]() as () => void;
+  expect(request).toHaveBeenCalledOnce();
+  expect(hooks.prepare).not.toHaveBeenCalled();
+  cleanup();
+  expect(cancel).toHaveBeenCalledWith(7);
+  resting.cleanup();
 });

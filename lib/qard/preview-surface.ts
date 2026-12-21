@@ -62,20 +62,72 @@ export function serializeOrnament(
     }
   });
   // Ten percent overscan includes the tips and contact shadow outside the card.
+  clone.removeAttribute('data-motion');
   clone.setAttribute('viewBox', '-36 -52 432 624');
   clone.setAttribute('width', String(width));
   clone.setAttribute('height', String(height));
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  return new XMLSerializer().serializeToString(clone);
+  let markup = new XMLSerializer().serializeToString(clone);
+  // React instance IDs change on reopen; geometry, palette and size do not.
+  [...clone.querySelectorAll('[id]')].forEach((node, index) => {
+    const id = node.id;
+    markup = markup
+      .replaceAll(`#${id}`, `#ornament-${index}`)
+      .replaceAll(`id="${id}"`, `id="ornament-${index}"`);
+  });
+  return markup;
 }
 
-/** One lighting pass before entrance; subsequent frames composite plain pixels.
- * The native SVG stays owned by React. Only our adjacent canvas is disposable.
- * No user-agent branching, global bitmap cache, or permanent GPU allocation.
- */
+// A single detached surface, at most 3 MP, expires after one minute. Taking it
+// transfers ownership to the dialog; active and cached canvases never overlap.
+let cached: { key: string; canvas: HTMLCanvasElement } | undefined;
+let expiry: ReturnType<typeof setTimeout> | undefined;
+function releaseCache() {
+  clearTimeout(expiry);
+  if (cached) cached.canvas.width = cached.canvas.height = 0;
+  cached = undefined;
+}
+function retain(key: string, canvas: HTMLCanvasElement) {
+  releaseCache();
+  cached = { key, canvas };
+  expiry = setTimeout(releaseCache, 60_000);
+}
+function take(key: string) {
+  if (cached?.key !== key) return;
+  const canvas = cached.canvas;
+  clearTimeout(expiry);
+  cached = undefined;
+  return canvas;
+}
+
+/** A late palette must never be frozen into a neutral texture. */
+async function waitForPalette(svg: SVGSVGElement, signal: AbortSignal) {
+  const scene = svg.closest('[data-palette-ready="false"]');
+  if (!scene) return;
+  await new Promise<void>((resolve) => {
+    const finish = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const observer = new MutationObserver(() => {
+      if (scene.getAttribute('data-palette-ready') !== 'false') finish();
+    });
+    const timer = setTimeout(finish, 2000);
+    observer.observe(scene, {
+      attributes: true,
+      attributeFilter: ['data-palette-ready'],
+    });
+    signal.addEventListener('abort', finish, { once: true });
+  });
+}
+
+/** Reuse lighting immediately, or prepare it once after the entrance settles. */
 export async function preparePreviewSurface(
   root: HTMLElement,
   signal: AbortSignal,
+  { cacheOnly = false }: { cacheOnly?: boolean } = {},
 ) {
   const restores: (() => void)[] = [];
   const restore = () => restores.splice(0).forEach((fn) => fn());
@@ -83,10 +135,15 @@ export async function preparePreviewSurface(
   await Promise.allSettled(
     [...root.querySelectorAll<SVGSVGElement>('svg[data-ornament]')].map(
       async (svg) => {
-        if (signal.aborted) return;
-        // A slow/unavailable banner can still open: keep its live vector so a
-        // later palette result cannot leave a permanently neutral bitmap.
-        if (svg.closest('[data-palette-ready="false"]')) return;
+        if (
+          signal.aborted ||
+          root.dataset?.closing ||
+          svg.style.display === 'none'
+        )
+          return;
+        if (!cacheOnly) await waitForPalette(svg, signal);
+        if (signal.aborted || svg.closest('[data-palette-ready="false"]'))
+          return;
         const width = svg.clientWidth * 1.2,
           height = svg.clientHeight * 1.2;
         if (!width || !height || signal.aborted) return;
@@ -95,10 +152,36 @@ export async function preparePreviewSurface(
           height,
           window.devicePixelRatio || 1,
         );
+        const key = serializeOrnament(svg, size.width, size.height);
+        const attach = (canvas: HTMLCanvasElement) => {
+          canvas.className = svg.getAttribute('class') || '';
+          canvas.style.cssText = svg.style.cssText;
+          Object.assign(canvas.style, {
+            inset: '-10%',
+            width: '120%',
+            height: '120%',
+          });
+          canvas.setAttribute('aria-hidden', 'true');
+          canvas.dataset.ornament = svg.dataset.ornament;
+          canvas.dataset.motion = 'living';
+          canvas.dataset.ornamentTexture = 'ready';
+          const display = svg.style.display;
+          svg.after(canvas);
+          svg.style.display = 'none';
+          restores.push(() => {
+            canvas.remove();
+            svg.style.display = display;
+            retain(key, canvas);
+          });
+        };
+        const reusable = take(key);
+        if (reusable) {
+          attach(reusable);
+          return;
+        }
+        if (cacheOnly) return;
         const url = URL.createObjectURL(
-          new Blob([serializeOrnament(svg, size.width, size.height)], {
-            type: 'image/svg+xml',
-          }),
+          new Blob([key], { type: 'image/svg+xml' }),
         );
         const image = new Image();
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -118,32 +201,15 @@ export async function preparePreviewSurface(
               signal.addEventListener('abort', cancel, { once: true });
             }),
           ]);
-          if (signal.aborted || !svg.isConnected) return;
+          if (signal.aborted || root.dataset?.closing || !svg.isConnected)
+            return;
           const canvas = document.createElement('canvas');
           canvas.width = size.width;
           canvas.height = size.height;
           const context = canvas.getContext('2d');
           if (!context) return;
           context.drawImage(image, 0, 0);
-          canvas.className = svg.getAttribute('class') || '';
-          canvas.style.cssText = svg.style.cssText;
-          Object.assign(canvas.style, {
-            inset: '-10%',
-            width: '120%',
-            height: '120%',
-          });
-          canvas.setAttribute('aria-hidden', 'true');
-          canvas.dataset.ornament = svg.dataset.ornament;
-          canvas.dataset.motion = 'living';
-          canvas.dataset.ornamentTexture = 'ready';
-          const display = svg.style.display;
-          svg.after(canvas);
-          svg.style.display = 'none';
-          restores.push(() => {
-            canvas.remove();
-            canvas.width = canvas.height = 0;
-            svg.style.display = display;
-          });
+          attach(canvas);
         } catch {
           // Keep the original sharp vector as the bounded failure path.
         } finally {
