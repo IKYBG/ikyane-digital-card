@@ -25,7 +25,7 @@ vi.mock('@/components/qard/MotionProvider', () => ({
 }));
 import { WorkspaceStage, WorkspaceLoading } from './WorkspaceStage';
 
-function setup(reduced = false) {
+function setup(reduced = false, previousPath = '/dashboard/appearance') {
   const frames = new Map<number, FrameRequestCallback>();
   let frameId = 0;
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
@@ -39,7 +39,15 @@ function setup(reduced = false) {
     parentElement: { setAttribute: vi.fn() },
     animate: vi.fn(() => ({ cancel: vi.fn() })),
   };
-  hooks.refs = [content, false, null, 0, true];
+  hooks.refs = [
+    content,
+    false,
+    null,
+    0,
+    previousPath === '/dashboard/appearance',
+    previousPath,
+    0,
+  ];
   hooks.reduced = reduced;
   const view = WorkspaceStage({ children: null });
   hooks.report = view.props.value;
@@ -117,6 +125,49 @@ describe('workspace loading handoff', () => {
       'aria-busy',
       'false',
     );
+    s.cleanup();
+  });
+});
+
+describe('sidebar slide direction', () => {
+  it.each([
+    ['/dashboard/editor', 'translate3d(12px, 0, 0)'],
+    ['/dashboard/settings', 'translate3d(-12px, 0, 0)'],
+  ])(
+    'slides from the correct side when arriving from %s',
+    (previous, transform) => {
+      const s = setup(false, previous);
+      // The direction must survive a loading boundary before the page is ready.
+      const loaded = s.load();
+      s.paint();
+      expect(s.content.animate).not.toHaveBeenCalled();
+      loaded();
+      s.paint();
+      expect(s.content.animate).toHaveBeenLastCalledWith(
+        [
+          { opacity: 0.35, transform },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        expect.objectContaining({ duration: 220 }),
+      );
+      // A same-page refresh should not repeat the previous navigation direction.
+      const refreshed = s.load();
+      refreshed();
+      s.paint();
+      expect(s.content.animate).toHaveBeenLastCalledWith(
+        [
+          { opacity: 0.35, transform: 'translate3d(0, 8px, 0)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        expect.objectContaining({ duration: 220 }),
+      );
+      s.cleanup();
+    },
+  );
+  it('respects reduced motion for a sidebar navigation too', () => {
+    const s = setup(true, '/dashboard/editor');
+    s.paint();
+    expect(s.content.animate).not.toHaveBeenCalled();
     s.cleanup();
   });
 });

@@ -11,6 +11,23 @@ import { useReducedMotion } from 'motion/react';
 import { WorkspaceSkeleton } from './WorkspaceSkeleton';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 
+// Match the sidebar order, including its secondary destinations.
+const routeOrder = [
+  '/dashboard',
+  '/dashboard/editor',
+  '/dashboard/links',
+  '/dashboard/appearance',
+  '/dashboard/analytics',
+  '/dashboard/qr',
+  '/dashboard/settings',
+];
+const routeIndex = (path: string) =>
+  routeOrder.findIndex(
+    (route) =>
+      path === route ||
+      (route !== '/dashboard' && path.startsWith(`${route}/`)),
+  );
+
 const LoadingContext = createContext<((loading: boolean) => void) | null>(null);
 
 /** Loading boundaries report their lifecycle; no observer scans animated DOM. */
@@ -23,6 +40,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   const animation = useRef<Animation | null>(null);
   const frame = useRef(0);
   const firstArrival = useRef(true);
+  const previousPath = useRef(path);
+  const direction = useRef(0);
 
   const cancel = useCallback(() => {
     cancelAnimationFrame(frame.current);
@@ -37,13 +56,18 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       const fromLogin =
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
+      const offset = direction.current * 12;
+      direction.current = 0;
       if (reduced) return;
       // One compositor-only entrance; the destination remains interactive.
       animation.current = node.animate(
         [
           {
             opacity: fromLogin ? 0 : 0.35,
-            transform: 'translate3d(0, 8px, 0)',
+            transform:
+              fromLogin || !offset
+                ? 'translate3d(0, 8px, 0)'
+                : `translate3d(${offset}px, 0, 0)`,
           },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
@@ -68,6 +92,12 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   );
 
   useLayoutEffect(() => {
+    if (previousPath.current !== path) {
+      const from = routeIndex(previousPath.current),
+        to = routeIndex(path);
+      direction.current = from < 0 || to < 0 ? 0 : Math.sign(to - from);
+      previousPath.current = path;
+    }
     if (!loading.current) reveal();
     return cancel;
   }, [path, reveal, cancel]);
