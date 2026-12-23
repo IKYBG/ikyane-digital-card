@@ -23,8 +23,8 @@ vi.mock('react', async (original) => ({
   useEffect: (fn: () => void | (() => void)) => hooks.effects.push(fn),
 }));
 vi.mock('react-dom', () => ({ createPortal: (element: unknown) => element }));
+vi.mock('motion/react-m', () => ({ dialog: 'dialog', div: 'div' }));
 vi.mock('motion/react', () => ({
-  motion: { dialog: 'dialog', div: 'div' },
   useReducedMotion: () => hooks.reduced,
   useIsPresent: () => true,
 }));

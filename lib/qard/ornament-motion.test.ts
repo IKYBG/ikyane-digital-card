@@ -37,6 +37,8 @@ describe('cached ornament surfaces', () => {
     );
     expect(html.match(/<use /g)).toHaveLength(1);
     expect(html).not.toContain('<filter');
+    expect(html).not.toContain('<mask');
+    expect(html.match(/<linearGradient /g)).toHaveLength(1);
     expect(html).not.toContain('<feSpecularLighting');
   });
   it('does not animate a still thumbnail or emit a frame for no ornament', () => {

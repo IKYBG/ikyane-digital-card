@@ -177,42 +177,46 @@ export const CardOrnament = memo(function CardOrnament({
             <feComposite in="metal" in2="SourceAlpha" operator="in" />
           </filter>
         )}
-        {/* Keep the frame outside the photo crisp; soften only its inner filaments. */}
-        <linearGradient id={`${id}-photo-sides`}>
-          <stop offset="0" stopColor="#fff" />
-          <stop offset=".025" stopColor="#ddd" />
-          <stop offset=".07" stopColor="#ccc" />
-          <stop offset=".93" stopColor="#ccc" />
-          <stop offset=".975" stopColor="#ddd" />
-          <stop offset="1" stopColor="#fff" />
-        </linearGradient>
-        <linearGradient id={`${id}-photo-ends`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset=".1" stopColor="#fff" stopOpacity="0" />
-          <stop offset=".78" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#fff" />
-        </linearGradient>
-        <mask
-          id={`${id}-photo-clearance`}
-          maskUnits="userSpaceOnUse"
-          x="-36"
-          y="-52"
-          width="432"
-          height="624"
-          style={{ maskType: 'luminance' }}
-        >
-          <rect x="-36" y="-52" width="432" height="624" fill="#fff" />
-          <rect
-            width="360"
-            height={bannerDepth}
-            fill={`url(#${id}-photo-sides)`}
-          />
-          <rect
-            width="360"
-            height={bannerDepth}
-            fill={`url(#${id}-photo-ends)`}
-          />
-        </mask>
+        {!thumbnail && (
+          <>
+            {/* Keep the frame outside the photo crisp; soften only its inner filaments. */}
+            <linearGradient id={`${id}-photo-sides`}>
+              <stop offset="0" stopColor="#fff" />
+              <stop offset=".025" stopColor="#ddd" />
+              <stop offset=".07" stopColor="#ccc" />
+              <stop offset=".93" stopColor="#ccc" />
+              <stop offset=".975" stopColor="#ddd" />
+              <stop offset="1" stopColor="#fff" />
+            </linearGradient>
+            <linearGradient id={`${id}-photo-ends`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" />
+              <stop offset=".1" stopColor="#fff" stopOpacity="0" />
+              <stop offset=".78" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#fff" />
+            </linearGradient>
+            <mask
+              id={`${id}-photo-clearance`}
+              maskUnits="userSpaceOnUse"
+              x="-36"
+              y="-52"
+              width="432"
+              height="624"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-36" y="-52" width="432" height="624" fill="#fff" />
+              <rect
+                width="360"
+                height={bannerDepth}
+                fill={`url(#${id}-photo-sides)`}
+              />
+              <rect
+                width="360"
+                height={bannerDepth}
+                fill={`url(#${id}-photo-ends)`}
+              />
+            </mask>
+          </>
+        )}
         {/* One continuous material: threshold bands made smooth curves look chipped. */}
         <linearGradient
           id={`${id}-material`}

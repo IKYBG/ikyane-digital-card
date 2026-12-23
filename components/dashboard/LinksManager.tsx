@@ -3,7 +3,8 @@ import { LivingWave } from '@/components/qard/LivingWave';
 import { useRouter } from 'next/navigation';
 import { useFeedback } from '@/components/qard/useFeedback';
 import { useState, useId, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { AnimatePresence, LazyMotion, domMax } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
 import {
@@ -283,7 +284,7 @@ export function LinksManager({
     }
   }
   return (
-    <>
+    <LazyMotion features={domMax}>
       <header className="q-links-heading">
         <h1>Mes liens</h1>
         <a href="#mes-contacts">
@@ -512,6 +513,6 @@ export function LinksManager({
           </output>
         )}
       </div>
-    </>
+    </LazyMotion>
   );
 }

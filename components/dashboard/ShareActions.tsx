@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useFeedback } from '@/components/qard/useFeedback';
-import { AnimatePresence, motion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
 import { Check, Copy, Share2 } from 'lucide-react';
 export function ShareActions({
   url,

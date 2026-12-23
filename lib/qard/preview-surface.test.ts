@@ -22,6 +22,16 @@ describe('prepared preview texture', () => {
     controller.abort();
     expect(() => restore()).not.toThrow();
   });
+  it('does no DOM measurement or style resolution on a cold opening', async () => {
+    const inspect = vi.fn(() => {
+      throw new Error('Unnecessary DOM work');
+    });
+    const root = { querySelectorAll: inspect } as unknown as HTMLElement;
+    await preparePreviewSurface(root, new AbortController().signal, {
+      cacheOnly: true,
+    });
+    expect(inspect).not.toHaveBeenCalled();
+  });
   it('does not allocate an image after cancellation', async () => {
     const controller = new AbortController();
     controller.abort();

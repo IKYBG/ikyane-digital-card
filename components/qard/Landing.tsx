@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { getImageProps } from 'next/image';
 import { ArrowRight, QrCode, UserRound, Link2 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { useReducedMotion } from 'motion/react';
 import { QardLogo } from './QardLogo';
 import { qardMotion } from '@/lib/qard/motion';
 export function Landing() {

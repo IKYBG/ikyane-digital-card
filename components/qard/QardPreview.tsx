@@ -3,6 +3,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
 import Image from 'next/image';
 import {
+  memo,
   useRef,
   useEffect,
   useState,
@@ -12,7 +13,8 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { turnCard } from '@/lib/qard/card-turn';
-import { motion, useReducedMotion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
 import { qardMotion } from '@/lib/qard/motion';
 import {
@@ -37,7 +39,7 @@ type DisplayLink = Pick<
   'id' | 'platform' | 'label' | 'url' | 'username'
 >;
 
-export function QardPreview({
+export const QardPreview = memo(function QardPreview({
   data,
   compact = false,
   analyticsAttributes = false,
@@ -488,4 +490,4 @@ export function QardPreview({
       )}
     </motion.article>
   );
-}
+});

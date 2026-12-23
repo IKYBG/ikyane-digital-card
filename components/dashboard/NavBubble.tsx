@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { useReducedMotion } from 'motion/react';
 
 /** Move the selection on the compositor instead of laying out both edges. */
 export function NavBubble({ index }: { index: number }) {

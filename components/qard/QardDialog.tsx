@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useReducedMotion, useIsPresent } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { useReducedMotion, useIsPresent } from 'motion/react';
 import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 import { qardMotion } from '@/lib/qard/motion';
 

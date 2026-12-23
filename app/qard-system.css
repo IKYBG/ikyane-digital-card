@@ -1,25 +1,25 @@
 /* Qard — warm light, cream surfaces and one shared physical rhythm. */
 @font-face {
   font-family: Qard Sans;
-  src: url('/fonts/dm-sans-400.ttf') format('truetype');
+  src: url('/fonts/dm-sans-400.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: Qard Sans;
-  src: url('/fonts/dm-sans-500.ttf') format('truetype');
+  src: url('/fonts/dm-sans-500.woff2') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: Qard Sans;
-  src: url('/fonts/dm-sans-600.ttf') format('truetype');
+  src: url('/fonts/dm-sans-600.woff2') format('woff2');
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
   font-family: Qard Sans;
-  src: url('/fonts/dm-sans-700.ttf') format('truetype');
+  src: url('/fonts/dm-sans-700.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }

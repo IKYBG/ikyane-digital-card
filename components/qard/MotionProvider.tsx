@@ -1,5 +1,11 @@
 'use client';
-import { MotionConfig, motion, useReducedMotion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import {
+  MotionConfig,
+  LazyMotion,
+  domAnimation,
+  useReducedMotion,
+} from 'motion/react';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { qardMotion } from '@/lib/qard/motion';
@@ -100,24 +106,28 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   }, [path]);
   return (
     <AuthArrivalContext.Provider value={authArrival}>
-      <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
-        <div
-          className="navigation-progress"
-          ref={progress}
-          aria-hidden="true"
-        />
-        <motion.div
-          key={scene(path)}
-          className="qard-scene"
-          initial={
-            reduced || ['workspace', 'card'].includes(scene(path)) ? false : { opacity: 0.35 }
-          }
-          animate={{ opacity: 1 }}
-          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
-        >
-          {children}
-        </motion.div>
-      </MotionConfig>
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
+          <div
+            className="navigation-progress"
+            ref={progress}
+            aria-hidden="true"
+          />
+          <motion.div
+            key={scene(path)}
+            className="qard-scene"
+            initial={
+              reduced || ['workspace', 'card'].includes(scene(path))
+                ? false
+                : { opacity: 0.35 }
+            }
+            animate={{ opacity: 1 }}
+            transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+          >
+            {children}
+          </motion.div>
+        </MotionConfig>
+      </LazyMotion>
     </AuthArrivalContext.Provider>
   );
 }

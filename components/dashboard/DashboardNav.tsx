@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 import { usePathname, useRouter } from 'next/navigation';
 import {

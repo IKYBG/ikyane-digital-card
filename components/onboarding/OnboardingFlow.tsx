@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, type SyntheticEvent } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { useReducedMotion } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 import { QardLogo } from '@/components/qard/QardLogo';
 import { useRouter } from 'next/navigation';

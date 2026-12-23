@@ -129,6 +129,9 @@ export async function preparePreviewSurface(
   signal: AbortSignal,
   { cacheOnly = false }: { cacheOnly?: boolean } = {},
 ) {
+  // A first opening has nothing to reuse. Avoid cloning paths and resolving
+  // every SVG paint style on the click/entrance critical path.
+  if (signal.aborted || (cacheOnly && !cached)) return () => {};
   const restores: (() => void)[] = [];
   const restore = () => restores.splice(0).forEach((fn) => fn());
   signal.addEventListener('abort', restore, { once: true });
