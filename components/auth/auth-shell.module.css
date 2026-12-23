@@ -223,7 +223,7 @@
   .photograph {
     --mobile-header-height: calc(max(20px, env(safe-area-inset-top)) + 54px);
     min-height: 0;
-    /* Reserve the toolbar and paper overlap outside the complete 16:9 scene. */
+    /* Reserve the toolbar and paper overlap outside the complete photograph. */
     height: auto;
     padding-block: var(--mobile-header-height) 24px;
     border-radius: 0;
@@ -233,7 +233,7 @@
     display: block;
     inset: auto;
     height: auto;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 1672 / 941;
   }
   .photograph img {
     object-fit: contain;

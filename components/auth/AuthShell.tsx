@@ -22,9 +22,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   }).props;
   const mobile = getImageProps({
     ...photo,
-    src: `/design/qard-shadows-${scene}-landscape.webp`,
-    width: 2400,
-    height: 1350,
+    src: `/design/qard-shadows-${scene}-mobile.webp`,
+    width: 1672,
+    height: 941,
   }).props;
   return (
     <main className={`auth-scene ${styles.scene}`} data-scene={scene}>
