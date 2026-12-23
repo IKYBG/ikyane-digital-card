@@ -263,15 +263,25 @@
 }
 /* A single fallback lives in Next's Suspense boundary. Never overlay a stale
    route skeleton on the destination, or hide the fallback's real silhouette. */
-.workspace-loading-reserve {
-  animation: q-loading-arrive 140ms var(--q-ease) both;
+/* Keep streamed fallback fully visible too; no dim/bright pulse on navigation. */
+.dashboard-sidebar,
+.dashboard-mobile-topbar,
+.mobile-dashboard-nav {
+  animation: q-workspace-navigation-arrive 240ms var(--q-ease);
 }
-@keyframes q-loading-arrive {
+@keyframes q-workspace-navigation-arrive {
   from {
-    opacity: 0.65;
+    opacity: 0;
   }
   to {
     opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-sidebar,
+  .dashboard-mobile-topbar,
+  .mobile-dashboard-nav {
+    animation: none;
   }
 }
 /* Keep the active capsule stable while a pointer remains pressed. */

@@ -37,7 +37,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
   const content = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
-  const animation = useRef<Animation | null>(null);
+  const animations = useRef<Animation[]>([]);
   const frame = useRef(0);
   const firstArrival = useRef(true);
   const previousPath = useRef(path);
@@ -45,8 +45,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
 
   const cancel = useCallback(() => {
     cancelAnimationFrame(frame.current);
-    animation.current?.cancel();
-    animation.current = null;
+    animations.current.forEach((animation) => animation.cancel());
+    animations.current = [];
   }, []);
   const reveal = useCallback(() => {
     cancel();
@@ -59,23 +59,40 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       const offset = direction.current * 12;
       direction.current = 0;
       if (reduced) return;
-      // One compositor-only entrance; the destination remains interactive.
-      animation.current = node.animate(
-        [
-          {
-            opacity: fromLogin ? 0 : 0.35,
-            transform:
-              fromLogin || !offset
-                ? 'translate3d(0, 8px, 0)'
-                : `translate3d(${offset}px, 0, 0)`,
-          },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-        ],
-        {
-          duration: fromLogin ? 260 : 220,
-          easing: 'cubic-bezier(.22, 1, .36, 1)',
-        },
-      );
+      if (fromLogin) {
+        // Animate a few independent blocks once, after streamed content is ready.
+        // No layout reads, artificial loading delay or animation on every child.
+        const blocks = Array.from(
+          node.querySelectorAll<HTMLElement>('[data-workspace-arrival]'),
+        ).slice(0, 6);
+        animations.current = (blocks.length ? blocks : [node]).map(
+          (block, index) =>
+            block.animate(
+              [
+                { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+              ],
+              {
+                duration: 360,
+                delay: index * 45,
+                easing: 'cubic-bezier(.22, 1, .36, 1)',
+                fill: 'backwards',
+              },
+            ),
+        );
+        return;
+      }
+      // Sidebar navigation stays opaque: fading the entire page exposed the
+      // dark backdrop on every click, perceived as a black flash.
+      animations.current = [
+        node.animate(
+          [
+            { transform: `translate3d(${offset}px, 0, 0)` },
+            { transform: 'translate3d(0, 0, 0)' },
+          ],
+          { duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+        ),
+      ];
     });
   }, [authArrival, cancel, reduced]);
   const reportLoading = useCallback(

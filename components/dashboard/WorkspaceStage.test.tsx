@@ -25,7 +25,11 @@ vi.mock('@/components/qard/MotionProvider', () => ({
 }));
 import { WorkspaceStage, WorkspaceLoading } from './WorkspaceStage';
 
-function setup(reduced = false, previousPath = '/dashboard/appearance') {
+function setup(
+  reduced = false,
+  previousPath = '/dashboard/appearance',
+  blockCount = 0,
+) {
   const frames = new Map<number, FrameRequestCallback>();
   let frameId = 0;
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
@@ -35,14 +39,18 @@ function setup(reduced = false, previousPath = '/dashboard/appearance') {
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
   const observer = vi.fn();
   vi.stubGlobal('MutationObserver', observer);
+  const blocks = Array.from({ length: blockCount }, () => ({
+    animate: vi.fn(() => ({ cancel: vi.fn() })),
+  }));
   const content = {
+    querySelectorAll: vi.fn(() => blocks),
     parentElement: { setAttribute: vi.fn() },
     animate: vi.fn(() => ({ cancel: vi.fn() })),
   };
   hooks.refs = [
     content,
     false,
-    null,
+    [],
     0,
     previousPath === '/dashboard/appearance',
     previousPath,
@@ -54,6 +62,7 @@ function setup(reduced = false, previousPath = '/dashboard/appearance') {
   const cleanup = hooks.effect!();
   return {
     content,
+    blocks,
     observer,
     cleanup,
     frames,
@@ -92,8 +101,8 @@ describe('workspace loading handoff', () => {
     expect(s.content.animate).toHaveBeenCalledTimes(2);
     expect(s.content.animate).toHaveBeenLastCalledWith(
       [
-        { opacity: 0.35, transform: 'translate3d(0, 8px, 0)' },
-        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        { transform: 'translate3d(0px, 0, 0)' },
+        { transform: 'translate3d(0, 0, 0)' },
       ],
       expect.objectContaining({ duration: 220 }),
     );
@@ -144,10 +153,7 @@ describe('sidebar slide direction', () => {
       loaded();
       s.paint();
       expect(s.content.animate).toHaveBeenLastCalledWith(
-        [
-          { opacity: 0.35, transform },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-        ],
+        [{ transform }, { transform: 'translate3d(0, 0, 0)' }],
         expect.objectContaining({ duration: 220 }),
       );
       // A same-page refresh should not repeat the previous navigation direction.
@@ -156,8 +162,8 @@ describe('sidebar slide direction', () => {
       s.paint();
       expect(s.content.animate).toHaveBeenLastCalledWith(
         [
-          { opacity: 0.35, transform: 'translate3d(0, 8px, 0)' },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          { transform: 'translate3d(0px, 0, 0)' },
+          { transform: 'translate3d(0, 0, 0)' },
         ],
         expect.objectContaining({ duration: 220 }),
       );
@@ -168,6 +174,53 @@ describe('sidebar slide direction', () => {
     const s = setup(true, '/dashboard/editor');
     s.paint();
     expect(s.content.animate).not.toHaveBeenCalled();
+    s.cleanup();
+  });
+});
+
+describe('first dashboard arrival', () => {
+  it('reveals ready sections in order once, with a bounded compositor-only sequence', () => {
+    const s = setup(false, '/dashboard/appearance', 8);
+    const loaded = s.load();
+    s.paint();
+    expect(
+      s.blocks.every((block) => block.animate.mock.calls.length === 0),
+    ).toBe(true);
+    loaded();
+    s.paint();
+    expect(s.content.animate).not.toHaveBeenCalled();
+    s.blocks.slice(0, 6).forEach((block, index) => {
+      expect(block.animate).toHaveBeenCalledWith(
+        [
+          { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        {
+          duration: 360,
+          delay: index * 45,
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          fill: 'backwards',
+        },
+      );
+    });
+    expect(s.blocks[6].animate).not.toHaveBeenCalled();
+    const refreshed = s.load();
+    s.blocks.slice(0, 6).forEach((block) => {
+      expect(block.animate.mock.results[0].value.cancel).toHaveBeenCalledOnce();
+    });
+    refreshed();
+    s.paint();
+    expect(s.content.animate).toHaveBeenCalledOnce();
+    expect(s.content.querySelectorAll).toHaveBeenCalledOnce();
+    s.cleanup();
+  });
+  it('never hides sections when reduced motion is enabled', () => {
+    const s = setup(true, '/dashboard/appearance', 3);
+    s.paint();
+    expect(s.content.querySelectorAll).not.toHaveBeenCalled();
+    expect(
+      s.blocks.every((block) => block.animate.mock.calls.length === 0),
+    ).toBe(true);
     s.cleanup();
   });
 });

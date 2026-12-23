@@ -485,7 +485,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
             if (isDirty) void persistProfileValues(getValues());
           }}
         >
-          <header className="q-identity-head">
+          <header className="q-identity-head" data-workspace-arrival>
             <div>
               <span>Ma Qard</span>
               <h1>Mon identité</h1>
@@ -515,7 +515,10 @@ export function ProfileEditor({ data }: { data: QardData }) {
               )}
             </div>
           </header>
-          <fieldset className="profile-form-section q-identity-section">
+          <fieldset
+            className="profile-form-section q-identity-section"
+            data-workspace-arrival
+          >
             <div className="q-edit-card">
               <QardPreviewDialog
                 data={preview}
@@ -548,6 +551,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </fieldset>
           <section
             className="q-identity-paper"
+            data-workspace-arrival
             aria-label="Informations de la carte"
           >
             <LivingWave />

@@ -19,7 +19,7 @@ export function DashboardOverview({
 
   return (
     <div className={`${styles.overview} q-home`}>
-      <header className={styles.heading}>
+      <header className={styles.heading} data-workspace-arrival>
         <h1>Bonjour, {profile.display_name.split(' ')[0]}.</h1>
         <p className={styles.status} data-published={profile.published}>
           <i />
@@ -28,7 +28,7 @@ export function DashboardOverview({
       </header>
       <div className={styles.grid}>
         <div className={styles.main}>
-          <article className={styles.card}>
+          <article className={styles.card} data-workspace-arrival>
             <SurfaceLight />
             <div className={styles.identity}>
               {profile.avatar_url ? (
@@ -59,7 +59,11 @@ export function DashboardOverview({
               </Link>
             </div>
           </article>
-          <Link className={styles.ticket} href="/dashboard/qr">
+          <Link
+            className={styles.ticket}
+            data-workspace-arrival
+            href="/dashboard/qr"
+          >
             <span className={styles.qrTile}>
               <QrCode size={48} strokeWidth={2.2} />
             </span>
@@ -70,13 +74,13 @@ export function DashboardOverview({
               </span>
             </span>
           </Link>
-          <div className={styles.actions}>
+          <div className={styles.actions} data-workspace-arrival>
             <Link href="/dashboard/editor">
               <Pencil size={20} /> Modifier
             </Link>
             <QardPreviewDialog data={data} />
           </div>
-          <section className={styles.share}>
+          <section className={styles.share} data-workspace-arrival>
             <LivingWave className={styles.shareWave} />
             <p className={styles.shareLabel}>Votre lien personnel</p>
             <a
