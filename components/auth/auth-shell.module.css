@@ -221,15 +221,26 @@
     padding: 0;
   }
   .photograph {
+    --mobile-header-height: calc(max(20px, env(safe-area-inset-top)) + 54px);
     min-height: 0;
-    height: clamp(180px, 26svh, 260px);
+    /* Reserve the toolbar and paper overlap outside the complete 16:9 scene. */
+    height: auto;
+    padding-block: var(--mobile-header-height) 24px;
     border-radius: 0;
   }
-  .photograph img {
-    object-position: center 20%;
+  .photograph picture {
+    position: relative;
+    display: block;
+    inset: auto;
+    height: auto;
+    aspect-ratio: 16 / 9;
   }
-  .scene[data-scene='login'] .photograph img {
-    object-position: center top;
+  .photograph img {
+    object-fit: contain;
+    object-position: center;
+  }
+  .photograph::after {
+    display: none;
   }
   .topbar {
     top: 0;
@@ -273,9 +284,6 @@
   }
 }
 @media (max-width: 1000px) and (max-height: 740px) {
-  .photograph {
-    height: 190px;
-  }
   .paper {
     padding-top: 24px;
   }

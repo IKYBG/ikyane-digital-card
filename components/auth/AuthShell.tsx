@@ -20,11 +20,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     width: 2400,
     height: 1350,
   }).props;
-  const portrait = getImageProps({
+  const mobile = getImageProps({
     ...photo,
-    src: `/design/qard-shadows-${scene}-portrait.webp`,
-    width: 1200,
-    height: 1800,
+    src: `/design/qard-shadows-${scene}-landscape.webp`,
+    width: 2400,
+    height: 1350,
   }).props;
   return (
     <main className={`auth-scene ${styles.scene}`} data-scene={scene}>
@@ -37,7 +37,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           />
           {/* Each viewport downloads only its matching photograph. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...portrait} alt="" loading="eager" fetchPriority="high" />
+          <img {...mobile} alt="" loading="eager" fetchPriority="high" />
         </picture>
         <div className={styles.caption}>
           <span>QUELQUES SECONDES. UNE RENCONTRE.</span>
