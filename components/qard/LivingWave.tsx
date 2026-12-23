@@ -5,7 +5,7 @@ import styles from './LivingWave.module.css';
 
 // Extend the original contour beyond both edges so it can drift without gaps.
 const contour =
-  'M-100 35C-70 50 -40 65 0 42C80 -4 110 37 200 27S330 10 400 8C435 7 470 10 500 22V64H-100Z';
+  'M-100 35C-70 50 -40 65 0 42C80 -4 110 37 200 27S330 10 400 8C435 7 470 10 500 22V72H-100Z';
 
 /** A shallow moving edge; the paper and its controls stay anchored. */
 export function LivingWave({ className = '' }: { className?: string }) {

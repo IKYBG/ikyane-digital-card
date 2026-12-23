@@ -361,6 +361,7 @@
     margin: 64px -42px 0;
     padding: 24px 48px calc(124px + env(safe-area-inset-bottom));
     background:
+      linear-gradient(var(--q-cream) 12px, transparent 80px),
       radial-gradient(
         ellipse at 50% 35%,
         rgb(22 28 25 / 0.07),

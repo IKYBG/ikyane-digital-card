@@ -6,9 +6,10 @@
    avoiding per-frame path tessellation and JavaScript work on mobile Safari. */
 .contour {
   position: absolute;
-  inset: 0 auto 0 -25%;
+  /* Paint the lower edge beyond the clip, including fractional Safari pixels. */
+  inset: 0 auto -3px -25%;
   width: 150%;
-  transform-origin: 50% 100%;
+  transform-origin: 50% calc(100% - 3px);
   animation: shoreline 6.666667s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   animation-play-state: paused;
 }

@@ -56,7 +56,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       const fromLogin =
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
-      const offset = direction.current * 12;
+      const offset = direction.current * 8;
       direction.current = 0;
       if (reduced) return;
       if (fromLogin) {
@@ -90,7 +90,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
             { transform: `translate3d(${offset}px, 0, 0)` },
             { transform: 'translate3d(0, 0, 0)' },
           ],
-          { duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+          { duration: 360, easing: 'cubic-bezier(.22, 0, .2, 1)' },
         ),
       ];
     });

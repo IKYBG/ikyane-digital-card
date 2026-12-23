@@ -104,7 +104,10 @@ describe('workspace loading handoff', () => {
         { transform: 'translate3d(0px, 0, 0)' },
         { transform: 'translate3d(0, 0, 0)' },
       ],
-      expect.objectContaining({ duration: 220 }),
+      expect.objectContaining({
+        duration: 360,
+        easing: 'cubic-bezier(.22, 0, .2, 1)',
+      }),
     );
     s.cleanup();
     expect(s.content.animate.mock.results[1].value.cancel).toHaveBeenCalled();
@@ -140,8 +143,8 @@ describe('workspace loading handoff', () => {
 
 describe('sidebar slide direction', () => {
   it.each([
-    ['/dashboard/editor', 'translate3d(12px, 0, 0)'],
-    ['/dashboard/settings', 'translate3d(-12px, 0, 0)'],
+    ['/dashboard/editor', 'translate3d(8px, 0, 0)'],
+    ['/dashboard/settings', 'translate3d(-8px, 0, 0)'],
   ])(
     'slides from the correct side when arriving from %s',
     (previous, transform) => {
@@ -154,7 +157,10 @@ describe('sidebar slide direction', () => {
       s.paint();
       expect(s.content.animate).toHaveBeenLastCalledWith(
         [{ transform }, { transform: 'translate3d(0, 0, 0)' }],
-        expect.objectContaining({ duration: 220 }),
+        expect.objectContaining({
+          duration: 360,
+          easing: 'cubic-bezier(.22, 0, .2, 1)',
+        }),
       );
       // A same-page refresh should not repeat the previous navigation direction.
       const refreshed = s.load();
@@ -165,7 +171,10 @@ describe('sidebar slide direction', () => {
           { transform: 'translate3d(0px, 0, 0)' },
           { transform: 'translate3d(0, 0, 0)' },
         ],
-        expect.objectContaining({ duration: 220 }),
+        expect.objectContaining({
+          duration: 360,
+          easing: 'cubic-bezier(.22, 0, .2, 1)',
+        }),
       );
       s.cleanup();
     },
