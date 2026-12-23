@@ -9,7 +9,7 @@
   inset: 0 auto 0 -25%;
   width: 150%;
   transform-origin: 50% 100%;
-  animation: shoreline 20s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: shoreline 6.666667s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   animation-play-state: paused;
 }
 .contour > svg {
