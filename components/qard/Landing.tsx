@@ -8,21 +8,21 @@ import { qardMotion } from '@/lib/qard/motion';
 export function Landing() {
   const reduced = useReducedMotion();
   const photo = {
-    alt: 'Deux personnes échangent un regard sous une colonnade',
+    alt: 'Deux silhouettes se rencontrent dans un jeu d’ombres et de lumière',
     sizes: '100vw',
     priority: true,
   };
   const desktop = getImageProps({
     ...photo,
-    src: '/design/rencontre-colonnade-desktop.webp',
-    width: 1672,
-    height: 941,
+    src: '/design/qard-shadows-home-landscape.webp',
+    width: 2400,
+    height: 1350,
   }).props;
   const mobile = getImageProps({
     ...photo,
-    src: '/design/rencontre-colonnade-mobile.webp',
-    width: 814,
-    height: 1933,
+    src: '/design/qard-shadows-home-portrait.webp',
+    width: 1200,
+    height: 1800,
   }).props;
   return (
     <main className="qard-landing">

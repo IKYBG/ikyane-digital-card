@@ -1,54 +1,57 @@
 'use client';
-import { LivingWave } from '@/components/qard/LivingWave';
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { QardLogo } from '@/components/qard/QardLogo';
 import { RouteStage } from '@/components/qard/MotionProvider';
-import { qardMotion } from '@/lib/qard/motion';
+import styles from './auth-shell.module.css';
+
 export function AuthShell({ children }: { children: React.ReactNode }) {
   const signup = usePathname() === '/signup';
-  const reduced = useReducedMotion();
+  const scene = signup ? 'signup' : 'login';
+  const photo = { alt: '', sizes: '(min-width: 1001px) 55vw, 100vw' };
+  const landscape = getImageProps({
+    ...photo,
+    src: `/design/qard-shadows-${scene}-landscape.webp`,
+    width: 2400,
+    height: 1350,
+  }).props;
+  const portrait = getImageProps({
+    ...photo,
+    src: `/design/qard-shadows-${scene}-portrait.webp`,
+    width: 1200,
+    height: 1800,
+  }).props;
   return (
-    <main className={`auth-scene ${signup ? 'auth-signup' : ''}`}>
-      <div className="auth-photograph">
-        <AnimatePresence initial={false}>
-          <motion.div
-            key={signup ? 'signup' : 'login'}
-            className="auth-photo-layer"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0 : qardMotion.page }}
-          >
-            <Image
-              src={`/design/rencontre-selected-${signup ? 'signup' : 'login'}.webp`}
-              alt="Une rencontre dans une rue ensoleillée"
-              fill
-              priority
-              sizes="(min-width: 1000px) 55vw, 100vw"
-            />
-          </motion.div>
-        </AnimatePresence>
-        <div className="auth-photo-caption">
+    <main className={`auth-scene ${styles.scene}`} data-scene={scene}>
+      <div className={styles.photograph} aria-hidden="true">
+        <picture>
+          <source
+            media="(min-width: 1001px)"
+            srcSet={landscape.srcSet}
+            sizes={photo.sizes}
+          />
+          {/* Each viewport downloads only its matching photograph. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...portrait} alt="" loading="eager" fetchPriority="high" />
+        </picture>
+        <div className={styles.caption}>
+          <span>QUELQUES SECONDES. UNE RENCONTRE.</span>
           <p>
             Les belles rencontres
             <br />
             méritent une suite.
           </p>
-          <span>Scanne. Une nouvelle façon de se présenter.</span>
         </div>
       </div>
-      <header className="auth-topbar">
+      <header className={styles.topbar}>
         <QardLogo />
-        <Link className="outline-pill" href="/">
-          <ArrowLeft size={19} /> Retour
+        <Link href="/" className={styles.back}>
+          <ArrowLeft size={17} aria-hidden="true" /> Accueil
         </Link>
       </header>
-      <section className="auth-paper">
-        <LivingWave className="paper-wave" />
+      <section className={styles.paper}>
         <RouteStage>{children}</RouteStage>
       </section>
     </main>

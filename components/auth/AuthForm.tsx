@@ -143,7 +143,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
       onSubmit={submit}
       aria-busy={loading || entering}
     >
-      <h1>{title}</h1>
+      <div className="auth-heading">
+        <span className="auth-kicker">VOTRE ESPACE QARD</span>
+        <h1>{title}</h1>
+        <p>
+          {mode === 'login'
+            ? 'Heureux de vous retrouver.'
+            : mode === 'signup'
+              ? 'Une carte à votre image. Des rencontres qui durent.'
+              : 'Recevez un lien pour retrouver votre espace.'}
+        </p>
+      </div>
       <label>
         Adresse e-mail
         <input
@@ -258,7 +268,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       </button>
       {mode === 'signup' && (
         <p className="auth-legal-note">
-          En créant ton compte, tu acceptes les{' '}
+          En créant votre compte, vous acceptez les{' '}
           <Link href="/terms">conditions d’utilisation</Link> et la{' '}
           <Link href="/privacy">politique de confidentialité</Link>.
         </p>
