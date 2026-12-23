@@ -10,9 +10,12 @@ import styles from './auth-shell.module.css';
 export function AuthShell({ children }: { children: React.ReactNode }) {
   const signup = usePathname() === '/signup';
   const scene = signup ? 'signup' : 'login';
-  const photo = { alt: '', sizes: '(min-width: 1001px) 55vw, 100vw' };
+  const photo = { alt: '', sizes: '100vw' };
+  // Cover scales a landscape image by the panel height on tall layouts.
+  const landscapeSizes = 'max(55vw, 178vh)';
   const landscape = getImageProps({
     ...photo,
+    sizes: landscapeSizes,
     src: `/design/qard-shadows-${scene}-landscape.webp`,
     width: 2400,
     height: 1350,
@@ -30,7 +33,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <source
             media="(min-width: 1001px)"
             srcSet={landscape.srcSet}
-            sizes={photo.sizes}
+            sizes={landscapeSizes}
           />
           {/* Each viewport downloads only its matching photograph. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
