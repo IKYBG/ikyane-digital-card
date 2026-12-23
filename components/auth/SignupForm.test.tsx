@@ -7,6 +7,8 @@ const h = vi.hoisted(() => ({
   r: 0,
   signUp: vi.fn(),
   replace: vi.fn(),
+  setEmail: vi.fn(),
+  fetch: vi.fn(),
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -36,6 +38,9 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 vi.mock('@/components/qard/MotionProvider', () => ({
   useAuthArrival: () => null,
+}));
+vi.mock('./AuthHandoff', () => ({
+  useAuthHandoff: () => ({ email: '', setEmail: h.setEmail }),
 }));
 import { SignupForm } from './SignupForm';
 type Node = ReactElement<{
@@ -81,6 +86,11 @@ beforeEach(() => {
   h.refs = [];
   h.signUp.mockReset();
   h.replace.mockReset();
+  h.setEmail.mockReset();
+  h.fetch
+    .mockReset()
+    .mockResolvedValue({ ok: true, json: async () => ({ exists: false }) });
+  vi.stubGlobal('fetch', h.fetch);
   vi.stubGlobal('window', { location: { origin: 'https://qard.test' } });
 });
 describe('three-step signup flow', () => {
@@ -151,5 +161,50 @@ describe('three-step signup flow', () => {
     });
     await submit();
     expect(h.signUp).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('email step routing', () => {
+  it('takes an existing account directly to login and hands off its normalized email', async () => {
+    h.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ exists: true }),
+    });
+    field('email', '  Known@Example.com  ');
+    await submit();
+    expect(h.setEmail).toHaveBeenCalledWith('known@example.com');
+    expect(h.replace).toHaveBeenCalledWith('/login');
+    expect(h.signUp).not.toHaveBeenCalled();
+    expect(visibleHeading()).toBe('Créer un compte');
+  });
+  it.each([429, 503])(
+    'stays on email after status %s and allows retry',
+    async (status) => {
+      field('email', 'test@example.com');
+      h.fetch.mockResolvedValueOnce({ ok: false, status });
+      await submit();
+      expect(visibleHeading()).toBe('Créer un compte');
+      expect(h.replace).not.toHaveBeenCalled();
+      await submit();
+      expect(visibleHeading()).toBe('Votre mot de passe');
+    },
+  );
+  it('does not send invalid emails or duplicate requests', async () => {
+    field('email', 'bad');
+    await submit();
+    expect(h.fetch).not.toHaveBeenCalled();
+    field('email', 'test@example.com');
+    let finish!: (value: unknown) => void;
+    h.fetch.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const pending = submit();
+    await submit();
+    expect(h.fetch).toHaveBeenCalledOnce();
+    finish({ ok: true, json: async () => ({ exists: false }) });
+    await pending;
+    expect(visibleHeading()).toBe('Votre mot de passe');
   });
 });

@@ -12,9 +12,11 @@ import { safeRedirectPath } from '@/lib/security/redirect';
 type Mode = 'login' | 'signup' | 'forgot';
 
 import { authErrorMessage } from '@/lib/auth/errors';
+import { useAuthHandoff } from './AuthHandoff';
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const authArrival = useAuthArrival();
+  const handoff = useAuthHandoff();
   const search = useSearchParams();
   const router = useRouter();
   const [entering, startEntering] = useTransition();
@@ -91,6 +93,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         if (authError) throw authError;
         if (!data.session)
           throw new Error('La session n’a pas pu être créée. Réessaie.');
+        handoff.setEmail('');
         const requested = search.get('next');
         const destination = safeRedirectPath(requested);
         if (destination.startsWith('/dashboard')) authArrival?.begin();
@@ -134,7 +137,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <h1>{title}</h1>
         <p>
           {mode === 'login'
-            ? 'Heureux de vous retrouver.'
+            ? handoff.email
+              ? 'Vous avez déjà un compte. Connectez-vous pour retrouver votre Qard.'
+              : 'Heureux de vous retrouver.'
             : mode === 'signup'
               ? 'Une carte à votre image. Des rencontres qui durent.'
               : 'Recevez un lien pour retrouver votre espace.'}
@@ -144,6 +149,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         Adresse e-mail
         <input
           name="email"
+          defaultValue={mode === 'login' ? handoff.email : ''}
           type="email"
           autoComplete="email"
           required

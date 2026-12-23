@@ -27,6 +27,7 @@ import {
 } from '@/lib/auth/signup';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 import styles from './signup-form.module.css';
+import { useAuthHandoff } from './AuthHandoff';
 
 const headings = [
   'Créer un compte',
@@ -54,6 +55,7 @@ export function SignupForm() {
   const [result, setResult] = useState<'session' | 'email' | null>(null);
   const [entering, startEntering] = useTransition();
   const router = useRouter();
+  const handoff = useAuthHandoff();
   const arrival = useAuthArrival();
   const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -90,6 +92,46 @@ export function SignupForm() {
     const message = signupError(step, fields);
     if (message) {
       setError(message);
+      return;
+    }
+    if (step === 0) {
+      busy.current = true;
+      setLoading(true);
+      setError('');
+      try {
+        const email = fields.email.trim().toLowerCase();
+        const response = await fetch('/api/auth/email-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) {
+          setError(
+            response.status === 429
+              ? 'Trop de vérifications. Patientez quelques minutes avant de réessayer.'
+              : 'Vérification indisponible. Réessayez dans un instant.',
+          );
+          return;
+        }
+        const { exists } = await response.json();
+        if (typeof exists !== 'boolean')
+          throw new Error('Invalid email status');
+        if (exists) {
+          handoff.setEmail(email);
+          startEntering(() => router.replace('/login'));
+        } else {
+          setStep(1);
+          setVisible(false);
+        }
+      } catch {
+        setError(
+          'Vérification indisponible. Vérifiez votre connexion et réessayez.',
+        );
+      } finally {
+        busy.current = false;
+        setLoading(false);
+      }
       return;
     }
     if (step < 2) {
@@ -327,7 +369,9 @@ export function SignupForm() {
               {pending
                 ? entering
                   ? 'Votre Qard arrive…'
-                  : 'Création en cours…'
+                  : step === 0
+                    ? 'Vérification…'
+                    : 'Création en cours…'
                 : result
                   ? 'Accéder à mon tableau de bord'
                   : step === 2
