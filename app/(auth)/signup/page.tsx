@@ -1,10 +1,10 @@
 import { Suspense } from 'react';
-import { AuthForm } from '@/components/auth/AuthForm';
+import { SignupForm } from '@/components/auth/SignupForm';
 export const metadata = { title: 'Créer ma Qard' };
 export default function SignupPage() {
   return (
     <Suspense>
-      <AuthForm mode="signup" />
+      <SignupForm />
     </Suspense>
   );
 }

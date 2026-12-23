@@ -1,0 +1,370 @@
+'use client';
+
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type SyntheticEvent,
+} from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  Loader2,
+  Mail,
+} from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import { authErrorMessage } from '@/lib/auth/errors';
+import {
+  signupError,
+  type SignupStep,
+  type SignupFields,
+} from '@/lib/auth/signup';
+import { useAuthArrival } from '@/components/qard/MotionProvider';
+import styles from './signup-form.module.css';
+
+const headings = [
+  'Créer un compte',
+  'Votre mot de passe',
+  'Confirmez le mot de passe',
+];
+const descriptions = [
+  'Une carte à votre image. Des rencontres qui durent.',
+  'Protégez votre espace Qard.',
+  'Encore une étape avant de vous retrouver.',
+];
+const names = ['email', 'password', 'confirmation'] as const;
+const labels = ['Adresse e-mail', 'Mot de passe', 'Confirmer le mot de passe'];
+
+export function SignupForm() {
+  const [step, setStep] = useState<SignupStep>(0);
+  const [fields, setFields] = useState<SignupFields>({
+    email: '',
+    password: '',
+    confirmation: '',
+  });
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<'session' | 'email' | null>(null);
+  const [entering, startEntering] = useTransition();
+  const router = useRouter();
+  const arrival = useAuthArrival();
+  const panel = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previous = useRef(0);
+  const busy = useRef(false);
+  const stage = result ? 3 : step;
+
+  useLayoutEffect(() => {
+    if (previous.current === stage) return;
+    const direction = stage > previous.current ? 1 : -1;
+    previous.current = stage;
+    // Focus the heading without opening the mobile keyboard or jumping scroll.
+    heading.current?.focus({ preventScroll: true });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animation = panel.current?.animate(
+      [
+        { opacity: 0.6, transform: `translate3d(${direction * 10}px, 0, 0)` },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ],
+      { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+    );
+    return () => animation?.cancel();
+  }, [stage]);
+
+  function move(next: SignupStep) {
+    if (busy.current || entering) return;
+    setError('');
+    setVisible(false);
+    setStep(next);
+  }
+  async function submit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy.current || entering || result) return;
+    const message = signupError(step, fields);
+    if (message) {
+      setError(message);
+      return;
+    }
+    if (step < 2) {
+      move((step + 1) as SignupStep);
+      return;
+    }
+    busy.current = true;
+    setLoading(true);
+    setError('');
+    try {
+      const { data, error: failure } = await createClient().auth.signUp({
+        email: fields.email.trim(),
+        password: fields.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+        },
+      });
+      if (failure) throw failure;
+      if (!data.user && !data.session) throw new Error('Missing signup result');
+      // Confirmation-required projects must never promise authenticated access.
+      setResult(data.session ? 'session' : 'email');
+      setFields((current) => ({ ...current, password: '', confirmation: '' }));
+    } catch (caught) {
+      setError(authErrorMessage(caught));
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  }
+  async function googleSignIn() {
+    if (busy.current) return;
+    busy.current = true;
+    setLoading(true);
+    setError('');
+    try {
+      const { error: failure } = await createClient().auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+        },
+      });
+      if (failure) throw failure;
+    } catch (caught) {
+      setError(authErrorMessage(caught));
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  }
+  function enter() {
+    if (entering) return;
+    arrival?.begin();
+    startEntering(() => router.replace('/onboarding'));
+  }
+  const validPassword = fields.password.length >= 8;
+  const matches =
+    !!fields.confirmation && fields.password === fields.confirmation;
+  const pending = loading || entering;
+  return (
+    <form
+      className={`auth-form auth-form-card ${styles.form}`}
+      onSubmit={submit}
+      noValidate
+      aria-busy={pending}
+    >
+      <div className={styles.topline}>
+        <span className="auth-kicker">VOTRE ESPACE QARD</span>
+        <div
+          className={styles.progress}
+          aria-label={
+            result ? 'Inscription terminée' : `Étape ${step + 1} sur 3`
+          }
+        >
+          <span>{result ? 'Terminé' : `Étape ${step + 1} sur 3`}</span>
+          <ol aria-hidden="true">
+            {[0, 1, 2].map((index) => (
+              <li
+                key={index}
+                data-state={
+                  stage > index ? 'done' : stage === index ? 'current' : 'next'
+                }
+              >
+                {stage > index && <Check size={12} />}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+      <div ref={panel} className={styles.stage}>
+        <div className="auth-heading">
+          <h1 ref={heading} tabIndex={-1}>
+            {result
+              ? result === 'session'
+                ? 'Votre compte est créé'
+                : 'Confirmez votre e-mail'
+              : headings[step]}
+          </h1>
+          <p>
+            {result
+              ? result === 'session'
+                ? 'Bienvenue sur Qard. Votre nouvelle façon de vous présenter commence ici.'
+                : 'Un lien vous attend dans votre boîte mail pour activer votre compte.'
+              : descriptions[step]}
+          </p>
+        </div>
+        {result ? (
+          <output className={styles.success}>
+            <span className={styles.successMark}>
+              {result === 'session' ? <Check /> : <Mail />}
+            </span>
+            {result === 'email' && (
+              <p>
+                Consultez votre messagerie, y compris les courriers
+                indésirables.
+              </p>
+            )}
+          </output>
+        ) : (
+          <div className={styles.fields}>
+            {/* Keep field values mounted for autofill; only the current field is interactive. */}
+            {names.map((name, index) => (
+              <label
+                key={name}
+                hidden={step !== index}
+                htmlFor={`signup-${name}`}
+              >
+                {labels[index]}
+                <span className="password-field">
+                  <input
+                    id={`signup-${name}`}
+                    name={name}
+                    type={
+                      index === 0
+                        ? 'email'
+                        : step === index && visible
+                          ? 'text'
+                          : 'password'
+                    }
+                    autoComplete={index === 0 ? 'email' : 'new-password'}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                    disabled={pending || step !== index}
+                    value={fields[name]}
+                    minLength={index ? 8 : undefined}
+                    placeholder={
+                      index === 0
+                        ? 'vous@exemple.fr'
+                        : index === 1
+                          ? '8 caractères minimum'
+                          : 'Répétez votre mot de passe'
+                    }
+                    aria-invalid={step === index && !!error}
+                    aria-describedby={
+                      step === index
+                        ? error
+                          ? 'signup-error'
+                          : index
+                            ? 'signup-hint'
+                            : undefined
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      setFields((current) => ({
+                        ...current,
+                        [name]: event.target.value,
+                      }));
+                      setError('');
+                    }}
+                  />
+                  {index > 0 && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => setVisible((value) => !value)}
+                      aria-label={
+                        visible
+                          ? 'Masquer le mot de passe'
+                          : 'Afficher le mot de passe'
+                      }
+                      aria-pressed={visible}
+                    >
+                      {visible ? <EyeOff /> : <Eye />}
+                    </button>
+                  )}
+                </span>
+              </label>
+            ))}
+            <div className={styles.feedback} aria-live="polite">
+              {error ? (
+                <p id="signup-error" role="alert" className={styles.error}>
+                  {error}
+                </p>
+              ) : (
+                step > 0 && (
+                  <p
+                    id="signup-hint"
+                    data-valid={step === 1 ? validPassword : matches}
+                  >
+                    {(step === 1 ? validPassword : matches) && (
+                      <Check size={14} />
+                    )}
+                    {step === 1
+                      ? '8 caractères minimum'
+                      : matches
+                        ? 'Les mots de passe correspondent.'
+                        : 'Saisissez à nouveau votre mot de passe.'}
+                  </p>
+                )
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className={styles.actions}>
+        {!result && step === 2 && (
+          <p className="auth-legal-note">
+            En créant votre compte, vous acceptez les{' '}
+            <Link href="/terms">conditions d’utilisation</Link> et la{' '}
+            <Link href="/privacy">politique de confidentialité</Link>.
+          </p>
+        )}
+        {result === 'email' ? (
+          <Link href="/login" className={styles.primary}>
+            Retour à la connexion <ArrowRight />
+          </Link>
+        ) : (
+          <button
+            type={result ? 'button' : 'submit'}
+            onClick={result ? enter : undefined}
+            className={styles.primary}
+            disabled={pending}
+          >
+            <span>
+              {pending
+                ? entering
+                  ? 'Votre Qard arrive…'
+                  : 'Création en cours…'
+                : result
+                  ? 'Accéder à mon tableau de bord'
+                  : step === 2
+                    ? 'Créer mon compte'
+                    : 'Continuer'}
+            </span>
+            {pending ? <Loader2 className="spin" /> : <ArrowRight />}
+          </button>
+        )}
+        {!result &&
+          step === 0 &&
+          process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
+            <button
+              type="button"
+              disabled={pending}
+              className={styles.google}
+              onClick={googleSignIn}
+            >
+              Continuer avec Google
+            </button>
+          )}
+        {!result &&
+          (step === 0 ? (
+            <footer>
+              Déjà un compte ? <Link href="/login">Se connecter</Link>
+            </footer>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              className={styles.back}
+              onClick={() => move((step - 1) as SignupStep)}
+            >
+              <ArrowLeft size={18} /> Retour
+            </button>
+          ))}
+      </div>
+    </form>
+  );
+}

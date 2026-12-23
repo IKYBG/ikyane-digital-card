@@ -548,20 +548,30 @@ html:has(.dashboard-shell) {
   scrollbar-gutter: stable;
 }
 
-/* Full-bleed paper needs 14px of overscan for the 12px route translation.
-   Equal extra padding preserves every control's original position. */
+/* Both halves of the contact paper must cover the route's 8px travel.
+   The lower list previously stopped at the viewport edge, exposing the dark
+   shell. Equal padding preserves the controls' resting positions. */
 .dashboard-shell {
   overflow-x: clip;
 }
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .q-link-form .link-entry-surface {
     margin-inline: -42px;
     padding-inline: 14px;
+  }
+  .dashboard-shell .q-links-layout > .contacts-panel {
+    margin-inline: -42px;
+    padding-inline: 42px;
+    border-radius: 0;
   }
 }
 @media (max-width: 380px) {
   .q-link-form .link-entry-surface {
     margin-inline: -36px;
+  }
+  .dashboard-shell .q-links-layout > .contacts-panel {
+    margin-inline: -36px;
+    padding-inline: 36px;
   }
 }
 

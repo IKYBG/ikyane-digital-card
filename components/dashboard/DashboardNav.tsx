@@ -5,7 +5,7 @@ import Link from 'next/link';
 import * as motion from 'motion/react-m';
 import { AnimatePresence } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   ExternalLink,
@@ -19,7 +19,6 @@ import {
   Settings,
   X,
 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import { QardDialog } from '@/components/qard/QardDialog';
 import { NavBubble } from './NavBubble';
 import { QardLogo } from '@/components/qard/QardLogo';
@@ -74,7 +73,6 @@ export function DashboardNav({
 }) {
   const pathname = usePathname();
   const path = currentPath ?? pathname;
-  const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -84,10 +82,11 @@ export function DashboardNav({
     setSigningOut(true);
     setSignOutError('');
     try {
-      const { error } = await createClient().auth.signOut();
-      if (error) throw error;
-      router.push('/');
-      router.refresh();
+      const response = await fetch('/auth/signout', { method: 'POST' });
+      if (!response.ok) throw new Error('Sign out failed');
+      // A new document also discards the private Next router cache and the
+      // browser client's in-memory session; push + refresh could race here.
+      window.location.replace('/');
     } catch {
       setSignOutError('Déconnexion impossible. Réessayez.');
     } finally {
