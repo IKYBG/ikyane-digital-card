@@ -214,12 +214,12 @@ export function LinksManager({
             });
       const { data, error } = await query.select().single();
       if (!error && data) {
-        setLinks(
+        setLinks((current) =>
           editingId
-            ? links.map((item) =>
+            ? current.map((item) =>
                 item.id === editingId ? (data as SocialLink) : item,
               )
-            : [...links, data as SocialLink],
+            : [...current, data as SocialLink],
         );
         setValue('');
         setLabel('');
@@ -245,6 +245,7 @@ export function LinksManager({
     }
   }
   function edit(link: SocialLink) {
+    if (saving.current) return;
     setSavedContact(null);
     setChoosing(false);
     setPendingDeleteId(null);
@@ -449,6 +450,7 @@ export function LinksManager({
                       ? 'Adresse du lien'
                       : `Identifiant ${platformLabels[platform]}`}
                 <input
+                  disabled={busy}
                   type={contactInputType(platform)}
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
@@ -479,6 +481,7 @@ export function LinksManager({
               <label>
                 Libellé <span>(facultatif)</span>
                 <input
+                  disabled={busy}
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder={platformLabels[platform]}
