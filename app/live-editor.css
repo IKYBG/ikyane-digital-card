@@ -308,3 +308,205 @@
     animation: none;
   }
 }
+
+/* A contact has its own reading row and a separate, touch-sized action row. */
+.dashboard-shell .q-links-layout .contact-row {
+  grid-template-columns: 36px minmax(0, 1fr) 44px;
+  gap: 0 10px;
+  padding: 12px 12px 0;
+  border: 1px solid #30363814;
+  border-radius: 22px;
+  color: #303638;
+  box-shadow: 0 3px 10px -8px #141c1840;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: border-color 160ms ease;
+}
+.dashboard-shell .q-links-layout .contact-row[data-dragging] {
+  position: relative;
+  z-index: 2;
+  border-color: #777f78;
+  box-shadow: 0 8px 18px -8px #141c1833;
+}
+.dashboard-shell .contact-row .contact-row-platform {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  color: #303638;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.dashboard-shell .contact-row .contact-row-identity {
+  padding: 3px 0;
+}
+.dashboard-shell .contact-row strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+.dashboard-shell .contact-row small {
+  max-width: 100%;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #747a76;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+.dashboard-shell .contact-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #59615b;
+  font: inherit;
+  font-size: 12px;
+}
+.dashboard-shell .contact-row .contact-row-drag {
+  padding: 0;
+  color: #8a918b;
+  align-self: start;
+}
+.dashboard-shell .contact-row .contact-row-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px 0;
+  border-top: 1px solid #3036380d;
+}
+.contact-row-visibility {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 12px;
+  color: #666e67;
+  cursor: pointer;
+}
+.contact-row-visibility input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.contact-row-switch {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 30px;
+  height: 19px;
+  border: 1px solid #aeb5ae;
+  border-radius: 99px;
+  background: #dce1db;
+  transition: background-color 160ms ease;
+}
+.contact-row-switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #151c1820;
+  transition: transform 160ms ease;
+}
+.contact-row-visibility input:checked + .contact-row-switch {
+  border-color: #49534b;
+  background: #49534b;
+}
+.contact-row-visibility input:checked + .contact-row-switch::before {
+  transform: translateX(11px);
+}
+.contact-row-visibility input:focus-visible + .contact-row-switch {
+  outline: 2px solid #303638;
+  outline-offset: 3px;
+}
+.dashboard-shell .contact-row button:focus-visible {
+  outline: 2px solid #303638;
+  outline-offset: -2px;
+}
+.dashboard-shell .contact-row .contact-row-delete {
+  color: #7a817b;
+}
+.dashboard-shell .contact-row .contact-row-confirm {
+  grid-column: 1 / -1;
+  border-top: 1px solid #3036380d;
+  margin-top: 10px;
+  padding: 10px 0 6px;
+}
+.contact-row-confirm p {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+.contact-row-confirm > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dashboard-shell .contact-row .contact-row-delete-confirm {
+  background: #303638;
+  color: #fff;
+  padding-inline: 16px;
+}
+.dashboard-shell .q-links-layout .list-heading > span {
+  flex-shrink: 0;
+  width: auto;
+  height: auto;
+  background: transparent;
+  padding: 0;
+  color: #7a817b;
+  font-size: 12px;
+  border-radius: 0;
+}
+@media (hover: hover) {
+  .dashboard-shell .contact-row button:hover {
+    background: #f0f2ee;
+  }
+  .dashboard-shell .contact-row .contact-row-delete:hover {
+    color: #8e4038;
+    background: #faf0ee;
+  }
+  .dashboard-shell .contact-row .contact-row-delete-confirm:hover {
+    background: #48504a;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-row-switch,
+  .contact-row-switch::before {
+    transition: none;
+  }
+}
+
+.dashboard-shell .contact-row .contact-row-edit {
+  flex-shrink: 0;
+  padding-inline: 5px;
+}
+.dashboard-shell .contact-row .contact-row-delete {
+  flex-shrink: 0;
+}
+.dashboard-shell .contact-row button > svg {
+  flex-shrink: 0;
+}

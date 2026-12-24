@@ -149,3 +149,14 @@ it('keeps success in the form and returns to the catalog only on request', async
     nodes(render()).find((n) => n.props.onChoose)?.props.addedPlatforms,
   ).toEqual(['instagram', 'instagram']);
 });
+
+it('keeps delete confirmation in the contact row and allows cancellation', async () => {
+  const row = () => nodes(render()).find((n) => n.props.link?.id === 'one')!;
+  row().props.onDelete('one');
+  await settle();
+  expect(row().props.confirmingDelete).toBe(true);
+  row().props.onCancelDelete();
+  expect(row().props.confirmingDelete).toBe(false);
+  expect(row().props.link.id).toBe('one');
+  expect(h.refresh).not.toHaveBeenCalled();
+});

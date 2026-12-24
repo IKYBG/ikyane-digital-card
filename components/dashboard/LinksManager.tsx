@@ -1,4 +1,5 @@
 'use client';
+import { ContactRow } from './ContactRow';
 import { ContactAddedFeedback } from './ContactAddedFeedback';
 import { sameContact } from '@/lib/qard/contact-identity';
 import { PlatformPicker } from './PlatformPicker';
@@ -9,98 +10,39 @@ import { useState, useId, useRef, useEffect } from 'react';
 import * as motion from 'motion/react-m';
 import { AnimatePresence, LazyMotion, domMax } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
-import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  type DragEndEvent,
+} from '@dnd-kit/core';
 import {
   SortableContext,
   arrayMove,
   verticalListSortingStrategy,
-  useSortable,
+  sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import {
-  ArrowRight,
-  ArrowLeft,
-  Check,
-  GripVertical,
-  Loader2,
-  Pencil,
-  Plus,
-  Save,
-  Trash2,
-} from 'lucide-react';
+import { ArrowRight, ArrowLeft, Loader2, Plus, Save } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { normalizeSocialUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
 import { socialLinkSchema } from '@/lib/qard/validation';
 import type { Appearance, Profile, SocialLink } from '@/types/database';
 
+const contactSensors = [
+  { sensor: PointerSensor, options: { activationConstraint: { distance: 6 } } },
+  {
+    sensor: KeyboardSensor,
+    options: { coordinateGetter: sortableKeyboardCoordinates },
+  },
+];
+
 function contactInputType(platform: string) {
   if (platform === 'email') return 'email';
   if (platform === 'phone' || platform === 'whatsapp') return 'tel';
   if (platform === 'website' || platform === 'custom') return 'url';
   return 'text';
-}
-function SortableLink({
-  link,
-  onDelete,
-  onToggle,
-  onEdit,
-  confirmingDelete,
-}: {
-  link: SocialLink;
-  onDelete: (id: string) => void;
-  onToggle: (link: SocialLink) => void;
-  onEdit: (link: SocialLink) => void;
-  confirmingDelete: boolean;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id: link.id });
-  return (
-    <article
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className="sortable-link"
-    >
-      <button
-        className="drag-handle"
-        {...attributes}
-        {...listeners}
-        aria-label="Déplacer"
-      >
-        <GripVertical size={18} />
-      </button>
-      <span className="link-platform">
-        <SocialIcon platform={link.platform} />
-      </span>
-      <div>
-        <strong>{link.label || platformLabels[link.platform]}</strong>
-        <small>{link.username || link.url}</small>
-      </div>
-      <label className="mini-switch">
-        <input
-          aria-label={`${link.enabled ? 'Masquer' : 'Afficher'} ${link.label || platformLabels[link.platform]}`}
-          type="checkbox"
-          checked={link.enabled}
-          onChange={() => onToggle(link)}
-        />
-        <i />
-      </label>
-      <button
-        className="edit-link"
-        onClick={() => onEdit(link)}
-        aria-label="Modifier"
-      >
-        <Pencil size={16} />
-      </button>
-      <button
-        className={`icon-danger${confirmingDelete ? ' confirming' : ''}`}
-        onClick={() => onDelete(link.id)}
-        aria-label={confirmingDelete ? 'Confirmer la suppression' : 'Supprimer'}
-      >
-        {confirmingDelete ? <Check size={17} /> : <Trash2 size={17} />}
-      </button>
-    </article>
-  );
 }
 export function LinksManager({
   profile,
@@ -263,7 +205,6 @@ export function LinksManager({
     if (pending.current.has(id)) return;
     if (pendingDeleteId !== id) {
       setPendingDeleteId(id);
-      flash('Appuyez à nouveau pour confirmer la suppression');
       return;
     }
     pending.current.add(id);
@@ -525,11 +466,14 @@ export function LinksManager({
               <span className="panel-kicker">Visible sur votre Qard</span>
               <h2>Mes contacts</h2>
             </div>
-            <span>{links.length}</span>
+            <span>
+              {links.length} {links.length === 1 ? 'contact' : 'contacts'}
+            </span>
           </div>
           {links.length ? (
             <DndContext
               id={dndId}
+              sensors={contactSensors}
               collisionDetection={closestCenter}
               onDragEnd={dragEnd}
             >
@@ -548,11 +492,12 @@ export function LinksManager({
                         exit={{ opacity: 0, height: 0 }}
                         transition={qardMotion.spring}
                       >
-                        <SortableLink
+                        <ContactRow
                           link={link}
                           onDelete={remove}
                           onToggle={toggle}
                           onEdit={edit}
+                          onCancelDelete={() => setPendingDeleteId(null)}
                           confirmingDelete={pendingDeleteId === link.id}
                         />
                       </motion.div>

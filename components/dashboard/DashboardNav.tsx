@@ -9,6 +9,9 @@ import { qardMotion } from '@/lib/qard/motion';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
+  ArrowUpRight,
+  ChevronRight,
+  Settings2,
   ExternalLink,
   Home,
   Menu,
@@ -255,7 +258,7 @@ export function DashboardNav({
           >
             <header>
               <div>
-                <span>Qard</span>
+                <QardLogo linked={false} className="qard-menu-brand" />
                 <h2 id="mobile-more-title">Votre espace</h2>
               </div>
               <button
@@ -263,7 +266,7 @@ export function DashboardNav({
                 onClick={() => setMoreOpen(false)}
                 aria-label="Fermer le menu"
               >
-                <X size={19} />
+                <X size={20} strokeWidth={1.7} />
               </button>
             </header>
             <nav aria-label="Navigation secondaire">
@@ -272,36 +275,51 @@ export function DashboardNav({
                 prefetch={true}
                 onClick={() => setMoreOpen(false)}
               >
-                <BarChart3 size={19} />
+                <BarChart3 size={21} strokeWidth={1.7} aria-hidden="true" />
                 <span>
                   <b>Statistiques</b>
                   <small>Suivre les vues et les clics</small>
                 </span>
-                <Chevron />
+                <ChevronRight
+                  className="qard-menu-chevron"
+                  size={17}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
               </Link>
               <Link
                 href="/dashboard/qr"
                 prefetch={true}
                 onClick={() => setMoreOpen(false)}
               >
-                <QrCode size={19} />
+                <QrCode size={21} strokeWidth={1.7} aria-hidden="true" />
                 <span>
                   <b>Mon QR code</b>
                   <small>Télécharger et partager</small>
                 </span>
-                <Chevron />
+                <ChevronRight
+                  className="qard-menu-chevron"
+                  size={17}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
               </Link>
               <Link
                 href="/dashboard/settings"
                 prefetch={true}
                 onClick={() => setMoreOpen(false)}
               >
-                <Settings size={19} />
+                <Settings2 size={21} strokeWidth={1.7} aria-hidden="true" />
                 <span>
                   <b>Réglages</b>
                   <small>Adresse publique et compte</small>
                 </span>
-                <Chevron />
+                <ChevronRight
+                  className="qard-menu-chevron"
+                  size={17}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
               </Link>
               <Link
                 href={`/u/${slug}`}
@@ -310,12 +328,17 @@ export function DashboardNav({
                 prefetch={false}
                 onClick={() => setMoreOpen(false)}
               >
-                <ExternalLink size={19} />
+                <UserRound size={21} strokeWidth={1.7} aria-hidden="true" />
                 <span>
                   <b>Voir ma Qard</b>
                   <small>Ouvrir le profil public</small>
                 </span>
-                <Chevron />
+                <ArrowUpRight
+                  className="qard-menu-chevron"
+                  size={18}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
               </Link>
             </nav>
             <div className="qard-menu-footer">
@@ -335,13 +358,5 @@ export function DashboardNav({
         )}
       </AnimatePresence>
     </>
-  );
-}
-
-function Chevron() {
-  return (
-    <span className="qard-menu-chevron" aria-hidden="true">
-      ›
-    </span>
   );
 }
