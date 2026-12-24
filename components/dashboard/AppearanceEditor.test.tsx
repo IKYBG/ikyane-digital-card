@@ -148,3 +148,50 @@ it('keeps only the latest rapid choice while the return animation is in progress
   ).toBe(h.single.mock.calls[0][0].ornament);
   expect(h.single.mock.calls[0][0].ornament).toBe('aster');
 });
+
+it('preserves pending choices when an earlier network response arrives during a return', async () => {
+  let finishSave!: (value: unknown) => void;
+  h.single.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishSave = resolve;
+      }),
+  );
+  const tree = render();
+  const controller = tree.find((n) => n.props.controllerRef)!.props
+    .controllerRef;
+  controller.current = { showFront: () => Promise.resolve() };
+  tree.filter((n) => n.props.className === 'qstyle-choice')[1].props.onClick();
+  await tick();
+  expect(h.single).toHaveBeenCalledTimes(1);
+  let finishTurn!: () => void;
+  const returning = new Promise<void>((resolve) => {
+    finishTurn = resolve;
+  });
+  controller.current = { showFront: () => returning };
+  render()
+    .find((n) => n.props.id === 'style-theme')!
+    .props.onClick();
+  render()
+    .find(
+      (n) =>
+        n.props.className === 'qstyle-choice' &&
+        n.props['aria-pressed'] === false,
+    )!
+    .props.onClick();
+  finishSave({ data: { ...appearance, ornament: 'flame' }, error: null });
+  await tick();
+  render()
+    .find((n) => n.props.id === 'style-motif')!
+    .props.onClick();
+  render()
+    .filter((n) => n.props.className === 'qstyle-choice')[2]
+    .props.onClick();
+  finishTurn();
+  await tick();
+  expect(h.single).toHaveBeenCalledTimes(2);
+  expect(h.single.mock.calls[1][0]).toMatchObject({
+    theme: 'qard-dark',
+    ornament: 'aster',
+  });
+});

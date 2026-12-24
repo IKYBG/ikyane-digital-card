@@ -49,6 +49,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     setAppearance(next);
     setStatus('Enregistrement…');
     const sequence = ++saveSequence.current;
+    const choiceAtSave = choiceSequence.current;
     const { id, profile_id, created_at, updated_at, ...payload } = next;
     void profile_id;
     void created_at;
@@ -61,7 +62,11 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     saveQueue.current = saveQueue.current
       .catch(() => undefined)
       .then(async () => {
-        if (sequence !== saveSequence.current) return;
+        if (
+          sequence !== saveSequence.current ||
+          choiceAtSave !== choiceSequence.current
+        )
+          return;
         const { data: saved, error } = await createClient()
           .from('qard_appearance')
           .update(parsed.data)
@@ -69,7 +74,11 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           .eq('profile_id', data.profile.id)
           .select()
           .single();
-        if (sequence !== saveSequence.current) return;
+        if (
+          sequence !== saveSequence.current ||
+          choiceAtSave !== choiceSequence.current
+        )
+          return;
         if (error || !saved) {
           setStatus(
             error?.message
@@ -84,7 +93,10 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         router.refresh();
       })
       .catch(() => {
-        if (sequence === saveSequence.current)
+        if (
+          sequence === saveSequence.current &&
+          choiceAtSave === choiceSequence.current
+        )
           setStatus('Erreur d’enregistrement. Réessayez.');
       });
     await saveQueue.current;
