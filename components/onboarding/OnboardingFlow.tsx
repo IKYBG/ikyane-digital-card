@@ -73,7 +73,16 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
   const [leaving, setLeaving] = useState(false);
   const [firstName, setFirstName] = useState(profile.first_name ?? '');
   const [lastName, setLastName] = useState(profile.last_name ?? '');
-  const customName = useRef(false);
+  const customName = useRef(
+    Boolean(
+      (profile.first_name || profile.last_name) &&
+      profile.display_name.trim() !==
+        [profile.first_name, profile.last_name]
+          .map((part) => part?.trim())
+          .filter(Boolean)
+          .join(' '),
+    ),
+  );
   const locked = useRef(false);
   const savedContact = useRef('');
   const panel = useRef<HTMLDivElement>(null);
@@ -341,7 +350,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                 />
               </label>
               <label htmlFor="onboarding-last-name">
-                Nom <small>(facultatif)</small>
+                Nom (facultatif)
                 <input
                   type="text"
                   id="onboarding-last-name"
