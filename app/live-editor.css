@@ -157,132 +157,15 @@
     transform: translateY(0);
   }
 }
-@media (max-width: 1000px) {
-  .dashboard-shell .qstyle-canvas-layout {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-  .qstyle-mobile-canvas {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-    width: 100%;
-    background: var(--q-personal-backdrop, #e9e9e6);
-    border-radius: 26px 26px 0 0;
-    padding: 12px 12px 6px;
-  }
-  .qstyle-mobile-canvas .live-card-miniature {
-    height: clamp(200px, 43svh, 430px);
-  }
-  .qstyle-mobile-canvas p {
-    font-size: 11px;
-    text-align: center;
-    margin: 8px 0;
-    color: var(--q-personal-ink, #333);
-  }
-  .qstyle-canvas-layout .qstyle-controls {
-    width: 100%;
-    position: relative;
-    z-index: 3;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-studio {
-    margin: 0;
-    padding: 14px;
-    border-radius: 24px;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-studio-head {
-    padding-bottom: 10px;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-studio-head h2 {
-    font-size: 18px;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-tabs {
-    position: static;
-    margin-bottom: 12px;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-motif-grid {
-    display: grid;
-    grid-template-rows: 1fr;
-    grid-auto-flow: column;
-    grid-auto-columns: 100px;
-    grid-template-columns: none;
-    gap: 12px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    padding: 3px 3px 12px;
-  }
-  .qstyle-canvas-layout .qstyle-choice {
-    scroll-snap-align: start;
-  }
-  .qstyle-canvas-layout .qstyle-sample {
-    height: 112px;
-    min-height: 0;
-  }
-  .qstyle-canvas-layout .qstyle-choice-label {
-    font-size: 11px;
-  }
-  .q-links-layout:has(.contact-saved-message) {
-    padding-bottom: 65px;
-  }
+/* Motifs: keep the card at its real reading width. Only the tool strip is compact. */
+.live-card-readable > article {
+  --card-space: clamp(340px, calc(100svh - 410px), 540px) !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .contact-preview-sheet {
-    animation: none;
-  }
+.live-card-readable {
+  pointer-events: none;
 }
-@media (max-width: 1000px) {
-  .dashboard-shell .qstyle-canvas-layout {
-    height: max(390px, calc(100svh - 170px));
-  }
-  .dashboard-shell .qstyle-mobile-canvas {
-    flex: 1;
-    min-height: 130px;
-    position: relative;
-    top: auto;
-    display: flex;
-    flex-direction: column;
-    background: #e6e7e3;
-  }
-  .qstyle-mobile-canvas .live-card-miniature {
-    height: auto;
-    min-height: 100px;
-    flex: 1;
-  }
-  .qstyle-mobile-canvas p {
-    color: #50544d;
-    flex-shrink: 0;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-tabs button {
-    flex-direction: row;
-    min-height: 36px;
-    padding: 5px;
-    gap: 6px;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-tabs {
-    padding: 3px;
-    margin-bottom: 8px;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-choice {
-    padding: 8px;
-    gap: 6px;
-  }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-sample {
-    height: 90px;
-    aspect-ratio: auto;
-    flex-shrink: 0;
-  }
-  .qstyle-canvas-layout .qstyle-choice-label {
-    min-height: 28px;
-    line-height: 14px;
-  }
-}
-
-@media (max-width: 1000px) {
-  .dashboard-main:has(.qstyle-canvas-layout) .dashboard-header {
-    display: none;
-  }
+.platform-added {
+  position: static;
 }
 .contact-preview-sheet .contact-preview-handle {
   font-size: 13px;
@@ -293,48 +176,97 @@
   margin: 7px 0 0;
 }
 @media (max-width: 1000px) {
-  .dashboard-shell .qstyle-canvas-layout .qstyle-studio-head {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 4px;
-    padding-bottom: 6px;
-  }
-  .qstyle-canvas-layout .qstyle-studio-head h2 {
+  .dashboard-main:has(.qstyle-canvas-layout) .dashboard-header {
     display: none;
   }
-  .qstyle-canvas-layout .qstyle-studio-head output {
-    grid-column: 1;
-    grid-row: 1;
+  .dashboard-shell .qstyle-canvas-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
-  .qstyle-canvas-layout .qstyle-mobile-preview {
-    grid-column: 2;
-    grid-row: 1;
+  .dashboard-shell .qstyle-mobile-canvas {
+    width: 100%;
+    padding: 0;
+    background: transparent;
   }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-sample {
-    height: 80px;
+  .qstyle-canvas-layout .qstyle-controls {
+    width: 100%;
+    position: relative;
   }
-  .dashboard-shell .qstyle-canvas-layout .qstyle-choice-label {
-    min-height: 16px;
-    white-space: nowrap;
-    font-size: 10px;
+  .dashboard-shell .qstyle-canvas-layout .qstyle-studio {
+    margin: 0;
+    padding: 12px;
+    border-radius: 24px;
   }
-  .qstyle-mobile-canvas {
-    border-radius: 26px;
+  .dashboard-shell .qstyle-canvas-layout .qstyle-studio-head {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 4px 6px;
+    min-height: 20px;
   }
-}
-.platform-added {
-  position: static;
-}
-@media (max-width: 1000px) {
   .qstyle-canvas-layout .qstyle-studio-head h2 {
-    display: block;
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  .qstyle-canvas-layout .qstyle-studio-head output {
+    font-size: 12px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-tabs {
+    position: static;
+    padding: 3px;
+    margin-bottom: 8px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-tabs button {
+    flex-direction: row;
+    min-height: 40px;
+    padding: 5px;
+    gap: 6px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-motif-grid {
+    display: grid;
+    grid-template-rows: 1fr;
+    grid-auto-flow: column;
+    grid-auto-columns: 80px;
+    grid-template-columns: none;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding: 3px;
+    scrollbar-width: none;
+  }
+  .qstyle-canvas-layout .qstyle-motif-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-choice {
+    padding: 6px;
+    gap: 5px;
+    scroll-snap-align: start;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-sample {
+    height: 58px;
+    min-height: 0;
+    aspect-ratio: auto;
+    flex-shrink: 0;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-choice-label {
+    min-height: 18px;
+    font-size: 11px;
+    line-height: 16px;
     white-space: nowrap;
   }
+  .q-links-layout:has(.contact-saved-message) {
+    padding-bottom: 65px;
+  }
 }
+@media (prefers-reduced-motion: reduce) {
+  .contact-preview-sheet {
+    animation: none;
+  }
+}
+
+/* Branding belongs to the public card, not the editing canvas. */
+.live-card-readable > article > a { display: none; }

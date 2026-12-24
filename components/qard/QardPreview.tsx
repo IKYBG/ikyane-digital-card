@@ -84,7 +84,7 @@ export const QardPreview = memo(function QardPreview({
         'instagram',
     ),
   );
-  const [contactPage, setContactPage] = useState(0);
+  const [contactPage, setContactPage] = useState(focusLinkId ? -1 : 0);
   const [pageSize, setPageSize] = useState(5);
   const contactViewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -270,7 +270,9 @@ export const QardPreview = memo(function QardPreview({
     ? active.links.findIndex((link) => link.id === focusLinkId)
     : -1;
   const page = Math.min(
-    focusedIndex >= 0 ? Math.floor(focusedIndex / pageSize) : contactPage,
+    contactPage < 0 && focusedIndex >= 0
+      ? Math.floor(focusedIndex / pageSize)
+      : Math.max(0, contactPage),
     lastPage,
   );
   const shownLinks = active.links.slice(page * pageSize, (page + 1) * pageSize);

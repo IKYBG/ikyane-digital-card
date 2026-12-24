@@ -93,7 +93,12 @@ export function ContactPreviewSheet({
             >
               Continuer mes ajouts
             </button>
-            <QardPreviewDialog data={data} label="Agrandir" />
+            <QardPreviewDialog
+              data={data}
+              label="Agrandir"
+              initialSide="back"
+              focusLinkId={linkId}
+            />
           </footer>
         </>
       ) : (

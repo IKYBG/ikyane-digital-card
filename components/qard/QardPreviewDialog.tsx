@@ -20,10 +20,14 @@ export function QardPreviewDialog({
   data,
   label = 'Voir ma Qard',
   triggerClassName,
+  initialSide = 'front',
+  focusLinkId,
 }: {
   data: QardData;
   label?: string;
   triggerClassName?: string;
+  initialSide?: 'front' | 'back';
+  focusLinkId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -120,7 +124,11 @@ export function QardPreviewDialog({
                 >
                   <X size={22} />
                 </button>
-                <Preview data={data} />
+                <Preview
+                  data={data}
+                  initialSide={initialSide}
+                  focusLinkId={focusLinkId}
+                />
               </BannerScene>
             </div>
           </QardDialog>

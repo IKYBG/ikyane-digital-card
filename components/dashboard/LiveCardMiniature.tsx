@@ -11,10 +11,12 @@ export function LiveCardMiniature({
   data,
   side = 'front',
   focusLinkId,
+  fullSize = false,
 }: {
   data: QardData;
   side?: 'front' | 'back';
   focusLinkId?: string;
+  fullSize?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,7 +30,7 @@ export function LiveCardMiniature({
   const [scale, setScale] = useState(0.5);
   useEffect(() => {
     const node = box.current;
-    if (!node) return;
+    if (!node || fullSize) return;
     const measure = () =>
       setScale(
         Math.max(
@@ -40,18 +42,22 @@ export function LiveCardMiniature({
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [fullSize]);
   return (
     <div
       ref={box}
-      className="live-card-miniature"
+      className={fullSize ? 'live-card-full' : 'live-card-miniature'}
       aria-label={`Aperçu ${side === 'front' ? 'du recto' : 'des contacts'} de votre carte`}
     >
       <div
-        className="live-card-canvas"
+        className={fullSize ? 'live-card-readable' : 'live-card-canvas'}
         inert
         aria-hidden="true"
-        style={{ transform: `translateX(-50%) scale(${scale})` }}
+        style={
+          fullSize
+            ? undefined
+            : { transform: `translateX(-50%) scale(${scale})` }
+        }
       >
         <Preview
           key={focusLinkId ?? side}

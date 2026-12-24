@@ -87,17 +87,18 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           className="qstyle-mobile-canvas"
           aria-label="Votre motif en direct"
         >
-          <LiveCardMiniature data={preview} />
-          <p>Choisissez un motif : votre carte change ici.</p>
+          <LiveCardMiniature data={preview} fullSize />
         </aside>
       )}
       <div className="qstyle-controls">
         <section className="qstyle-studio qstyle-refined">
           <header className="qstyle-studio-head">
             <h2>Votre carte</h2>
-            <div className="qstyle-mobile-preview">
-              <QardPreviewDialog data={preview} label="Aperçu" />
-            </div>
+            {!(isMobile && section === 'motif') && (
+              <div className="qstyle-mobile-preview">
+                <QardPreviewDialog data={preview} label="Aperçu" />
+              </div>
+            )}
             <output
               aria-live="polite"
               className={status.startsWith('Erreur') ? 'is-error' : ''}
