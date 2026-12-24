@@ -17,6 +17,9 @@
     alternate;
   animation-play-state: paused;
 }
+.frame[data-thumbnail='true'] {
+  animation: none;
+}
 .frame[data-motion='living'] {
   animation-play-state: running;
   will-change: transform;

@@ -38,19 +38,24 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   const content = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
   const animations = useRef<Animation[]>([]);
-  const frame = useRef(0);
+  const revision = useRef(0);
   const firstArrival = useRef(true);
   const previousPath = useRef(path);
   const direction = useRef(0);
 
   const cancel = useCallback(() => {
-    cancelAnimationFrame(frame.current);
+    revision.current += 1;
     animations.current.forEach((animation) => animation.cancel());
     animations.current = [];
   }, []);
   const reveal = useCallback(() => {
     cancel();
-    frame.current = requestAnimationFrame(() => {
+    // Coalesce the route commit and Suspense cleanup before the first paint.
+    // Prepare the starting transform in this commit turn, rather than leaving
+    // the resting position visible until a later animation frame.
+    const scheduled = revision.current;
+    queueMicrotask(() => {
+      if (scheduled !== revision.current) return;
       const node = content.current;
       if (!node || loading.current) return;
       const fromLogin =
@@ -82,6 +87,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
         );
         return;
       }
+      if (!offset) return;
       // Sidebar navigation stays opaque: fading the entire page exposed the
       // dark backdrop on every click, perceived as a black flash.
       animations.current = [
@@ -90,7 +96,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
             { transform: `translate3d(${offset}px, 0, 0)` },
             { transform: 'translate3d(0, 0, 0)' },
           ],
-          { duration: 360, easing: 'cubic-bezier(.22, 0, .2, 1)' },
+          { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' },
         ),
       ];
     });

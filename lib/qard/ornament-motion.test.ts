@@ -27,7 +27,7 @@ describe('cached ornament surfaces', () => {
       }
     }
   });
-  it('avoids lighting buffers in the twelve small picker thumbnails', () => {
+  it('reserves thumbnail bounds without painting offscreen paths on the server', () => {
     const html = renderToStaticMarkup(
       createElement(CardOrnament, {
         motif: 'silk',
@@ -35,10 +35,12 @@ describe('cached ornament surfaces', () => {
         thumbnail: true,
       }),
     );
-    expect(html.match(/<use /g)).toHaveLength(1);
+    expect(html).toContain('<svg');
+    expect(html).not.toContain('<path');
+    expect(html).not.toContain('<use');
     expect(html).not.toContain('<filter');
     expect(html).not.toContain('<mask');
-    expect(html.match(/<linearGradient /g)).toHaveLength(1);
+    expect(html).not.toContain('<linearGradient');
     expect(html).not.toContain('<feSpecularLighting');
   });
   it('does not animate a still thumbnail or emit a frame for no ornament', () => {

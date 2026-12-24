@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -52,6 +53,7 @@ export function SignupForm() {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [result, setResult] = useState<'session' | 'email' | null>(null);
   const [entering, startEntering] = useTransition();
   const router = useRouter();
@@ -80,6 +82,16 @@ export function SignupForm() {
     return () => animation?.cancel();
   }, [stage]);
 
+  useEffect(() => {
+    if (!redirecting) return;
+    // Let the explanation be read, while the login route prefetches. Keep the
+    // same short reading time with reduced motion; only movement is removed.
+    const timer = setTimeout(() => {
+      startEntering(() => router.replace('/login'));
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [redirecting, router]);
+
   function move(next: SignupStep) {
     if (busy.current || entering) return;
     setError('');
@@ -88,7 +100,7 @@ export function SignupForm() {
   }
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || entering || result) return;
+    if (busy.current || entering || redirecting || result) return;
     const message = signupError(step, fields);
     if (message) {
       setError(message);
@@ -119,7 +131,8 @@ export function SignupForm() {
           throw new Error('Invalid email status');
         if (exists) {
           handoff.setEmail(email);
-          startEntering(() => router.replace('/login'));
+          router.prefetch('/login');
+          setRedirecting(true);
         } else {
           setStep(1);
           setVisible(false);
@@ -189,13 +202,13 @@ export function SignupForm() {
   const validPassword = fields.password.length >= 8;
   const matches =
     !!fields.confirmation && fields.password === fields.confirmation;
-  const pending = loading || entering;
+  const pending = loading || entering || redirecting;
   return (
     <form
       className={`auth-form auth-form-card ${styles.form}`}
       onSubmit={submit}
       noValidate
-      aria-busy={pending}
+      aria-busy={loading || entering}
     >
       <div className={styles.topline}>
         <span className="auth-kicker">VOTRE ESPACE QARD</span>
@@ -321,7 +334,12 @@ export function SignupForm() {
               </label>
             ))}
             <div className={styles.feedback} aria-live="polite">
-              {error ? (
+              {redirecting ? (
+                <output className={styles.handoff}>
+                  <Check size={14} /> Ce compte existe déjà. Direction la
+                  connexion.
+                </output>
+              ) : error ? (
                 <p id="signup-error" role="alert" className={styles.error}>
                   {error}
                 </p>
@@ -366,19 +384,25 @@ export function SignupForm() {
             disabled={pending}
           >
             <span>
-              {pending
-                ? entering
-                  ? 'Votre Qard arrive…'
-                  : step === 0
-                    ? 'Vérification…'
-                    : 'Création en cours…'
-                : result
-                  ? 'Accéder à mon tableau de bord'
-                  : step === 2
-                    ? 'Créer mon compte'
-                    : 'Continuer'}
+              {redirecting
+                ? 'Vers la connexion…'
+                : pending
+                  ? entering
+                    ? 'Votre Qard arrive…'
+                    : step === 0
+                      ? 'Vérification…'
+                      : 'Création en cours…'
+                  : result
+                    ? 'Accéder à mon tableau de bord'
+                    : step === 2
+                      ? 'Créer mon compte'
+                      : 'Continuer'}
             </span>
-            {pending ? <Loader2 className="spin" /> : <ArrowRight />}
+            {pending && !redirecting ? (
+              <Loader2 className="spin" />
+            ) : (
+              <ArrowRight />
+            )}
           </button>
         )}
         {!result &&

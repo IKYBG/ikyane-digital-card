@@ -55,21 +55,45 @@ export const CardOrnament = memo(function CardOrnament({
   useEffect(() => {
     if (kind === 'none') return;
     let active = true;
-    void loadTrace(kind)
-      .then((data) => {
-        if (active) setTrace({ kind, data });
-      })
-      .catch(() => {});
+    const load = () => {
+      void loadTrace(kind)
+        .then((data) => {
+          if (active) setTrace({ kind, data });
+        })
+        .catch(() => {});
+    };
+    // The style gallery used to mount all twelve detailed SVG paths during
+    // the route slide. Load near-visible thumbnails only; full cards retain
+    // their eager path so their flip/open behaviour is unchanged.
+    let observer: IntersectionObserver | undefined;
+    if (
+      thumbnail &&
+      frame.current &&
+      typeof IntersectionObserver !== 'undefined'
+    ) {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer?.disconnect();
+          load();
+        },
+        { rootMargin: '200px 0px' },
+      );
+      observer.observe(frame.current);
+    } else load();
     return () => {
       active = false;
+      observer?.disconnect();
     };
-  }, [kind]);
+  }, [kind, thumbnail]);
   const data =
     kind === 'none'
       ? null
       : trace?.kind === kind
         ? trace.data
-        : cachedTrace(kind);
+        : thumbnail
+          ? null
+          : cachedTrace(kind);
   useEffect(() => {
     const node = frame.current;
     if (!node || !data || still || reduced) return;
@@ -88,7 +112,20 @@ export const CardOrnament = memo(function CardOrnament({
   }, [data, still, reduced]);
   const moving = visible && !reduced && !still;
   const gesture = kind === 'none' ? null : ornamentGestures[kind];
-  if (!data || !gesture) return null;
+  if (kind === 'none') return null;
+  // Keep the empty SVG's bounds available to IntersectionObserver. Its host
+  // already reserves the exact card size, so no layout shift on arrival.
+  if (!data || !gesture)
+    return thumbnail ? (
+      <svg
+        ref={frame}
+        className={styles.frame}
+        aria-hidden="true"
+        focusable="false"
+        data-motion="still"
+        data-thumbnail="true"
+      />
+    ) : null;
   return (
     <svg
       ref={frame}
@@ -107,6 +144,7 @@ export const CardOrnament = memo(function CardOrnament({
       focusable="false"
       data-ornament={kind}
       data-motion={moving ? 'living' : 'still'}
+      data-thumbnail={thumbnail || undefined}
     >
       <defs>
         {/* A static shared silhouette is painted once. Motion only composites

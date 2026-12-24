@@ -30,13 +30,13 @@ function setup(
   previousPath = '/dashboard/appearance',
   blockCount = 0,
 ) {
-  const frames = new Map<number, FrameRequestCallback>();
+  const frames = new Map<number, () => void>();
   let frameId = 0;
-  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+  vi.stubGlobal('queueMicrotask', (fn: () => void) => {
     frames.set(++frameId, fn);
     return frameId;
   });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  vi.stubGlobal('requestAnimationFrame', vi.fn());
   const observer = vi.fn();
   vi.stubGlobal('MutationObserver', observer);
   const blocks = Array.from({ length: blockCount }, () => ({
@@ -69,7 +69,7 @@ function setup(
     paint: () => {
       const pending = [...frames.values()];
       frames.clear();
-      pending.forEach((fn) => fn(0));
+      pending.forEach((fn) => fn());
     },
     load: () => {
       WorkspaceLoading();
@@ -98,19 +98,10 @@ describe('workspace loading handoff', () => {
     const nextLoading = s.load();
     nextLoading();
     s.paint();
-    expect(s.content.animate).toHaveBeenCalledTimes(2);
-    expect(s.content.animate).toHaveBeenLastCalledWith(
-      [
-        { transform: 'translate3d(0px, 0, 0)' },
-        { transform: 'translate3d(0, 0, 0)' },
-      ],
-      expect.objectContaining({
-        duration: 360,
-        easing: 'cubic-bezier(.22, 0, .2, 1)',
-      }),
-    );
+    // Refreshing unchanged content must not cancel/replay a zero-distance slide.
+    expect(s.content.animate).toHaveBeenCalledTimes(1);
     s.cleanup();
-    expect(s.content.animate.mock.results[1].value.cancel).toHaveBeenCalled();
+    expect(s.content.animate.mock.results[0].value.cancel).toHaveBeenCalled();
   });
   it('does not watch style mutations or run an idle animation loop', () => {
     const s = setup();
@@ -159,26 +150,28 @@ describe('sidebar slide direction', () => {
         [{ transform }, { transform: 'translate3d(0, 0, 0)' }],
         expect.objectContaining({
           duration: 360,
-          easing: 'cubic-bezier(.22, 0, .2, 1)',
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
         }),
       );
       // A same-page refresh should not repeat the previous navigation direction.
       const refreshed = s.load();
       refreshed();
       s.paint();
-      expect(s.content.animate).toHaveBeenLastCalledWith(
-        [
-          { transform: 'translate3d(0px, 0, 0)' },
-          { transform: 'translate3d(0, 0, 0)' },
-        ],
-        expect.objectContaining({
-          duration: 360,
-          easing: 'cubic-bezier(.22, 0, .2, 1)',
-        }),
-      );
+      expect(s.content.animate).toHaveBeenCalledTimes(1);
       s.cleanup();
     },
   );
+  it('coalesces repeated loading commits before paint without an rAF or a second slide', () => {
+    const s = setup(false, '/dashboard');
+    const loaded = s.load();
+    loaded();
+    const loadedAgain = s.load();
+    loadedAgain();
+    s.paint();
+    expect(s.content.animate).toHaveBeenCalledOnce();
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+    s.cleanup();
+  });
   it('respects reduced motion for a sidebar navigation too', () => {
     const s = setup(true, '/dashboard/editor');
     s.paint();
@@ -219,7 +212,7 @@ describe('first dashboard arrival', () => {
     });
     refreshed();
     s.paint();
-    expect(s.content.animate).toHaveBeenCalledOnce();
+    expect(s.content.animate).not.toHaveBeenCalled();
     expect(s.content.querySelectorAll).toHaveBeenCalledOnce();
     s.cleanup();
   });
