@@ -1,5 +1,5 @@
 'use client';
-import { ContactPreviewSheet } from './ContactPreviewSheet';
+import { ContactAddedFeedback } from './ContactAddedFeedback';
 import { sameContact } from '@/lib/qard/contact-identity';
 import { PlatformPicker } from './PlatformPicker';
 import styles from './PlatformPicker.module.css';
@@ -229,7 +229,6 @@ export function LinksManager({
           revision: Date.now(),
           message: `${platformLabels[platform] ?? 'Contact'} ${editingId ? 'modifié' : 'ajouté'}`,
         });
-        flash(editingId ? 'Lien modifié' : 'Lien ajouté');
         router.refresh();
       } else
         setEntryError(
@@ -375,13 +374,18 @@ export function LinksManager({
               {entryError}
             </p>
           )}
-          {savedContact && (
-            <output className="contact-saved-message" aria-live="polite">
-              <Check size={16} />
-              {savedContact.message} sur votre carte.
-            </output>
-          )}
-          {choosing ? (
+          {savedContact ? (
+            <ContactAddedFeedback
+              key={savedContact.revision}
+              data={{ profile, appearance, links }}
+              linkId={savedContact.id}
+              message={savedContact.message}
+              onContinue={() => {
+                setSavedContact(null);
+                setChoosing(true);
+              }}
+            />
+          ) : choosing ? (
             <PlatformPicker
               addedPlatforms={links.map((link) => link.platform)}
               onChoose={(next) => {
@@ -571,15 +575,6 @@ export function LinksManager({
           </output>
         )}
       </div>
-      {savedContact && (
-        <ContactPreviewSheet
-          key={savedContact.revision}
-          data={{ profile, appearance, links }}
-          linkId={savedContact.id}
-          message={savedContact.message}
-          onContinue={() => setChoosing(true)}
-        />
-      )}
     </LazyMotion>
   );
 }

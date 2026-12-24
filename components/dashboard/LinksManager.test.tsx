@@ -133,3 +133,19 @@ it('prevents a rapid double submission before React renders', async () => {
   await settle();
   expect(h.insert).toHaveBeenCalledTimes(1);
 });
+
+it('keeps success in the form and returns to the catalog only on request', async () => {
+  choose('instagram');
+  value('@camille.pro');
+  submit();
+  await settle();
+  const form = nodes(render()).find((n) => n.type === 'form')!;
+  const feedback = nodes(form).find((n) => n.props.linkId === 'two');
+  expect(feedback).toBeDefined();
+  expect(nodes(form).some((n) => n.type === 'input')).toBe(false);
+  feedback!.props.onContinue();
+  expect(nodes(render()).some((n) => n.props.linkId)).toBe(false);
+  expect(
+    nodes(render()).find((n) => n.props.onChoose)?.props.addedPlatforms,
+  ).toEqual(['instagram', 'instagram']);
+});

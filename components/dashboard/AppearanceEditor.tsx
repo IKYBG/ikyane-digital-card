@@ -2,8 +2,8 @@
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useMemo, useRef, useState, useId } from 'react';
-import { LiveCardMiniature } from './LiveCardMiniature';
-import { Check, Palette, Sparkles } from 'lucide-react';
+import { LiveCardPreview } from './LiveCardPreview';
+import { Check, ChevronDown, ChevronUp, Palette, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useCompactViewport } from '@/components/qard/useCompactViewport';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
@@ -26,6 +26,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   const [status, setStatus] = useState('');
   const [section, setSection] = useState<'theme' | 'motif'>('motif');
   const isMobile = useCompactViewport();
+  const [allMotifs, setAllMotifs] = useState(false);
   const uid = useId();
   const appearanceRef = useRef(data.appearance);
   const saveSequence = useRef(0);
@@ -79,22 +80,20 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   }
 
   return (
-    <div
-      className={`qstyle-layout ${isMobile && section === 'motif' ? 'qstyle-canvas-layout' : ''}`}
-    >
-      {isMobile && section === 'motif' && (
+    <div className={`qstyle-layout ${isMobile ? 'qstyle-canvas-layout' : ''}`}>
+      {isMobile && (
         <aside
           className="qstyle-mobile-canvas"
-          aria-label="Votre motif en direct"
+          aria-label="Votre carte en direct"
         >
-          <LiveCardMiniature data={preview} fullSize />
+          <LiveCardPreview data={preview} />
         </aside>
       )}
       <div className="qstyle-controls">
         <section className="qstyle-studio qstyle-refined">
           <header className="qstyle-studio-head">
             <h2>Votre carte</h2>
-            {!(isMobile && section === 'motif') && (
+            {!isMobile && (
               <div className="qstyle-mobile-preview">
                 <QardPreviewDialog data={preview} label="Aperçu" />
               </div>
@@ -163,78 +162,111 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             aria-labelledby={`${uid}-${section}`}
           >
             {section === 'theme' ? (
-              <div className="qstyle-material-grid">
-                {(['qard-light', 'qard-dark'] as const).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="qstyle-choice"
-                    aria-pressed={theme === id}
-                    onClick={() =>
-                      void save({
-                        ...appearanceRef.current,
-                        theme: id,
-                        text_color: id === 'qard-light' ? '#252728' : '#f7f9fc',
-                        accent_color:
-                          id === 'qard-light' ? '#303638' : '#f7f9fc',
-                        button_style: 'solid',
-                        font_family: 'inter',
-                        avatar_shape: 'circle',
-                        card_radius: 30,
-                        card_opacity: 1,
-                        card_blur: 0,
-                      })
-                    }
-                  >
-                    <span className="qstyle-sample" data-material={id}>
-                      <span className="qstyle-sample-banner" />
-                      <span className="qstyle-sample-avatar" />
-                      <span className="qstyle-sample-line" />
-                      <span className="qstyle-sample-line short" />
-                      <span className="qstyle-sample-cta" />
-                    </span>
-                    <span className="qstyle-choice-label">
-                      {id === 'qard-light' ? 'Clair' : 'Sombre'}
-                      {theme === id && <Check size={17} />}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="qstyle-motif-grid">
-                {ornaments.map((motif) => (
-                  <button
-                    type="button"
-                    key={motif.id}
-                    className="qstyle-choice"
-                    aria-pressed={ornamentId(appearance.ornament) === motif.id}
-                    onClick={() =>
-                      void save({
-                        ...appearanceRef.current,
-                        ornament: motif.id,
-                      })
-                    }
-                  >
-                    <span
-                      className="qstyle-sample qstyle-motif-sample"
-                      data-material={theme}
+              <>
+                <div className="qstyle-theme-caption">
+                  2 thèmes · Aperçu en direct
+                </div>
+                <div className="qstyle-material-grid">
+                  {(['qard-light', 'qard-dark'] as const).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="qstyle-choice"
+                      aria-pressed={theme === id}
+                      onClick={() =>
+                        void save({
+                          ...appearanceRef.current,
+                          theme: id,
+                          text_color:
+                            id === 'qard-light' ? '#252728' : '#f7f9fc',
+                          accent_color:
+                            id === 'qard-light' ? '#303638' : '#f7f9fc',
+                          button_style: 'solid',
+                          font_family: 'inter',
+                          avatar_shape: 'circle',
+                          card_radius: 30,
+                          card_opacity: 1,
+                          card_blur: 0,
+                        })
+                      }
                     >
-                      <span className="qstyle-sample-banner" />
-                      <span className="qstyle-sample-avatar" />
-                      <span className="qstyle-sample-line" />
-                      <span className="qstyle-sample-line short" />
-                      <span className="qstyle-sample-cta" />
-                      <CardOrnament motif={motif.id} still thumbnail />
-                    </span>
-                    <span className="qstyle-choice-label">
-                      {motif.name}
-                      {ornamentId(appearance.ornament) === motif.id && (
-                        <Check size={17} />
-                      )}
-                    </span>
+                      <span className="qstyle-sample" data-material={id}>
+                        {theme === id && (
+                          <span className="qstyle-selected" aria-hidden="true">
+                            <Check size={12} />
+                          </span>
+                        )}
+                        <span className="qstyle-sample-banner" />
+                        <span className="qstyle-sample-avatar" />
+                        <span className="qstyle-sample-line" />
+                        <span className="qstyle-sample-line short" />
+                        <span className="qstyle-sample-cta" />
+                      </span>
+                      <span className="qstyle-choice-label">
+                        {id === 'qard-light' ? 'Clair' : 'Sombre'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="qstyle-catalog-head">
+                  <span>{ornaments.length} motifs</span>
+                  <button
+                    type="button"
+                    aria-expanded={allMotifs}
+                    aria-controls={`${uid}-motifs`}
+                    onClick={() => setAllMotifs((value) => !value)}
+                  >
+                    {allMotifs ? 'Réduire' : 'Tout voir'}
+                    {allMotifs ? (
+                      <ChevronUp size={15} />
+                    ) : (
+                      <ChevronDown size={15} />
+                    )}
                   </button>
-                ))}
-              </div>
+                </div>
+                <div
+                  id={`${uid}-motifs`}
+                  className={`qstyle-motif-grid ${allMotifs ? 'is-expanded' : ''}`}
+                >
+                  {ornaments.map((motif) => (
+                    <button
+                      type="button"
+                      key={motif.id}
+                      className="qstyle-choice"
+                      aria-pressed={
+                        ornamentId(appearance.ornament) === motif.id
+                      }
+                      onClick={() =>
+                        void save({
+                          ...appearanceRef.current,
+                          ornament: motif.id,
+                        })
+                      }
+                    >
+                      <span
+                        className="qstyle-sample qstyle-motif-sample"
+                        data-material={theme}
+                      >
+                        <span className="qstyle-sample-banner" />
+                        <span className="qstyle-sample-avatar" />
+                        <span className="qstyle-sample-line" />
+                        <span className="qstyle-sample-line short" />
+                        <span className="qstyle-sample-cta" />
+                        <CardOrnament motif={motif.id} still thumbnail />
+                        {ornamentId(appearance.ornament) === motif.id && (
+                          <span className="qstyle-selected" aria-hidden="true">
+                            <Check size={12} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="qstyle-choice-label">{motif.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         </section>
