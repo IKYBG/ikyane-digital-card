@@ -22,7 +22,13 @@ export function useAuthArrival() {
 function scene(path: string) {
   if (path.startsWith('/dashboard')) return 'workspace';
   if (
-    ['/login', '/signup', '/forgot-password', '/reset-password'].includes(path)
+    [
+      '/login',
+      '/signup',
+      '/onboarding',
+      '/forgot-password',
+      '/reset-password',
+    ].includes(path)
   )
     return 'auth';
   if (path.startsWith('/u/')) return 'card';

@@ -6,9 +6,5 @@ export const metadata = { title: 'Créer ma Qard' };
 export default async function OnboardingPage() {
   const { profile } = await getCurrentQard();
   if (profile.onboarding_completed) redirect('/dashboard');
-  return (
-    <main className="qard-site onboarding-shell">
-      <OnboardingFlow profile={profile} />
-    </main>
-  );
+  return <OnboardingFlow profile={profile} />;
 }

@@ -10,7 +10,8 @@ import { RouteStage } from '@/components/qard/MotionProvider';
 import styles from './auth-shell.module.css';
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
-  const signup = usePathname() === '/signup';
+  const path = usePathname();
+  const signup = path === '/signup' || path === '/onboarding';
   const scene = signup ? 'signup' : 'login';
   return (
     <AuthHandoffProvider>
@@ -44,7 +45,11 @@ function AuthContent({ children }: { children: React.ReactNode }) {
   const { email } = useAuthHandoff();
   const path = usePathname();
   return (
-    <RouteStage guided={path === '/login' && !!email}>{children}</RouteStage>
+    <RouteStage
+      guided={path === '/onboarding' || (path === '/login' && !!email)}
+    >
+      {children}
+    </RouteStage>
   );
 }
 

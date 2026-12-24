@@ -1,20 +1,67 @@
 'use client';
-import { useEffect, useState, type SyntheticEvent } from 'react';
-import * as motion from 'motion/react-m';
-import { useReducedMotion } from 'motion/react';
-import { qardMotion } from '@/lib/qard/motion';
-import { QardLogo } from '@/components/qard/QardLogo';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type SyntheticEvent,
+} from 'react';
+import Image from 'next/image';
+import { ZodError } from 'zod';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Check, Loader2, Upload } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Camera,
+  Loader2,
+  UserRound,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { useAuthArrival } from '@/components/qard/MotionProvider';
 import { getPublicProfileUrl } from '@/lib/qard/url';
 import { normalizeSocialUrl } from '@/lib/qard/social';
-import { slugSchema } from '@/lib/qard/validation';
+import { slugSchema, socialLinkSchema } from '@/lib/qard/validation';
 import type { Profile } from '@/types/database';
+import styles from './onboarding.module.css';
+
+const steps = [
+  {
+    label: 'Identité',
+    title: 'Sous quel nom vous présenter ?',
+    description: 'Le nom que vos nouvelles rencontres verront sur votre carte.',
+  },
+  {
+    label: 'Adresse',
+    title: 'Une adresse à votre image.',
+    description: 'Un identifiant simple, pour partager votre Qard partout.',
+  },
+  {
+    label: 'Photo',
+    title: 'Un visage, une rencontre.',
+    description:
+      'Ajoutez une photo pour être reconnu. Vous pourrez aussi le faire plus tard.',
+  },
+  {
+    label: 'Contact',
+    title: 'Gardez le lien.',
+    description:
+      'Choisissez un premier moyen de vous retrouver. Vous pourrez en ajouter d’autres dans votre espace.',
+  },
+];
+const platforms = [
+  ['instagram', 'Instagram'],
+  ['linkedin', 'LinkedIn'],
+  ['github', 'GitHub'],
+  ['phone', 'Téléphone'],
+  ['email', 'E-mail'],
+  ['website', 'Site web'],
+];
 
 export function OnboardingFlow({ profile }: { profile: Profile }) {
   const router = useRouter();
-  const reduced = useReducedMotion();
+  const arrival = useAuthArrival();
   const [step, setStep] = useState(0);
   const [name, setName] = useState(profile.display_name);
   const [slug, setSlug] = useState(profile.slug);
@@ -23,64 +70,98 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
   const [contact, setContact] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  const canContinue =
-    step === 0
-      ? Boolean(name.trim())
-      : step === 1
-        ? status === 'Disponible'
-        : true;
-  async function checkSlug() {
-    const parsed = slugSchema.safeParse(slug);
-    if (!parsed.success) return parsed.error.issues[0].message;
-    if (parsed.data === profile.slug) return '';
-    const response = await fetch(
-      `/api/slugs/${encodeURIComponent(parsed.data)}`,
+  const [leaving, setLeaving] = useState(false);
+  const locked = useRef(false);
+  const savedContact = useRef('');
+  const panel = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previous = useRef(0);
+
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = step;
+    if (before === step) return;
+    heading.current?.focus({ preventScroll: true });
+    // Keep the new question in view after closing the mobile keyboard.
+    if (panel.current && panel.current.getBoundingClientRect().top < 0) {
+      panel.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animation = panel.current?.animate(
+      [
+        {
+          opacity: 0.6,
+          transform: `translateX(${step > before ? 14 : -14}px)`,
+        },
+        { opacity: 1, transform: 'translateX(0)' },
+      ],
+      { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' },
     );
-    const result = await response.json();
-    return result.available
-      ? ''
-      : (result.error ?? 'Cet identifiant est déjà pris.');
-  }
-  useEffect(() => {
-    if (step !== 1) return;
-    const timer = window.setTimeout(async () => {
-      const parsed = slugSchema.safeParse(slug);
-      if (!parsed.success) return setStatus(parsed.error.issues[0].message);
-      if (parsed.data === profile.slug) return setStatus('Disponible');
+    return () => animation?.cancel();
+  }, [step]);
+
+  const checkSlug = useCallback(
+    async (value: string, signal?: AbortSignal) => {
+      const parsed = slugSchema.safeParse(value);
+      if (!parsed.success) return parsed.error.issues[0].message;
+      if (parsed.data === profile.slug) return '';
       const response = await fetch(
         `/api/slugs/${encodeURIComponent(parsed.data)}`,
+        { signal },
       );
+      if (!response.ok)
+        throw new Error('Vérification indisponible. Réessayez.');
       const result = await response.json();
-      setStatus(
-        result.available
-          ? 'Disponible'
-          : (result.error ?? 'Cet identifiant est déjà pris.'),
-      );
+      return result.available
+        ? ''
+        : (result.error ?? 'Cet identifiant est déjà pris.');
+    },
+    [profile.slug],
+  );
+  useEffect(() => {
+    if (step !== 1) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const error = await checkSlug(slug, controller.signal);
+        if (!controller.signal.aborted) setStatus(error || 'Disponible');
+      } catch {
+        if (!controller.signal.aborted)
+          setStatus(
+            'Vérification indisponible. Vous pouvez réessayer avec Continuer.',
+          );
+      }
     }, 350);
-    return () => window.clearTimeout(timer);
-  }, [slug, step, profile.slug]);
-  async function next() {
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [slug, step, checkSlug]);
+
+  function back() {
+    if (locked.current) return;
     setStatus('');
-    if (step === 0 && !name.trim()) return setStatus('Entre ton nom.');
-    if (step === 1) {
-      const error = await checkSlug();
-      if (error) return setStatus(error);
-    }
-    setStep((value) => Math.min(3, value + 1));
+    setStep((value) => Math.max(0, value - 1));
   }
   async function upload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (!file) return;
+    event.target.value = '';
+    if (!file || locked.current) return;
     if (
       !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
       file.size > 5_242_880
-    )
-      return setStatus('Utilise une image JPG, PNG ou WebP de moins de 5 Mo.');
+    ) {
+      setStatus('Choisissez une image JPG, PNG ou WebP de moins de 5 Mo.');
+      return;
+    }
+    locked.current = true;
     setBusy(true);
+    setStatus('');
     try {
       const supabase = createClient();
       const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error('Session expirée');
+      if (!user.user)
+        throw new Error('Votre session a expiré. Reconnectez-vous.');
       const path = `${user.user.id}/${crypto.randomUUID()}.${file.type.split('/')[1]}`;
       const { error } = await supabase.storage
         .from('avatars')
@@ -90,25 +171,74 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl,
       );
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Upload impossible');
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : 'La photo n’a pas pu être ajoutée. Réessayez.',
+      );
     } finally {
+      locked.current = false;
       setBusy(false);
     }
   }
-  async function finish(event: SyntheticEvent<HTMLFormElement>) {
+  async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    if (locked.current || leaving) return;
     setStatus('');
+    if (!name.trim()) {
+      setStep(0);
+      setStatus('Indiquez le nom à afficher sur votre carte.');
+      return;
+    }
+    locked.current = true;
+    setBusy(true);
     try {
-      const supabase = createClient();
+      if (step < 3) {
+        if (step === 1) {
+          const error = await checkSlug(slug);
+          if (error) {
+            setStatus(error);
+            return;
+          }
+        }
+        setStep(step + 1);
+        return;
+      }
       const cleanSlug = slugSchema.parse(slug);
+      const link = contact.trim()
+        ? socialLinkSchema.parse({
+            platform: contactType,
+            url: normalizeSocialUrl(contactType, contact.trim()),
+            enabled: true,
+          })
+        : null;
+      const supabase = createClient();
       if (cleanSlug !== profile.slug) {
         const response = await fetch('/api/profile/slug', {
           method: 'PATCH',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ slug: cleanSlug }),
         });
-        if (!response.ok) throw new Error((await response.json()).error);
+        if (!response.ok)
+          throw new Error(
+            (await response.json()).error ??
+              'Cette adresse n’a pas pu être enregistrée.',
+          );
+      }
+      // Do not complete onboarding until the optional contact has been saved.
+      // A retry after a profile error must not insert the same contact twice.
+      const signature = link ? `${link.platform}:${link.url}` : '';
+      if (link && savedContact.current !== signature) {
+        const { error } = await supabase.from('qard_social_links').insert({
+          ...link,
+          profile_id: profile.id,
+          label: null,
+          username:
+            contact.trim().length <= 80 ? contact.trim().replace(/^@/, '') : '',
+          position: 0,
+        });
+        if (error) throw error;
+        savedContact.current = signature;
       }
       const { error } = await supabase
         .from('qard_profiles')
@@ -120,183 +250,243 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         })
         .eq('id', profile.id);
       if (error) throw error;
-      if (contact.trim()) {
-        const { error: linkError } = await supabase
-          .from('qard_social_links')
-          .insert({
-            profile_id: profile.id,
-            platform: contactType,
-            label: null,
-            url: normalizeSocialUrl(contactType, contact),
-            username: contact.replace(/^@/, ''),
-            position: 0,
-            enabled: true,
-          });
-        if (linkError) throw linkError;
-      }
-      router.push('/dashboard');
+      setLeaving(true);
+      arrival?.begin();
+      router.replace('/dashboard');
       router.refresh();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Création impossible');
+      setStatus(
+        error instanceof ZodError
+          ? (error.issues[0]?.message ?? 'Vérifiez les informations saisies.')
+          : error instanceof Error
+            ? error.message
+            : 'L’enregistrement a échoué. Vos informations sont conservées, réessayez.',
+      );
     } finally {
+      locked.current = false;
       setBusy(false);
     }
   }
+  const current = steps[step];
+  const pending = busy || leaving;
   return (
-    <form className="onboarding-card" onSubmit={finish}>
-      <header>
-        <QardLogo linked={false} />
-        <span>0{step + 1} / 04</span>
-      </header>
-      <div className="onboarding-progress">
-        <i style={{ width: `${(step + 1) * 25}%` }} />
+    <form
+      className={`auth-form auth-form-card ${styles.form}`}
+      onSubmit={submit}
+      noValidate
+      aria-busy={pending}
+    >
+      <div className={styles.topline}>
+        <span className="auth-kicker">VOTRE PREMIÈRE QARD</span>
+        <span className={styles.count}>Étape {step + 1} sur 4</span>
       </div>
-      {step === 0 && (
-        <motion.section
-          key={step}
-          initial={reduced ? false : { opacity: 0, x: 8 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
-        >
-          <span>Ton identité</span>
-          <h1>Comment veux-tu apparaître sur Qard ?</h1>
-          <label>
-            Nom affiché
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={80}
-            />
-          </label>
-        </motion.section>
-      )}
-      {step === 1 && (
-        <motion.section
-          key={step}
-          initial={reduced ? false : { opacity: 0, x: 8 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
-        >
-          <span>Ton adresse</span>
-          <h1>Choisis ton identifiant public.</h1>
-          <label>
-            Identifiant public
-            <div className="slug-input">
-              <em>@</em>
+      <ol
+        className={styles.progress}
+        aria-label="Personnalisation de votre carte"
+      >
+        {steps.map((item, index) => (
+          <li
+            key={item.label}
+            aria-current={index === step ? 'step' : undefined}
+            data-done={index < step}
+          >
+            <span>
+              {index < step ? (
+                <Check size={12} aria-hidden="true" />
+              ) : (
+                index + 1
+              )}
+            </span>
+            {item.label}
+          </li>
+        ))}
+      </ol>
+      <div className={styles.stage} ref={panel}>
+        <div className="auth-heading">
+          <h1 ref={heading} tabIndex={-1}>
+            {current.title}
+          </h1>
+          <p>{current.description}</p>
+        </div>
+        <fieldset className={styles.fields} disabled={pending}>
+          <legend className={styles.visuallyHidden}>{current.label}</legend>
+          {step === 0 && (
+            <label htmlFor="onboarding-name">
+              Nom affiché
               <input
+                id="onboarding-name"
+                name="displayName"
+                autoComplete="name"
+                placeholder="Votre prénom et votre nom"
+                maxLength={80}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <small>Vous pourrez le modifier à tout moment.</small>
+            </label>
+          )}
+          {step === 1 && (
+            <label htmlFor="onboarding-slug">
+              Identifiant public
+              <input
+                id="onboarding-slug"
+                name="slug"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={30}
                 value={slug}
                 onChange={(e) => {
                   setSlug(e.target.value.toLowerCase());
                   setStatus('Vérification…');
                 }}
+                aria-describedby="qard-address"
               />
-            </div>
-          </label>
-          <p className="url-preview">{getPublicProfileUrl(slug)}</p>
-        </motion.section>
-      )}
-      {step === 2 && (
-        <motion.section
-          key={step}
-          initial={reduced ? false : { opacity: 0, x: 8 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+              <small id="qard-address" className={styles.address}>
+                {getPublicProfileUrl(slug || 'votre-nom')}
+              </small>
+            </label>
+          )}
+          {step === 2 && (
+            <label className={styles.upload}>
+              <span className={styles.avatar}>
+                {avatarUrl ? (
+                  <Image
+                    src={avatarUrl}
+                    alt="Votre portrait"
+                    sizes="76px"
+                    width={76}
+                    height={76}
+                  />
+                ) : (
+                  <UserRound size={30} aria-hidden="true" />
+                )}
+                <span className={styles.camera}>
+                  <Camera size={13} aria-hidden="true" />
+                </span>
+              </span>
+              <span>
+                <strong>
+                  {busy
+                    ? 'Ajout de la photo…'
+                    : avatarUrl
+                      ? 'Changer ma photo'
+                      : 'Choisir ma photo'}
+                </strong>
+                <small>JPG, PNG ou WebP · 5 Mo max</small>
+              </span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={upload}
+                aria-label={avatarUrl ? 'Changer ma photo' : 'Choisir ma photo'}
+              />
+            </label>
+          )}
+          {step === 3 && (
+            <>
+              <label htmlFor="onboarding-platform">
+                Où vous retrouver ?
+                <select
+                  id="onboarding-platform"
+                  value={contactType}
+                  onChange={(e) => {
+                    setContactType(e.target.value);
+                    setContact('');
+                    setStatus('');
+                  }}
+                >
+                  {platforms.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label htmlFor="onboarding-contact">
+                {contactType === 'email'
+                  ? 'Adresse e-mail'
+                  : contactType === 'phone'
+                    ? 'Numéro de téléphone'
+                    : contactType === 'website'
+                      ? 'Adresse du site'
+                      : 'Identifiant ou lien'}
+                <input
+                  id="onboarding-contact"
+                  name="contact"
+                  type={
+                    contactType === 'email'
+                      ? 'email'
+                      : contactType === 'phone'
+                        ? 'tel'
+                        : 'text'
+                  }
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={500}
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder={
+                    contactType === 'email'
+                      ? 'vous@exemple.fr'
+                      : contactType === 'phone'
+                        ? '+33 6 12 34 56 78'
+                        : contactType === 'website'
+                          ? 'https://votre-site.fr'
+                          : '@votreidentifiant'
+                  }
+                />
+              </label>
+              <small>
+                Ce contact sera visible sur votre carte publique. Cette étape
+                est facultative.
+              </small>
+            </>
+          )}
+        </fieldset>
+        <output
+          className={styles.feedback}
+          aria-live="polite"
+          data-success={status === 'Disponible'}
         >
-          <span>Ton visage</span>
-          <h1>Ajoute une photo, si tu veux.</h1>
-          <label className="upload-zone">
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={upload}
-            />
-            <span>
-              {avatarUrl ? (
-                <Check />
-              ) : busy ? (
-                <Loader2 className="spin" />
-              ) : (
-                <Upload />
-              )}
-            </span>
-            <strong>{avatarUrl ? 'Photo ajoutée' : 'Choisir une image'}</strong>
-            <small>JPG, PNG ou WebP · 5 Mo max</small>
-          </label>
-        </motion.section>
-      )}
-      {step === 3 && (
-        <motion.section
-          key={step}
-          initial={reduced ? false : { opacity: 0, x: 8 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
-        >
-          <span>Premier contact</span>
-          <h1>Comment peut-on te retrouver ?</h1>
-          <p>
-            En créant ta Qard, tu rends publics les informations et contacts
-            ajoutés. Tu pourras la dépublier dans ton espace.
-          </p>
-          <label>
-            Type
-            <select
-              value={contactType}
-              onChange={(e) => setContactType(e.target.value)}
-            >
-              <option value="instagram">Instagram</option>
-              <option value="linkedin">LinkedIn</option>
-              <option value="github">GitHub</option>
-              <option value="phone">Téléphone</option>
-              <option value="email">Email</option>
-              <option value="website">Site web</option>
-            </select>
-          </label>
-          <label>
-            Identifiant ou adresse
-            <input
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder="@lucas ou https://…"
-            />
-          </label>
-        </motion.section>
-      )}
-      {status && (
-        <p
-          className={`form-message ${status === 'Disponible' ? 'success' : status === 'Vérification…' ? 'info' : 'error'}`}
-        >
-          {status === 'Disponible' && <Check size={15} />} {status}
-        </p>
-      )}
-      <footer>
+          {status === 'Disponible' && <Check size={14} aria-hidden="true" />}
+          {status}
+        </output>
+      </div>
+      <div className={styles.actions}>
+        <button type="submit" className={styles.primary} disabled={pending}>
+          <span>
+            {leaving
+              ? 'Votre espace arrive…'
+              : busy
+                ? 'Un instant…'
+                : step === 3
+                  ? 'Découvrir mon tableau de bord'
+                  : step === 2 && !avatarUrl
+                    ? 'Continuer sans photo'
+                    : 'Continuer'}
+          </span>
+          {pending ? (
+            <Loader2 className="spin" size={19} aria-hidden="true" />
+          ) : (
+            <ArrowRight size={20} aria-hidden="true" />
+          )}
+        </button>
         {step > 0 ? (
           <button
             type="button"
-            className="button button-ghost"
-            onClick={() => setStep(step - 1)}
+            className={styles.back}
+            onClick={back}
+            disabled={pending}
           >
             <ArrowLeft size={17} /> Retour
           </button>
         ) : (
-          <span />
+          <p className={styles.note}>
+            Quelques détails pour faire de cette carte la vôtre.
+          </p>
         )}
-        {step < 3 ? (
-          <button
-            type="button"
-            className="button"
-            onClick={next}
-            disabled={busy || !canContinue}
-          >
-            {step === 2 && !avatarUrl ? 'Passer' : 'Continuer'}{' '}
-            <ArrowRight size={17} />
-          </button>
-        ) : (
-          <button className="button" disabled={busy}>
-            {contact.trim() ? 'Créer ma Qard' : 'Créer sans contact'}{' '}
-            <ArrowRight size={17} />
-          </button>
-        )}
-      </footer>
+      </div>
     </form>
   );
 }

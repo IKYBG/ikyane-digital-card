@@ -184,6 +184,9 @@ export function SignupForm() {
       setLoading(false);
     }
   }
+  useLayoutEffect(() => {
+    if (result === 'session') router.prefetch('/onboarding');
+  }, [result, router]);
   function enter() {
     if (entering) return;
     arrival?.begin();
@@ -199,6 +202,7 @@ export function SignupForm() {
       onSubmit={submit}
       noValidate
       aria-busy={loading || entering}
+      data-handoff={entering || undefined}
     >
       <div className={styles.topline}>
         <span className="auth-kicker">VOTRE ESPACE QARD</span>
@@ -235,7 +239,7 @@ export function SignupForm() {
           <p>
             {result
               ? result === 'session'
-                ? 'Bienvenue sur Qard. Votre nouvelle façon de vous présenter commence ici.'
+                ? 'Votre compte est prêt. Personnalisez votre carte, puis retrouvez votre tableau de bord.'
                 : 'Un lien vous attend dans votre boîte mail pour activer votre compte.'
               : descriptions[step]}
           </p>
@@ -373,12 +377,12 @@ export function SignupForm() {
                 ? 'Vers la connexion…'
                 : pending
                   ? entering
-                    ? 'Votre Qard arrive…'
+                    ? 'Préparation de votre carte…'
                     : step === 0
                       ? 'Vérification…'
                       : 'Création en cours…'
                   : result
-                    ? 'Accéder à mon tableau de bord'
+                    ? 'Personnaliser ma Qard'
                     : step === 2
                       ? 'Créer mon compte'
                       : 'Continuer'}

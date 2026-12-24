@@ -233,3 +233,18 @@
   order: initial;
   text-align: left;
 }
+
+.form[data-handoff='true'] .stage {
+  opacity: 0.6;
+  transform: translateX(-8px);
+  transition:
+    opacity 240ms ease,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .form[data-handoff='true'] .stage {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+}

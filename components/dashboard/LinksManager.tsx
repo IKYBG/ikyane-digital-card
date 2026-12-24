@@ -317,7 +317,7 @@ export function LinksManager({
           Mes contacts <ArrowRight size={16} />
         </a>
       </header>
-      <div className="q-links-layout">
+      <div className={`q-links-layout ${styles.layout}`}>
         <form
           className="q-link-form"
           ref={formRef}
