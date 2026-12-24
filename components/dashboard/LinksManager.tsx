@@ -59,6 +59,10 @@ export function LinksManager({
     revision: number;
   } | null>(null);
   const [entryError, setEntryError] = useState('');
+  const [organizing, setOrganizing] = useState(false);
+  const [expandedContactId, setExpandedContactId] = useState<string | null>(
+    null,
+  );
   const saving = useRef(false);
   const dndId = useId();
   const reordering = useRef(false);
@@ -75,6 +79,7 @@ export function LinksManager({
       formMounted.current = true;
       return;
     }
+    if (savedContact) return;
     const form = formRef.current;
     form?.querySelector('h2')?.focus({ preventScroll: true });
     // A tile near the bottom of the catalogue must lead back to the field,
@@ -87,7 +92,7 @@ export function LinksManager({
           : 'smooth',
       });
     }
-  }, [choosing]);
+  }, [choosing, savedContact]);
   const [label, setLabel] = useState('');
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -166,6 +171,9 @@ export function LinksManager({
         setValue('');
         setLabel('');
         setEditingId(null);
+        setChoosing(true);
+        setOrganizing(false);
+        setExpandedContactId(null);
         setSavedContact({
           id: data.id,
           revision: Date.now(),
@@ -186,6 +194,7 @@ export function LinksManager({
     }
   }
   function edit(link: SocialLink) {
+    setExpandedContactId(null);
     if (saving.current) return;
     setSavedContact(null);
     setChoosing(false);
@@ -315,18 +324,7 @@ export function LinksManager({
               {entryError}
             </p>
           )}
-          {savedContact ? (
-            <ContactAddedFeedback
-              key={savedContact.revision}
-              data={{ profile, appearance, links }}
-              linkId={savedContact.id}
-              message={savedContact.message}
-              onContinue={() => {
-                setSavedContact(null);
-                setChoosing(true);
-              }}
-            />
-          ) : choosing ? (
+          {choosing ? (
             <PlatformPicker
               addedPlatforms={links.map((link) => link.platform)}
               onChoose={(next) => {
@@ -466,10 +464,25 @@ export function LinksManager({
               <span className="panel-kicker">Visible sur votre Qard</span>
               <h2>Mes contacts</h2>
             </div>
-            <span>
-              {links.length} {links.length === 1 ? 'contact' : 'contacts'}
-            </span>
+            <button
+              type="button"
+              className="contacts-organize"
+              aria-pressed={organizing}
+              disabled={links.length < 2}
+              onClick={() => {
+                setOrganizing((current) => !current);
+                setExpandedContactId(null);
+                setPendingDeleteId(null);
+              }}
+            >
+              {organizing ? 'Terminer' : 'Organiser'}
+            </button>
           </div>
+          <p className="contacts-guidance">
+            {organizing
+              ? 'Glissez les poignées pour choisir l’ordre sur votre carte.'
+              : `${links.length} ${links.length === 1 ? 'contact' : 'contacts'} · Touchez un contact pour le modifier.`}
+          </p>
           {links.length ? (
             <DndContext
               id={dndId}
@@ -481,7 +494,7 @@ export function LinksManager({
                 items={links.map((item) => item.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <motion.div layout className="sortable-list">
+                <motion.div layout className="sortable-list contact-ledger">
                   <AnimatePresence initial={false}>
                     {links.map((link) => (
                       <motion.div
@@ -499,6 +512,39 @@ export function LinksManager({
                           onEdit={edit}
                           onCancelDelete={() => setPendingDeleteId(null)}
                           confirmingDelete={pendingDeleteId === link.id}
+                          organizing={organizing}
+                          expanded={expandedContactId === link.id}
+                          onExpand={() => {
+                            setExpandedContactId((current) =>
+                              current === link.id ? null : link.id,
+                            );
+                            setPendingDeleteId(null);
+                          }}
+                          feedback={
+                            savedContact?.id === link.id ? (
+                              <ContactAddedFeedback
+                                key={savedContact.revision}
+                                data={{ profile, appearance, links }}
+                                linkId={link.id}
+                                message={savedContact.message}
+                                onContinue={() => {
+                                  setSavedContact(null);
+                                  setChoosing(true);
+                                  formRef.current?.scrollIntoView({
+                                    block: 'start',
+                                    behavior: matchMedia(
+                                      '(prefers-reduced-motion: reduce)',
+                                    ).matches
+                                      ? 'instant'
+                                      : 'smooth',
+                                  });
+                                  formRef.current
+                                    ?.querySelector('h2')
+                                    ?.focus({ preventScroll: true });
+                                }}
+                              />
+                            ) : undefined
+                          }
                         />
                       </motion.div>
                     ))}

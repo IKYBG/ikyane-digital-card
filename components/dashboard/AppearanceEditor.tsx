@@ -1,9 +1,8 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
-import { useMemo, useRef, useState, useId } from 'react';
+import { useMemo, useRef, useState, useId, useEffect } from 'react';
 import { LiveCardPreview } from './LiveCardPreview';
-import { Check, ChevronDown, ChevronUp, Palette, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Palette, Layers2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useCompactViewport } from '@/components/qard/useCompactViewport';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
@@ -13,10 +12,7 @@ import { cardTheme } from '@/lib/qard/appearance';
 import { ornaments, ornamentId } from '@/lib/qard/ornaments';
 import { appearanceSchema } from '@/lib/qard/validation';
 import type { Appearance, QardData } from '@/types/database';
-const QardPreview = dynamic(
-  () => import('@/components/qard/QardPreview').then((m) => m.QardPreview),
-  { ssr: false },
-);
+import type { CardPreviewController } from '@/components/qard/QardPreview';
 
 const styleSections = ['motif', 'theme'] as const;
 
@@ -29,6 +25,21 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   const [allMotifs, setAllMotifs] = useState(false);
   const uid = useId();
   const appearanceRef = useRef(data.appearance);
+  const cardController = useRef<CardPreviewController>(null);
+  const choiceSequence = useRef(0);
+  useEffect(
+    () => () => {
+      choiceSequence.current++;
+    },
+    [],
+  );
+  async function choose(next: Appearance) {
+    appearanceRef.current = next;
+    const choice = ++choiceSequence.current;
+    await cardController.current?.showFront();
+    if (choice !== choiceSequence.current) return;
+    await save(next);
+  }
   const saveSequence = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const preview = useMemo(() => ({ ...data, appearance }), [data, appearance]);
@@ -86,7 +97,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           className="qstyle-mobile-canvas"
           aria-label="Votre carte en direct"
         >
-          <LiveCardPreview data={preview} />
+          <LiveCardPreview data={preview} controllerRef={cardController} />
         </aside>
       )}
       <div className="qstyle-controls">
@@ -150,13 +161,16 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                 {id === 'theme' ? (
                   <Palette size={18} />
                 ) : (
-                  <Sparkles size={18} />
+                  <Layers2 size={18} strokeWidth={1.7} />
                 )}
                 {id === 'theme' ? 'Thème' : 'Motif'}
               </button>
             ))}
           </div>
           <div
+            key={section}
+            className="qstyle-tab-content"
+            data-section={section}
             id={`${uid}-panel`}
             role="tabpanel"
             aria-labelledby={`${uid}-${section}`}
@@ -174,7 +188,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                       className="qstyle-choice"
                       aria-pressed={theme === id}
                       onClick={() =>
-                        void save({
+                        void choose({
                           ...appearanceRef.current,
                           theme: id,
                           text_color:
@@ -240,7 +254,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                         ornamentId(appearance.ornament) === motif.id
                       }
                       onClick={() =>
-                        void save({
+                        void choose({
                           ...appearanceRef.current,
                           ornament: motif.id,
                         })
@@ -277,7 +291,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             banner={data.profile.banner_url}
             className="qstyle-preview-frame"
           >
-            <QardPreview data={preview} compact />
+            <LiveCardPreview data={preview} controllerRef={cardController} />
           </BannerScene>
         </aside>
       )}

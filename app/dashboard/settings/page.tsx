@@ -8,7 +8,11 @@ export default async function SettingsPage() {
   return (
     <>
       <WorkspaceReady route="/dashboard/settings" />
-      <DashboardHeader eyebrow="Compte" title="Réglages" />
+      <DashboardHeader
+        eyebrow="Compte"
+        title="Paramètres"
+        description="Votre profil, vos accès et vos données."
+      />
       <SettingsForm profile={profile} accountEmail={email ?? ''} />
     </>
   );

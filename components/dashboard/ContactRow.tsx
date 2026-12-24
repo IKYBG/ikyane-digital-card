@@ -1,7 +1,15 @@
 'use client';
+import { useId, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Trash2 } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  GripVertical,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import { platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
 import type { SocialLink } from '@/types/database';
@@ -13,6 +21,10 @@ export function ContactRow({
   onEdit,
   onCancelDelete,
   confirmingDelete,
+  organizing,
+  expanded,
+  onExpand,
+  feedback,
 }: {
   link: SocialLink;
   onDelete: (id: string) => void;
@@ -20,6 +32,10 @@ export function ContactRow({
   onEdit: (link: SocialLink) => void;
   onCancelDelete: () => void;
   confirmingDelete: boolean;
+  organizing: boolean;
+  expanded: boolean;
+  onExpand: () => void;
+  feedback?: ReactNode;
 }) {
   const {
     attributes,
@@ -29,7 +45,8 @@ export function ContactRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: link.id });
+  } = useSortable({ id: link.id, disabled: !organizing });
+  const uid = useId();
   const name = link.label || platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
   let displayHandle = handle;
@@ -37,77 +54,100 @@ export function ContactRow({
     try {
       displayHandle = new URL(link.url).hostname.replace(/^www\./, '');
     } catch {
-      /* Keep non-URL values readable. */
+      /* Preserve non-URL values. */
     }
   }
   return (
     <article
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className="sortable-link contact-row"
+      className="sortable-link contact-line"
       data-dragging={isDragging || undefined}
     >
-      <span className="contact-row-platform" aria-hidden="true">
-        <SocialIcon platform={link.platform} size={22} />
-      </span>
-      <div className="contact-row-identity">
-        <strong>{name}</strong>
-        <small title={handle}>{displayHandle}</small>
+      <div className="contact-line-main">
+        <span className="contact-line-platform" aria-hidden="true">
+          <SocialIcon platform={link.platform} size={23} />
+        </span>
+        <button
+          type="button"
+          className="contact-line-identity"
+          disabled={organizing}
+          onClick={() => onEdit(link)}
+          aria-label={`Modifier ${name} ${handle}`}
+        >
+          <strong>{name}</strong>
+          <small title={handle}>
+            {displayHandle}
+            {!link.enabled && <span> · Masqué</span>}
+          </small>
+        </button>
+        {organizing ? (
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            className="drag-handle contact-line-tool"
+            {...attributes}
+            {...listeners}
+            aria-label={`Déplacer ${name} ${handle}`}
+          >
+            <GripVertical size={19} strokeWidth={1.7} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="contact-line-tool"
+            onClick={onExpand}
+            aria-label={`Options pour ${name} ${handle}`}
+            aria-expanded={expanded}
+            aria-controls={`${uid}-options`}
+          >
+            <MoreHorizontal size={21} strokeWidth={1.7} />
+          </button>
+        )}
       </div>
-      <button
-        type="button"
-        className="drag-handle contact-row-drag"
-        ref={setActivatorNodeRef}
-        {...attributes}
-        {...listeners}
-        aria-label={`Déplacer ${name} ${handle}`}
-      >
-        <GripVertical size={18} strokeWidth={1.7} />
-      </button>
-      {confirmingDelete ? (
-        <div className="contact-row-confirm">
-          <p>Supprimer ce contact de votre carte ?</p>
-          <div>
-            <button type="button" onClick={onCancelDelete}>
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="contact-row-delete-confirm"
-              onClick={() => onDelete(link.id)}
-            >
-              Supprimer
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="contact-row-actions">
-          <label className="contact-row-visibility">
-            <input
-              aria-label={`${link.enabled ? 'Masquer' : 'Afficher'} ${name} ${handle}`}
-              type="checkbox"
-              checked={link.enabled}
-              onChange={() => onToggle(link)}
-            />
-            <span className="contact-row-switch" aria-hidden="true" />
-            <span>{link.enabled ? 'Visible' : 'Masqué'}</span>
-          </label>
-          <button
-            type="button"
-            className="contact-row-edit"
-            onClick={() => onEdit(link)}
-            aria-label={`Modifier ${name} ${handle}`}
-          >
-            Modifier
-          </button>
-          <button
-            type="button"
-            className="contact-row-delete"
-            onClick={() => onDelete(link.id)}
-            aria-label={`Supprimer ${name} ${handle}`}
-          >
-            <Trash2 size={17} strokeWidth={1.7} />
-          </button>
+      {feedback}
+      {expanded && (
+        <div id={`${uid}-options`} className="contact-line-options">
+          {confirmingDelete ? (
+            <div className="contact-line-confirm">
+              <p>Supprimer ce contact ?</p>
+              <div>
+                <button type="button" onClick={onCancelDelete}>
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  className="contact-line-remove"
+                  onClick={() => onDelete(link.id)}
+                >
+                  Supprimer
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button type="button" onClick={() => onEdit(link)}>
+                <Pencil size={16} strokeWidth={1.7} /> Modifier le contact
+              </button>
+              <button type="button" onClick={() => onToggle(link)}>
+                {link.enabled ? (
+                  <EyeOff size={17} strokeWidth={1.7} />
+                ) : (
+                  <Eye size={17} strokeWidth={1.7} />
+                )}
+                {link.enabled
+                  ? 'Masquer sur ma carte'
+                  : 'Afficher sur ma carte'}
+              </button>
+              <button
+                type="button"
+                className="contact-line-remove-option"
+                onClick={() => onDelete(link.id)}
+              >
+                <Trash2 size={17} strokeWidth={1.7} /> Supprimer le contact
+              </button>
+            </>
+          )}
         </div>
       )}
     </article>

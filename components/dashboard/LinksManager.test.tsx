@@ -42,7 +42,7 @@ const nodes = (v: any): N[] =>
   Array.isArray(v)
     ? v.flatMap(nodes)
     : v?.props
-      ? [v, ...nodes(v.props.children)]
+      ? [v, ...nodes(v.props.children), ...nodes(v.props.feedback)]
       : [];
 const originalLink = {
   id: 'one',
@@ -134,13 +134,14 @@ it('prevents a rapid double submission before React renders', async () => {
   expect(h.insert).toHaveBeenCalledTimes(1);
 });
 
-it('keeps success in the form and returns to the catalog only on request', async () => {
+it('confirms success in the saved contact and leaves the catalog ready', async () => {
   choose('instagram');
   value('@camille.pro');
   submit();
   await settle();
   const form = nodes(render()).find((n) => n.type === 'form')!;
-  const feedback = nodes(form).find((n) => n.props.linkId === 'two');
+  const row = nodes(render()).find((n) => n.props.link?.id === 'two')!;
+  const feedback = row.props.feedback;
   expect(feedback).toBeDefined();
   expect(nodes(form).some((n) => n.type === 'input')).toBe(false);
   feedback!.props.onContinue();

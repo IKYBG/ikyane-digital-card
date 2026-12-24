@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { ArrowUpRight, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import { QardDialog } from './QardDialog';
 import { BannerScene } from './BannerScene';
 import type { BannerColour } from '@/lib/qard/banner-palette';
@@ -98,7 +98,7 @@ export function QardPreviewDialog({
         onFocus={prepare}
         aria-haspopup="dialog"
       >
-        {label} <ArrowUpRight size={20} />
+        {label} <Eye size={18} strokeWidth={1.7} />
       </button>
       {failed && <p role="alert">L’aperçu n’a pas pu se charger. Réessayez.</p>}
       <AnimatePresence>

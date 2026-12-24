@@ -9,7 +9,6 @@ import { qardMotion } from '@/lib/qard/motion';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
-  ArrowUpRight,
   ChevronRight,
   Settings2,
   ExternalLink,
@@ -23,6 +22,8 @@ import {
   Settings,
   X,
 } from 'lucide-react';
+import type { QardData } from '@/types/database';
+import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { QardDialog } from '@/components/qard/QardDialog';
 import { NavBubble } from './NavBubble';
 import { QardLogo } from '@/components/qard/QardLogo';
@@ -81,10 +82,12 @@ export function DashboardNav({
   slug,
   plan,
   currentPath,
+  data,
 }: {
   slug: string;
   plan: 'free' | 'pro';
   currentPath?: string;
+  data: QardData;
 }) {
   const pathname = usePathname();
   const path = currentPath ?? pathname;
@@ -118,14 +121,11 @@ export function DashboardNav({
       )}
       <div className="dashboard-mobile-topbar">
         <QardLogo href="/dashboard" />
-        <Link
-          href={`/u/${slug}`}
-          target="_blank"
-          rel="noreferrer"
-          prefetch={false}
-        >
-          Aperçu <ExternalLink size={15} />
-        </Link>
+        <QardPreviewDialog
+          data={data}
+          label="Aperçu"
+          triggerClassName="dashboard-preview-button"
+        />
       </div>
       <aside className="dashboard-sidebar">
         <div className="sidebar-brand">
@@ -258,8 +258,10 @@ export function DashboardNav({
           >
             <header>
               <div>
-                <QardLogo linked={false} className="qard-menu-brand" />
-                <h2 id="mobile-more-title">Votre espace</h2>
+                <h2 id="mobile-more-title">Mon espace</h2>
+                <p className="qard-menu-account">
+                  {data.profile.display_name || 'Votre compte Qard'}
+                </p>
               </div>
               <button
                 type="button"
@@ -278,7 +280,6 @@ export function DashboardNav({
                 <BarChart3 size={21} strokeWidth={1.7} aria-hidden="true" />
                 <span>
                   <b>Statistiques</b>
-                  <small>Suivre les vues et les clics</small>
                 </span>
                 <ChevronRight
                   className="qard-menu-chevron"
@@ -295,7 +296,6 @@ export function DashboardNav({
                 <QrCode size={21} strokeWidth={1.7} aria-hidden="true" />
                 <span>
                   <b>Mon QR code</b>
-                  <small>Télécharger et partager</small>
                 </span>
                 <ChevronRight
                   className="qard-menu-chevron"
@@ -311,8 +311,7 @@ export function DashboardNav({
               >
                 <Settings2 size={21} strokeWidth={1.7} aria-hidden="true" />
                 <span>
-                  <b>Réglages</b>
-                  <small>Adresse publique et compte</small>
+                  <b>Paramètres</b>
                 </span>
                 <ChevronRight
                   className="qard-menu-chevron"
@@ -321,30 +320,8 @@ export function DashboardNav({
                   aria-hidden="true"
                 />
               </Link>
-              <Link
-                href={`/u/${slug}`}
-                target="_blank"
-                rel="noreferrer"
-                prefetch={false}
-                onClick={() => setMoreOpen(false)}
-              >
-                <UserRound size={21} strokeWidth={1.7} aria-hidden="true" />
-                <span>
-                  <b>Voir ma Qard</b>
-                  <small>Ouvrir le profil public</small>
-                </span>
-                <ArrowUpRight
-                  className="qard-menu-chevron"
-                  size={18}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                />
-              </Link>
             </nav>
             <div className="qard-menu-footer">
-              <Link href="/dashboard" onClick={() => setMoreOpen(false)}>
-                <Home size={17} /> Mon espace
-              </Link>
               <button
                 type="button"
                 onClick={() => void signOut()}

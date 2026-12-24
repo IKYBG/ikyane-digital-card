@@ -8,6 +8,8 @@ import {
   useEffect,
   useState,
   useId,
+  useImperativeHandle,
+  type Ref,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -46,6 +48,8 @@ type DisplayLink = Pick<
   'id' | 'platform' | 'label' | 'url' | 'username'
 >;
 
+export type CardPreviewController = { showFront: () => Promise<void> };
+
 export const QardPreview = memo(function QardPreview({
   data,
   compact = false,
@@ -53,6 +57,8 @@ export const QardPreview = memo(function QardPreview({
   publicView = false,
   initialSide = 'front',
   focusLinkId,
+  controllerRef,
+  previewOnly = false,
 }: {
   data: QardData;
   compact?: boolean;
@@ -60,6 +66,8 @@ export const QardPreview = memo(function QardPreview({
   publicView?: boolean;
   initialSide?: 'front' | 'back';
   focusLinkId?: string;
+  controllerRef?: Ref<CardPreviewController>;
+  previewOnly?: boolean;
 }) {
   const { profile, appearance } = data;
   const structuredName = [profile.first_name, profile.last_name]
@@ -73,6 +81,8 @@ export const QardPreview = memo(function QardPreview({
   );
   const reducedMotion = useReducedMotion();
   const [side, setSide] = useState<'front' | 'back'>(initialSide);
+  const sideRef = useRef(side);
+  const turnPromise = useRef<Promise<void>>(Promise.resolve());
   const turningRef = useRef(false);
   const turnAbortRef = useRef<AbortController | null>(null);
   const flipRef = useRef<HTMLDivElement>(null);
@@ -191,28 +201,35 @@ export const QardPreview = memo(function QardPreview({
 
   const flip = () => {
     const element = flipRef.current;
-    if (turningRef.current || !element) return;
+    if (turningRef.current || !element) return turnPromise.current;
     turningRef.current = true;
     focusAfterFlip.current = Boolean(
       cardRef.current?.contains(document.activeElement),
     );
     const controller = new AbortController();
     turnAbortRef.current = controller;
-    void turnCard(element, {
+    turnPromise.current = turnCard(element, {
       signal: controller.signal,
       reducedMotion: Boolean(reducedMotion),
-      swap: () =>
-        flushSync(() =>
-          setSide((current) => (current === 'front' ? 'back' : 'front')),
-        ),
+      swap: () => {
+        sideRef.current = sideRef.current === 'front' ? 'back' : 'front';
+        flushSync(() => setSide(sideRef.current));
+      },
       finish: finishFlip,
     });
+    return turnPromise.current;
   };
+  useImperativeHandle(controllerRef, () => ({
+    async showFront() {
+      await turnPromise.current;
+      if (sideRef.current === 'back') await flip();
+    },
+  }));
   const handleCardKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      flip();
+      void flip();
     }
   };
   const handleGestureStart = (event: PointerEvent<HTMLDivElement>) => {
@@ -238,7 +255,7 @@ export const QardPreview = memo(function QardPreview({
         (Math.abs(distance) > 22 && Math.abs(velocity) > 420));
     if (!isClick && !isHorizontalDrag) return;
     dragFlippedRef.current = true;
-    flip();
+    void flip();
     if (gestureTimer.current !== null) clearTimeout(gestureTimer.current);
     gestureTimer.current = setTimeout(() => {
       dragFlippedRef.current = false;
@@ -431,7 +448,9 @@ export const QardPreview = memo(function QardPreview({
                   onClick={flip}
                 >
                   <UserRound />
-                  <span>Entrer en contact</span>
+                  <span>
+                    {previewOnly ? 'Voir mes contacts' : 'Entrer en contact'}
+                  </span>
                   <ArrowRight />
                 </button>
               </div>
@@ -577,7 +596,9 @@ export const QardPreview = memo(function QardPreview({
                   onClick={flip}
                 >
                   <ArrowLeft />
-                  <span>Retour au profil</span>
+                  <span>
+                    {previewOnly ? 'Retour au recto' : 'Retour au profil'}
+                  </span>
                   <span className={styles.buttonSpacer} aria-hidden="true" />
                 </button>
               </div>

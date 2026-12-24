@@ -1421,7 +1421,7 @@ select {
     background: none;
     border: 0;
   }
-  .dashboard-mobile-topbar > a:last-child {
+  .dashboard-mobile-topbar > :is(a:last-child, .dashboard-preview-button) {
     border: 1px solid #f7f7f7;
     border-radius: 30px;
     padding: 7px 15px;
@@ -2441,7 +2441,7 @@ select {
   width: 100%;
   max-width: none;
 }
-.dashboard-shell .dashboard-mobile-topbar > a:last-child {
+.dashboard-shell .dashboard-mobile-topbar > :is(a:last-child, .dashboard-preview-button) {
   font-family: var(--font-sans);
   font-weight: 400;
   letter-spacing: 0;

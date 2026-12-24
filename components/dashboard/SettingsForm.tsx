@@ -1,13 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  Check,
-  Download,
-  Loader2,
-  Save,
-  Trash2,
-} from 'lucide-react';
+import { Check, ChevronDown, Download, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { getPublicProfileUrl } from '@/lib/qard/url';
@@ -27,6 +20,9 @@ export function SettingsForm({
   const [email, setEmail] = useState(accountEmail);
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState('');
+  const [statusScope, setStatusScope] = useState<
+    'profile' | 'account' | 'delete'
+  >('profile');
   const [statusTone, setStatusTone] = useState<'success' | 'error' | 'loading'>(
     'success',
   );
@@ -71,6 +67,7 @@ export function SettingsForm({
   }, [slug, profile.slug]);
   async function saveProfile() {
     if (busy) return;
+    setStatusScope('profile');
     if (!name.trim()) {
       setStatusTone('error');
       return setStatus('Ajoute un nom affiché.');
@@ -115,6 +112,7 @@ export function SettingsForm({
   }
   async function saveAccount() {
     if (busy) return;
+    setStatusScope('account');
     if (email === accountEmail && !password) {
       setStatusTone('success');
       setStatus('Aucune modification à enregistrer.');
@@ -150,6 +148,7 @@ export function SettingsForm({
   }
   async function removeAccount() {
     if (busy || deleteText !== 'SUPPRIMER') return;
+    setStatusScope('delete');
     setBusy('delete');
     try {
       setStatusTone('loading');
@@ -175,10 +174,31 @@ export function SettingsForm({
       setBusy(null);
     }
   }
+  function notice(scope: typeof statusScope) {
+    return status && statusScope === scope ? (
+      <output
+        className={`qsettings-notice ${statusTone === 'error' ? 'is-error' : ''}`}
+        aria-live="polite"
+      >
+        {statusTone === 'success' && <Check size={15} aria-hidden="true" />}
+        {status}
+      </output>
+    ) : null;
+  }
   return (
-    <div className="settings-stack">
-      <section className="panel settings-section">
-        <h2>Profil public</h2>
+    <div className="qsettings">
+      <form
+        className="qsettings-profile"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void saveProfile();
+        }}
+        aria-busy={busy === 'profile'}
+      >
+        <header>
+          <h2>Votre profil public</h2>
+          <p>Le nom et l’adresse que les autres voient.</p>
+        </header>
         <label>
           Nom affiché
           <input
@@ -186,126 +206,144 @@ export function SettingsForm({
             autoComplete="name"
             maxLength={80}
             onChange={(e) => setName(e.target.value)}
+            disabled={busy !== null}
+            required
           />
         </label>
         <label>
-          Identifiant
-          <div className="slug-input">
-            <em>@</em>
+          Adresse de votre carte
+          <div className="qsettings-address">
+            <span aria-hidden="true">/u/</span>
             <input
+              aria-label="Identifiant de votre carte"
               value={slug}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
+              disabled={busy !== null}
+              required
             />
           </div>
-          <small className={slugState === 'Disponible' ? 'available' : ''}>
+          <small className={slugState === 'Disponible' ? 'is-available' : ''}>
             {slugState}
           </small>
         </label>
-        <p className="url-preview">{getPublicProfileUrl(slug)}</p>
+        <p className="qsettings-url">{getPublicProfileUrl(slug)}</p>
         {changedSlug && (
-          <div className="warning-box">
-            <AlertTriangle size={18} />
-            <p>
-              <strong>Votre URL va changer.</strong> Votre ancienne adresse et
-              vos QR déjà partagés continueront de fonctionner.
-            </p>
-          </div>
+          <p className="qsettings-hint">
+            Les liens et QR codes déjà partagés restent valides après le
+            changement d’adresse.
+          </p>
         )}
         <button
-          className="button"
-          onClick={() => void saveProfile()}
+          type="submit"
+          className="button qsettings-save"
           disabled={busy !== null}
         >
-          {busy === 'profile' ? (
-            <Loader2 className="spin" size={17} />
-          ) : (
-            <Save size={17} />
-          )}
-          Enregistrer le profil
+          {busy === 'profile' && <Loader2 className="spin" size={17} />}{' '}
+          Enregistrer les changements
         </button>
-      </section>
-      <details className="panel settings-section settings-disclosure">
-        <summary aria-label="Ouvrir les réglages du compte et de sécurité">
+        {notice('profile')}
+      </form>
+      <details className="qsettings-disclosure">
+        <summary>
           <span>
-            <strong>Compte et sécurité</strong>
-            <small>Email, mot de passe et export des données</small>
+            <strong>Connexion et sécurité</strong>
+            <small>Votre e-mail et votre mot de passe</small>
           </span>
+          <ChevronDown size={18} strokeWidth={1.7} aria-hidden="true" />
         </summary>
-        <label>
-          Email de connexion
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label>
-          Nouveau mot de passe
-          <input
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Laisser vide pour ne pas changer"
-          />
-        </label>
-        <button
-          className="button button-ghost"
-          onClick={() => void saveAccount()}
-          disabled={busy !== null}
+        <form
+          className="qsettings-fields"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveAccount();
+          }}
+          aria-busy={busy === 'account'}
         >
-          Mettre à jour le compte
-        </button>
-        <a className="button button-ghost" href="/api/account/export" download>
-          <Download size={17} /> Exporter mes données
+          <label>
+            E-mail de connexion
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={busy !== null}
+              required
+            />
+          </label>
+          <label>
+            Nouveau mot de passe
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Laisser vide pour le conserver"
+              disabled={busy !== null}
+            />
+          </label>
+          <button
+            type="submit"
+            className="button qsettings-save"
+            disabled={busy !== null}
+          >
+            {busy === 'account' && <Loader2 className="spin" size={17} />}{' '}
+            Mettre à jour mon compte
+          </button>
+          {notice('account')}
+        </form>
+      </details>
+      <section className="qsettings-data">
+        <header>
+          <h2>Vos données</h2>
+          <p>Gardez une copie de vos informations.</p>
+        </header>
+        <a className="qsettings-export" href="/api/account/export" download>
+          <Download size={18} strokeWidth={1.7} /> Télécharger mes données
         </a>
-      </details>
-      <details className="panel settings-section danger-zone settings-disclosure">
-        <summary aria-label="Ouvrir les options de suppression du compte">
+      </section>
+      <details className="qsettings-disclosure qsettings-delete">
+        <summary>
           <span>
-            <strong>Supprimer le compte</strong>
-            <small>Action définitive</small>
+            <strong>Fermer mon compte</strong>
+            <small>Supprimer votre carte et ses données</small>
           </span>
+          <ChevronDown size={18} strokeWidth={1.7} aria-hidden="true" />
         </summary>
-        <p>
-          Cette action supprime définitivement votre compte, votre Qard, vos
-          liens, vos images et vos statistiques.
-        </p>
-        <label>
-          Écrivez SUPPRIMER pour confirmer
-          <input
-            value={deleteText}
-            onChange={(e) => setDeleteText(e.target.value)}
-          />
-        </label>
-        <button
-          className="danger-button"
-          onClick={() => void removeAccount()}
-          disabled={deleteText !== 'SUPPRIMER' || busy !== null}
+        <form
+          className="qsettings-fields"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void removeAccount();
+          }}
+          aria-busy={busy === 'delete'}
         >
-          <Trash2 size={17} /> Supprimer mon compte
-        </button>
+          <p>
+            Cette action est définitive : votre compte, votre Qard, vos liens,
+            vos images et vos statistiques seront supprimés.
+          </p>
+          <label>
+            Écrivez SUPPRIMER pour confirmer
+            <input
+              value={deleteText}
+              autoComplete="off"
+              onChange={(e) => setDeleteText(e.target.value)}
+              disabled={busy !== null}
+            />
+          </label>
+          <button
+            type="submit"
+            className="qsettings-delete-button"
+            disabled={deleteText !== 'SUPPRIMER' || busy !== null}
+          >
+            Supprimer définitivement mon compte
+          </button>
+          {notice('delete')}
+        </form>
       </details>
-      {status && (
-        <output
-          className={`qard-toast ${statusTone === 'error' ? 'is-error' : ''}`}
-          aria-live="polite"
-        >
-          {statusTone === 'loading' ? (
-            <Loader2 className="spin" size={15} />
-          ) : statusTone === 'error' ? (
-            <AlertTriangle size={15} />
-          ) : (
-            <Check size={15} />
-          )}
-          {status}
-        </output>
-      )}
     </div>
   );
 }

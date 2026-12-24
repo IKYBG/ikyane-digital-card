@@ -1,11 +1,10 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
-import { SocialIcon } from '@/components/qard/SocialIcon';
 import type { QardData } from '@/types/database';
 
-/** Confirm a saved contact where it was entered, without covering the editor. */
+/** A saved contact confirms itself in the list, instead of creating another screen. */
 export function ContactAddedFeedback({
   data,
   linkId,
@@ -17,60 +16,72 @@ export function ContactAddedFeedback({
   message: string;
   onContinue: () => void;
 }) {
-  const confirmation = useRef<HTMLElement>(null);
+  const confirmation = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const node = confirmation.current;
-      if (!node) return;
-      const rect = node.getBoundingClientRect();
-      if (rect.top < 16 || rect.bottom > window.innerHeight - 100)
-        node.scrollIntoView({
-          block: 'center',
+    const node = confirmation.current?.closest('article');
+    const layout = node?.closest('.dashboard-main');
+    if (!node) return;
+    let frame = 0;
+    let stopped = false;
+    const reveal = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (stopped) return;
+        const rect = node.getBoundingClientRect();
+        const viewport = window.visualViewport?.height ?? window.innerHeight;
+        if (rect.top >= 24 && rect.bottom <= viewport - 100) return;
+        window.scrollTo({
+          top:
+            window.scrollY +
+            rect.top -
+            Math.max(24, (viewport - 100 - rect.height) / 2),
           behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
             ? 'instant'
             : 'smooth',
         });
-    });
-    return () => cancelAnimationFrame(frame);
+      });
+    };
+    // The catalog replaces the entry form after saving. Follow its settled
+    // height, but surrender scrolling as soon as the user interacts again.
+    const observer = new ResizeObserver(reveal);
+    if (layout) observer.observe(layout);
+    const stop = () => {
+      stopped = true;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+    const events = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
+    events.forEach((event) =>
+      window.addEventListener(event, stop, { passive: true }),
+    );
+    reveal();
+    return () => {
+      stop();
+      events.forEach((event) => window.removeEventListener(event, stop));
+    };
   }, []);
   const contact = data.links.find((link) => link.id === linkId);
   return (
-    <section
-      ref={confirmation}
-      className="contact-added-feedback"
-      aria-label="Contact enregistré"
-    >
-      <div aria-live="polite" className="contact-added-summary">
-        <span className="contact-added-icon" aria-hidden="true">
-          <SocialIcon platform={contact?.platform ?? 'custom'} size={28} />
-          <span>
-            <Check size={11} />
-          </span>
-        </span>
-        <h2>{message}</h2>
-        <p className="contact-added-handle">
-          {contact?.username || contact?.url}
-        </p>
-        <p>
-          {contact?.enabled === false
-            ? 'Vos changements sont enregistrés. Ce contact reste masqué sur votre carte.'
-            : 'C’est enregistré. Ce contact apparaît sur votre carte.'}
-        </p>
+    <div ref={confirmation} className="contact-save-receipt">
+      <output aria-live="polite">
+        <Check size={15} strokeWidth={1.8} aria-hidden="true" />
+        {message} ·{' '}
+        {contact?.enabled === false
+          ? 'Masqué sur votre carte'
+          : 'Sur votre carte'}
+      </output>
+      <div className="contact-save-next">
+        <QardPreviewDialog
+          data={data}
+          label="Voir ma carte"
+          triggerClassName="contact-save-preview"
+          initialSide="back"
+          focusLinkId={linkId}
+        />
+        <button type="button" onClick={onContinue}>
+          Ajouter un autre lien
+        </button>
       </div>
-      <QardPreviewDialog
-        data={data}
-        label="Voir ma carte"
-        triggerClassName="button contact-added-preview"
-        initialSide="back"
-        focusLinkId={linkId}
-      />
-      <button
-        type="button"
-        className="contact-added-continue"
-        onClick={onContinue}
-      >
-        <Plus size={17} /> Ajouter un autre contact
-      </button>
-    </section>
+    </div>
   );
 }

@@ -9,12 +9,13 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { profile } = await getCurrentQard();
+  const data = await getCurrentQard();
+  const { profile } = data;
   return (
     <main className="qard-site dashboard-shell">
       <BannerPalette banner={profile.banner_url} />
       <LivingBackground />
-      <DashboardNav slug={profile.slug} plan={profile.plan} />
+      <DashboardNav slug={profile.slug} plan={profile.plan} data={data} />
       <section className="dashboard-main">
         <WorkspaceStage>{children}</WorkspaceStage>
       </section>
