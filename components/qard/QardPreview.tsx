@@ -61,10 +61,7 @@ export const QardPreview = memo(function QardPreview({
   const structuredName = [profile.first_name, profile.last_name]
     .map((part) => part?.trim())
     .filter(Boolean);
-  const fullName =
-    (structuredName.length === 2 ? structuredName.join(' ') : '') ||
-    profile.display_name.trim() ||
-    structuredName.join(' ');
+  const fullName = profile.display_name.trim() || structuredName.join(' ');
   const cardRef = useRef<HTMLDivElement>(null);
   const dragFlippedRef = useRef(false);
   const gestureRef = useRef<{ x: number; y: number; time: number } | null>(

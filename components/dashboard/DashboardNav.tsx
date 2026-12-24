@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import * as motion from 'motion/react-m';
 import { AnimatePresence } from 'motion/react';
@@ -22,6 +23,17 @@ import {
 import { QardDialog } from '@/components/qard/QardDialog';
 import { NavBubble } from './NavBubble';
 import { QardLogo } from '@/components/qard/QardLogo';
+
+// Keep fixed navigation outside transformed route/preview containers on mobile.
+const subscribeToHydration = () => () => {};
+function ViewportDock({ children }: { children: ReactNode }) {
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+  return hydrated ? createPortal(children, document.body) : children;
+}
 
 const items = [
   {
@@ -175,60 +187,63 @@ export function DashboardNav({
           </button>
         </div>
       </aside>
-      <nav className="mobile-dashboard-nav" aria-label="Navigation dashboard">
-        <NavBubble
-          index={
-            moreOpen
-              ? 4
-              : Math.max(
-                  0,
-                  mobileItems.findIndex((item) => isActive(path, item.href)) < 0
-                    ? 4
-                    : mobileItems.findIndex((item) =>
-                        isActive(path, item.href),
-                      ),
-                )
-          }
-        />
-        {mobileItems.map(({ href, label, shortLabel, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            prefetch={true}
-            onClick={() => setMoreOpen(false)}
-            aria-label={label}
-            aria-current={isActive(path, href) ? 'page' : undefined}
-            className={!moreOpen && isActive(path, href) ? 'active' : ''}
+      <ViewportDock>
+        <nav className="mobile-dashboard-nav" aria-label="Navigation dashboard">
+          <NavBubble
+            index={
+              moreOpen
+                ? 4
+                : Math.max(
+                    0,
+                    mobileItems.findIndex((item) => isActive(path, item.href)) <
+                      0
+                      ? 4
+                      : mobileItems.findIndex((item) =>
+                          isActive(path, item.href),
+                        ),
+                  )
+            }
+          />
+          {mobileItems.map(({ href, label, shortLabel, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              prefetch={true}
+              onClick={() => setMoreOpen(false)}
+              aria-label={label}
+              aria-current={isActive(path, href) ? 'page' : undefined}
+              className={!moreOpen && isActive(path, href) ? 'active' : ''}
+            >
+              <span className="mobile-nav-icon">
+                <Icon size={23} />
+              </span>
+              <span className="nav-label">{shortLabel}</span>
+            </Link>
+          ))}
+          <button
+            type="button"
+            aria-label="Ouvrir le menu"
+            aria-expanded={moreOpen}
+            aria-controls="dashboard-mobile-more"
+            className={
+              moreOpen ||
+              [
+                '/dashboard/settings',
+                '/dashboard/qr',
+                '/dashboard/analytics',
+              ].some((href) => isActive(path, href))
+                ? 'active'
+                : ''
+            }
+            onClick={() => setMoreOpen((current) => !current)}
           >
             <span className="mobile-nav-icon">
-              <Icon size={23} />
+              <Menu size={23} />
             </span>
-            <span className="nav-label">{shortLabel}</span>
-          </Link>
-        ))}
-        <button
-          type="button"
-          aria-label="Ouvrir le menu"
-          aria-expanded={moreOpen}
-          aria-controls="dashboard-mobile-more"
-          className={
-            moreOpen ||
-            [
-              '/dashboard/settings',
-              '/dashboard/qr',
-              '/dashboard/analytics',
-            ].some((href) => isActive(path, href))
-              ? 'active'
-              : ''
-          }
-          onClick={() => setMoreOpen((current) => !current)}
-        >
-          <span className="mobile-nav-icon">
-            <Menu size={23} />
-          </span>
-          <span>Plus</span>
-        </button>
-      </nav>
+            <span>Plus</span>
+          </button>
+        </nav>
+      </ViewportDock>
       <AnimatePresence>
         {moreOpen && (
           <QardDialog

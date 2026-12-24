@@ -97,6 +97,24 @@ beforeEach(() => {
   vi.stubGlobal('fetch', h.fetch);
 });
 describe('guided onboarding', () => {
+  it('saves structured names without splitting compound names and preserves a chosen public name', async () => {
+    field('firstName', 'Jean Pierre');
+    field('lastName', 'De La Tour');
+    expect(
+      nodes(render()).find((n) => n.props.name === 'displayName')!.props,
+    ).toHaveProperty('value', 'Jean Pierre De La Tour');
+    field('displayName', 'JP');
+    field('lastName', 'De La Tour Martin');
+    await finalStep();
+    await submit();
+    expect(h.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        first_name: 'Jean Pierre',
+        last_name: 'De La Tour Martin',
+        display_name: 'JP',
+      }),
+    );
+  });
   it('Enter advances one step without publishing; Back preserves the name', async () => {
     field('displayName', 'Camille Dupont');
     await submit();

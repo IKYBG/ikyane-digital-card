@@ -71,6 +71,9 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [firstName, setFirstName] = useState(profile.first_name ?? '');
+  const [lastName, setLastName] = useState(profile.last_name ?? '');
+  const customName = useRef(false);
   const locked = useRef(false);
   const savedContact = useRef('');
   const panel = useRef<HTMLDivElement>(null);
@@ -244,6 +247,8 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         .from('qard_profiles')
         .update({
           display_name: name.trim(),
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
           avatar_url: avatarUrl,
           onboarding_completed: true,
           published: true,
@@ -311,19 +316,72 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         <fieldset className={styles.fields} disabled={pending}>
           <legend className={styles.visuallyHidden}>{current.label}</legend>
           {step === 0 && (
-            <label htmlFor="onboarding-name">
-              Nom affiché
-              <input
-                id="onboarding-name"
-                name="displayName"
-                autoComplete="name"
-                placeholder="Votre prénom et votre nom"
-                maxLength={80}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-              <small>Vous pourrez le modifier à tout moment.</small>
-            </label>
+            <>
+              <label htmlFor="onboarding-first-name">
+                Prénom
+                <input
+                  type="text"
+                  id="onboarding-first-name"
+                  name="firstName"
+                  // Standard HTML name tokens; oxlint currently rejects these valid values.
+                  // oxlint-disable-next-line jsx-a11y/autocomplete-valid
+                  autoComplete="given-name"
+                  maxLength={60}
+                  value={firstName}
+                  onChange={(e) => {
+                    setFirstName(e.target.value);
+                    if (!customName.current)
+                      setName(
+                        [e.target.value.trim(), lastName.trim()]
+                          .filter(Boolean)
+                          .join(' ')
+                          .slice(0, 80),
+                      );
+                  }}
+                />
+              </label>
+              <label htmlFor="onboarding-last-name">
+                Nom <small>(facultatif)</small>
+                <input
+                  type="text"
+                  id="onboarding-last-name"
+                  name="lastName"
+                  // oxlint-disable-next-line jsx-a11y/autocomplete-valid
+                  autoComplete="family-name"
+                  maxLength={60}
+                  value={lastName}
+                  onChange={(e) => {
+                    setLastName(e.target.value);
+                    if (!customName.current)
+                      setName(
+                        [firstName.trim(), e.target.value.trim()]
+                          .filter(Boolean)
+                          .join(' ')
+                          .slice(0, 80),
+                      );
+                  }}
+                />
+              </label>
+              <label htmlFor="onboarding-name">
+                Nom affiché
+                <input
+                  id="onboarding-name"
+                  name="displayName"
+                  autoComplete="name"
+                  placeholder="Votre prénom et votre nom"
+                  maxLength={80}
+                  value={name}
+                  onChange={(e) => {
+                    customName.current = true;
+                    setName(e.target.value);
+                  }}
+                />
+                <small>
+                  Ces informations seront reprises dans votre identité. Vous
+                  pouvez choisir un autre nom affiché.
+                </small>
+              </label>
+            </>
           )}
           {step === 1 && (
             <label htmlFor="onboarding-slug">
