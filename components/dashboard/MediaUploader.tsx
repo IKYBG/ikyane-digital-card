@@ -141,6 +141,15 @@ export function MediaUploader({
         ) : (
           <ImagePlus size={20} aria-hidden="true" />
         )}
+        {variant === 'card' && (
+          <button
+            type="button"
+            className="media-image-action"
+            aria-label={`Changer ${label}`}
+            disabled={loading}
+            onClick={() => input.current?.click()}
+          />
+        )}
       </div>
       <div>
         <span>{label}</span>

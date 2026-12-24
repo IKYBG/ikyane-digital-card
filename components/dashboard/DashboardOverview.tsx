@@ -28,7 +28,12 @@ export function DashboardOverview({
       </header>
       <div className={styles.grid}>
         <div className={styles.main}>
-          <article className={styles.card} data-workspace-arrival>
+          <Link
+            className={styles.card}
+            data-workspace-arrival
+            href="/dashboard/editor"
+            aria-label="Modifier mon identité"
+          >
             <SurfaceLight />
             <div className={styles.identity}>
               {profile.avatar_url ? (
@@ -50,15 +55,11 @@ export function DashboardOverview({
                 <h2>{profile.display_name}</h2>
                 <p>{profile.headline}</p>
               </div>
-              <Link
-                className={styles.edit}
-                href="/dashboard/editor"
-                aria-label="Modifier mon identité"
-              >
+              <span className={styles.edit} aria-hidden="true">
                 <Pencil size={22} />
-              </Link>
+              </span>
             </div>
-          </article>
+          </Link>
           <Link
             className={styles.ticket}
             data-workspace-arrival

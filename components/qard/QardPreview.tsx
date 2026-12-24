@@ -401,7 +401,7 @@ export const QardPreview = memo(function QardPreview({
               aria-hidden={side !== 'back'}
               inert={side !== 'back'}
             >
-              <div className={styles.backBanner}>
+              <div className={styles.banner}>
                 {visual ? (
                   <Image
                     src={visual}
@@ -413,36 +413,39 @@ export const QardPreview = memo(function QardPreview({
                   <div className={styles.bannerPlaceholder} />
                 )}
               </div>
-              <div className={styles.backIdentity}>
-                <div className={styles.backAvatar}>
-                  {avatarVisual ? (
-                    <Image src={avatarVisual} alt="" fill sizes="120px" />
-                  ) : (
-                    <span>{fullName.slice(0, 1).toUpperCase()}</span>
+              <div className={styles.frontPanel}>
+                <div className={styles.identity}>
+                  <div className={styles.avatar}>
+                    {avatarVisual ? (
+                      <Image src={avatarVisual} alt="" fill sizes="120px" />
+                    ) : (
+                      <span>{fullName.slice(0, 1).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className={styles.nameRow}>
+                    <h2>{fullName}</h2>
+                    {profile.headline && <p>{profile.headline}</p>}
+                  </div>
+                </div>
+                <div className={styles.contactList}>
+                  {displayLinks.map(renderLink)}
+                  {displayLinks.length === 0 && (
+                    <p className={styles.emptyContact}>
+                      Aucun contact public pour le moment.
+                    </p>
                   )}
                 </div>
-                <div className={styles.backProfile}>
-                  <h2>{fullName}</h2>
-                  <p>{profile.headline || profile.job_title}</p>
-                </div>
+                <button
+                  type="button"
+                  tabIndex={backTabIndex}
+                  className={`${styles.contactButton} ${styles.backFlip}`}
+                  onClick={flip}
+                >
+                  <ArrowLeft />
+                  <span>Retour au profil</span>
+                  <span className={styles.buttonSpacer} aria-hidden="true" />
+                </button>
               </div>
-              <div className={styles.contactList}>
-                {displayLinks.map(renderLink)}
-                {displayLinks.length === 0 && (
-                  <p className={styles.emptyContact}>
-                    Aucun contact public pour le moment.
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                tabIndex={backTabIndex}
-                className={styles.backFlip}
-                onClick={flip}
-              >
-                <ArrowLeft />
-                <span>Retour au profil</span>
-              </button>
             </section>
           </div>
         </div>

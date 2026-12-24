@@ -3396,3 +3396,29 @@ html[data-motion-lite='true'] .q-surface-light:before {
     background-position: center top;
   }
 }
+
+/* Image hit areas sit above the card preview; the white paper and name retain
+   their existing preview action. Pencil/remove controls remain on top. */
+.q-edit-card .q-photo-preview {
+  z-index: 3;
+}
+.q-edit-card .media-image-action {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  transform: none;
+}
+.q-edit-card .media-image-action:focus-visible {
+  outline: 3px solid var(--q-ink);
+  outline-offset: -5px;
+}

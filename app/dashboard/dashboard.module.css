@@ -43,6 +43,8 @@
   align-items: center;
 }
 .card {
+  display: block;
+  text-decoration: none;
   grid-column: 1;
   position: relative;
   margin: 0;
