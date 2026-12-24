@@ -8,8 +8,10 @@ import styles from './PlatformPicker.module.css';
 
 export function PlatformPicker({
   onChoose,
+  addedPlatforms = [],
 }: {
   onChoose: (platform: string) => void;
+  addedPlatforms?: string[];
 }) {
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -58,6 +60,9 @@ export function PlatformPicker({
                     ? 'Autre lien'
                     : platformLabels[platform]}
                 </span>
+                {addedPlatforms.includes(platform) && (
+                  <small className="platform-added">Ajouté</small>
+                )}
               </button>
             ))}
           </div>

@@ -9,6 +9,7 @@ import './palette-motion.css';
 import './qard-depth.css';
 import './mobile-browser.css';
 import './card-style.css';
+import './live-editor.css';
 import { MotionProvider } from '@/components/qard/MotionProvider';
 
 export const viewport: Viewport = {

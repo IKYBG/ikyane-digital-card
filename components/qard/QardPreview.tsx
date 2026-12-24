@@ -51,11 +51,15 @@ export const QardPreview = memo(function QardPreview({
   compact = false,
   analyticsAttributes = false,
   publicView = false,
+  initialSide = 'front',
+  focusLinkId,
 }: {
   data: QardData;
   compact?: boolean;
   analyticsAttributes?: boolean;
   publicView?: boolean;
+  initialSide?: 'front' | 'back';
+  focusLinkId?: string;
 }) {
   const { profile, appearance } = data;
   const structuredName = [profile.first_name, profile.last_name]
@@ -68,13 +72,18 @@ export const QardPreview = memo(function QardPreview({
     null,
   );
   const reducedMotion = useReducedMotion();
-  const [side, setSide] = useState<'front' | 'back'>('front');
+  const [side, setSide] = useState<'front' | 'back'>(initialSide);
   const turningRef = useRef(false);
   const turnAbortRef = useRef<AbortController | null>(null);
   const flipRef = useRef<HTMLDivElement>(null);
   const [motionReport, setMotionReport] = useState('');
   const categoryId = useId();
-  const [category, setCategory] = useState<ContactCategory>('networks');
+  const [category, setCategory] = useState<ContactCategory>(
+    contactCategory(
+      data.links.find((link) => link.id === focusLinkId)?.platform ??
+        'instagram',
+    ),
+  );
   const [contactPage, setContactPage] = useState(0);
   const [pageSize, setPageSize] = useState(5);
   const contactViewport = useRef<HTMLDivElement>(null);
@@ -257,7 +266,13 @@ export const QardPreview = memo(function QardPreview({
     groups.find((group) => group.links.length) ??
     groups[0];
   const lastPage = Math.max(0, Math.ceil(active.links.length / pageSize) - 1);
-  const page = Math.min(contactPage, lastPage);
+  const focusedIndex = focusLinkId
+    ? active.links.findIndex((link) => link.id === focusLinkId)
+    : -1;
+  const page = Math.min(
+    focusedIndex >= 0 ? Math.floor(focusedIndex / pageSize) : contactPage,
+    lastPage,
+  );
   const shownLinks = active.links.slice(page * pageSize, (page + 1) * pageSize);
   const selectCategory = (next: ContactCategory) => {
     setCategory(next);
@@ -271,6 +286,7 @@ export const QardPreview = memo(function QardPreview({
       rel="noreferrer"
       key={link.id}
       className={`${styles.contactItem} ${link.platform}`}
+      data-highlighted={link.id === focusLinkId || undefined}
       title={`${link.label || platformLabels[link.platform] || 'Lien'} : ${link.username || link.url}`}
       data-qard-link-id={
         analyticsAttributes && !link.id.startsWith('profile-')

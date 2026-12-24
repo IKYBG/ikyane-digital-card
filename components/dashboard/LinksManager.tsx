@@ -1,4 +1,6 @@
 'use client';
+import { ContactPreviewSheet } from './ContactPreviewSheet';
+import { sameContact } from '@/lib/qard/contact-identity';
 import { PlatformPicker } from './PlatformPicker';
 import styles from './PlatformPicker.module.css';
 import { useRouter } from 'next/navigation';
@@ -30,7 +32,7 @@ import { createClient } from '@/lib/supabase/client';
 import { normalizeSocialUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
 import { socialLinkSchema } from '@/lib/qard/validation';
-import type { Profile, SocialLink } from '@/types/database';
+import type { Appearance, Profile, SocialLink } from '@/types/database';
 
 function contactInputType(platform: string) {
   if (platform === 'email') return 'email';
@@ -103,10 +105,19 @@ function SortableLink({
 export function LinksManager({
   profile,
   initialLinks,
+  appearance,
 }: {
   profile: Profile;
   initialLinks: SocialLink[];
+  appearance: Appearance;
 }) {
+  const [savedContact, setSavedContact] = useState<{
+    id: string;
+    message: string;
+    revision: number;
+  } | null>(null);
+  const [entryError, setEntryError] = useState('');
+  const saving = useRef(false);
   const dndId = useId();
   const reordering = useRef(false);
   const pending = useRef(new Set<string>());
@@ -146,7 +157,26 @@ export function LinksManager({
     if (!reordering.current && !pending.current.size) setLinks(initialLinks);
   }, [initialLinks]);
   async function saveLink() {
-    if (busy || !value.trim()) return;
+    if (saving.current || busy || !value.trim()) return;
+    setEntryError('');
+    setSavedContact(null);
+    const duplicate = links.find(
+      (link) =>
+        link.id !== editingId &&
+        sameContact(
+          link.platform,
+          link.url,
+          platform,
+          normalizeSocialUrl(platform, value),
+        ),
+    );
+    if (duplicate) {
+      setEntryError(
+        'Ce contact est déjà ajouté. Vous pouvez le modifier ci-dessous.',
+      );
+      return;
+    }
+    saving.current = true;
     setBusy(true);
     const payload = {
       profile_id: profile.id,
@@ -164,7 +194,8 @@ export function LinksManager({
     };
     const parsed = socialLinkSchema.safeParse(payload);
     if (!parsed.success) {
-      flash(parsed.error.issues[0]?.message ?? 'Lien invalide');
+      setEntryError(parsed.error.issues[0]?.message ?? 'Lien invalide');
+      saving.current = false;
       setBusy(false);
       return;
     }
@@ -193,17 +224,28 @@ export function LinksManager({
         setValue('');
         setLabel('');
         setEditingId(null);
-        setChoosing(true);
+        setSavedContact({
+          id: data.id,
+          revision: Date.now(),
+          message: `${platformLabels[platform] ?? 'Contact'} ${editingId ? 'modifié' : 'ajouté'}`,
+        });
         flash(editingId ? 'Lien modifié' : 'Lien ajouté');
         router.refresh();
-      } else flash(error?.message ?? 'Erreur');
+      } else
+        setEntryError(
+          'Enregistrement impossible. Votre saisie est conservée. Réessayez.',
+        );
     } catch {
-      flash('Enregistrement impossible. Réessayez.');
+      setEntryError(
+        'Enregistrement impossible. Votre saisie est conservée. Réessayez.',
+      );
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
   function edit(link: SocialLink) {
+    setSavedContact(null);
     setChoosing(false);
     setPendingDeleteId(null);
     setEditingId(link.id);
@@ -233,6 +275,7 @@ export function LinksManager({
       if (error) throw error;
       setLinks((current) => current.filter((item) => item.id !== id));
       setPendingDeleteId(null);
+      setSavedContact((current) => (current?.id === id ? null : current));
       flash('Lien supprimé');
       router.refresh();
     } catch {
@@ -326,9 +369,26 @@ export function LinksManager({
             if (!choosing) void saveLink();
           }}
         >
+          {entryError && (
+            <p className="contact-entry-error" role="alert">
+              {entryError}
+            </p>
+          )}
+          {savedContact && (
+            <output className="contact-saved-message" aria-live="polite">
+              <Check size={16} />
+              {savedContact.message} sur votre carte.
+            </output>
+          )}
           {choosing ? (
             <PlatformPicker
+              addedPlatforms={links.map((link) => link.platform)}
               onChoose={(next) => {
+                setSavedContact(null);
+                setEditingId(null);
+                setValue('');
+                setLabel('');
+                setEntryError('');
                 setPlatform(next);
                 setChoosing(false);
               }}
@@ -355,6 +415,31 @@ export function LinksManager({
                   Renseignez votre contact pour l’afficher sur votre Qard.
                 </p>
               </div>
+              {!editingId &&
+                links.some((link) => link.platform === platform) && (
+                  <div className="contact-existing">
+                    <p>Déjà sur votre carte :</p>
+                    {links
+                      .filter((link) => link.platform === platform)
+                      .map((link) => (
+                        <button
+                          key={link.id}
+                          type="button"
+                          onClick={() => {
+                            setEntryError('');
+                            edit(link);
+                          }}
+                        >
+                          Modifier {link.username || link.url}
+                          {!link.enabled && ' (masqué)'}
+                        </button>
+                      ))}
+                    <small>
+                      Pour ajouter un autre compte, renseignez son identifiant
+                      ci-dessous.
+                    </small>
+                  </div>
+                )}
               <label>
                 {platform === 'email'
                   ? 'Adresse e-mail'
@@ -479,11 +564,19 @@ export function LinksManager({
         </section>
         {toast && (
           <output className="qard-toast" aria-live="polite">
-            <Check size={15} />
             {toast}
           </output>
         )}
       </div>
+      {savedContact && (
+        <ContactPreviewSheet
+          key={savedContact.revision}
+          data={{ profile, appearance, links }}
+          linkId={savedContact.id}
+          message={savedContact.message}
+          onContinue={() => setChoosing(true)}
+        />
+      )}
     </LazyMotion>
   );
 }

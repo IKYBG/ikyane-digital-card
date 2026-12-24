@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useMemo, useRef, useState, useId } from 'react';
+import { LiveCardMiniature } from './LiveCardMiniature';
 import { Check, Palette, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useCompactViewport } from '@/components/qard/useCompactViewport';
@@ -78,7 +79,18 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   }
 
   return (
-    <div className="qstyle-layout">
+    <div
+      className={`qstyle-layout ${isMobile && section === 'motif' ? 'qstyle-canvas-layout' : ''}`}
+    >
+      {isMobile && section === 'motif' && (
+        <aside
+          className="qstyle-mobile-canvas"
+          aria-label="Votre motif en direct"
+        >
+          <LiveCardMiniature data={preview} />
+          <p>Choisissez un motif : votre carte change ici.</p>
+        </aside>
+      )}
       <div className="qstyle-controls">
         <section className="qstyle-studio qstyle-refined">
           <header className="qstyle-studio-head">
@@ -92,6 +104,14 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             >
               {status}
             </output>
+            {status.startsWith('Erreur') && (
+              <button
+                type="button"
+                onClick={() => void save(appearanceRef.current)}
+              >
+                Réessayer
+              </button>
+            )}
           </header>
           <div
             className="qstyle-tabs"
