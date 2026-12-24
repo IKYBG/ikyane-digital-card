@@ -78,7 +78,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       if (reduced) return;
       if (fromLogin) {
         // Animate a few independent blocks once, after streamed content is ready.
-        // No layout reads, artificial loading delay or animation on every child.
+        // The greeting anchors the arrival; identity, actions and sharing settle
+        // into place next. No loading delay, layout animation or blur.
         const blocks = Array.from(
           node.querySelectorAll<HTMLElement>('[data-workspace-arrival]'),
         ).slice(0, 6);
@@ -86,13 +87,16 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
           (block, index) =>
             block.animate(
               [
-                { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
+                {
+                  opacity: 0,
+                  transform: `translate3d(0, ${index === 0 ? 8 : 18}px, 0)`,
+                },
                 { opacity: 1, transform: 'translate3d(0, 0, 0)' },
               ],
               {
-                duration: 360,
-                delay: index * 45,
-                easing: 'cubic-bezier(.22, 1, .36, 1)',
+                duration: index === 0 ? 700 : 860,
+                delay: index * 120,
+                easing: 'cubic-bezier(.22, .65, .25, 1)',
                 fill: 'backwards',
               },
             ),
