@@ -1,3 +1,4 @@
+import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import Link from 'next/link';
 import {
   BarChart3,
@@ -83,6 +84,7 @@ export default async function AnalyticsPage({
     .slice(0, 5);
   return (
     <>
+      <WorkspaceReady route="/dashboard/analytics" />
       <DashboardHeader
         eyebrow="Activité"
         title="Vos statistiques"

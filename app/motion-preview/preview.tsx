@@ -6,6 +6,7 @@ import { QardPreview } from '@/components/qard/QardPreview';
 import { BannerScene } from '@/components/qard/BannerScene';
 import {
   WorkspaceStage,
+  WorkspaceReady,
   WorkspaceLoading,
 } from '@/components/dashboard/WorkspaceStage';
 import { ornaments, ornamentId } from '@/lib/qard/ornaments';
@@ -74,12 +75,15 @@ export function MotionPreview({ data }: { data: QardData }) {
             {loading ? (
               <WorkspaceLoading />
             ) : (
-              <QardPreview
-                data={{
-                  ...data,
-                  appearance: { ...data.appearance, ornament: motif },
-                }}
-              />
+              <>
+                <WorkspaceReady route="/motion-preview" />
+                <QardPreview
+                  data={{
+                    ...data,
+                    appearance: { ...data.appearance, ornament: motif },
+                  }}
+                />
+              </>
             )}
           </WorkspaceStage>
         </div>

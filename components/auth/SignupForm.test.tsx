@@ -10,7 +10,6 @@ const h = vi.hoisted(() => ({
   setEmail: vi.fn(),
   fetch: vi.fn(),
   prefetch: vi.fn(),
-  effects: [] as Array<() => (() => void) | undefined>,
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -29,9 +28,6 @@ vi.mock('react', async (original) => ({
     return (h.refs[i] ??= { current: initial });
   },
   useLayoutEffect: () => {},
-  useEffect: (fn: () => (() => void) | undefined) => {
-    h.effects.push(fn);
-  },
   useTransition: () => [false, (fn: () => void) => fn()],
 }));
 vi.mock('next/navigation', () => ({
@@ -65,7 +61,6 @@ function nodes(value: unknown): Node[] {
 function render() {
   h.i = 0;
   h.r = 0;
-  h.effects = [];
   return SignupForm();
 }
 function field(name: string, value: string) {
@@ -177,7 +172,7 @@ describe('three-step signup flow', () => {
 });
 
 describe('email step routing', () => {
-  it('explains the handoff before navigating, preserves the email and blocks repeat submits', async () => {
+  it('navigates immediately with the normalized email, without a timed message or duplicate submission', async () => {
     h.fetch.mockResolvedValue({
       ok: true,
       json: async () => ({ exists: true }),
@@ -185,32 +180,14 @@ describe('email step routing', () => {
     field('email', '  Known@Example.com  ');
     await submit();
     expect(h.setEmail).toHaveBeenCalledWith('known@example.com');
-    expect(h.replace).not.toHaveBeenCalled();
     expect(h.prefetch).toHaveBeenCalledWith('/login');
-    expect(nodes(render()).find((n) => n.type === 'output')).toBeDefined();
-    const cleanup = h.effects[0]();
+    expect(h.replace).toHaveBeenCalledExactlyOnceWith('/login');
+    expect(nodes(render()).find((n) => n.type === 'output')).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
     await submit();
     expect(h.fetch).toHaveBeenCalledOnce();
-    vi.advanceTimersByTime(899);
-    expect(h.replace).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(h.replace).toHaveBeenCalledExactlyOnceWith('/login');
-    cleanup?.();
+    expect(h.replace).toHaveBeenCalledOnce();
     expect(h.signUp).not.toHaveBeenCalled();
-    expect(visibleHeading()).toBe('Créer un compte');
-  });
-  it('cancels the automatic handoff if the user leaves signup', async () => {
-    h.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({ exists: true }),
-    });
-    field('email', 'known@example.com');
-    await submit();
-    render();
-    const cleanup = h.effects[0]();
-    cleanup?.();
-    vi.runAllTimers();
-    expect(h.replace).not.toHaveBeenCalled();
   });
   it.each([429, 503])(
     'stays on email after status %s and allows retry',

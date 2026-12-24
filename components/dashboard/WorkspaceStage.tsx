@@ -29,6 +29,7 @@ const routeIndex = (path: string) =>
   );
 
 const LoadingContext = createContext<((loading: boolean) => void) | null>(null);
+const ReadyContext = createContext<((route: string) => void) | null>(null);
 
 /** Loading boundaries report their lifecycle; no observer scans animated DOM. */
 export function WorkspaceStage({ children }: { children: React.ReactNode }) {
@@ -40,8 +41,9 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   const animations = useRef<Animation[]>([]);
   const revision = useRef(0);
   const firstArrival = useRef(true);
-  const previousPath = useRef(path);
-  const direction = useRef(0);
+  const requestedPath = useRef(path);
+  const readyPath = useRef<string | null>(null);
+  const shownPath = useRef<string | null>(null);
 
   const cancel = useCallback(() => {
     revision.current += 1;
@@ -49,6 +51,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
     animations.current = [];
   }, []);
   const reveal = useCallback(() => {
+    // Repeated ready signals must not interrupt a slide already in progress.
+    if (shownPath.current === requestedPath.current) return;
     cancel();
     // Coalesce the route commit and Suspense cleanup before the first paint.
     // Prepare the starting transform in this commit turn, rather than leaving
@@ -57,12 +61,20 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
     queueMicrotask(() => {
       if (scheduled !== revision.current) return;
       const node = content.current;
-      if (!node || loading.current) return;
+      if (
+        !node ||
+        loading.current ||
+        readyPath.current !== requestedPath.current ||
+        shownPath.current === requestedPath.current
+      )
+        return;
       const fromLogin =
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
-      const offset = direction.current * 8;
-      direction.current = 0;
+      const from = routeIndex(shownPath.current ?? requestedPath.current);
+      const to = routeIndex(requestedPath.current);
+      const offset = (from < 0 || to < 0 ? 0 : Math.sign(to - from)) * 24;
+      shownPath.current = requestedPath.current;
       if (reduced) return;
       if (fromLogin) {
         // Animate a few independent blocks once, after streamed content is ready.
@@ -96,7 +108,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
             { transform: `translate3d(${offset}px, 0, 0)` },
             { transform: 'translate3d(0, 0, 0)' },
           ],
-          { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+          { duration: 460, easing: 'cubic-bezier(.22, .75, .2, 1)' },
         ),
       ];
     });
@@ -114,26 +126,40 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
     [cancel, reveal],
   );
 
+  const reportReady = useCallback(
+    (route: string) => {
+      readyPath.current = route;
+      reveal();
+    },
+    [reveal],
+  );
+
   useLayoutEffect(() => {
-    if (previousPath.current !== path) {
-      const from = routeIndex(previousPath.current),
-        to = routeIndex(path);
-      direction.current = from < 0 || to < 0 ? 0 : Math.sign(to - from);
-      previousPath.current = path;
-    }
+    requestedPath.current = path;
     if (!loading.current) reveal();
     return cancel;
   }, [path, reveal, cancel]);
 
   return (
     <LoadingContext.Provider value={reportLoading}>
-      <div className="workspace-stage" data-workspace-route={path}>
-        <div className="workspace-content" ref={content}>
-          {children}
+      <ReadyContext.Provider value={reportReady}>
+        <div className="workspace-stage" data-workspace-route={path}>
+          <div className="workspace-content" ref={content}>
+            {children}
+          </div>
         </div>
-      </div>
+      </ReadyContext.Provider>
     </LoadingContext.Provider>
   );
+}
+
+/** Lives inside the resolved page, so a route update cannot animate old content. */
+export function WorkspaceReady({ route }: { route: string }) {
+  const reportReady = useContext(ReadyContext);
+  useLayoutEffect(() => {
+    reportReady?.(route);
+  }, [reportReady, route]);
+  return null;
 }
 
 export function WorkspaceLoading() {

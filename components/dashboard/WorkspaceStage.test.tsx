@@ -23,7 +23,11 @@ vi.mock('./WorkspaceSkeleton', () => ({ WorkspaceSkeleton: () => null }));
 vi.mock('@/components/qard/MotionProvider', () => ({
   useAuthArrival: () => null,
 }));
-import { WorkspaceStage, WorkspaceLoading } from './WorkspaceStage';
+import {
+  WorkspaceStage,
+  WorkspaceLoading,
+  WorkspaceReady,
+} from './WorkspaceStage';
 
 function setup(
   reduced = false,
@@ -53,25 +57,31 @@ function setup(
     [],
     0,
     previousPath === '/dashboard/appearance',
-    previousPath,
-    0,
+    '/dashboard/appearance',
+    null,
+    previousPath === '/dashboard/appearance' ? null : previousPath,
   ];
   hooks.reduced = reduced;
   const view = WorkspaceStage({ children: null });
-  hooks.report = view.props.value;
+  const reportLoading = view.props.value;
+  const reportReady = view.props.children.props.value;
   const cleanup = hooks.effect!();
+  const ready = (route = '/dashboard/appearance') => reportReady(route);
+  ready();
   return {
     content,
     blocks,
     observer,
     cleanup,
     frames,
+    ready,
     paint: () => {
       const pending = [...frames.values()];
       frames.clear();
       pending.forEach((fn) => fn());
     },
     load: () => {
+      hooks.report = reportLoading;
       WorkspaceLoading();
       return hooks.effect!();
     },
@@ -133,9 +143,32 @@ describe('workspace loading handoff', () => {
 });
 
 describe('sidebar slide direction', () => {
+  it('waits for the actual destination rather than consuming the slide on old content', () => {
+    const s = setup(false, '/dashboard');
+    s.ready('/dashboard');
+    s.paint();
+    expect(s.content.animate).not.toHaveBeenCalled();
+    s.ready();
+    s.paint();
+    expect(s.content.animate).toHaveBeenCalledOnce();
+    s.ready();
+    s.paint();
+    expect(s.content.animate).toHaveBeenCalledOnce();
+    expect(
+      s.content.animate.mock.results[0].value.cancel,
+    ).not.toHaveBeenCalled();
+    s.cleanup();
+  });
+  it('reports the resolved page route from the page marker', () => {
+    const report = vi.fn();
+    hooks.report = report;
+    WorkspaceReady({ route: '/dashboard/appearance' });
+    hooks.effect!();
+    expect(report).toHaveBeenCalledWith('/dashboard/appearance');
+  });
   it.each([
-    ['/dashboard/editor', 'translate3d(8px, 0, 0)'],
-    ['/dashboard/settings', 'translate3d(-8px, 0, 0)'],
+    ['/dashboard/editor', 'translate3d(24px, 0, 0)'],
+    ['/dashboard/settings', 'translate3d(-24px, 0, 0)'],
   ])(
     'slides from the correct side when arriving from %s',
     (previous, transform) => {
@@ -149,8 +182,8 @@ describe('sidebar slide direction', () => {
       expect(s.content.animate).toHaveBeenLastCalledWith(
         [{ transform }, { transform: 'translate3d(0, 0, 0)' }],
         expect.objectContaining({
-          duration: 360,
-          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          duration: 460,
+          easing: 'cubic-bezier(.22, .75, .2, 1)',
         }),
       );
       // A same-page refresh should not repeat the previous navigation direction.

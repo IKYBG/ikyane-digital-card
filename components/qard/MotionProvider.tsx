@@ -132,16 +132,27 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   );
 }
 /** Animate live content so every control remains usable during navigation. */
-export function RouteStage({ children }: { children: React.ReactNode }) {
+export function RouteStage({
+  children,
+  guided = false,
+}: {
+  children: React.ReactNode;
+  guided?: boolean;
+}) {
   const path = usePathname();
   const reduced = useReducedMotion();
   return (
     <motion.div
       key={path}
       className="route-stage"
-      initial={reduced ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: reduced ? 0 : 0.16, ease: qardMotion.ease }}
+      initial={
+        reduced ? false : guided ? { opacity: 0.65, x: 20 } : { opacity: 0 }
+      }
+      animate={{ opacity: 1, x: 0 }}
+      transition={{
+        duration: reduced ? 0 : guided ? 0.52 : 0.16,
+        ease: qardMotion.ease,
+      }}
     >
       {children}
     </motion.div>

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -82,16 +81,6 @@ export function SignupForm() {
     return () => animation?.cancel();
   }, [stage]);
 
-  useEffect(() => {
-    if (!redirecting) return;
-    // Let the explanation be read, while the login route prefetches. Keep the
-    // same short reading time with reduced motion; only movement is removed.
-    const timer = setTimeout(() => {
-      startEntering(() => router.replace('/login'));
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [redirecting, router]);
-
   function move(next: SignupStep) {
     if (busy.current || entering) return;
     setError('');
@@ -133,6 +122,7 @@ export function SignupForm() {
           handoff.setEmail(email);
           router.prefetch('/login');
           setRedirecting(true);
+          startEntering(() => router.replace('/login'));
         } else {
           setStep(1);
           setVisible(false);
@@ -334,12 +324,7 @@ export function SignupForm() {
               </label>
             ))}
             <div className={styles.feedback} aria-live="polite">
-              {redirecting ? (
-                <output className={styles.handoff}>
-                  <Check size={14} /> Ce compte existe déjà. Direction la
-                  connexion.
-                </output>
-              ) : error ? (
+              {error ? (
                 <p id="signup-error" role="alert" className={styles.error}>
                   {error}
                 </p>

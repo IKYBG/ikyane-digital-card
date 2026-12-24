@@ -554,3 +554,16 @@
     padding-top: 16px;
   }
 }
+
+/* Reserve the slide travel outside the viewport; keep the content aligned. */
+@media (max-width: 1000px) {
+  .share {
+    margin-inline: -60px;
+    padding-inline: 56px;
+  }
+}
+@media (max-width: 380px) {
+  .share {
+    margin-inline: -54px;
+  }
+}

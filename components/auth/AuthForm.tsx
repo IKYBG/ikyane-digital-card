@@ -1,6 +1,12 @@
 'use client';
 
-import { useState, useTransition, type SyntheticEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type SyntheticEvent,
+} from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
@@ -31,6 +37,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (mode === 'login' && handoff.email)
+      heading.current?.focus({ preventScroll: true });
+  }, [mode, handoff.email]);
 
   async function googleSignIn() {
     setLoading(true);
@@ -134,11 +146,19 @@ export function AuthForm({ mode }: { mode: Mode }) {
     >
       <div className="auth-heading">
         <span className="auth-kicker">VOTRE ESPACE QARD</span>
-        <h1>{title}</h1>
-        <p>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          aria-describedby={
+            mode === 'login' && handoff.email ? 'login-explanation' : undefined
+          }
+        >
+          {title}
+        </h1>
+        <p id="login-explanation">
           {mode === 'login'
             ? handoff.email
-              ? 'Vous avez déjà un compte. Connectez-vous pour retrouver votre Qard.'
+              ? 'Cette adresse e-mail est déjà associée à un compte. Nous vous avons dirigé vers la connexion pour retrouver votre Qard.'
               : 'Heureux de vous retrouver.'
             : mode === 'signup'
               ? 'Une carte à votre image. Des rencontres qui durent.'

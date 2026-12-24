@@ -287,3 +287,7 @@
     padding-top: 24px;
   }
 }
+
+.paper :global(.auth-heading h1:focus) {
+  outline: none;
+}

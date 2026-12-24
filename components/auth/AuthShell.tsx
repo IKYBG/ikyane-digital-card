@@ -1,7 +1,7 @@
 'use client';
 import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { AuthHandoffProvider } from './AuthHandoff';
+import { AuthHandoffProvider, useAuthHandoff } from './AuthHandoff';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
@@ -33,10 +33,18 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
         <section className={styles.paper}>
-          <RouteStage>{children}</RouteStage>
+          <AuthContent>{children}</AuthContent>
         </section>
       </main>
     </AuthHandoffProvider>
+  );
+}
+
+function AuthContent({ children }: { children: React.ReactNode }) {
+  const { email } = useAuthHandoff();
+  const path = usePathname();
+  return (
+    <RouteStage guided={path === '/login' && !!email}>{children}</RouteStage>
   );
 }
 
