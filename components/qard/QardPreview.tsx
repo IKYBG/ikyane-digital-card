@@ -7,6 +7,7 @@ import {
   useRef,
   useEffect,
   useState,
+  useId,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -31,6 +32,12 @@ import { CardOrnament } from './CardOrnament';
 import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
 import { isSafePublicUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from './SocialIcon';
+import {
+  contactCategories,
+  contactCategory,
+  contactPageSize,
+  type ContactCategory,
+} from '@/lib/qard/contact-categories';
 
 const directPlatforms = new Set(['email', 'phone', 'website']);
 
@@ -69,6 +76,20 @@ export const QardPreview = memo(function QardPreview({
   const turnAbortRef = useRef<AbortController | null>(null);
   const flipRef = useRef<HTMLDivElement>(null);
   const [motionReport, setMotionReport] = useState('');
+  const categoryId = useId();
+  const [category, setCategory] = useState<ContactCategory>('networks');
+  const [contactPage, setContactPage] = useState(0);
+  const [pageSize, setPageSize] = useState(5);
+  const contactViewport = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = contactViewport.current;
+    if (!viewport) return;
+    const measure = () => setPageSize(contactPageSize(viewport.clientHeight));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     const element = flipRef.current;
     const report = (event: Event) =>
@@ -92,7 +113,7 @@ export const QardPreview = memo(function QardPreview({
     if (!focusAfterFlip.current) return;
     cardRef.current
       ?.querySelector<HTMLElement>(
-        'section:not([inert]) a, section:not([inert]) button',
+        'section:not([inert]) a, section:not([inert]) button:not(:disabled)',
       )
       ?.focus({ preventScroll: true });
     focusAfterFlip.current = false;
@@ -228,7 +249,23 @@ export const QardPreview = memo(function QardPreview({
   const displayLinks = [...networkLinks, ...directLinks].filter((link) =>
     isSafePublicUrl(link.platform, link.url),
   );
-  const denseContacts = displayLinks.length >= 6;
+  const groups = contactCategories.map((group) => ({
+    ...group,
+    links: displayLinks.filter(
+      (link) => contactCategory(link.platform) === group.id,
+    ),
+  }));
+  const active =
+    groups.find((group) => group.id === category && group.links.length) ??
+    groups.find((group) => group.links.length) ??
+    groups[0];
+  const lastPage = Math.max(0, Math.ceil(active.links.length / pageSize) - 1);
+  const page = Math.min(contactPage, lastPage);
+  const shownLinks = active.links.slice(page * pageSize, (page + 1) * pageSize);
+  const selectCategory = (next: ContactCategory) => {
+    setCategory(next);
+    setContactPage(0);
+  };
   const renderLink = (link: DisplayLink) => (
     <a
       tabIndex={backTabIndex}
@@ -275,18 +312,7 @@ export const QardPreview = memo(function QardPreview({
       transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
       className={`${styles.root} buttons-solid avatar-circle font-inter${compact ? ` ${styles.compact}` : ''}${publicView ? ` ${styles.publicView}` : ''}`}
       data-public-card={publicView || undefined}
-      data-many-contacts={displayLinks.length > 4 || undefined}
-      data-contact-grid={displayLinks.length > 8 || undefined}
-      style={
-        {
-          ...vars,
-          '--contact-count': Math.max(1, displayLinks.length),
-          '--contact-paired-rows': Math.max(
-            1,
-            Math.ceil(displayLinks.length / 2),
-          ),
-        } as React.CSSProperties
-      }
+      style={vars}
       data-material={cardTheme(appearance)}
     >
       <div
@@ -352,7 +378,7 @@ export const QardPreview = memo(function QardPreview({
                     )}
                   </div>
                   <div className={styles.nameRow}>
-                    <h1>{fullName}</h1>
+                    <h1 title={fullName}>{fullName}</h1>
                     {profile.headline && <p>{profile.headline}</p>}
                   </div>
                 </div>
@@ -397,7 +423,7 @@ export const QardPreview = memo(function QardPreview({
             </section>
             <section
               data-card-face="back"
-              className={`${styles.face} ${styles.back}${denseContacts ? ` ${styles.backDense}` : ''}`}
+              className={`${styles.face} ${styles.back}`}
               aria-hidden={side !== 'back'}
               inert={side !== 'back'}
             >
@@ -423,17 +449,111 @@ export const QardPreview = memo(function QardPreview({
                     )}
                   </div>
                   <div className={styles.nameRow}>
-                    <h2>{fullName}</h2>
+                    <h2 title={fullName}>{fullName}</h2>
                     {profile.headline && <p>{profile.headline}</p>}
                   </div>
                 </div>
-                <div className={styles.contactList}>
-                  {displayLinks.map(renderLink)}
-                  {displayLinks.length === 0 && (
-                    <p className={styles.emptyContact}>
-                      Aucun contact public pour le moment.
-                    </p>
-                  )}
+                <div className={styles.contactArea}>
+                  <div
+                    className={styles.categories}
+                    role="tablist"
+                    aria-label="Types de contacts"
+                  >
+                    {groups.map((group) => (
+                      <button
+                        type="button"
+                        role="tab"
+                        key={group.id}
+                        id={`${categoryId}-${group.id}`}
+                        aria-controls={`${categoryId}-contacts`}
+                        aria-selected={active.id === group.id}
+                        disabled={!group.links.length}
+                        tabIndex={
+                          side === 'back' && active.id === group.id ? 0 : -1
+                        }
+                        onClick={() => selectCategory(group.id)}
+                        onKeyDown={(event) => {
+                          if (
+                            ![
+                              'ArrowLeft',
+                              'ArrowRight',
+                              'Home',
+                              'End',
+                            ].includes(event.key)
+                          )
+                            return;
+                          event.preventDefault();
+                          const available = groups.filter(
+                            (item) => item.links.length,
+                          );
+                          const index = available.findIndex(
+                            (item) => item.id === group.id,
+                          );
+                          const next =
+                            event.key === 'Home'
+                              ? 0
+                              : event.key === 'End'
+                                ? available.length - 1
+                                : (index +
+                                    (event.key === 'ArrowRight' ? 1 : -1) +
+                                    available.length) %
+                                  available.length;
+                          selectCategory(available[next].id);
+                          document
+                            .getElementById(
+                              `${categoryId}-${available[next].id}`,
+                            )
+                            ?.focus({ preventScroll: true });
+                        }}
+                      >
+                        {group.label} <span>{group.links.length}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className={styles.contactViewport} ref={contactViewport}>
+                    <div
+                      key={`${active.id}-${page}`}
+                      className={styles.contactList}
+                      role="tabpanel"
+                      id={`${categoryId}-contacts`}
+                      aria-labelledby={`${categoryId}-${active.id}`}
+                    >
+                      {shownLinks.map(renderLink)}
+                      {!displayLinks.length && (
+                        <p className={styles.emptyContact}>
+                          Aucun contact public pour le moment.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div
+                    className={styles.contactPager}
+                    data-visible={lastPage > 0}
+                  >
+                    <button
+                      type="button"
+                      aria-label="Contacts précédents"
+                      disabled={page === 0}
+                      tabIndex={backTabIndex}
+                      onClick={() => setContactPage(page - 1)}
+                    >
+                      <ArrowLeft size={16} />
+                    </button>
+                    <span role="status">
+                      {active.links.length
+                        ? `${page * pageSize + 1}–${Math.min((page + 1) * pageSize, active.links.length)} sur ${active.links.length}`
+                        : ''}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Contacts suivants"
+                      disabled={page === lastPage}
+                      tabIndex={backTabIndex}
+                      onClick={() => setContactPage(page + 1)}
+                    >
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
                 </div>
                 <button
                   type="button"

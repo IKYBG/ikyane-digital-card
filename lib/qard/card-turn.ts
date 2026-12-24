@@ -77,7 +77,7 @@ export async function turnCard(
           new CustomEvent('qard-motion-report', {
             bubbles: true,
             detail: {
-              version: 'shared-relief-v5',
+              version: 'projected-card-v6',
               userAgent: navigator.userAgent,
               reducedMotion,
               slowUpdate: matchMedia('(update: slow)').matches,
@@ -118,12 +118,14 @@ export async function turnCard(
         incoming.style.opacity = '1';
         incomingShown = true;
       }
-      // Ease the whole rotation, not each half: momentum carries through the
-      // edge. Project a thin rounded edge without introducing 3D compositing.
+      // Project one rigid plane: the far vertical edge is smaller, unlike a
+      // skewed squeeze. Keep z=0 and the shared ornament on this single surface;
+      // there is no preserve-3d/backface stack to expose at the Safari midpoint.
       const angle = (Math.PI * (1 - Math.cos(Math.PI * progress))) / 2;
-      const scale = Math.hypot(Math.cos(angle), 0.035 * Math.sin(angle));
-      const skew = direction * 1.4 * Math.sin(2 * angle);
-      element.style.transform = `skewY(${skew.toFixed(4)}deg) scaleX(${scale.toFixed(5)})`;
+      const scale = Math.max(0.012, Math.abs(Math.cos(angle)));
+      const perspective =
+        (direction * (incomingShown ? 1 : -1) * Math.sin(angle)) / 1800;
+      element.style.transform = `matrix3d(${scale.toFixed(5)},0,0,${perspective.toFixed(7)},0,1,0,0,0,0,1,0,0,0,0,1)`;
       if (diagnostic) {
         samples.push({
           t: Math.round(performance.now() - started),

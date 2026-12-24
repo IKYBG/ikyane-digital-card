@@ -1,8 +1,9 @@
 'use client';
-import { LivingWave } from '@/components/qard/LivingWave';
+import { PlatformPicker } from './PlatformPicker';
+import styles from './PlatformPicker.module.css';
 import { useRouter } from 'next/navigation';
 import { useFeedback } from '@/components/qard/useFeedback';
-import { useState, useId, useRef } from 'react';
+import { useState, useId, useRef, useEffect } from 'react';
 import * as motion from 'motion/react-m';
 import { AnimatePresence, LazyMotion, domMax } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
@@ -16,6 +17,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   ArrowRight,
+  ArrowLeft,
   Check,
   GripVertical,
   Loader2,
@@ -30,15 +32,6 @@ import { SocialIcon } from '@/components/qard/SocialIcon';
 import { socialLinkSchema } from '@/lib/qard/validation';
 import type { Profile, SocialLink } from '@/types/database';
 
-const platforms = Object.keys(platformLabels);
-const commonPlatforms = [
-  'instagram',
-  'linkedin',
-  'tiktok',
-  'email',
-  'phone',
-  'website',
-];
 function contactInputType(platform: string) {
   if (platform === 'email') return 'email';
   if (platform === 'phone' || platform === 'whatsapp') return 'tel';
@@ -120,12 +113,38 @@ export function LinksManager({
   const router = useRouter();
   const [links, setLinks] = useState(initialLinks);
   const [platform, setPlatform] = useState('instagram');
+  const [choosing, setChoosing] = useState(true);
+  const entryHeading = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const formMounted = useRef(false);
+  useEffect(() => {
+    if (!formMounted.current) {
+      formMounted.current = true;
+      return;
+    }
+    const form = formRef.current;
+    form?.querySelector('h2')?.focus({ preventScroll: true });
+    // A tile near the bottom of the catalogue must lead back to the field,
+    // without opening the mobile keyboard or leaving the heading off screen.
+    if (form && form.getBoundingClientRect().top < 16) {
+      form.scrollIntoView({
+        block: 'start',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+    }
+  }, [choosing]);
   const [label, setLabel] = useState('');
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [toast, flash] = useFeedback();
+  useEffect(() => {
+    // Merge a fresh server snapshot without clearing the current input draft.
+    if (!reordering.current && !pending.current.size) setLinks(initialLinks);
+  }, [initialLinks]);
   async function saveLink() {
     if (busy || !value.trim()) return;
     setBusy(true);
@@ -174,6 +193,7 @@ export function LinksManager({
         setValue('');
         setLabel('');
         setEditingId(null);
+        setChoosing(true);
         flash(editingId ? 'Lien modifié' : 'Lien ajouté');
         router.refresh();
       } else flash(error?.message ?? 'Erreur');
@@ -184,12 +204,18 @@ export function LinksManager({
     }
   }
   function edit(link: SocialLink) {
+    setChoosing(false);
     setPendingDeleteId(null);
     setEditingId(link.id);
     setPlatform(link.platform);
     setLabel(link.label ?? '');
     setValue(link.username || link.url);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
   }
   async function remove(id: string) {
     if (pending.current.has(id)) return;
@@ -294,167 +320,112 @@ export function LinksManager({
       <div className="q-links-layout">
         <form
           className="q-link-form"
+          ref={formRef}
           onSubmit={(event) => {
             event.preventDefault();
-            void saveLink();
+            if (!choosing) void saveLink();
           }}
         >
-          <div className="control-heading">
-            <div>
-              <span className="panel-kicker">Carnet public</span>
-              <h2>
-                {editingId ? 'Modifier le contact' : 'Ajouter un contact'}
-              </h2>
-            </div>
-            {editingId && (
+          {choosing ? (
+            <PlatformPicker
+              onChoose={(next) => {
+                setPlatform(next);
+                setChoosing(false);
+              }}
+            />
+          ) : (
+            <div className={styles.entry}>
               <button
                 type="button"
-                className="text-button"
-                onClick={() => {
-                  setEditingId(null);
-                  setLabel('');
-                  setValue('');
-                }}
+                className={styles.back}
+                onClick={() => setChoosing(true)}
+                disabled={busy}
               >
-                Annuler
+                <ArrowLeft size={17} /> Toutes les plateformes
               </button>
-            )}
-          </div>
-          <div className="q-platform-grid" aria-label="Contacts fréquents">
-            {commonPlatforms.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className={platform === item ? 'selected' : ''}
-                onClick={() => setPlatform(item)}
-                aria-pressed={platform === item}
-              >
-                <span className="platform-icon">
-                  {platform === item && (
-                    <motion.i
-                      className="platform-selection"
-                      layoutId="platform-selection"
-                      transition={qardMotion.spring}
-                    />
-                  )}
-                  <SocialIcon platform={item} />
+              <div>
+                <span className={styles.emblem} aria-hidden="true">
+                  <SocialIcon platform={platform} size={30} />
                 </span>
-                <span>{platformLabels[item]}</span>
-              </button>
-            ))}
-          </div>
-          <div className="link-entry-surface">
-            <LivingWave />
-            <div className="q-platform-token" aria-live="polite">
-              <motion.span layout transition={qardMotion.spring}>
-                <AnimatePresence initial={false} mode="popLayout">
-                  <motion.i
-                    key={platform}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: qardMotion.surface }}
-                  >
-                    <SocialIcon platform={platform} />
-                  </motion.i>
-                </AnimatePresence>
-              </motion.span>
-            </div>
-            <div className="link-url-preview">
-              <SocialIcon platform={platform} />
-              <span>
-                {value
-                  ? normalizeSocialUrl(platform, value)
-                  : platform === 'instagram'
-                    ? 'instagram.com/@votreidentifiant'
-                    : platformLabels[platform]}
-              </span>
-            </div>
-            {editingId && (
-              <button
-                className="text-button link-cancel"
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setLabel('');
-                  setValue('');
-                }}
-              >
-                Annuler la modification
-              </button>
-            )}
-            <label>
-              {platform === 'email'
-                ? 'Adresse e-mail'
-                : platform === 'phone'
-                  ? 'Numéro de téléphone'
-                  : `Identifiant ${platformLabels[platform]}`}
-              <input
-                type={contactInputType(platform)}
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder={
-                  platform === 'email'
-                    ? 'vous@exemple.fr'
-                    : platform === 'phone'
-                      ? '+33…'
-                      : platform === 'website'
-                        ? 'https://…'
-                        : '@votreidentifiant'
-                }
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                required
-                inputMode={
-                  platform === 'phone' || platform === 'whatsapp'
-                    ? 'tel'
-                    : platform === 'email'
-                      ? 'email'
-                      : platform === 'website'
-                        ? 'url'
-                        : 'text'
-                }
-              />
-            </label>
-
-            <button className="button" disabled={busy || !value.trim()}>
-              {busy ? (
-                <Loader2 className="spin" size={17} />
-              ) : editingId ? (
-                <Save size={17} />
-              ) : (
-                <Plus size={17} />
-              )}{' '}
-              {editingId ? 'Enregistrer' : 'Ajouter le contact'}
-            </button>
-            <details className="link-options">
-              <summary>Autres plateformes et options</summary>
-              <div className="field-row two">
-                <label>
-                  Plateforme
-                  <select
-                    value={platform}
-                    onChange={(e) => setPlatform(e.target.value)}
-                  >
-                    {platforms.map((item) => (
-                      <option key={item} value={item}>
-                        {platformLabels[item]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Libellé optionnel
-                  <input
-                    value={label}
-                    onChange={(e) => setLabel(e.target.value)}
-                    placeholder={platformLabels[platform]}
-                  />
-                </label>
+                <h2 ref={entryHeading} tabIndex={-1}>
+                  {editingId ? 'Modifier' : 'Ajouter'}{' '}
+                  {platformLabels[platform]}
+                </h2>
+                <p className={styles.intro}>
+                  Renseignez votre contact pour l’afficher sur votre Qard.
+                </p>
               </div>
-            </details>
-          </div>
+              <label>
+                {platform === 'email'
+                  ? 'Adresse e-mail'
+                  : ['phone', 'whatsapp'].includes(platform)
+                    ? 'Numéro de téléphone'
+                    : ['website', 'custom', 'discord'].includes(platform)
+                      ? 'Adresse du lien'
+                      : `Identifiant ${platformLabels[platform]}`}
+                <input
+                  type={contactInputType(platform)}
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  placeholder={
+                    platform === 'email'
+                      ? 'vous@exemple.fr'
+                      : ['phone', 'whatsapp'].includes(platform)
+                        ? '+33…'
+                        : ['website', 'custom', 'discord'].includes(platform)
+                          ? 'https://…'
+                          : '@votreidentifiant'
+                  }
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  required
+                  inputMode={
+                    ['phone', 'whatsapp'].includes(platform)
+                      ? 'tel'
+                      : platform === 'email'
+                        ? 'email'
+                        : ['website', 'custom', 'discord'].includes(platform)
+                          ? 'url'
+                          : 'text'
+                  }
+                />
+              </label>
+              <label>
+                Libellé <span>(facultatif)</span>
+                <input
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder={platformLabels[platform]}
+                />
+              </label>
+              <button className="button" disabled={busy || !value.trim()}>
+                {busy ? (
+                  <Loader2 className="spin" size={17} />
+                ) : editingId ? (
+                  <Save size={17} />
+                ) : (
+                  <Plus size={17} />
+                )}
+                {editingId ? 'Enregistrer' : 'Ajouter le contact'}
+              </button>
+              {editingId && (
+                <button
+                  className={styles.textButton}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setEditingId(null);
+                    setLabel('');
+                    setValue('');
+                    setChoosing(true);
+                  }}
+                >
+                  Annuler la modification
+                </button>
+              )}
+            </div>
+          )}
         </form>
         <section className="contacts-panel" id="mes-contacts">
           <div className="list-heading">

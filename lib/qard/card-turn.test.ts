@@ -13,7 +13,7 @@ const advanceFrame = (now: number) => {
   pending.forEach((callback) => callback(now));
 };
 const scale = () =>
-  Number(element.style.transform.match(/scaleX\(([^)]+)/)?.[1]);
+  Number(element.style.transform.match(/matrix3d\(([^,]+)/)?.[1]);
 const finishFrames = (start = 0) => {
   for (let t = start; frames.size && t < start + 2000; t += 16) advanceFrame(t);
 };
@@ -70,7 +70,7 @@ it('paints both complete halves and changes the face only on the edge, before re
   expect(closing.every((value, i) => i === 0 || value < closing[i - 1])).toBe(
     true,
   );
-  expect(opening[0]).toBe(0.035);
+  expect(opening[0]).toBe(0.012);
   expect(opening.length).toBeGreaterThan(10);
   expect(opening.every((value, i) => i === 0 || value > opening[i - 1])).toBe(
     true,
@@ -93,12 +93,12 @@ it('carries through the edge without a second easing stop and reverses the retur
       finish: vi.fn(),
       signal: new AbortController().signal,
     });
-    const samples: { scale: number; skew: number }[] = [];
+    const samples: { scale: number; perspective: number }[] = [];
     for (let t = 0; t <= 480; t += 16) {
       advanceFrame(t);
       samples.push({
         scale: scale(),
-        skew: Number(element.style.transform.match(/skewY\(([^d]+)/)?.[1]),
+        perspective: Number(element.style.transform.split(',')[3]),
       });
     }
     finishFrames(496);
@@ -111,15 +111,17 @@ it('carries through the edge without a second easing stop and reverses the retur
   expect(front.filter((frame) => frame.scale < 0.1).length).toBeLessThanOrEqual(
     3,
   );
-  expect(front.every((frame) => frame.scale >= 0.035 && frame.scale <= 1)).toBe(
+  expect(front.every((frame) => frame.scale >= 0.012 && frame.scale <= 1)).toBe(
     true,
   );
-  expect(front.every((frame) => Math.abs(frame.skew) <= 1.4)).toBe(true);
-  expect(front.some((frame) => frame.skew > 0.5)).toBe(true);
-  expect(front.some((frame) => frame.skew < -0.5)).toBe(true);
+  expect(front.every((frame) => Math.abs(frame.perspective) <= 0.000556)).toBe(
+    true,
+  );
+  expect(front.some((frame) => frame.perspective > 0.0002)).toBe(true);
+  expect(front.some((frame) => frame.perspective < -0.0002)).toBe(true);
   back.forEach((frame, i) => {
     expect(frame.scale).toBe(front[i].scale);
-    expect(frame.skew).toBeCloseTo(-front[i].skew);
+    expect(frame.perspective).toBeCloseTo(-front[i].perspective, 7);
   });
 });
 
@@ -154,7 +156,7 @@ it('bounds missed-frame progress and paints the midpoint instead of skipping a h
   expect(scale()).toBeGreaterThan(0.9);
   expect(outgoing.style.opacity).toBe('1');
   for (let n = 2; n <= 8; n++) advanceFrame(n * 400);
-  expect(scale()).toBe(0.035);
+  expect(scale()).toBe(0.012);
   expect(incoming.style.opacity).toBe('1');
   expect(swap).not.toHaveBeenCalled();
   controller.abort();

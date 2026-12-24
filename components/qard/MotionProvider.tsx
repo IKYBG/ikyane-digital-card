@@ -9,6 +9,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { qardMotion } from '@/lib/qard/motion';
+import { PullToRefresh } from './PullToRefresh';
 
 const AuthArrivalContext = createContext<{
   begin: () => void;
@@ -108,6 +109,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     <AuthArrivalContext.Provider value={authArrival}>
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
+          <PullToRefresh />
           <div
             className="navigation-progress"
             ref={progress}
