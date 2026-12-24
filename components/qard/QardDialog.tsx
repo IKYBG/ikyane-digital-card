@@ -16,6 +16,10 @@ export function QardDialog({
   modal = true,
   surfaceMotion = false,
   surfaceReady = true,
+  sheetMotion = false,
+  footer,
+  style,
+  dismissOnBackdrop = false,
 }: {
   children: React.ReactNode;
   id?: string;
@@ -25,6 +29,10 @@ export function QardDialog({
   modal?: boolean;
   surfaceMotion?: boolean;
   surfaceReady?: boolean;
+  sheetMotion?: boolean;
+  footer?: React.ReactNode;
+  style?: React.CSSProperties;
+  dismissOnBackdrop?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
@@ -141,9 +149,14 @@ export function QardDialog({
         initial={surfaceMotion ? false : { opacity: reduced ? 1 : 0 }}
         animate={{ opacity: 1 }}
         exit={surfaceMotion ? undefined : { opacity: 0 }}
-        transition={{ duration: reduced ? 0 : 0.14 }}
+        transition={{ duration: reduced ? 0 : sheetMotion ? 0.24 : 0.14 }}
         id={id}
         className={className}
+        style={style}
+        onClick={(event) => {
+          if (dismissOnBackdrop && event.target === event.currentTarget)
+            onClose();
+        }}
         aria-label={label}
         tabIndex={-1}
         inert={!present}
@@ -208,6 +221,32 @@ export function QardDialog({
             >
               {children}
             </motion.div>
+          </>
+        ) : sheetMotion ? (
+          <>
+            <motion.div
+              className="q-dialog-content"
+              initial={
+                sheetMotion && !reduced ? { opacity: 0.6, y: 36 } : false
+              }
+              animate={{ opacity: 1, y: 0 }}
+              exit={
+                sheetMotion && !reduced
+                  ? {
+                      opacity: 0,
+                      y: 24,
+                      transition: { duration: 0.22, ease: qardMotion.ease },
+                    }
+                  : undefined
+              }
+              transition={{
+                duration: reduced ? 0 : 0.32,
+                ease: [0.22, 0.72, 0.24, 1],
+              }}
+            >
+              {children}
+            </motion.div>
+            {footer}
           </>
         ) : (
           <div className="q-dialog-content">{children}</div>

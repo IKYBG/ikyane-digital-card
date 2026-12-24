@@ -2,13 +2,19 @@
 import { ContactRow } from './ContactRow';
 import { ContactAddedFeedback } from './ContactAddedFeedback';
 import { sameContact } from '@/lib/qard/contact-identity';
-import { PlatformPicker } from './PlatformPicker';
-import styles from './PlatformPicker.module.css';
+import { PlatformPicker, PlatformTile } from './PlatformPicker';
+import { LinkEditorSheet } from './LinkEditorSheet';
+import { findEditorPlatforms, overviewLinks } from '@/lib/qard/link-editor';
 import { useRouter } from 'next/navigation';
 import { useFeedback } from '@/components/qard/useFeedback';
 import { useState, useId, useRef, useEffect } from 'react';
 import * as motion from 'motion/react-m';
-import { AnimatePresence, LazyMotion, domMax } from 'motion/react';
+import {
+  AnimatePresence,
+  LazyMotion,
+  domMax,
+  useReducedMotion,
+} from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 import {
   DndContext,
@@ -23,7 +29,17 @@ import {
   verticalListSortingStrategy,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import { ArrowRight, ArrowLeft, Loader2, Plus, Save } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowLeft,
+  Loader2,
+  Plus,
+  Save,
+  Search,
+  Layers2,
+  X,
+  Check,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { normalizeSocialUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
@@ -58,6 +74,11 @@ export function LinksManager({
     message: string;
     revision: number;
   } | null>(null);
+  const reduced = useReducedMotion();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [allLinks, setAllLinks] = useState(false);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [entryError, setEntryError] = useState('');
   const [organizing, setOrganizing] = useState(false);
   const [expandedContactId, setExpandedContactId] = useState<string | null>(
@@ -71,28 +92,6 @@ export function LinksManager({
   const [links, setLinks] = useState(initialLinks);
   const [platform, setPlatform] = useState('instagram');
   const [choosing, setChoosing] = useState(true);
-  const entryHeading = useRef<HTMLHeadingElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const formMounted = useRef(false);
-  useEffect(() => {
-    if (!formMounted.current) {
-      formMounted.current = true;
-      return;
-    }
-    if (savedContact) return;
-    const form = formRef.current;
-    form?.querySelector('h2')?.focus({ preventScroll: true });
-    // A tile near the bottom of the catalogue must lead back to the field,
-    // without opening the mobile keyboard or leaving the heading off screen.
-    if (form && form.getBoundingClientRect().top < 16) {
-      form.scrollIntoView({
-        block: 'start',
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'instant'
-          : 'smooth',
-      });
-    }
-  }, [choosing, savedContact]);
   const [label, setLabel] = useState('');
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -119,7 +118,7 @@ export function LinksManager({
     );
     if (duplicate) {
       setEntryError(
-        'Ce contact est déjà ajouté. Vous pouvez le modifier ci-dessous.',
+        'Ce lien est déjà ajouté sur votre Qard. Utilisez Modifier pour le mettre à jour.',
       );
       return;
     }
@@ -172,6 +171,9 @@ export function LinksManager({
         setLabel('');
         setEditingId(null);
         setChoosing(true);
+        setSheetOpen(false);
+        setCatalogQuery('');
+        if (!editingId) setHighlightedId(data.id);
         setOrganizing(false);
         setExpandedContactId(null);
         setSavedContact({
@@ -195,20 +197,16 @@ export function LinksManager({
   }
   function edit(link: SocialLink) {
     setExpandedContactId(null);
-    if (saving.current) return;
+    if (saving.current || pending.current.has(link.id)) return;
+    setEntryError('');
     setSavedContact(null);
     setChoosing(false);
+    setSheetOpen(true);
     setPendingDeleteId(null);
     setEditingId(link.id);
     setPlatform(link.platform);
     setLabel(link.label ?? '');
     setValue(link.username || link.url);
-    window.scrollTo({
-      top: 0,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    });
   }
   async function remove(id: string) {
     if (pending.current.has(id)) return;
@@ -302,187 +300,105 @@ export function LinksManager({
       reordering.current = false;
     }
   }
+  const data = { profile, appearance, links };
+  const displayed = overviewLinks(
+    links,
+    organizing ? null : highlightedId,
+    allLinks || organizing,
+  );
+  const searchResults = findEditorPlatforms(catalogQuery);
+  const suggestions = catalogQuery.trim()
+    ? searchResults
+    : findEditorPlatforms('').filter(
+        (item) => !links.some((link) => link.platform === item),
+      );
+  const quickPlatforms = catalogQuery.trim()
+    ? suggestions.slice(0, 4)
+    : ['email', 'youtube', 'whatsapp', 'website']
+        .filter((item) =>
+          suggestions.includes(item as (typeof suggestions)[number]),
+        )
+        .concat(
+          suggestions.filter(
+            (item) =>
+              !['email', 'youtube', 'whatsapp', 'website'].includes(item),
+          ),
+        )
+        .slice(0, 4);
+  const existing = links.filter((link) => link.platform === platform);
+  const sheetTitle = choosing
+    ? 'Ajouter un lien'
+    : `${editingId ? 'Modifier' : 'Ajouter'} ${platformLabels[platform] ?? 'un lien'}`;
+  function choose(next: string) {
+    if (saving.current) return;
+    setEditingId(null);
+    setValue('');
+    setLabel(platformLabels[next] ?? '');
+    setEntryError('');
+    setPlatform(next);
+    setChoosing(false);
+    setSheetOpen(true);
+  }
+  function closeSheet() {
+    if (!saving.current) setSheetOpen(false);
+  }
   return (
     <LazyMotion features={domMax}>
-      <header className="q-links-heading">
-        <h1>Mes liens</h1>
-        <a href="#mes-contacts">
-          Mes contacts <ArrowRight size={16} />
-        </a>
-      </header>
-      <div className={`q-links-layout ${styles.layout}`}>
-        <form
-          className="q-link-form"
-          ref={formRef}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!choosing) void saveLink();
+      <div className="links-workspace">
+        <header className="links-page-heading" data-workspace-arrival>
+          <h1>Mes liens</h1>
+          <p aria-live="polite">
+            <i aria-hidden="true" />
+            {links.filter((link) => link.enabled).length}{' '}
+            {links.filter((link) => link.enabled).length === 1
+              ? 'lien'
+              : 'liens'}{' '}
+            sur votre Qard
+          </p>
+        </header>
+        <button
+          type="button"
+          className="links-add-button"
+          data-workspace-arrival
+          onClick={() => {
+            setChoosing(true);
+            setSheetOpen(true);
+            setCatalogQuery('');
+            setEntryError('');
           }}
         >
-          {entryError && (
-            <p className="contact-entry-error" role="alert">
-              {entryError}
-            </p>
-          )}
-          {choosing ? (
-            <PlatformPicker
-              addedPlatforms={links.map((link) => link.platform)}
-              onChoose={(next) => {
-                setSavedContact(null);
-                setEditingId(null);
-                setValue('');
-                setLabel('');
-                setEntryError('');
-                setPlatform(next);
-                setChoosing(false);
-              }}
-            />
-          ) : (
-            <div className={styles.entry}>
-              <button
-                type="button"
-                className={styles.back}
-                onClick={() => setChoosing(true)}
-                disabled={busy}
-              >
-                <ArrowLeft size={17} /> Toutes les plateformes
-              </button>
-              <div>
-                <span className={styles.emblem} aria-hidden="true">
-                  <SocialIcon platform={platform} size={30} />
-                </span>
-                <h2 ref={entryHeading} tabIndex={-1}>
-                  {editingId ? 'Modifier' : 'Ajouter'}{' '}
-                  {platformLabels[platform]}
-                </h2>
-                <p className={styles.intro}>
-                  Renseignez votre contact pour l’afficher sur votre Qard.
-                </p>
-              </div>
-              {!editingId &&
-                links.some((link) => link.platform === platform) && (
-                  <div className="contact-existing">
-                    <p>Déjà sur votre carte :</p>
-                    {links
-                      .filter((link) => link.platform === platform)
-                      .map((link) => (
-                        <button
-                          key={link.id}
-                          type="button"
-                          onClick={() => {
-                            setEntryError('');
-                            edit(link);
-                          }}
-                        >
-                          Modifier {link.username || link.url}
-                          {!link.enabled && ' (masqué)'}
-                        </button>
-                      ))}
-                    <small>
-                      Pour ajouter un autre compte, renseignez son identifiant
-                      ci-dessous.
-                    </small>
-                  </div>
-                )}
-              <label>
-                {platform === 'email'
-                  ? 'Adresse e-mail'
-                  : ['phone', 'whatsapp'].includes(platform)
-                    ? 'Numéro de téléphone'
-                    : ['website', 'custom', 'discord'].includes(platform)
-                      ? 'Adresse du lien'
-                      : `Identifiant ${platformLabels[platform]}`}
-                <input
-                  disabled={busy}
-                  type={contactInputType(platform)}
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  placeholder={
-                    platform === 'email'
-                      ? 'vous@exemple.fr'
-                      : ['phone', 'whatsapp'].includes(platform)
-                        ? '+33…'
-                        : ['website', 'custom', 'discord'].includes(platform)
-                          ? 'https://…'
-                          : '@votreidentifiant'
-                  }
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  required
-                  inputMode={
-                    ['phone', 'whatsapp'].includes(platform)
-                      ? 'tel'
-                      : platform === 'email'
-                        ? 'email'
-                        : ['website', 'custom', 'discord'].includes(platform)
-                          ? 'url'
-                          : 'text'
-                  }
-                />
-              </label>
-              <label>
-                Libellé <span>(facultatif)</span>
-                <input
-                  disabled={busy}
-                  value={label}
-                  onChange={(e) => setLabel(e.target.value)}
-                  placeholder={platformLabels[platform]}
-                />
-              </label>
-              <button className="button" disabled={busy || !value.trim()}>
-                {busy ? (
-                  <Loader2 className="spin" size={17} />
-                ) : editingId ? (
-                  <Save size={17} />
-                ) : (
-                  <Plus size={17} />
-                )}
-                {editingId ? 'Enregistrer' : 'Ajouter le contact'}
-              </button>
-              {editingId && (
-                <button
-                  className={styles.textButton}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setEditingId(null);
-                    setLabel('');
-                    setValue('');
-                    setChoosing(true);
-                  }}
-                >
-                  Annuler la modification
-                </button>
-              )}
-            </div>
-          )}
-        </form>
-        <section className="contacts-panel" id="mes-contacts">
-          <div className="list-heading">
-            <div>
-              <span className="panel-kicker">Visible sur votre Qard</span>
-              <h2>Mes contacts</h2>
-            </div>
+          <Plus size={23} />
+          <span>Ajouter un lien</span>
+          <ArrowRight size={22} />
+        </button>
+        <section
+          className="links-card links-on-card"
+          data-workspace-arrival
+          aria-labelledby={`${dndId}-heading`}
+        >
+          <header className="links-section-heading">
+            <h2 id={`${dndId}-heading`}>Sur ma Qard</h2>
             <button
               type="button"
-              className="contacts-organize"
+              className="links-organize"
               aria-pressed={organizing}
               disabled={links.length < 2}
               onClick={() => {
                 setOrganizing((current) => !current);
+                setAllLinks(true);
                 setExpandedContactId(null);
                 setPendingDeleteId(null);
               }}
             >
+              <Layers2 size={17} />
               {organizing ? 'Terminer' : 'Organiser'}
             </button>
-          </div>
-          <p className="contacts-guidance">
-            {organizing
-              ? 'Glissez les poignées pour choisir l’ordre sur votre carte.'
-              : `${links.length} ${links.length === 1 ? 'contact' : 'contacts'} · Touchez un contact pour le modifier.`}
-          </p>
+          </header>
+          {organizing && (
+            <output className="links-organize-help" aria-live="polite">
+              Glissez les poignées pour choisir l’ordre des liens.
+            </output>
+          )}
           {links.length ? (
             <DndContext
               id={dndId}
@@ -494,16 +410,19 @@ export function LinksManager({
                 items={links.map((item) => item.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <motion.div layout className="sortable-list contact-ledger">
+                <div className="links-ledger">
                   <AnimatePresence initial={false}>
-                    {links.map((link) => (
+                    {displayed.map((link) => (
                       <motion.div
                         key={link.id}
-                        layout="position"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={qardMotion.spring}
+                        layout={organizing ? false : 'position'}
+                        initial={organizing ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, x: -8 }}
+                        transition={{
+                          duration: reduced ? 0 : 0.28,
+                          ease: qardMotion.ease,
+                        }}
                       >
                         <ContactRow
                           link={link}
@@ -514,58 +433,301 @@ export function LinksManager({
                           confirmingDelete={pendingDeleteId === link.id}
                           organizing={organizing}
                           expanded={expandedContactId === link.id}
+                          isNew={highlightedId === link.id}
                           onExpand={() => {
                             setExpandedContactId((current) =>
                               current === link.id ? null : link.id,
                             );
                             setPendingDeleteId(null);
                           }}
-                          feedback={
-                            savedContact?.id === link.id ? (
-                              <ContactAddedFeedback
-                                key={savedContact.revision}
-                                data={{ profile, appearance, links }}
-                                linkId={link.id}
-                                message={savedContact.message}
-                                onContinue={() => {
-                                  setSavedContact(null);
-                                  setChoosing(true);
-                                  formRef.current?.scrollIntoView({
-                                    block: 'start',
-                                    behavior: matchMedia(
-                                      '(prefers-reduced-motion: reduce)',
-                                    ).matches
-                                      ? 'instant'
-                                      : 'smooth',
-                                  });
-                                  formRef.current
-                                    ?.querySelector('h2')
-                                    ?.focus({ preventScroll: true });
-                                }}
-                              />
-                            ) : undefined
-                          }
                         />
                       </motion.div>
                     ))}
                   </AnimatePresence>
-                </motion.div>
+                </div>
               </SortableContext>
             </DndContext>
           ) : (
-            <div className="empty-state">
-              <SocialIcon platform="custom" size={24} />
-              <h3>Aucun lien pour le moment.</h3>
-              <p>Ajoutez votre premier contact avec le formulaire.</p>
+            <div className="links-empty">
+              <p>Votre premier lien commence ici.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setChoosing(true);
+                  setSheetOpen(true);
+                }}
+              >
+                Ajouter mon premier lien <ArrowRight size={17} />
+              </button>
             </div>
           )}
+          {links.length > 4 && !organizing && (
+            <button
+              className="links-see-all"
+              type="button"
+              aria-expanded={allLinks}
+              onClick={() => {
+                setAllLinks((current) => !current);
+                setExpandedContactId(null);
+              }}
+            >
+              <span>
+                {allLinks
+                  ? 'Réduire la liste'
+                  : `Voir les ${links.length} liens`}
+              </span>
+              <ArrowRight size={21} />
+            </button>
+          )}
+          {toast && (
+            <output className="links-inline-feedback" aria-live="polite">
+              {toast}
+            </output>
+          )}
         </section>
-        {toast && (
-          <output className="qard-toast" aria-live="polite">
-            {toast}
-          </output>
-        )}
+        <section
+          className="links-card links-quick-add"
+          data-workspace-arrival
+          aria-labelledby={`${dndId}-quick`}
+        >
+          <h2 id={`${dndId}-quick`}>Ajouter une plateforme</h2>
+          <label className="link-platform-search">
+            <Search size={20} />
+            <input
+              type="search"
+              value={catalogQuery}
+              onChange={(event) => setCatalogQuery(event.target.value)}
+              placeholder="Rechercher une plateforme"
+              aria-label="Rechercher une plateforme"
+            />
+          </label>
+          <div className="link-platform-grid">
+            {quickPlatforms.map((item) => (
+              <PlatformTile
+                key={item}
+                platform={item}
+                added={links.some((link) => link.platform === item)}
+                onChoose={choose}
+              />
+            ))}
+          </div>
+          {catalogQuery.trim() && searchResults.length > 4 && (
+            <button
+              type="button"
+              className="links-search-more"
+              onClick={() => {
+                setChoosing(true);
+                setSheetOpen(true);
+              }}
+            >
+              Voir les {searchResults.length} résultats <ArrowRight size={17} />
+            </button>
+          )}
+          {!quickPlatforms.length && (
+            <p className="links-no-result">
+              {catalogQuery.trim()
+                ? 'Aucune plateforme trouvée.'
+                : 'Toutes vos plateformes sont déjà ajoutées.'}{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setChoosing(true);
+                  setSheetOpen(true);
+                }}
+              >
+                Voir toutes les plateformes
+              </button>
+            </p>
+          )}
+        </section>
       </div>
+      <AnimatePresence>
+        {sheetOpen && (
+          <LinkEditorSheet
+            key="link-editor"
+            title={sheetTitle}
+            busy={busy}
+            catalog={choosing}
+            onClose={closeSheet}
+          >
+            <motion.div
+              key={choosing ? 'catalog' : `${platform}-${editingId ?? 'new'}`}
+              initial={{
+                opacity: reduced ? 1 : 0.55,
+                x: reduced ? 0 : choosing ? -10 : 10,
+              }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{
+                duration: reduced ? 0 : 0.24,
+                ease: qardMotion.ease,
+              }}
+            >
+              <header
+                className={`link-sheet-header ${!choosing ? 'has-platform' : ''}`}
+              >
+                {!choosing && (
+                  <button
+                    type="button"
+                    className="link-sheet-back"
+                    aria-label="Toutes les plateformes"
+                    disabled={busy}
+                    onClick={() => {
+                      setChoosing(true);
+                      setEntryError('');
+                    }}
+                  >
+                    <ArrowLeft size={24} />
+                  </button>
+                )}
+                {!choosing && (
+                  <span className="link-sheet-platform">
+                    <SocialIcon platform={platform} size={29} />
+                  </span>
+                )}
+                <h2 tabIndex={-1}>{sheetTitle}</h2>
+                <button
+                  type="button"
+                  className="link-sheet-close"
+                  aria-label="Fermer l’ajout de lien"
+                  disabled={busy}
+                  onClick={closeSheet}
+                >
+                  <X size={25} />
+                </button>
+              </header>
+              <div className="link-sheet-scroll">
+                {choosing ? (
+                  <PlatformPicker
+                    addedPlatforms={links.map((link) => link.platform)}
+                    onChoose={choose}
+                    query={catalogQuery}
+                    onQueryChange={setCatalogQuery}
+                  />
+                ) : (
+                  <form
+                    className="link-entry-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void saveLink();
+                    }}
+                    aria-busy={busy}
+                  >
+                    {!editingId && existing.length > 0 && (
+                      <>
+                        <div className="link-existing-accounts">
+                          {existing.map((link) => (
+                            <div
+                              key={link.id}
+                              className="link-existing-account"
+                            >
+                              <span className="link-existing-check">
+                                <Check size={18} />
+                              </span>
+                              <div>
+                                <strong>Déjà sur votre Qard</strong>
+                                <small>
+                                  {link.username || link.url}
+                                  {!link.enabled && ' · Masqué'}
+                                </small>
+                              </div>
+                              <button type="button" onClick={() => edit(link)}>
+                                Modifier
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                        <h3>Ajouter un autre compte</h3>
+                      </>
+                    )}
+                    {entryError && (
+                      <p className="link-entry-error" role="alert">
+                        {entryError}
+                      </p>
+                    )}
+                    <label>
+                      {platform === 'email'
+                        ? 'Adresse e-mail'
+                        : ['phone', 'whatsapp'].includes(platform)
+                          ? 'Numéro de téléphone'
+                          : ['website', 'custom', 'discord'].includes(platform)
+                            ? 'Adresse du lien'
+                            : `Identifiant ${platformLabels[platform]}`}
+                      <input
+                        disabled={busy}
+                        type={contactInputType(platform)}
+                        value={value}
+                        onChange={(event) => setValue(event.target.value)}
+                        placeholder={
+                          platform === 'email'
+                            ? 'vous@exemple.fr'
+                            : ['phone', 'whatsapp'].includes(platform)
+                              ? '+33…'
+                              : ['website', 'custom', 'discord'].includes(
+                                    platform,
+                                  )
+                                ? 'https://…'
+                                : '@votreidentifiant'
+                        }
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        required
+                        inputMode={
+                          ['phone', 'whatsapp'].includes(platform)
+                            ? 'tel'
+                            : platform === 'email'
+                              ? 'email'
+                              : ['website', 'custom', 'discord'].includes(
+                                    platform,
+                                  )
+                                ? 'url'
+                                : 'text'
+                        }
+                      />
+                    </label>
+                    <label>
+                      Libellé (facultatif)
+                      <input
+                        disabled={busy}
+                        value={label}
+                        onChange={(event) => setLabel(event.target.value)}
+                        placeholder={platformLabels[platform]}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="link-entry-submit"
+                      disabled={busy || !value.trim()}
+                    >
+                      {busy ? (
+                        <Loader2 size={20} className="spin" />
+                      ) : editingId ? (
+                        <Save size={19} />
+                      ) : (
+                        <Plus size={20} />
+                      )}{' '}
+                      {busy
+                        ? 'Enregistrement…'
+                        : editingId
+                          ? 'Enregistrer le lien'
+                          : 'Ajouter le lien'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </motion.div>
+          </LinkEditorSheet>
+        )}
+      </AnimatePresence>
+      {savedContact && (
+        <ContactAddedFeedback
+          key={savedContact.revision}
+          data={data}
+          linkId={savedContact.id}
+          message={savedContact.message}
+          onDismiss={() => setSavedContact(null)}
+        />
+      )}
     </LazyMotion>
   );
 }

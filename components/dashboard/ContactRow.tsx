@@ -1,5 +1,5 @@
 'use client';
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
+  Check,
 } from 'lucide-react';
 import { platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
@@ -24,7 +25,7 @@ export function ContactRow({
   organizing,
   expanded,
   onExpand,
-  feedback,
+  isNew = false,
 }: {
   link: SocialLink;
   onDelete: (id: string) => void;
@@ -35,7 +36,7 @@ export function ContactRow({
   organizing: boolean;
   expanded: boolean;
   onExpand: () => void;
-  feedback?: ReactNode;
+  isNew?: boolean;
 }) {
   const {
     attributes,
@@ -47,7 +48,7 @@ export function ContactRow({
     isDragging,
   } = useSortable({ id: link.id, disabled: !organizing });
   const uid = useId();
-  const name = link.label || platformLabels[link.platform] || 'Lien';
+  const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
   let displayHandle = handle;
   if (['website', 'custom'].includes(link.platform)) {
@@ -75,9 +76,16 @@ export function ContactRow({
           onClick={() => onEdit(link)}
           aria-label={`Modifier ${name} ${handle}`}
         >
-          <strong>{name}</strong>
+          <span className="contact-line-title">
+            <strong>{name}</strong>
+            {isNew && (
+              <span className="link-new-badge">
+                <Check size={12} /> Nouveau
+              </span>
+            )}
+          </span>
           <small title={handle}>
-            {displayHandle}
+            {link.label && link.label !== name ? link.label : displayHandle}
             {!link.enabled && <span> · Masqué</span>}
           </small>
         </button>
@@ -105,7 +113,6 @@ export function ContactRow({
           </button>
         )}
       </div>
-      {feedback}
       {expanded && (
         <div id={`${uid}-options`} className="contact-line-options">
           {confirmingDelete ? (

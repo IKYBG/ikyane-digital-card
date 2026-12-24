@@ -1,94 +1,142 @@
 'use client';
-import { useState } from 'react';
-import { Search, Plus, Link as LinkIcon } from 'lucide-react';
-import { platformGroups } from '@/lib/qard/contact-categories';
+import { useId, useState } from 'react';
+import { Check, Plus, Search } from 'lucide-react';
+import {
+  findEditorPlatforms,
+  type PlatformFilter,
+} from '@/lib/qard/link-editor';
 import { platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
-import styles from './PlatformPicker.module.css';
-
+export function PlatformTile({
+  platform,
+  added = false,
+  onChoose,
+}: {
+  platform: string;
+  added?: boolean;
+  onChoose: (platform: string) => void;
+}) {
+  const name = platformLabels[platform] ?? 'Autre lien';
+  return (
+    <button
+      type="button"
+      className="link-platform-tile"
+      onClick={() => onChoose(platform)}
+      aria-label={`${name}${added ? ' — Déjà ajouté' : ''}`}
+    >
+      <SocialIcon platform={platform} size={26} />
+      <span>
+        <strong>{name}</strong>
+        {added && (
+          <small>
+            <Check size={12} /> Déjà ajouté
+          </small>
+        )}
+      </span>
+      <i aria-hidden="true">
+        {added ? <Check size={15} /> : <Plus size={16} />}
+      </i>
+    </button>
+  );
+}
 export function PlatformPicker({
   onChoose,
   addedPlatforms = [],
+  query = '',
+  onQueryChange,
 }: {
   onChoose: (platform: string) => void;
   addedPlatforms?: string[];
+  query?: string;
+  onQueryChange: (query: string) => void;
 }) {
-  const [query, setQuery] = useState('');
-  const [showAll, setShowAll] = useState(false);
-  const search = query.trim().toLocaleLowerCase('fr');
-  const groups = platformGroups
-    .filter((group) => showAll || search || !group.extra)
-    .map((group) => ({
-      ...group,
-      platforms: group.platforms.filter((platform) =>
-        `${platform} ${platformLabels[platform]}`
-          .toLocaleLowerCase('fr')
-          .includes(search),
-      ),
-    }))
-    .filter((group) => group.platforms.length);
+  const [filter, setFilter] = useState<PlatformFilter>('all');
+  const uid = useId();
+  const platforms = findEditorPlatforms(query, filter);
+  const filters = [
+    ['all', 'Toutes'],
+    ['networks', 'Réseaux'],
+    ['contact', 'Contact'],
+  ] as const;
   return (
-    <section className={styles.catalog} aria-label="Choisir une plateforme">
-      <span className={styles.emblem} aria-hidden="true">
-        <LinkIcon size={28} />
-      </span>
-      <h2 tabIndex={-1}>Ajouter un contact</h2>
-      <p className={styles.intro}>Choisissez votre plateforme</p>
-      <label className={styles.search}>
-        <Search size={18} aria-hidden="true" />
+    <section
+      className="link-platform-picker"
+      aria-label="Choisir une plateforme"
+    >
+      <label className="link-platform-search">
+        <Search size={20} />
         <input
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Rechercher une plateforme"
           aria-label="Rechercher une plateforme"
         />
       </label>
-      {groups.map((group) => (
-        <section key={group.label} className={styles.group}>
-          <h3>{group.label}</h3>
-          <div className={styles.grid}>
-            {group.platforms.map((platform) => (
-              <button
-                type="button"
-                key={platform}
-                onClick={() => onChoose(platform)}
-              >
-                <SocialIcon platform={platform} size={24} />
-                <span>
-                  {platform === 'custom'
-                    ? 'Autre lien'
-                    : platformLabels[platform]}
-                </span>
-                {addedPlatforms.includes(platform) && (
-                  <small className="platform-added">Ajouté</small>
-                )}
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-      {!showAll && !search && (
-        <button
-          className={styles.more}
-          type="button"
-          onClick={() => setShowAll(true)}
-        >
-          <Plus size={16} /> Voir les 18 plateformes <span>18</span>
-        </button>
-      )}
-      {!groups.length && (
-        <output>
-          Aucune plateforme trouvée. Vous pouvez ajouter un{' '}
+      <div
+        className="link-platform-filters"
+        role="tablist"
+        aria-label="Types de plateformes"
+      >
+        {filters.map(([id, label], i) => (
           <button
             type="button"
-            className={styles.textButton}
-            onClick={() => onChoose('custom')}
+            key={id}
+            id={`${uid}-${id}`}
+            role="tab"
+            aria-selected={filter === id}
+            aria-controls={`${uid}-results`}
+            tabIndex={filter === id ? 0 : -1}
+            onClick={() => setFilter(id)}
+            onKeyDown={(event) => {
+              if (
+                ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+              ) {
+                event.preventDefault();
+                const next =
+                  event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? 2
+                      : (i + (event.key === 'ArrowRight' ? 1 : 2)) % 3;
+                setFilter(filters[next][0]);
+                document.getElementById(`${uid}-${filters[next][0]}`)?.focus();
+              }
+            }}
           >
-            autre lien
+            {label}
           </button>
-          .
-        </output>
+        ))}
+      </div>
+      <p className="link-platform-count" aria-live="polite">
+        {platforms.length}{' '}
+        {platforms.length === 1
+          ? 'plateforme disponible'
+          : 'plateformes disponibles'}
+      </p>
+      <div
+        key={`${filter}-${query}`}
+        id={`${uid}-results`}
+        role="tabpanel"
+        aria-labelledby={`${uid}-${filter}`}
+        className="link-platform-grid link-panel-reveal"
+      >
+        {platforms.map((platform) => (
+          <PlatformTile
+            key={platform}
+            platform={platform}
+            added={addedPlatforms.includes(platform)}
+            onChoose={onChoose}
+          />
+        ))}
+      </div>
+      {!platforms.length && (
+        <p className="link-platform-empty">
+          Aucune plateforme trouvée.{' '}
+          <button type="button" onClick={() => onChoose('custom')}>
+            Ajouter un autre lien
+          </button>
+        </p>
       )}
     </section>
   );

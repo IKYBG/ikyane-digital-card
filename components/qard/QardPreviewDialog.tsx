@@ -22,12 +22,14 @@ export function QardPreviewDialog({
   triggerClassName,
   initialSide = 'front',
   focusLinkId,
+  children,
 }: {
   data: QardData;
   label?: string;
   triggerClassName?: string;
   initialSide?: 'front' | 'back';
   focusLinkId?: string;
+  children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -98,7 +100,11 @@ export function QardPreviewDialog({
         onFocus={prepare}
         aria-haspopup="dialog"
       >
-        {label} <Eye size={18} strokeWidth={1.7} />
+        {children ?? (
+          <>
+            {label} <Eye size={18} strokeWidth={1.7} />
+          </>
+        )}
       </button>
       {failed && <p role="alert">L’aperçu n’a pas pu se charger. Réessayez.</p>}
       <AnimatePresence>

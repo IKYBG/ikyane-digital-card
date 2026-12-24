@@ -17,6 +17,7 @@ const routeOrder = [
   '/dashboard/editor',
   '/dashboard/links',
   '/dashboard/appearance',
+  '/dashboard/menu',
   '/dashboard/analytics',
   '/dashboard/qr',
   '/dashboard/settings',

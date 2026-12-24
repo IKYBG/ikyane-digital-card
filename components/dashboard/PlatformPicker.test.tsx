@@ -2,14 +2,26 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { PlatformPicker } from './PlatformPicker';
 import { platformLabels } from '@/lib/qard/social';
-it('shows the sixteen primary platforms and an explicit catalog entry', () => {
-  const html = renderToStaticMarkup(<PlatformPicker onChoose={() => {}} />);
-  for (const [platform, label] of Object.entries(platformLabels)) {
-    if (!['facebook', 'custom'].includes(platform))
-      expect(html).toContain(label);
-  }
+it('makes all eighteen platforms available without a hidden secondary select', () => {
+  const html = renderToStaticMarkup(
+    <PlatformPicker onChoose={() => {}} onQueryChange={() => {}} />,
+  );
+  for (const label of Object.values(platformLabels))
+    expect(html).toContain(label);
   expect(html).not.toContain('<select');
-  expect(html).toContain('Voir les 18 plateformes');
-  expect(html.match(/<button/g)).toHaveLength(17);
-  expect(html).toContain('Rechercher une plateforme');
+  expect(html).toContain('plateformes disponibles');
+  expect(html.match(/<button/g)).toHaveLength(21);
+});
+it('marks existing accounts without disabling a second account on that platform', () => {
+  const html = renderToStaticMarkup(
+    <PlatformPicker
+      onChoose={() => {}}
+      onQueryChange={() => {}}
+      addedPlatforms={['snapchat']}
+      query="snap"
+    />,
+  );
+  expect(html).toContain('Déjà ajouté');
+  expect(html).not.toContain('disabled');
+  expect(html).not.toContain('Instagram');
 });

@@ -27,6 +27,10 @@ vi.mock('react', async (original) => ({
   useEffect: () => {},
   useId: () => 'test',
 }));
+vi.mock('motion/react', async (original) => ({
+  ...(await original<typeof import('motion/react')>()),
+  useReducedMotion: () => false,
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: h.refresh }),
 }));
@@ -134,25 +138,67 @@ it('prevents a rapid double submission before React renders', async () => {
   expect(h.insert).toHaveBeenCalledTimes(1);
 });
 
-it('confirms success in the saved contact and leaves the catalog ready', async () => {
+it('closes the editor after success, marks the new row and keeps a dismissible confirmation', async () => {
   choose('instagram');
   value('@camille.pro');
   submit();
   await settle();
-  const form = nodes(render()).find((n) => n.type === 'form')!;
   const row = nodes(render()).find((n) => n.props.link?.id === 'two')!;
-  const feedback = row.props.feedback;
-  expect(feedback).toBeDefined();
-  expect(nodes(form).some((n) => n.type === 'input')).toBe(false);
-  feedback!.props.onContinue();
+  expect(row.props.isNew).toBe(true);
+  expect(nodes(render()).some((n) => n.type === 'form')).toBe(false);
+  const feedback = nodes(render()).find((n) => n.props.linkId === 'two')!;
+  expect(feedback.props.data.links).toHaveLength(2);
+  feedback.props.onDismiss();
   expect(nodes(render()).some((n) => n.props.linkId)).toBe(false);
   expect(
-    nodes(render()).find((n) => n.props.onChoose)?.props.addedPlatforms,
-  ).toEqual(['instagram', 'instagram']);
+    nodes(render()).find((n) => n.props.link?.id === 'two')!.props.isNew,
+  ).toBe(true);
+});
+
+it('preloads an existing contact and clears a previous duplicate warning', async () => {
+  choose('instagram');
+  value('@camille');
+  submit();
+  await settle();
+  expect(nodes(render()).some((n) => n.props.role === 'alert')).toBe(true);
+  const row = nodes(render()).find((n) => n.props.link?.id === 'one')!;
+  row.props.onEdit(originalLink);
+  expect(nodes(render()).some((n) => n.props.role === 'alert')).toBe(false);
+  expect(
+    nodes(render()).find((n) => n.type === 'input' && n.props.required)!.props
+      .value,
+  ).toBe('camille');
+  expect(
+    nodes(render()).find(
+      (n) => n.type === 'button' && n.props.type === 'submit',
+    )!.props.children,
+  ).toContain('Enregistrer le lien');
+});
+
+it('keeps the editor open while a save is pending and closes it only after success', async () => {
+  let finish!: (value: unknown) => void;
+  h.single.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  choose('instagram');
+  value('@camille.pro');
+  submit();
+  const sheet = nodes(render()).find(
+    (n) => n.props.title === 'Ajouter Instagram',
+  )!;
+  expect(sheet.props.busy).toBe(true);
+  sheet.props.onClose();
+  expect(nodes(render()).some((n) => n.type === 'form')).toBe(true);
+  finish({ data: { ...originalLink, id: 'two' }, error: null });
+  await settle();
+  expect(nodes(render()).some((n) => n.type === 'form')).toBe(false);
 });
 
 it('keeps delete confirmation in the contact row and allows cancellation', async () => {
   const row = () => nodes(render()).find((n) => n.props.link?.id === 'one')!;
+  row().props.onExpand();
   row().props.onDelete('one');
   await settle();
   expect(row().props.confirmingDelete).toBe(true);

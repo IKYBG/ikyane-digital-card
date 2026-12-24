@@ -1,43 +1,25 @@
 'use client';
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import Link from 'next/link';
 import * as motion from 'motion/react-m';
-import { AnimatePresence } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
-  ChevronRight,
-  Settings2,
   ExternalLink,
   Home,
-  Menu,
   UserRound,
   Link2,
   LogOut,
   Palette,
   QrCode,
   Settings,
-  X,
 } from 'lucide-react';
 import type { QardData } from '@/types/database';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
-import { QardDialog } from '@/components/qard/QardDialog';
-import { NavBubble } from './NavBubble';
+import { MobileDashboardNav, ViewportDock } from './MobileDashboardNav';
 import { QardLogo } from '@/components/qard/QardLogo';
-
-// Keep fixed navigation outside transformed route/preview containers on mobile.
-const subscribeToHydration = () => () => {};
-function ViewportDock({ children }: { children: ReactNode }) {
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false,
-  );
-  return hydrated ? createPortal(children, document.body) : children;
-}
 
 const items = [
   {
@@ -72,8 +54,6 @@ const items = [
   },
 ];
 
-const mobileItems = items.filter(({ href }) => href !== '/dashboard/analytics');
-
 function isActive(path: string, href: string) {
   return href === '/dashboard' ? path === href : path.startsWith(href);
 }
@@ -91,7 +71,6 @@ export function DashboardNav({
 }) {
   const pathname = usePathname();
   const path = currentPath ?? pathname;
-  const [moreOpen, setMoreOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
 
@@ -191,149 +170,8 @@ export function DashboardNav({
         </div>
       </aside>
       <ViewportDock>
-        <nav className="mobile-dashboard-nav" aria-label="Navigation dashboard">
-          <NavBubble
-            index={
-              moreOpen
-                ? 4
-                : Math.max(
-                    0,
-                    mobileItems.findIndex((item) => isActive(path, item.href)) <
-                      0
-                      ? 4
-                      : mobileItems.findIndex((item) =>
-                          isActive(path, item.href),
-                        ),
-                  )
-            }
-          />
-          {mobileItems.map(({ href, label, shortLabel, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              prefetch={true}
-              onClick={() => setMoreOpen(false)}
-              aria-label={label}
-              aria-current={isActive(path, href) ? 'page' : undefined}
-              className={!moreOpen && isActive(path, href) ? 'active' : ''}
-            >
-              <span className="mobile-nav-icon">
-                <Icon size={23} />
-              </span>
-              <span className="nav-label">{shortLabel}</span>
-            </Link>
-          ))}
-          <button
-            type="button"
-            aria-label="Ouvrir le menu"
-            aria-expanded={moreOpen}
-            aria-controls="dashboard-mobile-more"
-            className={
-              moreOpen ||
-              [
-                '/dashboard/settings',
-                '/dashboard/qr',
-                '/dashboard/analytics',
-              ].some((href) => isActive(path, href))
-                ? 'active'
-                : ''
-            }
-            onClick={() => setMoreOpen((current) => !current)}
-          >
-            <span className="mobile-nav-icon">
-              <Menu size={23} />
-            </span>
-            <span>Plus</span>
-          </button>
-        </nav>
+        <MobileDashboardNav path={path} />
       </ViewportDock>
-      <AnimatePresence>
-        {moreOpen && (
-          <QardDialog
-            modal={false}
-            id="dashboard-mobile-more"
-            label="Navigation"
-            className="qard-menu-sheet"
-            onClose={() => setMoreOpen(false)}
-          >
-            <header>
-              <div>
-                <h2 id="mobile-more-title">Mon espace</h2>
-                <p className="qard-menu-account">
-                  {data.profile.display_name || 'Votre compte Qard'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                aria-label="Fermer le menu"
-              >
-                <X size={20} strokeWidth={1.7} />
-              </button>
-            </header>
-            <nav aria-label="Navigation secondaire">
-              <Link
-                href="/dashboard/analytics"
-                prefetch={true}
-                onClick={() => setMoreOpen(false)}
-              >
-                <BarChart3 size={21} strokeWidth={1.7} aria-hidden="true" />
-                <span>
-                  <b>Statistiques</b>
-                </span>
-                <ChevronRight
-                  className="qard-menu-chevron"
-                  size={17}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                />
-              </Link>
-              <Link
-                href="/dashboard/qr"
-                prefetch={true}
-                onClick={() => setMoreOpen(false)}
-              >
-                <QrCode size={21} strokeWidth={1.7} aria-hidden="true" />
-                <span>
-                  <b>Mon QR code</b>
-                </span>
-                <ChevronRight
-                  className="qard-menu-chevron"
-                  size={17}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                />
-              </Link>
-              <Link
-                href="/dashboard/settings"
-                prefetch={true}
-                onClick={() => setMoreOpen(false)}
-              >
-                <Settings2 size={21} strokeWidth={1.7} aria-hidden="true" />
-                <span>
-                  <b>Paramètres</b>
-                </span>
-                <ChevronRight
-                  className="qard-menu-chevron"
-                  size={17}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                />
-              </Link>
-            </nav>
-            <div className="qard-menu-footer">
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                disabled={signingOut}
-              >
-                <LogOut size={17} />{' '}
-                {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
-              </button>
-            </div>
-          </QardDialog>
-        )}
-      </AnimatePresence>
     </>
   );
 }

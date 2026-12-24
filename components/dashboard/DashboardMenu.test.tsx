@@ -1,0 +1,117 @@
+/* oxlint-disable typescript/no-explicit-any -- test-only React tree walker */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import type { QardData } from '@/types/database';
+const h = vi.hoisted(() => ({
+  states: [] as unknown[],
+  refs: [] as { current: unknown }[],
+  i: 0,
+  r: 0,
+  copy: vi.fn(),
+  fetch: vi.fn(),
+  replace: vi.fn(),
+}));
+vi.mock('react', async (original) => ({
+  ...(await original<typeof import('react')>()),
+  useState: (initial: unknown) => {
+    const i = h.i++;
+    if (!(i in h.states)) h.states[i] = initial;
+    return [
+      h.states[i],
+      (value: unknown) => {
+        h.states[i] = value;
+      },
+    ];
+  },
+  useRef: (initial: unknown) => (h.refs[h.r++] ??= { current: initial }),
+}));
+import { DashboardMenu } from './DashboardMenu';
+type N = ReactElement<Record<string, any>>;
+const nodes = (value: any): N[] =>
+  Array.isArray(value)
+    ? value.flatMap(nodes)
+    : value?.props
+      ? [value, ...nodes(value.props.children)]
+      : [];
+function render() {
+  h.i = 0;
+  h.r = 0;
+  return DashboardMenu({
+    data: {
+      profile: { display_name: 'Camille', slug: 'camille', published: true },
+      appearance: {},
+      links: [],
+    } as unknown as QardData,
+  });
+}
+const action = (className: string) =>
+  nodes(render()).find((n) => n.props.className === className)!;
+const copy = () =>
+  nodes(render())
+    .find((n) => n.type === 'button' && !n.props.className)!
+    .props.onClick();
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.states = [];
+  h.refs = [];
+  vi.stubGlobal('navigator', { clipboard: { writeText: h.copy } });
+  vi.stubGlobal('window', { location: { replace: h.replace } });
+  vi.stubGlobal('fetch', h.fetch);
+  h.copy.mockResolvedValue(undefined);
+});
+afterEach(() => vi.unstubAllGlobals());
+const settle = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+it('copies the public URL and keeps an accessible success confirmation', async () => {
+  copy();
+  await settle();
+  expect(h.copy).toHaveBeenCalledWith(expect.stringMatching(/\/u\/camille$/));
+  expect(
+    nodes(render()).find((n) => n.props['aria-live'] === 'polite')!.props
+      .children,
+  ).toBe('Lien copié');
+});
+it('announces a clipboard failure without claiming success', async () => {
+  h.copy.mockRejectedValue(new Error('denied'));
+  copy();
+  await settle();
+  expect(
+    nodes(render()).find((n) => n.props.role === 'alert')!.props.children,
+  ).toContain('copie est indisponible');
+  expect(
+    nodes(render()).find((n) => n.props['aria-live'] === 'polite')!.props
+      .children,
+  ).toBe('Copier le lien');
+});
+it('deduplicates logout and navigates only after a successful response', async () => {
+  let finish!: (value: unknown) => void;
+  h.fetch.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  action('q-menu-signout').props.onClick();
+  action('q-menu-signout').props.onClick();
+  expect(h.fetch).toHaveBeenCalledTimes(1);
+  expect(h.fetch).toHaveBeenCalledWith('/auth/signout', { method: 'POST' });
+  expect(h.replace).not.toHaveBeenCalled();
+  finish({ ok: true });
+  await settle();
+  expect(h.replace).toHaveBeenCalledWith('/');
+});
+it('allows retry after a failed logout', async () => {
+  h.fetch.mockResolvedValue({ ok: false });
+  action('q-menu-signout').props.onClick();
+  await settle();
+  expect(h.replace).not.toHaveBeenCalled();
+  expect(action('q-menu-signout').props.disabled).toBe(false);
+  expect(
+    nodes(render()).find((n) => n.props.role === 'alert')!.props.children,
+  ).toContain('Déconnexion impossible');
+  h.fetch.mockResolvedValue({ ok: true });
+  action('q-menu-signout').props.onClick();
+  await settle();
+  expect(h.replace).toHaveBeenCalledWith('/');
+});
