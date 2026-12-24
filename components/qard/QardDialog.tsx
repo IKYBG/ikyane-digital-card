@@ -146,9 +146,13 @@ export function QardDialog({
         data-transitioning={
           (surfaceMotion && !reduced && (!settled || !present)) || undefined
         }
-        initial={surfaceMotion ? false : { opacity: reduced ? 1 : 0 }}
+        // The sheet's footer is a stationary navigation surface. Fading the
+        // native host would fade it too, leaving a gap before the page dock returns.
+        initial={
+          surfaceMotion || sheetMotion ? false : { opacity: reduced ? 1 : 0 }
+        }
         animate={{ opacity: 1 }}
-        exit={surfaceMotion ? undefined : { opacity: 0 }}
+        exit={surfaceMotion || sheetMotion ? undefined : { opacity: 0 }}
         transition={{ duration: reduced ? 0 : sheetMotion ? 0.24 : 0.14 }}
         id={id}
         className={className}

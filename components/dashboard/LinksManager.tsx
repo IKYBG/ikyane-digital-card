@@ -39,6 +39,8 @@ import {
   Layers2,
   X,
   Check,
+  ChevronDown,
+  LayoutGrid,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { normalizeSocialUrl, platformLabels } from '@/lib/qard/social';
@@ -76,6 +78,7 @@ export function LinksManager({
   } | null>(null);
   const reduced = useReducedMotion();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [platformsExpanded, setPlatformsExpanded] = useState(false);
   const [allLinks, setAllLinks] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState('');
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -313,8 +316,8 @@ export function LinksManager({
         (item) => !links.some((link) => link.platform === item),
       );
   const quickPlatforms = catalogQuery.trim()
-    ? suggestions.slice(0, 4)
-    : ['email', 'youtube', 'whatsapp', 'website']
+    ? suggestions.slice(0, 3)
+    : ['email', 'youtube', 'whatsapp']
         .filter((item) =>
           suggestions.includes(item as (typeof suggestions)[number]),
         )
@@ -324,7 +327,10 @@ export function LinksManager({
               !['email', 'youtube', 'whatsapp', 'website'].includes(item),
           ),
         )
-        .slice(0, 4);
+        .slice(0, 3);
+  const otherPlatforms = searchResults.filter(
+    (item) => !quickPlatforms.includes(item),
+  );
   const existing = links.filter((link) => link.platform === platform);
   const sheetTitle = choosing
     ? 'Ajouter un lien'
@@ -510,32 +516,60 @@ export function LinksManager({
                 onChoose={choose}
               />
             ))}
-          </div>
-          {catalogQuery.trim() && searchResults.length > 4 && (
-            <button
-              type="button"
-              className="links-search-more"
-              onClick={() => {
-                setChoosing(true);
-                setSheetOpen(true);
-              }}
-            >
-              Voir les {searchResults.length} résultats <ArrowRight size={17} />
-            </button>
-          )}
-          {!quickPlatforms.length && (
-            <p className="links-no-result">
-              {catalogQuery.trim()
-                ? 'Aucune plateforme trouvée.'
-                : 'Toutes vos plateformes sont déjà ajoutées.'}{' '}
+            {(otherPlatforms.length > 0 || platformsExpanded) && (
               <button
                 type="button"
-                onClick={() => {
-                  setChoosing(true);
-                  setSheetOpen(true);
-                }}
+                className="link-platform-tile links-platform-toggle"
+                aria-expanded={platformsExpanded}
+                aria-controls={`${dndId}-platforms`}
+                onClick={() => setPlatformsExpanded((current) => !current)}
               >
-                Voir toutes les plateformes
+                <LayoutGrid size={24} />
+                <span>
+                  <strong>{platformsExpanded ? 'Réduire' : 'Tout voir'}</strong>
+                </span>
+                <ChevronDown size={17} />
+              </button>
+            )}
+          </div>
+          <AnimatePresence initial={false}>
+            {platformsExpanded && otherPlatforms.length > 0 && (
+              <motion.div
+                id={`${dndId}-platforms`}
+                key="other-platforms"
+                initial={{
+                  height: reduced ? 'auto' : 0,
+                  opacity: reduced ? 1 : 0,
+                }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: reduced ? 'auto' : 0, opacity: 0 }}
+                transition={{
+                  duration: reduced ? 0 : 0.34,
+                  ease: qardMotion.ease,
+                }}
+                style={{ overflow: 'hidden' }}
+              >
+                <div className="links-platform-expansion">
+                  <h3>Toutes les plateformes</h3>
+                  <div className="link-platform-grid">
+                    {otherPlatforms.map((item) => (
+                      <PlatformTile
+                        key={item}
+                        platform={item}
+                        added={links.some((link) => link.platform === item)}
+                        onChoose={choose}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {catalogQuery.trim() && !searchResults.length && (
+            <p className="links-no-result">
+              Aucune plateforme trouvée.{' '}
+              <button type="button" onClick={() => choose('custom')}>
+                Ajouter un autre lien
               </button>
             </p>
           )}

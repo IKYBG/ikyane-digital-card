@@ -14,6 +14,7 @@ const hooks = vi.hoisted(() => ({
   setters: [] as ReturnType<typeof vi.fn>[],
   states: [] as boolean[],
   reduced: false,
+  present: true,
   prepare: vi.fn(async () => () => {}),
 }));
 vi.mock('react', async (original) => ({
@@ -26,7 +27,7 @@ vi.mock('react-dom', () => ({ createPortal: (element: unknown) => element }));
 vi.mock('motion/react-m', () => ({ dialog: 'dialog', div: 'div' }));
 vi.mock('motion/react', () => ({
   useReducedMotion: () => hooks.reduced,
-  useIsPresent: () => true,
+  useIsPresent: () => hooks.present,
 }));
 vi.mock('@/lib/qard/preview-surface', () => ({
   preparePreviewSurface: hooks.prepare,
@@ -39,6 +40,8 @@ function setup({
   surface = true,
   settled = false,
   surfaceReady = true,
+  sheet = false,
+  present = true,
 } = {}) {
   const frames = new Map<number, FrameRequestCallback>();
   let id = 0;
@@ -71,12 +74,15 @@ function setup({
   hooks.states = [shown, settled];
   hooks.setters = [setShown, setSettled];
   hooks.reduced = reduced;
+  hooks.present = present;
   const result = QardDialog({
     children: null,
     label: 'Preview',
     onClose: vi.fn(),
     surfaceMotion: surface,
     surfaceReady,
+    sheetMotion: sheet,
+    footer: sheet ? 'stationary dock' : undefined,
   }) as unknown as ReactElement<{
     children: [unknown, ReactElement<DialogView>];
   }>;
@@ -200,5 +206,24 @@ it('waits for a late motif only for lighting, never for opening', async () => {
     expect.any(AbortSignal),
     { cacheOnly: true },
   );
+  s.cleanup();
+});
+
+it('keeps the sheet host and its dock opaque while only the content exits', () => {
+  const s = setup({ surface: false, sheet: true, present: false });
+  const host = s.host as typeof s.host & {
+    initial: unknown;
+    exit: unknown;
+    children: ReactElement<{
+      children: ReactElement<{ exit: { opacity: number; y: number } }>[];
+    }>;
+  };
+  expect(host.initial).toBe(false);
+  expect(host.animate).toEqual({ opacity: 1 });
+  expect(host.exit).toBeUndefined();
+  const [content, footer] = host.children.props.children;
+  expect(content.props.exit.opacity).toBe(0);
+  expect(content.props.exit.y).toBe(24);
+  expect(footer).toBe('stationary dock');
   s.cleanup();
 });

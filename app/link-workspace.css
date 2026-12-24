@@ -1,20 +1,4 @@
-/* Link management follows the supplied paper surfaces and monochrome hierarchy. */
-.dashboard-shell:has(.links-workspace, .q-menu-page) {
-  background: #202020 !important;
-}
-.dashboard-shell:has(.links-workspace, .q-menu-page)
-  .dashboard-background-shade {
-  background: #202020;
-}
-.dashboard-shell:has(.links-workspace, .q-menu-page)
-  .dashboard-background-shade::before {
-  filter: grayscale(1) brightness(0.48) blur(1.4px);
-  opacity: 0.8;
-}
-body:has(.links-workspace, .q-menu-page, .q-links-sheet) .mobile-dashboard-nav {
-  background: linear-gradient(120deg, #292929, #212121) !important;
-  color: #fff;
-}
+/* Paper surfaces share the app's adaptive photographic backdrop and dock. */
 .links-workspace {
   display: grid;
   gap: 14px;
@@ -326,7 +310,7 @@ body:has(.links-workspace, .q-menu-page, .q-links-sheet) .mobile-dashboard-nav {
   font-size: 14px;
   font-weight: 550;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .link-platform-tile small {
   display: flex;
@@ -384,10 +368,14 @@ body:has(.links-workspace, .q-menu-page, .q-links-sheet) .mobile-dashboard-nav {
 .q-links-sheet:focus {
   outline: none;
 }
-.q-links-sheet::backdrop {
-  background: #0007 !important;
+.q-links-sheet:modal::backdrop {
+  background: #0007;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  animation: link-sheet-veil-in 280ms ease-out both;
+}
+.q-links-sheet:modal[data-closing]::backdrop {
+  animation: link-sheet-veil-out 220ms ease-out both;
 }
 .q-links-sheet > .q-dialog-content {
   position: absolute;
@@ -629,6 +617,8 @@ body:has(.q-links-sheet[open]) > .links-success-receipt {
 }
 .link-sheet-dock .mobile-dashboard-nav {
   visibility: visible;
+  /* The replacement dock is already in place; replaying page arrival flashes it. */
+  animation: none;
 }
 .q-links-sheet.has-keyboard .link-sheet-dock {
   display: none;
@@ -862,6 +852,42 @@ body:has(.q-links-sheet[open]) > .links-success-receipt {
 .link-panel-reveal {
   animation: link-reveal 220ms ease-out;
 }
+.links-platform-toggle > svg:last-child {
+  width: 17px;
+  height: 17px;
+  transition: transform 280ms ease;
+}
+.links-platform-toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.links-platform-expansion {
+  padding-top: 14px;
+}
+.links-platform-expansion h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #646a62;
+}
+.links-platform-expansion .link-platform-grid {
+  margin-top: 0;
+}
+@keyframes link-sheet-veil-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes link-sheet-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 @keyframes link-reveal {
   from {
     opacity: 0.45;
@@ -940,12 +966,16 @@ body:has(.q-links-sheet[open]) > .links-success-receipt {
     gap: 9px;
   }
   .link-platform-tile {
-    padding: 8px;
-    gap: 7px;
+    padding: 8px 6px;
+    gap: 5px;
   }
   .link-platform-tile > svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
+  }
+  .link-platform-tile i {
+    width: 16px;
+    height: 16px;
   }
   .link-platform-tile strong {
     font-size: 12px;
@@ -986,6 +1016,9 @@ body:has(.q-links-sheet[open]) > .links-success-receipt {
   .links-success-receipt {
     animation: none !important;
     transition: none !important;
+  }
+  .q-links-sheet::backdrop {
+    animation: none !important;
   }
 }
 
