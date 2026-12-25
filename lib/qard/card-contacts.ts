@@ -32,9 +32,7 @@ export function cardContacts(links: CardContact[], featuredCount = 2) {
 /** Reserve readable featured rows and touch targets before adding more tiles. */
 export function cardContactCapacity(height: number) {
   const featured = height >= 242 ? 2 : height >= 174 ? 1 : 0;
-  const rows = Math.max(
-    1,
-    Math.min(2, Math.floor((height - featured * 50 - 80) / 48)),
-  );
+  // Heading 36px + pager 28px; two 44px rows separated by 6px.
+  const rows = height - featured * 50 - 64 >= 94 ? 2 : 1;
   return { featured, shortcuts: rows * 4 };
 }
