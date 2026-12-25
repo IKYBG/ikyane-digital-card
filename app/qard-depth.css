@@ -105,9 +105,9 @@ html:has(dialog:modal) .qard-scene *::after {
   outline: none;
 }
 /* Pause ambient motion while the prepared panel enters or leaves. */
-.q-preview-dialog[data-transitioning] *,
-.q-preview-dialog[data-transitioning] *::before,
-.q-preview-dialog[data-transitioning] *::after {
+.q-preview-dialog[data-transitioning] > .q-dialog-content *,
+.q-preview-dialog[data-transitioning] > .q-dialog-content *::before,
+.q-preview-dialog[data-transitioning] > .q-dialog-content *::after {
   animation-play-state: paused !important;
 }
 /* The top-layer host never moves, fades, clips or scrolls. Its independent
