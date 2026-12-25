@@ -372,17 +372,20 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   <input
                     {...register('display_name')}
                     aria-invalid={Boolean(errors.display_name)}
-                    aria-describedby="identity-display_name-hint"
-                  />
-                  <small
-                    id="identity-display_name-hint"
-                    className={
-                      errors.display_name ? 'field-error' : 'field-hint'
+                    aria-describedby={
+                      errors.display_name
+                        ? 'identity-display_name-hint'
+                        : undefined
                     }
-                  >
-                    {errors.display_name?.message ??
-                      `${values.display_name?.length ?? 0} / 80`}
-                  </small>
+                  />
+                  {errors.display_name && (
+                    <small
+                      id="identity-display_name-hint"
+                      className="field-error"
+                    >
+                      {errors.display_name.message}
+                    </small>
+                  )}
                 </span>
                 <Pencil size={19} />
               </label>
@@ -393,16 +396,16 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   <input
                     {...register('headline')}
                     aria-invalid={Boolean(errors.headline)}
-                    aria-describedby="identity-headline-hint"
+                    aria-describedby={
+                      errors.headline ? 'identity-headline-hint' : undefined
+                    }
                     placeholder="Votre activité"
                   />
-                  <small
-                    id="identity-headline-hint"
-                    className={errors.headline ? 'field-error' : 'field-hint'}
-                  >
-                    {errors.headline?.message ??
-                      `${values.headline?.length ?? 0} / 120`}
-                  </small>
+                  {errors.headline && (
+                    <small id="identity-headline-hint" className="field-error">
+                      {errors.headline.message}
+                    </small>
+                  )}
                 </span>
                 <Pencil size={19} />
               </label>
@@ -417,17 +420,20 @@ export function ProfileEditor({ data }: { data: QardData }) {
                       placeholder="Votre prénom"
                       {...register('first_name')}
                       aria-invalid={Boolean(errors.first_name)}
-                      aria-describedby="identity-first_name-hint"
-                    />
-                    <small
-                      id="identity-first_name-hint"
-                      className={
-                        errors.first_name ? 'field-error' : 'field-hint'
+                      aria-describedby={
+                        errors.first_name
+                          ? 'identity-first_name-hint'
+                          : undefined
                       }
-                    >
-                      {errors.first_name?.message ??
-                        `${values.first_name?.length ?? 0} / 60`}
-                    </small>
+                    />
+                    {errors.first_name && (
+                      <small
+                        id="identity-first_name-hint"
+                        className="field-error"
+                      >
+                        {errors.first_name.message}
+                      </small>
+                    )}
                   </label>
                   <label>
                     Nom
@@ -436,17 +442,18 @@ export function ProfileEditor({ data }: { data: QardData }) {
                       placeholder="Votre nom"
                       {...register('last_name')}
                       aria-invalid={Boolean(errors.last_name)}
-                      aria-describedby="identity-last_name-hint"
-                    />
-                    <small
-                      id="identity-last_name-hint"
-                      className={
-                        errors.last_name ? 'field-error' : 'field-hint'
+                      aria-describedby={
+                        errors.last_name ? 'identity-last_name-hint' : undefined
                       }
-                    >
-                      {errors.last_name?.message ??
-                        `${values.last_name?.length ?? 0} / 60`}
-                    </small>
+                    />
+                    {errors.last_name && (
+                      <small
+                        id="identity-last_name-hint"
+                        className="field-error"
+                      >
+                        {errors.last_name.message}
+                      </small>
+                    )}
                   </label>
                 </div>
                 <label>
@@ -456,15 +463,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     autoComplete="organization-title"
                     {...register('job_title')}
                     aria-invalid={Boolean(errors.job_title)}
-                    aria-describedby="identity-job_title-hint"
+                    aria-describedby={
+                      errors.job_title ? 'identity-job_title-hint' : undefined
+                    }
                   />
-                  <small
-                    id="identity-job_title-hint"
-                    className={errors.job_title ? 'field-error' : 'field-hint'}
-                  >
-                    {errors.job_title?.message ??
-                      `${values.job_title?.length ?? 0} / 100`}
-                  </small>
+                  {errors.job_title && (
+                    <small id="identity-job_title-hint" className="field-error">
+                      {errors.job_title.message}
+                    </small>
+                  )}
                 </label>
               </>
               <>
@@ -475,15 +482,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     autoComplete="organization"
                     {...register('company')}
                     aria-invalid={Boolean(errors.company)}
-                    aria-describedby="identity-company-hint"
+                    aria-describedby={
+                      errors.company ? 'identity-company-hint' : undefined
+                    }
                   />
-                  <small
-                    id="identity-company-hint"
-                    className={errors.company ? 'field-error' : 'field-hint'}
-                  >
-                    {errors.company?.message ??
-                      `${values.company?.length ?? 0} / 100`}
-                  </small>
+                  {errors.company && (
+                    <small id="identity-company-hint" className="field-error">
+                      {errors.company.message}
+                    </small>
+                  )}
                 </label>
                 <label>
                   Localisation
@@ -492,15 +499,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     autoComplete="address-level2"
                     {...register('location')}
                     aria-invalid={Boolean(errors.location)}
-                    aria-describedby="identity-location-hint"
+                    aria-describedby={
+                      errors.location ? 'identity-location-hint' : undefined
+                    }
                   />
-                  <small
-                    id="identity-location-hint"
-                    className={errors.location ? 'field-error' : 'field-hint'}
-                  >
-                    {errors.location?.message ??
-                      `${values.location?.length ?? 0} / 100`}
-                  </small>
+                  {errors.location && (
+                    <small id="identity-location-hint" className="field-error">
+                      {errors.location.message}
+                    </small>
+                  )}
                 </label>
                 <label>
                   Quelques mots sur vous
@@ -509,14 +516,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     placeholder="Ce qui vous anime, ce que vous aimeriez partager…"
                     {...register('bio')}
                     aria-invalid={Boolean(errors.bio)}
-                    aria-describedby="identity-bio-hint"
+                    aria-describedby={
+                      errors.bio ? 'identity-bio-hint' : undefined
+                    }
                   />
-                  <small
-                    id="identity-bio-hint"
-                    className={errors.bio ? 'field-error' : 'field-hint'}
-                  >
-                    {errors.bio?.message ?? `${values.bio?.length ?? 0} / 420`}
-                  </small>
+                  {errors.bio && (
+                    <small id="identity-bio-hint" className="field-error">
+                      {errors.bio.message}
+                    </small>
+                  )}
                 </label>
               </>
               <>

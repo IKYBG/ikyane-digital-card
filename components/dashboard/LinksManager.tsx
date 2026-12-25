@@ -1,4 +1,5 @@
 'use client';
+import { LivingWave } from '@/components/qard/LivingWave';
 import { HeightMotion } from './HeightMotion';
 import {
   managedContacts,
@@ -474,9 +475,6 @@ export function LinksManager({
     }
   }
   const data = { profile: legacyProfile, appearance, links };
-  const invalidCount = links.filter(
-    (link) => !isSafePublicUrl(link.platform, link.url),
-  ).length;
   const visibleCount = publicContacts(legacyProfile, links).length;
   const displayed = overviewLinks(
     links,
@@ -680,101 +678,100 @@ export function LinksManager({
               <ArrowRight size={21} />
             </button>
           )}
-          {invalidCount > 0 && (
-            <p className="links-inline-feedback">
-              {invalidCount} lien{invalidCount > 1 ? 's' : ''} à corriger.
-              Ouvrez Modifier pour les rendre accessibles sur votre carte.
-            </p>
-          )}
           {toast && (
             <output className="links-inline-feedback" aria-live="polite">
               {toast}
             </output>
           )}
         </section>
-        <section
-          className="links-card links-quick-add"
-          data-workspace-arrival
-          aria-labelledby={`${dndId}-quick`}
-        >
-          <h2 id={`${dndId}-quick`}>Ajouter une plateforme</h2>
-          <label className="link-platform-search">
-            <Search size={20} />
-            <input
-              type="search"
-              value={catalogQuery}
-              onChange={(event) => setCatalogQuery(event.target.value)}
-              placeholder="Rechercher une plateforme"
-              aria-label="Rechercher une plateforme"
-            />
-          </label>
-          <div className="link-platform-grid">
-            {quickPlatforms.map((item) => (
-              <PlatformTile
-                key={item}
-                platform={item}
-                added={links.some((link) => link.platform === item)}
-                onChoose={choose}
+        <div className="q-paper-tail links-paper-tail">
+          <LivingWave className="q-paper-wave" />
+          <section
+            className="links-card links-quick-add"
+            data-workspace-arrival
+            aria-labelledby={`${dndId}-quick`}
+          >
+            <h2 id={`${dndId}-quick`}>Ajouter une plateforme</h2>
+            <label className="link-platform-search">
+              <Search size={20} />
+              <input
+                type="search"
+                value={catalogQuery}
+                onChange={(event) => setCatalogQuery(event.target.value)}
+                placeholder="Rechercher une plateforme"
+                aria-label="Rechercher une plateforme"
               />
-            ))}
-            {(otherPlatforms.length > 0 || platformsExpanded) && (
-              <button
-                type="button"
-                className="link-platform-tile links-platform-toggle"
-                aria-expanded={platformsExpanded}
-                aria-controls={`${dndId}-platforms`}
-                onClick={() => setPlatformsExpanded((current) => !current)}
-              >
-                <LayoutGrid size={24} />
-                <span>
-                  <strong>{platformsExpanded ? 'Réduire' : 'Tout voir'}</strong>
-                </span>
-                <ChevronDown size={17} />
-              </button>
-            )}
-          </div>
-          <AnimatePresence initial={false}>
-            {platformsExpanded && otherPlatforms.length > 0 && (
-              <motion.div
-                id={`${dndId}-platforms`}
-                key="other-platforms"
-                initial={{
-                  height: reduced ? 'auto' : 0,
-                  opacity: reduced ? 1 : 0,
-                }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: reduced ? 'auto' : 0, opacity: 0 }}
-                transition={{
-                  duration: reduced ? 0 : 0.34,
-                  ease: qardMotion.ease,
-                }}
-                style={{ overflow: 'hidden' }}
-              >
-                <div className="links-platform-expansion">
-                  <h3>Toutes les plateformes</h3>
-                  <div className="link-platform-grid">
-                    {otherPlatforms.map((item) => (
-                      <PlatformTile
-                        key={item}
-                        platform={item}
-                        added={links.some((link) => link.platform === item)}
-                        onChoose={choose}
-                      />
-                    ))}
+            </label>
+            <div className="link-platform-grid">
+              {quickPlatforms.map((item) => (
+                <PlatformTile
+                  key={item}
+                  platform={item}
+                  added={links.some((link) => link.platform === item)}
+                  onChoose={choose}
+                />
+              ))}
+              {(otherPlatforms.length > 0 || platformsExpanded) && (
+                <button
+                  type="button"
+                  className="link-platform-tile links-platform-toggle"
+                  aria-expanded={platformsExpanded}
+                  aria-controls={`${dndId}-platforms`}
+                  onClick={() => setPlatformsExpanded((current) => !current)}
+                >
+                  <LayoutGrid size={24} />
+                  <span>
+                    <strong>
+                      {platformsExpanded ? 'Réduire' : 'Tout voir'}
+                    </strong>
+                  </span>
+                  <ChevronDown size={17} />
+                </button>
+              )}
+            </div>
+            <AnimatePresence initial={false}>
+              {platformsExpanded && otherPlatforms.length > 0 && (
+                <motion.div
+                  id={`${dndId}-platforms`}
+                  key="other-platforms"
+                  initial={{
+                    height: reduced ? 'auto' : 0,
+                    opacity: reduced ? 1 : 0,
+                  }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: reduced ? 'auto' : 0, opacity: 0 }}
+                  transition={{
+                    duration: reduced ? 0 : 0.34,
+                    ease: qardMotion.ease,
+                  }}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div className="links-platform-expansion">
+                    <h3>Toutes les plateformes</h3>
+                    <div className="link-platform-grid">
+                      {otherPlatforms.map((item) => (
+                        <PlatformTile
+                          key={item}
+                          platform={item}
+                          added={links.some((link) => link.platform === item)}
+                          onChoose={choose}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            {catalogQuery.trim() && !searchResults.length && (
+              <p className="links-no-result">
+                Aucune plateforme trouvée.{' '}
+                <button type="button" onClick={() => choose('custom')}>
+                  Ajouter un autre lien
+                </button>
+              </p>
             )}
-          </AnimatePresence>
-          {catalogQuery.trim() && !searchResults.length && (
-            <p className="links-no-result">
-              Aucune plateforme trouvée.{' '}
-              <button type="button" onClick={() => choose('custom')}>
-                Ajouter un autre lien
-              </button>
-            </p>
-          )}
-        </section>
+          </section>
+        </div>
       </div>
       <AnimatePresence>
         {sheetOpen && (

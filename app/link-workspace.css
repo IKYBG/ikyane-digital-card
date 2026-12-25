@@ -1022,6 +1022,109 @@ body:has(.q-links-sheet[open]) > .links-success-receipt {
   }
 }
 
-body:has(.links-success-receipt) .links-workspace {
+body:has(.links-success-receipt) .links-paper-tail {
   padding-bottom: 76px;
+}
+
+/* The banner remains the atmosphere above; a quiet paper surface carries the
+   lower actions. Anchor the wave to the lower section so expanding a list moves it
+   with its card, without touching the viewport dock or modal layers. */
+.dashboard-shell:has(.links-workspace, .q-menu-page) {
+  --workspace-paper: #f5f4f1;
+  --workspace-bleed: calc(100vw - 242px + 64px);
+  --workspace-bottom: 80px;
+}
+.dashboard-shell .dashboard-main:has(.links-workspace, .q-menu-page) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.dashboard-main:has(.links-workspace, .q-menu-page)
+  :is(.workspace-stage, .workspace-content, .links-page) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+.links-workspace,
+.q-menu-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+.q-paper-tail {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.q-paper-tail::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: var(--workspace-bleed);
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+}
+.q-paper-tail::before {
+  top: 22px;
+  bottom: calc(-1 * var(--workspace-bottom));
+  background: var(--workspace-paper);
+}
+.q-paper-tail > .q-paper-wave {
+  left: 50%;
+  width: var(--workspace-bleed);
+  top: -9px;
+  height: 32px;
+  transform: translateX(-50%);
+  fill: var(--workspace-paper);
+  z-index: -1;
+}
+
+.links-card {
+  background: linear-gradient(120deg, #fcfbfa, #f3f2f0);
+  box-shadow: 0 6px 15px #24252212;
+}
+.q-menu-paper {
+  gap: 22px;
+  margin-top: 24px;
+  padding-top: 24px;
+}
+.q-menu-paper::before {
+  top: 0;
+}
+.q-menu-paper > .q-paper-wave {
+  top: -31px;
+}
+.q-menu-profile,
+.q-menu-actions {
+  background: linear-gradient(120deg, #fff, #f6f5f3);
+}
+.q-menu-actions {
+  box-shadow: 0 7px 15px #2526221c;
+}
+.q-menu-signout {
+  color: var(--q-personal-card-ink, #29312f);
+  border-color: currentColor;
+  background: transparent;
+  box-shadow: none;
+}
+.q-menu-error {
+  color: #973e32;
+}
+@media (max-width: 1000px) {
+  .dashboard-shell:has(.links-workspace, .q-menu-page) {
+    display: flex;
+    flex-direction: column;
+    --workspace-bleed: calc(100vw + 64px);
+    --workspace-bottom: calc(115px + env(safe-area-inset-bottom));
+  }
+  .dashboard-shell .dashboard-main:has(.links-workspace, .q-menu-page) {
+    flex: 1;
+    min-height: 0;
+  }
 }

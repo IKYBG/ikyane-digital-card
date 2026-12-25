@@ -10,7 +10,7 @@
   inset: 0 auto -3px -25%;
   width: 150%;
   transform-origin: 50% calc(100% - 3px);
-  animation: shoreline 6.666667s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: shoreline 4.8s cubic-bezier(0.37, 0, 0.63, 1) -1.2s infinite;
   animation-play-state: paused;
 }
 .contour > svg {
@@ -22,18 +22,15 @@
   animation-play-state: running;
 }
 
-/* Unequal phases make the crest travel and settle without a sharp reversal.
-   Scaling around the bottom keeps the one-pixel overlap with the paper intact. */
+/* Two balanced half-cycles approximate a sine wave: no intermediate stop or
+   reset at the loop boundary. The bottom anchor keeps the paper joined. */
 @keyframes shoreline {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scaleY(1);
+    transform: translate3d(-4%, 0, 0) scaleY(1.06);
   }
-  32% {
-    transform: translate3d(-4%, 0, 0) scaleY(1.09);
-  }
-  71% {
-    transform: translate3d(4%, 0, 0) scaleY(0.94);
+  50% {
+    transform: translate3d(4%, 0, 0) scaleY(0.96);
   }
 }
 

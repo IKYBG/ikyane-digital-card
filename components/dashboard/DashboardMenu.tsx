@@ -1,4 +1,5 @@
 'use client';
+import { LivingWave } from '@/components/qard/LivingWave';
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -70,62 +71,65 @@ export function DashboardMenu({ data }: { data: QardData }) {
           </small>
         </span>
       </Link>
-      <nav
-        className="q-menu-actions"
-        aria-label="Mon espace"
-        data-workspace-arrival
-      >
-        <Link href="/dashboard/analytics">
-          <BarChart3 size={25} />
-          <span>Statistiques</span>
-          <ArrowRight size={22} />
-        </Link>
-        <Link href="/dashboard/qr">
-          <QrCode size={25} />
-          <span>Mon QR code</span>
-          <ArrowRight size={22} />
-        </Link>
-        <QardPreviewDialog
-          data={data}
-          label="Voir ma Qard"
-          triggerClassName="q-menu-preview"
+      <div className="q-paper-tail q-menu-paper">
+        <LivingWave className="q-paper-wave" />
+        <nav
+          className="q-menu-actions"
+          aria-label="Mon espace"
+          data-workspace-arrival
         >
-          <Eye size={25} />
-          <span>Voir ma Qard</span>
-          <ArrowRight size={22} />
-        </QardPreviewDialog>
-        <button type="button" onClick={() => void copyLink()}>
-          {copied ? <Check size={25} /> : <Link2 size={25} />}
-          <span aria-live="polite">
-            {copied ? 'Lien copié' : 'Copier le lien'}
-          </span>
-          <ArrowRight size={22} />
+          <Link href="/dashboard/analytics">
+            <BarChart3 size={25} />
+            <span>Statistiques</span>
+            <ArrowRight size={22} />
+          </Link>
+          <Link href="/dashboard/qr">
+            <QrCode size={25} />
+            <span>Mon QR code</span>
+            <ArrowRight size={22} />
+          </Link>
+          <QardPreviewDialog
+            data={data}
+            label="Voir ma Qard"
+            triggerClassName="q-menu-preview"
+          >
+            <Eye size={25} />
+            <span>Voir ma Qard</span>
+            <ArrowRight size={22} />
+          </QardPreviewDialog>
+          <button type="button" onClick={() => void copyLink()}>
+            {copied ? <Check size={25} /> : <Link2 size={25} />}
+            <span aria-live="polite">
+              {copied ? 'Lien copié' : 'Copier le lien'}
+            </span>
+            <ArrowRight size={22} />
+          </button>
+          <Link href="/dashboard/settings">
+            <Settings size={25} />
+            <span>Paramètres</span>
+            <ArrowRight size={22} />
+          </Link>
+        </nav>
+        <button
+          className="q-menu-signout"
+          type="button"
+          onClick={() => void signOut()}
+          disabled={signingOut}
+          data-workspace-arrival
+        >
+          {signingOut ? (
+            <Loader2 size={22} className="spin" />
+          ) : (
+            <LogOut size={23} />
+          )}{' '}
+          {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
         </button>
-        <Link href="/dashboard/settings">
-          <Settings size={25} />
-          <span>Paramètres</span>
-          <ArrowRight size={22} />
-        </Link>
-      </nav>
-      <button
-        className="q-menu-signout"
-        type="button"
-        onClick={() => void signOut()}
-        disabled={signingOut}
-        data-workspace-arrival
-      >
-        {signingOut ? (
-          <Loader2 size={22} className="spin" />
-        ) : (
-          <LogOut size={23} />
-        )}{' '}
-        {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
-      </button>
-      {error && (
-        <p className="q-menu-error" role="alert">
-          {error}
-        </p>
-      )}
+        {error && (
+          <p className="q-menu-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
