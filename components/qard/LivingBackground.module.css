@@ -31,8 +31,13 @@
   top: 5%;
   background: radial-gradient(
     ellipse at center,
-    var(--q-personal-ambient-glow, #707779) 0% 18%,
-    var(--q-personal-ambient-light, #555b5d) 42%,
+    var(--q-personal-ambient-secondary, #777373) 0% 18%,
+    color-mix(
+        in srgb,
+        var(--q-personal-ambient-secondary, #777373) 65%,
+        var(--q-personal-backdrop, #272b2c)
+      )
+      42%,
     transparent 74%
   );
   opacity: 1;
@@ -46,7 +51,7 @@
   top: 52%;
   background: radial-gradient(
     ellipse at center,
-    var(--q-personal-ambient-light, #555b5d) 0% 24%,
+    var(--q-personal-ambient-tertiary, #4a5458) 0% 24%,
     transparent 72%
   );
   opacity: 0.95;

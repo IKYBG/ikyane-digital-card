@@ -6,6 +6,7 @@ export type BannerColour = {
   saturation: number;
   lightness: number;
   secondary?: { hue: number; saturation: number; lightness: number };
+  ambientSecondary?: { hue: number; saturation: number; lightness: number };
 };
 
 /** Sample actual midtones, preserving their saturation instead of inventing a neon palette. */
@@ -101,12 +102,60 @@ export function bannerColour(pixels: ArrayLike<number>): BannerColour | null {
             ) / neighbourWeight,
         }
       : undefined;
+  // The moving background may use a genuinely different banner colour, even
+  // an opposing hue. Keep the existing neighbouring scene/accent palette intact.
+  const ambientBucket = buckets.reduce((best, weight, index) => {
+    const distance = Math.abs(((index * 15 - dominant + 540) % 360) - 180);
+    return distance >= 30 && weight > (buckets[best] || 0) ? index : best;
+  }, -1);
+  const ambientSamples =
+    ambientBucket >= 0 && buckets[ambientBucket] >= Math.max(...buckets) * 0.2
+      ? samples.filter(
+          (entry) =>
+            Math.abs(((entry.hue - ambientBucket * 15 + 540) % 360) - 180) <=
+            15,
+        )
+      : [];
+  const ambientWeight = ambientSamples.reduce(
+    (total, entry) => total + entry.weight,
+    0,
+  );
+  const ambientSecondary =
+    ambientWeight > 0 && ambientSamples.length / visible >= 0.06
+      ? {
+          hue:
+            (ambientBucket * 15 +
+              ambientSamples.reduce(
+                (total, entry) =>
+                  total +
+                  (((entry.hue - ambientBucket * 15 + 540) % 360) - 180) *
+                    entry.weight,
+                0,
+              ) /
+                ambientWeight +
+              360) %
+            360,
+          saturation:
+            (ambientSamples.reduce(
+              (total, entry) => total + entry.saturation * entry.weight,
+              0,
+            ) /
+              ambientWeight) *
+            coverage,
+          lightness:
+            ambientSamples.reduce(
+              (total, entry) => total + entry.lightness * entry.weight,
+              0,
+            ) / ambientWeight,
+        }
+      : undefined;
   return {
     hue: (dominant + offset / sum + 360) % 360,
     saturation: (saturation / sum) * coverage,
     ornamentSaturation: saturation / sum,
     lightness: lightness / sum,
     ...(secondary ? { secondary } : {}),
+    ...(ambientSecondary ? { ambientSecondary } : {}),
   };
 }
 
@@ -141,11 +190,15 @@ export function bannerTokens(
   const companion = sample.secondary ?? sample;
   const sceneLight = `hsl(${companion.hue.toFixed(2)} ${Math.min(56, companion.saturation * 76).toFixed(2)}% 39%)`;
   const ambientSaturation = Math.min(48, s * 0.7);
-  const ambientHex = (lightness: number) => {
+  const ambientHex = (
+    lightness: number,
+    hue = h,
+    saturation = ambientSaturation,
+  ) => {
     const light = lightness / 100;
-    const a = (ambientSaturation / 100) * Math.min(light, 1 - light);
+    const a = (saturation / 100) * Math.min(light, 1 - light);
     const channel = (n: number) => {
-      const k = (n + h / 30) % 12;
+      const k = (n + hue / 30) % 12;
       return Math.round(
         255 * (light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))),
       )
@@ -163,6 +216,30 @@ export function bannerTokens(
   ) {
     ambientGlow -= 1;
   }
+  const ambientCompanion = sample.ambientSecondary ?? sample.secondary;
+  const readableAmbient = (hue: number, saturation: number, target: number) => {
+    let lightness = target;
+    while (
+      lightness > 24 &&
+      contrastRatio(ambientHex(lightness, hue, saturation), '#ffffff') < 5
+    ) {
+      lightness -= 1;
+    }
+    return `hsl(${hue.toFixed(2)} ${saturation.toFixed(2)}% ${lightness.toFixed(2)}%)`;
+  };
+  // A monochrome banner gets a softer tint of its own hue, never a made-up hue.
+  const secondaryAmbient = readableAmbient(
+    ambientCompanion ? ((ambientCompanion.hue % 360) + 360) % 360 : h,
+    ambientCompanion
+      ? Math.min(48, Math.max(0, ambientCompanion.saturation) * 70)
+      : Math.min(20, s * 0.25),
+    ambientCompanion ? 54 : ambientGlow - 3,
+  );
+  const tertiaryAmbient = readableAmbient(
+    h,
+    Math.min(65, s * 0.9),
+    ambientGlow - 7,
+  );
   return {
     '--q-personal-ornament-colour': hsl(
       Math.min(90, metalS * 0.95),
@@ -179,6 +256,8 @@ export function bannerTokens(
       20 + (ambientGlow - 20) * 0.55,
     ),
     '--q-personal-ambient-glow': hsl(ambientSaturation, ambientGlow),
+    '--q-personal-ambient-secondary': secondaryAmbient,
+    '--q-personal-ambient-tertiary': tertiaryAmbient,
     '--q-personal-accent': hsl(Math.min(42, s * 0.65), 24),
     '--q-personal-accent-soft': hsl(Math.min(26, s * 0.4), 94),
     '--q-personal-accent-border': hsl(Math.min(28, s * 0.45), 67),

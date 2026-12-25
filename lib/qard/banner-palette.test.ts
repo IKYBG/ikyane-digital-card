@@ -17,6 +17,70 @@ function hex(hsl: string) {
 }
 
 describe('banner palette', () => {
+  it('uses a substantial second banner hue for a separate cloud without changing the existing scene palette', () => {
+    const blue = [30, 60, 170, 255];
+    const orange = [170, 60, 30, 255];
+    const colour = bannerColour([...blue, ...blue, ...blue, ...orange])!;
+    expect(colour.secondary).toBeUndefined();
+    expect(colour.ambientSecondary?.hue).toBeCloseTo(12.86, 1);
+    const tokens = bannerTokens(colour);
+    expect(tokens['--q-personal-ambient-secondary']).toContain('12.86');
+    expect(tokens['--q-personal-ambient-secondary']).not.toEqual(
+      tokens['--q-personal-ambient-glow'],
+    );
+    expect(
+      bannerColour([
+        ...Array.from({ length: 20 }, () => blue).flat(),
+        ...orange,
+      ])?.ambientSecondary,
+    ).toBeUndefined();
+  });
+  it('differentiates monochrome clouds by saturation and lightness without inventing another hue', () => {
+    for (const pixels of [
+      [180, 40, 50, 255],
+      [100, 100, 100, 255],
+    ]) {
+      const colour = bannerColour(pixels)!;
+      const tokens = bannerTokens(colour);
+      const clouds = [
+        '--q-personal-ambient-glow',
+        '--q-personal-ambient-secondary',
+        '--q-personal-ambient-tertiary',
+      ].map((key) => tokens[key]);
+      expect(new Set(clouds).size).toBe(3);
+      expect(
+        clouds.every(
+          (value) =>
+            Math.abs(Number(value.match(/[\d.]+/)![0]) - colour.hue) < 0.01,
+        ),
+      ).toBe(true);
+      if (!colour.saturation)
+        expect(clouds.every((value) => value.includes('0.00%'))).toBe(true);
+    }
+  });
+  it('keeps white text readable over every cloud even with contrasting banner colours', () => {
+    for (let hue = 0; hue < 360; hue += 15) {
+      const tokens = bannerTokens({
+        hue,
+        saturation: 0.9,
+        lightness: 0.4,
+        ambientSecondary: {
+          hue: (hue + 150) % 360,
+          saturation: 0.8,
+          lightness: 0.6,
+        },
+      });
+      for (const key of [
+        '--q-personal-ambient-glow',
+        '--q-personal-ambient-secondary',
+        '--q-personal-ambient-tertiary',
+      ]) {
+        expect(
+          contrastRatio(hex(tokens[key]), '#ffffff'),
+        ).toBeGreaterThanOrEqual(5);
+      }
+    }
+  });
   it('derives ambient light from the same banner hue with increasing lightness', () => {
     for (const hue of [0, 130, 225, 300]) {
       const tokens = bannerTokens(hue);
