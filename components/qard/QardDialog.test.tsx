@@ -40,7 +40,7 @@ function setup({
   surface = true,
   settled = false,
   surfaceReady = true,
-  sheet = false,
+  sheet = false as boolean | 'full',
   present = true,
   prepareBeforeReveal = false,
 } = {}) {
@@ -84,7 +84,7 @@ function setup({
     surfaceReady,
     prepareBeforeReveal,
     sheetMotion: sheet,
-    footer: sheet ? 'stationary dock' : undefined,
+    footer: sheet === true ? 'stationary dock' : undefined,
   }) as unknown as ReactElement<{
     children: [unknown, ReactElement<DialogView>];
   }>;
@@ -227,6 +227,31 @@ it('keeps the sheet host and its dock opaque while only the content exits', () =
   expect(content.props.exit.opacity).toBe(0);
   expect(content.props.exit.y).toBe(24);
   expect(footer).toBe('stationary dock');
+  s.cleanup();
+});
+
+it('keeps the full contact sheet opaque and holds its native modal for the fading veil', () => {
+  const s = setup({ surface: false, sheet: 'full', present: false });
+  const host = s.host as typeof s.host & {
+    initial: unknown;
+    children: ReactElement<{
+      children: ReactElement<{
+        initial: { opacity: number };
+        animate: { opacity: number };
+        exit: { opacity: number };
+        transition: { duration: number };
+        className: string;
+      }>[];
+    }>;
+  };
+  const [veil, content] = host.children.props.children;
+  expect(host.initial).toBe(false);
+  expect(veil.props.initial.opacity).toBe(0);
+  expect(veil.props.animate.opacity).toBe(1);
+  expect(veil.props.exit.opacity).toBe(0);
+  expect(veil.props.transition.duration).toBe(0.34);
+  expect(content.props.className).toBe('q-dialog-content');
+  expect(content.props.initial).toBeUndefined();
   s.cleanup();
 });
 

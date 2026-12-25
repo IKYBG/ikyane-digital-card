@@ -53,8 +53,15 @@ it('never promotes an invalid destination and handles an empty public card', () 
 it('uses fewer featured links on short canvases while retaining full-size shortcut targets', () => {
   expect(cardContactCapacity(150)).toEqual({ featured: 0, shortcuts: 4 });
   expect(cardContactCapacity(174)).toEqual({ featured: 1, shortcuts: 4 });
-  expect(cardContactCapacity(210)).toEqual({ featured: 1, shortcuts: 8 });
+  expect(cardContactCapacity(210)).toEqual({ featured: 1, shortcuts: 4 });
   expect(cardContactCapacity(257)).toEqual({ featured: 2, shortcuts: 4 });
-  expect(cardContactCapacity(266)).toEqual({ featured: 2, shortcuts: 8 });
+  expect(cardContactCapacity(266)).toEqual({ featured: 2, shortcuts: 4 });
   expect(cardContactCapacity(350)).toEqual({ featured: 2, shortcuts: 8 });
+});
+
+it('keeps a short list together with breathable row spacing, reserving paging space for long lists', () => {
+  expect(cardContactCapacity(266, 7)).toEqual({ featured: 2, shortcuts: 8 });
+  expect(cardContactCapacity(266, 20)).toEqual({ featured: 2, shortcuts: 4 });
+  expect(cardContactCapacity(210, 7)).toEqual({ featured: 1, shortcuts: 8 });
+  expect(cardContactCapacity(150, 7)).toEqual({ featured: 0, shortcuts: 8 });
 });

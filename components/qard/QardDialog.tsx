@@ -32,7 +32,7 @@ export function QardDialog({
   surfaceMotion?: boolean;
   surfaceReady?: boolean;
   prepareBeforeReveal?: boolean;
-  sheetMotion?: boolean;
+  sheetMotion?: boolean | 'full';
   footer?: React.ReactNode;
   style?: React.CSSProperties;
   dismissOnBackdrop?: boolean;
@@ -165,7 +165,11 @@ export function QardDialog({
         className={className}
         style={style}
         onClick={(event) => {
-          if (dismissOnBackdrop && event.target === event.currentTarget)
+          if (
+            dismissOnBackdrop &&
+            (event.target === event.currentTarget ||
+              (event.target as HTMLElement).hasAttribute('data-dialog-veil'))
+          )
             onClose();
         }}
         aria-label={label}
@@ -266,16 +270,29 @@ export function QardDialog({
               </div>
             )}
           </>
+        ) : sheetMotion === 'full' ? (
+          <>
+            <motion.div
+              className="q-sheet-veil"
+              data-dialog-veil
+              aria-hidden="true"
+              initial={{ opacity: reduced ? 1 : 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0 : present ? 0.46 : 0.34 }}
+            />
+            {/* Native [open] starts the slide after showModal has laid out
+                the panel. This avoids measuring a percentage on a hidden dialog. */}
+            <div className="q-dialog-content">{children}</div>
+          </>
         ) : sheetMotion ? (
           <>
             <motion.div
               className="q-dialog-content"
-              initial={
-                sheetMotion && !reduced ? { opacity: 0.6, y: 36 } : false
-              }
+              initial={!reduced ? { opacity: 0.6, y: 36 } : false}
               animate={{ opacity: 1, y: 0 }}
               exit={
-                sheetMotion && !reduced
+                !reduced
                   ? {
                       opacity: 0,
                       y: 24,

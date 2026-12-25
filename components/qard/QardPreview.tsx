@@ -168,7 +168,8 @@ export const QardPreview = memo(function QardPreview({
     }
   };
   const handleGestureStart = (event: PointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('[data-card-contacts], dialog')) {
+    const targetDialog = (event.target as HTMLElement).closest('dialog');
+    if (targetDialog && !targetDialog.contains(event.currentTarget)) {
       gestureRef.current = null;
       return;
     }
@@ -398,15 +399,6 @@ export const QardPreview = memo(function QardPreview({
           </div>
         </div>
       </div>
-      {analyticsAttributes && side === 'back' && (
-        <a
-          className={styles.download}
-          href={`/api/vcard/${encodeURIComponent(profile.slug)}`}
-          download
-        >
-          Enregistrer le contact
-        </a>
-      )}
       {motionReport && (
         <details
           style={{

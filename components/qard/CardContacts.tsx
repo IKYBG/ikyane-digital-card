@@ -35,6 +35,7 @@ export function CardContacts({
   const [capacity, setCapacity] = useState({ featured: 2, shortcuts: 8 });
   const [selectedPage, setSelectedPage] = useState(focusLinkId ? -1 : 0);
   const [open, setOpen] = useState(false);
+  const [sheetPalette, setSheetPalette] = useState<CSSProperties>({});
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const consumed = useRef(false);
   const groups = cardContacts(links, capacity.featured);
@@ -59,7 +60,7 @@ export function CardContacts({
     const node = frame.current;
     if (!node) return;
     const measure = () => {
-      const next = cardContactCapacity(node.clientHeight);
+      const next = cardContactCapacity(node.clientHeight, links.length);
       setCapacity((previous) =>
         previous.featured === next.featured &&
         previous.shortcuts === next.shortcuts
@@ -71,7 +72,7 @@ export function CardContacts({
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [links.length]);
   useEffect(() => {
     if (active) return;
     const frameId = requestAnimationFrame(() => setOpen(false));
@@ -98,10 +99,11 @@ export function CardContacts({
   const endGesture = (event: PointerEvent<HTMLDivElement>) => {
     const start = gesture.current;
     gesture.current = null;
-    if (!start) return;
+    if (!start || lastPage === 0) return;
     const dx = event.clientX - start.x,
       dy = event.clientY - start.y;
     if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    event.stopPropagation();
     consumed.current = true;
     setSelectedPage(Math.max(0, Math.min(lastPage, page + (dx < 0 ? 1 : -1))));
   };
@@ -144,7 +146,27 @@ export function CardContacts({
             <button
               type="button"
               tabIndex={tabIndex}
-              onClick={() => setOpen(true)}
+              onClick={() => {
+                // A public card's BannerScene is locally scoped. Resolve its
+                // material before portalling outside that scene, on frame one.
+                if (frame.current) {
+                  const palette = getComputedStyle(frame.current);
+                  setSheetPalette(
+                    Object.fromEntries(
+                      [
+                        '--preview-surface',
+                        '--preview-text',
+                        '--preview-accent',
+                        '--preview-on-accent',
+                      ].map((token) => [
+                        token,
+                        palette.getPropertyValue(token).trim(),
+                      ]),
+                    ) as CSSProperties,
+                  );
+                }
+                setOpen(true);
+              }}
               aria-haspopup="dialog"
             >
               Tout voir
@@ -241,8 +263,8 @@ export function CardContacts({
             label="Tous les liens"
             className={styles.sheet}
             onClose={() => setOpen(false)}
-            style={variables}
-            sheetMotion
+            style={{ ...variables, ...sheetPalette }}
+            sheetMotion="full"
             dismissOnBackdrop
           >
             <div className={styles.sheetBody}>

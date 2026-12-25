@@ -27,4 +27,15 @@ it('renders a QR landing card visibly before hydration, including its contact de
   expect(article).not.toContain('opacity:0');
   expect(html).toContain('https://example.com');
   expect(html).toContain('Camille');
+  const back = renderToStaticMarkup(
+    <QardPreview
+      data={data}
+      publicView
+      initialSide="back"
+      analyticsAttributes
+    />,
+  );
+  expect(back).not.toContain('Enregistrer le contact');
+  expect(back).not.toContain('/api/vcard/');
+  expect(back).toContain('Retour au profil');
 });
