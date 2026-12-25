@@ -1,31 +1,31 @@
 'use client';
 
-import { useState, type SyntheticEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type SyntheticEvent,
+} from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+
+import { useAuthArrival } from '@/components/qard/MotionProvider';
+import { safeRedirectPath } from '@/lib/security/redirect';
 
 type Mode = 'login' | 'signup' | 'forgot';
 
-function authErrorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : '';
-  const normalized = message.toLowerCase();
-  if (normalized.includes('invalid login credentials'))
-    return 'Email ou mot de passe incorrect.';
-  if (normalized.includes('email not confirmed'))
-    return 'Confirme ton email avant de te connecter.';
-  if (normalized.includes('user already registered'))
-    return 'Un compte existe déjà avec cet email.';
-  if (normalized.includes('password should be'))
-    return 'Choisis un mot de passe d’au moins 8 caractères.';
-  if (normalized.includes('rate limit'))
-    return 'Trop de tentatives. Patiente un instant puis réessaie.';
-  return message || 'Une erreur est survenue. Réessaie dans un instant.';
-}
+import { authErrorMessage } from '@/lib/auth/errors';
+import { useAuthHandoff } from './AuthHandoff';
 
 export function AuthForm({ mode }: { mode: Mode }) {
+  const authArrival = useAuthArrival();
+  const handoff = useAuthHandoff();
   const search = useSearchParams();
+  const router = useRouter();
+  const [entering, startEntering] = useTransition();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(() => {
     if (search.get('error') === 'callback')
@@ -36,6 +36,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
   });
   const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (mode === 'login' && handoff.email)
+      heading.current?.focus({ preventScroll: true });
+  }, [mode, handoff.email]);
 
   async function googleSignIn() {
     setLoading(true);
@@ -64,7 +71,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
     };
     const email = field('email').trim();
     const password = field('password');
-    const displayName = field('displayName').trim();
+    if (mode === 'signup' && password !== field('confirmPassword')) {
+      setError('Les mots de passe ne correspondent pas.');
+      setLoading(false);
+      return;
+    }
     try {
       const supabase = createClient();
       if (mode === 'signup') {
@@ -72,13 +83,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
           email,
           password,
           options: {
-            data: { display_name: displayName },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
           },
         });
         if (authError) throw authError;
         if (data.session) {
-          window.location.assign('/onboarding');
+          authArrival?.begin();
+          startEntering(() => {
+            router.replace('/onboarding');
+          });
         } else
           setSuccess(
             'Vérifie ton email pour confirmer ton compte, puis reviens sur Qard.',
@@ -92,12 +105,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
         if (authError) throw authError;
         if (!data.session)
           throw new Error('La session n’a pas pu être créée. Réessaie.');
+        handoff.setEmail('');
         const requested = search.get('next');
-        const destination =
-          requested?.startsWith('/') && !requested.startsWith('//')
-            ? requested
-            : '/dashboard';
-        window.location.assign(destination);
+        const destination = safeRedirectPath(requested);
+        if (destination.startsWith('/dashboard')) authArrival?.begin();
+        startEntering(() => {
+          router.replace(destination);
+        });
       } else {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(
           email,
@@ -106,7 +120,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
           },
         );
         if (authError) throw authError;
-        setSuccess('Un lien de réinitialisation vient de t’être envoyé.');
+        setSuccess(
+          'Si un compte correspond à cet email, tu recevras un lien de réinitialisation.',
+        );
       }
     } catch (caught) {
       setError(authErrorMessage(caught));
@@ -117,58 +133,48 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   const title =
     mode === 'login'
-      ? 'Ravi de te revoir.'
+      ? 'Connexion'
       : mode === 'signup'
-        ? 'Crée ton identité Qard.'
-        : 'Retrouve ton accès.';
+        ? 'Créer un compte'
+        : 'Mot de passe oublié';
   return (
     <form
-      className="auth-form auth-form-card"
+      className={`auth-form auth-form-card auth-mode-${mode}`}
+      data-entering={entering}
       onSubmit={submit}
-      aria-busy={loading}
+      aria-busy={loading || entering}
     >
-      <div>
-        <span className="auth-lock-mark">
-          <LockKeyhole size={18} />
-        </span>
-        <span className="eyebrow">
+      <div className="auth-heading">
+        <span className="auth-kicker">VOTRE ESPACE QARD</span>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          aria-describedby={
+            mode === 'login' && handoff.email ? 'login-explanation' : undefined
+          }
+        >
+          {title}
+        </h1>
+        <p id="login-explanation">
           {mode === 'login'
-            ? 'Connexion sécurisée'
+            ? handoff.email
+              ? 'Cette adresse e-mail est déjà associée à un compte. Nous vous avons dirigé vers la connexion pour retrouver votre Qard.'
+              : 'Heureux de vous retrouver.'
             : mode === 'signup'
-              ? 'Créer un compte'
-              : 'Récupération'}
-        </span>
-        <h1>{title}</h1>
-        <p>
-          {mode === 'signup'
-            ? 'Ta carte, ton QR et tous tes contacts dans un seul profil.'
-            : mode === 'forgot'
-              ? 'Entre ton email et nous t’enverrons un lien sécurisé.'
-              : 'Continue là où tu t’étais arrêté.'}
+              ? 'Une carte à votre image. Des rencontres qui durent.'
+              : 'Recevez un lien pour retrouver votre espace.'}
         </p>
       </div>
-      {mode === 'signup' && (
-        <label>
-          Nom affiché
-          <input
-            name="displayName"
-            autoComplete="name"
-            required
-            maxLength={80}
-            disabled={loading}
-            placeholder="Lucas Martin"
-          />
-        </label>
-      )}
       <label>
-        Email
+        Adresse e-mail
         <input
           name="email"
+          defaultValue={mode === 'login' ? handoff.email : ''}
           type="email"
           autoComplete="email"
           required
-          disabled={loading}
-          placeholder="toi@exemple.fr"
+          disabled={loading || entering}
+          placeholder="vous@exemple.fr"
         />
       </label>
       {mode !== 'forgot' && (
@@ -182,10 +188,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 mode === 'login' ? 'current-password' : 'new-password'
               }
               required
-              disabled={loading}
+              disabled={loading || entering}
               minLength={mode === 'signup' ? 8 : undefined}
               placeholder={
-                mode === 'signup' ? '8 caractères minimum' : 'Ton mot de passe'
+                mode === 'signup' ? '8 caractères minimum' : '••••••••'
               }
             />
             <button
@@ -201,6 +207,38 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </button>
           </span>
         </label>
+      )}
+      {mode === 'signup' && (
+        <label>
+          Confirmer le mot de passe
+          <span className="password-field">
+            <input
+              name="confirmPassword"
+              type={showConfirmation ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              minLength={8}
+              disabled={loading || entering}
+              placeholder="••••••••"
+            />
+            <button
+              type="button"
+              aria-label={
+                showConfirmation
+                  ? 'Masquer la confirmation'
+                  : 'Afficher la confirmation'
+              }
+              onClick={() => setShowConfirmation(!showConfirmation)}
+            >
+              {showConfirmation ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </span>
+        </label>
+      )}
+      {mode === 'login' && (
+        <Link className="forgot-link" href="/forgot-password">
+          Mot de passe oublié ?
+        </Link>
       )}
       {error && (
         <p className="form-message error" role="alert">
@@ -218,14 +256,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
             type="button"
             className="button button-ghost"
             onClick={() => void googleSignIn()}
-            disabled={loading}
+            disabled={loading || entering}
           >
             Continuer avec Google
           </button>
         )}
-      <button className="button" disabled={loading}>
-        {loading ? (
-          <Loader2 className="spin" />
+      <button className="button" disabled={loading || entering}>
+        {loading || entering ? (
+          <>
+            <Loader2 className="spin" />
+            <span>{entering ? 'Votre Qard arrive…' : 'Un instant…'}</span>
+          </>
         ) : (
           <>
             {mode === 'login'
@@ -239,7 +280,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       </button>
       {mode === 'signup' && (
         <p className="auth-legal-note">
-          En créant ton compte, tu acceptes les{' '}
+          En créant votre compte, vous acceptez les{' '}
           <Link href="/terms">conditions d’utilisation</Link> et la{' '}
           <Link href="/privacy">politique de confidentialité</Link>.
         </p>
@@ -247,14 +288,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <footer>
         {mode === 'login' ? (
           <>
-            <Link href="/forgot-password">Mot de passe oublié ?</Link>
             <span>
-              Pas encore de compte ? <Link href="/signup">Créer ma Qard</Link>
+              Pas encore de compte ? <Link href="/signup">Créer un compte</Link>
             </span>
           </>
         ) : mode === 'signup' ? (
           <span>
-            Déjà inscrit ? <Link href="/login">Se connecter</Link>
+            Déjà un compte ? <Link href="/login">Se connecter</Link>
           </span>
         ) : (
           <Link href="/login">Retour à la connexion</Link>

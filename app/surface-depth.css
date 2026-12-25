@@ -1,0 +1,145 @@
+/* One restrained relief scale for the founder's Links, Menu and Style references.
+   Paper stays neutral; only icon blocks and navigation inherit the banner ink. */
+:root {
+  --q-surface-depth: linear-gradient(125deg, #fcfdfb, #eef1ee);
+  --q-panel-relief:
+    0 3px 6px #18201c0b, 0 18px 34px -18px #18201c45, inset 0 1px 0 #fff;
+  --q-control-relief:
+    0 3px 5px #18201c0c, 0 8px 16px -8px #18201c4a, inset 0 1px 0 #fff;
+}
+.dashboard-shell:has(.links-workspace, .q-menu-page, .qstyle-layout) {
+  --workspace-paper: #f0f2ef;
+}
+.links-workspace .links-card,
+.q-menu-profile,
+.q-menu-actions,
+.dashboard-shell .qstyle-paper .qstyle-studio {
+  background: var(--q-surface-depth);
+  border-color: #ffffffa6;
+  box-shadow: var(--q-panel-relief);
+}
+.links-add-button,
+.links-organize,
+.links-workspace .link-platform-search,
+.link-platform-tile {
+  background: var(--q-surface-depth);
+  border-color: #ffffff85;
+  box-shadow: var(--q-control-relief);
+}
+.links-organize {
+  min-height: 40px;
+}
+.links-workspace .contact-line-main {
+  grid-template-columns: 38px minmax(0, 1fr) 32px;
+  min-height: 54px;
+  gap: 10px;
+}
+.links-workspace .contact-line-platform,
+.link-platform-tile > .link-platform-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: #fbfcfa;
+  background: var(--q-personal-card-ink, #303638);
+  border: 1px solid #ffffff24;
+  box-shadow:
+    0 4px 8px -4px #18201c66,
+    inset 0 1px 0 #ffffff26;
+}
+.link-platform-tile > .link-platform-icon {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+}
+.link-platform-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.links-workspace .contact-line-options {
+  padding-left: 48px;
+}
+.link-platform-tile {
+  gap: 7px;
+  border-radius: 16px;
+}
+.link-platform-tile strong {
+  font-size: 13px;
+}
+.link-platform-tile > i {
+  flex: none;
+  background: #e8ece6;
+  color: #303638;
+}
+.links-platform-toggle > .link-platform-icon {
+  color: #fbfcfa;
+}
+.links-platform-toggle > svg:last-child {
+  flex: none;
+}
+.q-menu-profile img,
+.q-menu-avatar-fallback {
+  box-shadow:
+    0 3px 6px #18201c14,
+    0 9px 16px -8px #18201c66;
+}
+.q-menu-actions > :is(a, button) + :is(a, button) {
+  border-top-color: #3036381c;
+}
+.q-menu-signout {
+  box-shadow:
+    inset 0 1px 0 #ffffff70,
+    0 5px 12px -10px #18201c4a;
+}
+.qstyle-paper .qstyle-choice {
+  background: var(--q-surface-depth);
+  border-color: #30363810;
+  box-shadow:
+    0 3px 4px #18201c08,
+    0 7px 12px -9px #18201c55,
+    inset 0 1px 0 #fff;
+}
+.qstyle-paper .qstyle-choice[aria-pressed='true'] {
+  border-color: var(--q-personal-card-ink, #303638);
+  background: linear-gradient(130deg, #fff, var(--q-personal-accent-soft));
+}
+.dashboard-shell .qstyle-selection.q-segmented-selection {
+  background: var(--q-surface-depth);
+  box-shadow:
+    0 3px 5px #18201c12,
+    0 8px 16px -8px #18201c55,
+    inset 0 1px 0 #fff;
+}
+.dashboard-mobile-topbar .dashboard-preview-button,
+.dashboard-mobile-topbar .dashboard-preview-link {
+  box-shadow:
+    0 3px 9px #080b1017,
+    inset 0 1px 0 #ffffff24;
+}
+.mobile-dashboard-nav {
+  box-shadow:
+    0 3px 6px #18201c12,
+    0 14px 26px -12px #18201c66,
+    inset 0 1px 0 #ffffff52;
+}
+@media (max-width: 380px) {
+  .link-platform-tile {
+    padding: 8px 6px;
+    gap: 6px;
+  }
+  .link-platform-tile > .link-platform-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .link-platform-tile strong {
+    font-size: 12px;
+  }
+  .links-quick-add .link-platform-tile:not(.links-platform-toggle) > i {
+    display: none;
+  }
+  .links-platform-toggle > svg:last-child {
+    width: 14px;
+  }
+}

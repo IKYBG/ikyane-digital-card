@@ -1,4 +1,10 @@
 'use client';
+import Link from 'next/link';
+import { ProfileChapters } from './ProfileChapters';
+import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
+import { SurfaceLight } from '@/components/qard/SurfaceLight';
+import { LivingWave } from '@/components/qard/LivingWave';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
   useCallback,
@@ -12,22 +18,22 @@ import {
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  Camera,
+  UserRound,
+  GraduationCap,
+  Pencil,
   Check,
   ChevronRight,
-  ContactRound,
   Eye,
   EyeOff,
   Globe2,
-  IdCard,
   Save,
   SlidersHorizontal,
-  X,
 } from 'lucide-react';
+import { BannerScene } from '@/components/qard/BannerScene';
 import { createClient } from '@/lib/supabase/client';
-import { profileSchema, socialLinkSchema } from '@/lib/qard/validation';
-import type { QardData, SocialLink } from '@/types/database';
-import { normalizeSocialUrl } from '@/lib/qard/social';
+import { profileSchema } from '@/lib/qard/validation';
+import type { QardData } from '@/types/database';
+import { publicContacts } from '@/lib/qard/contacts';
 import { MediaUploader } from './MediaUploader';
 import { z } from 'zod';
 
@@ -45,115 +51,35 @@ const QardPreview = dynamic(
 );
 
 type Values = z.infer<typeof profileSchema>;
-const mobileQuestions = [
-  {
-    kind: 'profile',
-    field: 'email_public',
-    label: 'Quel est votre email public ?',
-    hint: 'Il permettra de vous écrire directement.',
-    placeholder: 'vous@exemple.fr',
-    type: 'email',
-  },
-  {
-    kind: 'profile',
-    field: 'phone_public',
-    label: 'Quel est votre numéro de téléphone ?',
-    hint: 'Vos contacts pourront vous appeler en un geste.',
-    placeholder: '+33 6 00 00 00 00',
-    type: 'tel',
-  },
-  {
-    kind: 'profile',
-    field: 'website',
-    label: 'Avez-vous un site web ?',
-    hint: 'Portfolio, boutique ou page personnelle.',
-    placeholder: 'https://votresite.fr',
-    type: 'url',
-  },
-  {
-    kind: 'social',
-    field: 'instagram',
-    label: 'Quel est votre Instagram ?',
-    hint: 'Votre identifiant suffit.',
-    placeholder: '@votrecompte',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'snapchat',
-    label: 'Quel est votre Snapchat ?',
-    hint: 'Ajoutez votre nom d’utilisateur.',
-    placeholder: 'votrecompte',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'tiktok',
-    label: 'Quel est votre TikTok ?',
-    hint: 'Ajoutez votre nom d’utilisateur.',
-    placeholder: '@votrecompte',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'discord',
-    label: 'Quel est votre Discord ?',
-    hint: 'Ajoutez votre nom d’utilisateur Discord.',
-    placeholder: 'votre.pseudo',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'github',
-    label: 'Quel est votre GitHub ?',
-    hint: 'Ajoutez votre nom d’utilisateur.',
-    placeholder: 'votrecompte',
-    type: 'text',
-  },
-] as const;
-
 function subscribeToMobileViewport(onChange: () => void) {
-  const query = window.matchMedia('(max-width: 640px)');
+  const query = window.matchMedia('(max-width: 1000px)');
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 }
 
 function getMobileViewport() {
-  return window.matchMedia('(max-width: 640px)').matches;
+  return window.matchMedia('(max-width: 1000px)').matches;
 }
 
 export function ProfileEditor({ data }: { data: QardData }) {
   const [avatar, setAvatar] = useState(data.profile.avatar_url);
   const [banner, setBanner] = useState(data.profile.banner_url);
   const [showBanner, setShowBanner] = useState(data.appearance.show_banner);
+  const router = useRouter();
   const [status, setStatus] = useState<
-    'idle' | 'dirty' | 'saving' | 'saved' | 'error'
+    'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'invalid'
   >('idle');
-  const [links, setLinks] = useState(data.links);
+  const links = data.links;
   const isMobile = useSyncExternalStore(
     subscribeToMobileViewport,
     getMobileViewport,
-    () => false,
+    () => true,
   );
   const [previewPreference, setPreviewPreference] = useState<boolean | null>(
     null,
   );
   const previewVisible = previewPreference ?? !isMobile;
-  const [guideOpen, setGuideOpen] = useState(false);
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [questionAnswer, setQuestionAnswer] = useState('');
-  const [guideBusy, setGuideBusy] = useState(false);
-  const [guideCompleted, setGuideCompleted] = useState(
-    Boolean(
-      data.profile.email_public?.trim() ||
-      data.profile.phone_public?.trim() ||
-      data.profile.website?.trim() ||
-      data.links.some((link) => link.enabled),
-    ),
-  );
-  const [guideError, setGuideError] = useState('');
-  const guideRef = useRef<HTMLDialogElement>(null);
-  const first = useRef(true);
+  const hasEdited = useRef(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const saveRevision = useRef(0);
   const lastQueuedProfile = useRef('');
@@ -162,9 +88,18 @@ export function ProfileEditor({ data }: { data: QardData }) {
     control,
     getValues,
     setValue,
-    formState: { errors },
+    setError,
+    clearErrors,
+    formState: { errors, isDirty },
   } = useForm<Values>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodResolver(
+      profileSchema.omit({
+        email_public: true,
+        phone_public: true,
+        website: true,
+      }),
+    ),
+    mode: 'onChange',
     defaultValues: {
       display_name: data.profile.display_name,
       first_name: data.profile.first_name ?? '',
@@ -187,24 +122,27 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const values = useWatch({ control }) as Values;
   const deferredValues = useDeferredValue(values);
   const deferredLinks = useDeferredValue(links);
-  const hasConfiguredQard = guideCompleted;
-  const currentQuestion = mobileQuestions[questionIndex];
+  const hasConfiguredQard = publicContacts(data.profile, data.links).length > 0;
   const persistProfileValues = useCallback(
     async (nextValues: Values) => {
-      const payload = Object.fromEntries(
-        (
-          Object.entries(profileSchema.shape) as Array<
-            [keyof Values, z.ZodType]
-          >
-        ).flatMap(([key, schema]) => {
-          const parsedField = schema.safeParse(nextValues[key]);
-          return parsedField.success ? [[key, parsedField.data]] : [];
-        }),
-      ) as Partial<Values>;
-      if (Object.keys(payload).length === 0) {
-        setStatus('error');
+      const parsed = profileSchema
+        .omit({ email_public: true, phone_public: true, website: true })
+        .safeParse(nextValues);
+      if (!parsed.success) {
+        // Invalidate queued snapshots immediately: an older request cannot label
+        // a rejected visible draft as saved when it eventually completes.
+        saveRevision.current++;
+        lastQueuedProfile.current = '';
+        for (const issue of parsed.error.issues) {
+          const field = issue.path[0] as keyof Values;
+          if (field)
+            setError(field, { type: 'validate', message: issue.message });
+        }
+        setStatus('invalid');
         return;
       }
+      clearErrors();
+      const payload = parsed.data;
       const signature = JSON.stringify(payload);
       if (signature === lastQueuedProfile.current) return;
       lastQueuedProfile.current = signature;
@@ -222,50 +160,28 @@ export function ProfileEditor({ data }: { data: QardData }) {
           const bioWasSaved =
             payload.bio === undefined || saved?.bio === payload.bio;
           const failed = Boolean(error || !saved || !bioWasSaved);
+          if (!failed) router.refresh();
           if (failed && lastQueuedProfile.current === signature)
             lastQueuedProfile.current = '';
           if (revision === saveRevision.current)
             setStatus(failed ? 'error' : 'saved');
+        })
+        .catch(() => {
+          if (lastQueuedProfile.current === signature)
+            lastQueuedProfile.current = '';
+          if (revision === saveRevision.current) setStatus('error');
         });
       await saveQueue.current;
     },
-    [data.profile.id],
+    [data.profile.id, router, setError, clearErrors],
   );
   useEffect(() => {
-    if (!guideOpen || !guideRef.current) return;
-    const dialog = guideRef.current;
-    dialog.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const viewport = window.visualViewport;
-    const updateViewport = () => {
-      dialog.style.setProperty(
-        '--guide-height',
-        `${viewport?.height ?? window.innerHeight}px`,
-      );
-      dialog.style.setProperty('--guide-top', `${viewport?.offsetTop ?? 0}px`);
-    };
-    updateViewport();
-    viewport?.addEventListener('resize', updateViewport);
-    viewport?.addEventListener('scroll', updateViewport);
-    return () => {
-      viewport?.removeEventListener('resize', updateViewport);
-      viewport?.removeEventListener('scroll', updateViewport);
-      document.body.style.overflow = previousOverflow;
-      if (dialog.open) dialog.close();
-    };
-  }, [guideOpen]);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    setStatus('dirty');
+    if (!hasEdited.current) return;
     const timer = window.setTimeout(() => {
       void persistProfileValues(values);
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [values, persistProfileValues]);
+  }, [values, persistProfileValues, isDirty]);
   const preview = useMemo<QardData>(
     () => ({
       ...data,
@@ -325,137 +241,29 @@ export function ProfileEditor({ data }: { data: QardData }) {
       setShowBanner(true);
     }
 
-    setStatus('saved');
-  }
-
-  function advanceGuide() {
-    setGuideError('');
-    if (questionIndex === mobileQuestions.length - 1) {
-      setGuideCompleted(
-        Boolean(
-          getValues('email_public') ||
-          getValues('phone_public') ||
-          getValues('website') ||
-          links.some((link) => link.enabled),
-        ),
-      );
-      setGuideOpen(false);
-      setQuestionIndex(0);
-      return;
-    }
-    const nextIndex = questionIndex + 1;
-    const nextQuestion = mobileQuestions[nextIndex];
-    setQuestionIndex(nextIndex);
-    if (nextQuestion.kind === 'profile') {
-      setQuestionAnswer(
-        String(getValues(nextQuestion.field as keyof Values) ?? ''),
-      );
-    } else {
-      const existing = links.find(
-        (link) => link.platform === nextQuestion.field,
-      );
-      setQuestionAnswer(existing?.username ?? '');
-    }
-  }
-
-  async function saveGuideAnswer() {
-    if (guideBusy) return;
-    setGuideError('');
-    const answer = questionAnswer.trim();
-    if (!answer) return advanceGuide();
-    if (currentQuestion.kind === 'profile') {
-      const parsed =
-        profileSchema.shape[currentQuestion.field].safeParse(answer);
-      if (!parsed.success) {
-        setGuideError(
-          parsed.error.issues[0]?.message ?? 'Vérifiez cette information.',
-        );
-        return;
-      }
-      setValue(currentQuestion.field, answer, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-      advanceGuide();
-      return;
-    }
-    setGuideBusy(true);
-    try {
-      const supabase = createClient();
-      const existing = links.find(
-        (link) => link.platform === currentQuestion.field,
-      );
-      const payload = {
-        platform: currentQuestion.field,
-        label: null,
-        url: normalizeSocialUrl(currentQuestion.field, answer),
-        username: answer.replace(/^@/, ''),
-        enabled: true,
-      };
-      const parsedLink = socialLinkSchema.safeParse(payload);
-      if (!parsedLink.success) {
-        setGuideBusy(false);
-        setGuideError('Vérifiez cet identifiant.');
-        return;
-      }
-      const request = existing
-        ? supabase
-            .from('qard_social_links')
-            .update(parsedLink.data)
-            .eq('id', existing.id)
-            .select()
-            .single()
-        : supabase
-            .from('qard_social_links')
-            .insert({
-              ...parsedLink.data,
-              profile_id: data.profile.id,
-              position: links.length,
-            })
-            .select()
-            .single();
-      const { data: saved, error } = await request;
-      setGuideBusy(false);
-      if (error || !saved) {
-        setStatus('error');
-        setGuideError(
-          'Enregistrement impossible. Réessayez sans quitter cette étape.',
-        );
-        return;
-      }
-      setLinks((current) =>
-        existing
-          ? current.map((link) =>
-              link.id === existing.id ? (saved as SocialLink) : link,
-            )
-          : [...current, saved as SocialLink],
-      );
-      advanceGuide();
-    } catch {
-      setGuideError('Connexion interrompue. Réessayez dans un instant.');
-    } finally {
-      setGuideBusy(false);
-    }
+    setStatus(
+      profileSchema
+        .omit({ email_public: true, phone_public: true, website: true })
+        .safeParse(getValues()).success
+        ? 'saved'
+        : 'invalid',
+    );
+    router.refresh();
   }
 
   return (
-    <div className="editor-layout">
-      <section className="editor-editing-column">
+    <div className="q-editor-layout">
+      <section className="q-editor-column">
         <div
           className={`mobile-card-controls${hasConfiguredQard ? ' configured' : ''}`}
         >
           {!hasConfiguredQard && (
-            <button
-              type="button"
+            <Link
+              href="/dashboard/links"
               className="button mobile-configure-button"
-              onClick={() => {
-                setQuestionIndex(0);
-                setQuestionAnswer(String(getValues('email_public') ?? ''));
-                setGuideOpen(true);
-              }}
             >
-              <SlidersHorizontal size={17} /> Configurer ma Qard
-            </button>
+              <SlidersHorizontal size={17} /> Ajouter mes contacts
+            </Link>
           )}
           <button
             type="button"
@@ -467,15 +275,27 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </button>
         </div>
         <form
-          className="editor-form profile-editor-premium"
+          className="editor-form q-identity-form"
           onSubmit={(e) => e.preventDefault()}
-          onBlurCapture={() => void persistProfileValues(getValues())}
+          onChangeCapture={(event) => {
+            // Media is persisted only after confirming the crop/animation.
+            if (
+              event.target instanceof HTMLInputElement &&
+              event.target.type === 'file'
+            )
+              return;
+            hasEdited.current = true;
+            saveRevision.current++;
+            setStatus('dirty');
+          }}
+          onBlurCapture={() => {
+            if (hasEdited.current) void persistProfileValues(getValues());
+          }}
         >
-          <header className="profile-editor-head">
+          <header className="q-identity-head" data-workspace-arrival>
             <div>
               <span>Ma Qard</span>
-              <h2>Votre profil</h2>
-              <p>Ajoutez les informations visibles sur votre carte.</p>
+              <h1>Mon identité</h1>
             </div>
             <div className={`save-state ${status}`} aria-live="polite">
               <Save size={14} />
@@ -487,6 +307,8 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <>
                   <Check size={14} /> Enregistré
                 </>
+              ) : status === 'invalid' ? (
+                'À corriger · saisie conservée'
               ) : status === 'error' ? (
                 <>
                   Erreur d’enregistrement
@@ -498,269 +320,280 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   </button>
                 </>
               ) : (
-                'Enregistrement automatique'
+                'Enregistré'
               )}
             </div>
           </header>
-          <fieldset className="profile-form-section identity-visual-section">
-            <legend>
-              <span className="section-icon">
-                <Camera size={17} />
-              </span>
-              Photo et bannière
-            </legend>
-            <p className="section-intro">
-              Ajustez les deux images visibles sur votre carte.
-            </p>
-            <div className="media-grid">
-              <MediaUploader
-                bucket="avatars"
-                userId={data.profile.user_id}
-                value={avatar}
-                onChange={(nextAvatar) =>
-                  persistMedia('avatar_url', nextAvatar)
-                }
-                label="Photo de profil"
+          <fieldset
+            className="profile-form-section q-identity-section"
+            data-workspace-arrival
+          >
+            <div className="q-edit-card">
+              <QardPreviewDialog
+                data={preview}
+                label="Ouvrir l’aperçu de ma Qard"
+                triggerClassName="q-edit-card-preview-trigger"
               />
+              <SurfaceLight />
               <MediaUploader
                 bucket="banners"
+                variant="card"
                 userId={data.profile.user_id}
                 value={banner}
-                onChange={(nextBanner) =>
-                  persistMedia('banner_url', nextBanner)
-                }
+                onChange={(next) => persistMedia('banner_url', next)}
                 label="Bannière"
                 maxMb={8}
               />
+              <MediaUploader
+                bucket="avatars"
+                variant="card"
+                userId={data.profile.user_id}
+                value={avatar}
+                onChange={(next) => persistMedia('avatar_url', next)}
+                label="Photo de profil"
+              />
+              <div className="q-edit-card-name">
+                <strong>{values.display_name}</strong>
+                <span>{values.headline}</span>
+              </div>
             </div>
-            <div className="field-row">
+          </fieldset>
+          <section
+            className="q-identity-paper"
+            data-workspace-arrival
+            aria-label="Informations de la carte"
+          >
+            <LivingWave />
+            <div className="q-edit-fields">
               <label>
-                Nom affiché
-                <input {...register('display_name')} />
-                {errors.display_name && (
-                  <small role="alert">{errors.display_name.message}</small>
-                )}
+                <UserRound />
+                <span>
+                  Nom affiché
+                  <input
+                    {...register('display_name')}
+                    aria-invalid={Boolean(errors.display_name)}
+                    aria-describedby={
+                      errors.display_name
+                        ? 'identity-display_name-hint'
+                        : undefined
+                    }
+                  />
+                  {errors.display_name && (
+                    <small
+                      id="identity-display_name-hint"
+                      className="field-error"
+                    >
+                      {errors.display_name.message}
+                    </small>
+                  )}
+                </span>
+                <Pencil size={19} />
+              </label>
+              <label>
+                <GraduationCap />
+                <span>
+                  Activité
+                  <input
+                    {...register('headline')}
+                    aria-invalid={Boolean(errors.headline)}
+                    aria-describedby={
+                      errors.headline ? 'identity-headline-hint' : undefined
+                    }
+                    placeholder="Votre activité"
+                  />
+                  {errors.headline && (
+                    <small id="identity-headline-hint" className="field-error">
+                      {errors.headline.message}
+                    </small>
+                  )}
+                </span>
+                <Pencil size={19} />
               </label>
             </div>
-            <label>
-              Activité ou phrase courte
-              <input
-                {...register('headline')}
-                placeholder="Designer produit indépendant"
-              />
-            </label>
-          </fieldset>
-          <details
-            className="editor-section profile-form-section profile-public-section"
-          >
-            <summary aria-label="Afficher ou masquer les informations à propos de vous">
-              <span className="section-icon">
-                <IdCard size={17} />
-              </span>
-              <span>
-                <b>Informations</b>
-                <small>Nom, métier, lieu et bio</small>
-              </span>
-            </summary>
-            <div className="editor-section-body">
-              <div className="field-row two">
-                <label>
-                  Prénom
-                  <input {...register('first_name')} />
-                </label>
-                <label>
-                  Nom
-                  <input {...register('last_name')} />
-                </label>
-              </div>
-              <div className="field-row two">
+            <ProfileChapters>
+              <>
+                <div className="field-row two">
+                  <label>
+                    Prénom
+                    <input
+                      type="text"
+                      placeholder="Votre prénom"
+                      {...register('first_name')}
+                      aria-invalid={Boolean(errors.first_name)}
+                      aria-describedby={
+                        errors.first_name
+                          ? 'identity-first_name-hint'
+                          : undefined
+                      }
+                    />
+                    {errors.first_name && (
+                      <small
+                        id="identity-first_name-hint"
+                        className="field-error"
+                      >
+                        {errors.first_name.message}
+                      </small>
+                    )}
+                  </label>
+                  <label>
+                    Nom
+                    <input
+                      type="text"
+                      placeholder="Votre nom"
+                      {...register('last_name')}
+                      aria-invalid={Boolean(errors.last_name)}
+                      aria-describedby={
+                        errors.last_name ? 'identity-last_name-hint' : undefined
+                      }
+                    />
+                    {errors.last_name && (
+                      <small
+                        id="identity-last_name-hint"
+                        className="field-error"
+                      >
+                        {errors.last_name.message}
+                      </small>
+                    )}
+                  </label>
+                </div>
                 <label>
                   Métier
                   <input
-                    {...register('job_title')}
+                    placeholder="Votre métier"
                     autoComplete="organization-title"
+                    {...register('job_title')}
+                    aria-invalid={Boolean(errors.job_title)}
+                    aria-describedby={
+                      errors.job_title ? 'identity-job_title-hint' : undefined
+                    }
                   />
+                  {errors.job_title && (
+                    <small id="identity-job_title-hint" className="field-error">
+                      {errors.job_title.message}
+                    </small>
+                  )}
                 </label>
+              </>
+              <>
                 <label>
                   Entreprise / école
-                  <input {...register('company')} autoComplete="organization" />
+                  <input
+                    placeholder="Votre entreprise ou école"
+                    autoComplete="organization"
+                    {...register('company')}
+                    aria-invalid={Boolean(errors.company)}
+                    aria-describedby={
+                      errors.company ? 'identity-company-hint' : undefined
+                    }
+                  />
+                  {errors.company && (
+                    <small id="identity-company-hint" className="field-error">
+                      {errors.company.message}
+                    </small>
+                  )}
+                </label>
+                <label>
+                  Localisation
+                  <input
+                    placeholder="Votre ville"
+                    autoComplete="address-level2"
+                    {...register('location')}
+                    aria-invalid={Boolean(errors.location)}
+                    aria-describedby={
+                      errors.location ? 'identity-location-hint' : undefined
+                    }
+                  />
+                  {errors.location && (
+                    <small id="identity-location-hint" className="field-error">
+                      {errors.location.message}
+                    </small>
+                  )}
+                </label>
+                <label>
+                  Quelques mots sur vous
+                  <textarea
+                    rows={3}
+                    placeholder="Ce qui vous anime, ce que vous aimeriez partager…"
+                    {...register('bio')}
+                    aria-invalid={Boolean(errors.bio)}
+                    aria-describedby={
+                      errors.bio ? 'identity-bio-hint' : undefined
+                    }
+                  />
+                  {errors.bio && (
+                    <small id="identity-bio-hint" className="field-error">
+                      {errors.bio.message}
+                    </small>
+                  )}
+                </label>
+              </>
+              <>
+                <div className="identity-contact-guide">
+                  <h3>Vos contacts, au même endroit</h3>
+                  <p>
+                    Ajoutez, modifiez ou masquez vos coordonnées et réseaux dans
+                    Liens. Ils apparaissent directement sur votre carte.
+                  </p>
+                  <Link href="/dashboard/links" className="button">
+                    Gérer mes contacts <ChevronRight size={17} />
+                  </Link>
+                </div>
+              </>
+            </ProfileChapters>
+            <details className="editor-section profile-form-section publication-section">
+              <summary>
+                <span className="section-icon">
+                  <Globe2 size={17} />
+                </span>
+                <span>
+                  <b>Visibilité</b>
+                  <small>Publication et signature Qard</small>
+                </span>
+              </summary>
+              <div className="editor-section-body">
+                <label className="toggle-row">
+                  <span>
+                    <b>Qard publiée</b>
+                    <small>Votre profil est visible depuis son URL.</small>
+                  </span>
+                  <input
+                    aria-label="Publier la Qard"
+                    type="checkbox"
+                    {...register('published')}
+                  />
+                </label>
+                <label className="toggle-row">
+                  <span>
+                    <b>Branding Qard</b>
+                    <small>Inclus avec le plan Gratuit.</small>
+                  </span>
+                  <input
+                    aria-label="Afficher le branding Qard"
+                    type="checkbox"
+                    checked={values.show_branding}
+                    onChange={(e) =>
+                      setValue('show_branding', e.target.checked, {
+                        shouldDirty: true,
+                      })
+                    }
+                    disabled={data.profile.plan === 'free'}
+                  />
                 </label>
               </div>
-              <label>
-                Localisation
-                <input
-                  {...register('location')}
-                  autoComplete="address-level2"
-                />
-              </label>
-              <label>
-                Bio
-                <textarea
-                  {...register('bio')}
-                  rows={4}
-                  placeholder="Présentez-vous en quelques lignes. Les retours à la ligne seront conservés."
-                />
-              </label>
-            </div>
-          </details>
-          <details className="editor-section profile-form-section contact-direct-section">
-            <summary>
-              <span className="section-icon">
-                <ContactRound size={17} />
-              </span>
-              <span>
-                <b>Coordonnées</b>
-                <small>Email, téléphone et site</small>
-              </span>
-            </summary>
-            <div className="editor-section-body contact-direct-fields">
-              <label>
-                Email public
-                <input type="email" {...register('email_public')} />
-                {errors.email_public && (
-                  <small role="alert">{errors.email_public.message}</small>
-                )}
-              </label>
-              <label>
-                Téléphone
-                <input type="tel" {...register('phone_public')} />
-              </label>
-              <label>
-                Site web
-                <input
-                  type="url"
-                  {...register('website')}
-                  placeholder="https://…"
-                />
-                {errors.website && (
-                  <small role="alert">{errors.website.message}</small>
-                )}
-              </label>
-            </div>
-          </details>
-          <details className="editor-section profile-form-section publication-section">
-            <summary>
-              <span className="section-icon">
-                <Globe2 size={17} />
-              </span>
-              <span>
-                <b>Visibilité</b>
-                <small>Publication et signature Qard</small>
-              </span>
-            </summary>
-            <div className="editor-section-body">
-              <label className="toggle-row">
-                <span>
-                  <b>Qard publiée</b>
-                  <small>Votre profil est visible depuis son URL.</small>
-                </span>
-                <input
-                  aria-label="Publier la Qard"
-                  type="checkbox"
-                  {...register('published')}
-                />
-              </label>
-              <label className="toggle-row">
-                <span>
-                  <b>Branding Qard</b>
-                  <small>Inclus avec le plan Gratuit.</small>
-                </span>
-                <input
-                  aria-label="Afficher le branding Qard"
-                  type="checkbox"
-                  checked={values.show_branding}
-                  onChange={(e) =>
-                    setValue('show_branding', e.target.checked, {
-                      shouldDirty: true,
-                    })
-                  }
-                  disabled={data.profile.plan === 'free'}
-                />
-              </label>
-            </div>
-          </details>
+            </details>
+          </section>
         </form>
       </section>
       <aside
         className={`editor-preview editor-live-card${previewVisible ? ' mobile-preview-open' : ''}`}
       >
-        <div className="phone-frame">
-          <QardPreview data={preview} compact />
-        </div>
-      </aside>
-      {guideOpen && (
-        <dialog
-          ref={guideRef}
-          className="mobile-guide"
-          aria-labelledby="mobile-guide-title"
-          onCancel={(event) => {
-            event.preventDefault();
-            setGuideOpen(false);
-          }}
+        <BannerScene
+          banner={preview.profile.banner_url}
+          className="phone-frame q-editor-card-scene"
         >
-          <div className="mobile-guide-sheet">
-            <header>
-              <span>
-                {questionIndex + 1} / {mobileQuestions.length}
-              </span>
-              <button
-                type="button"
-                onClick={() => setGuideOpen(false)}
-                aria-label="Arrêter la configuration"
-                autoFocus
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <div className="mobile-guide-progress">
-              <i
-                style={{
-                  width: `${((questionIndex + 1) / mobileQuestions.length) * 100}%`,
-                }}
-              />
-            </div>
-            <p>Configuration guidée</p>
-            <h2 id="mobile-guide-title">{currentQuestion.label}</h2>
-            <small>{currentQuestion.hint}</small>
-            <input
-              aria-label={currentQuestion.label}
-              aria-invalid={Boolean(guideError)}
-              aria-describedby={guideError ? 'guide-error' : undefined}
-              type={currentQuestion.type}
-              value={questionAnswer}
-              onChange={(event) => setQuestionAnswer(event.target.value)}
-              placeholder={currentQuestion.placeholder}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void saveGuideAnswer();
-                }
-              }}
-            />
-            {guideError && (
-              <p id="guide-error" className="field-error" role="alert">
-                {guideError}
-              </p>
-            )}
-            <footer>
-              <button type="button" onClick={advanceGuide} disabled={guideBusy}>
-                Passer
-              </button>
-              <button
-                type="button"
-                className="button"
-                onClick={() => void saveGuideAnswer()}
-                disabled={guideBusy}
-              >
-                {questionIndex === mobileQuestions.length - 1
-                  ? 'Terminer'
-                  : 'Continuer'}
-                <ChevronRight size={17} />
-              </button>
-            </footer>
-          </div>
-        </dialog>
-      )}
+          {previewVisible && <QardPreview data={preview} compact />}
+        </BannerScene>
+      </aside>
     </div>
   );
 }

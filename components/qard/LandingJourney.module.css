@@ -120,7 +120,7 @@
 .scene { display: block; width: 100%; max-width: 340px; height: auto; }
 .sceneSoft { stroke: #9eb3e8; stroke-width: 2.2; }
 .sceneStrong { stroke: #294aa9; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.scanBeam { fill: rgb(231 139 88 / 0.26); }
+.scanBeam { fill: rgb(216 216 216 / 0.26); }
 .hand { fill: #dce6ff; stroke: #5471c4; stroke-width: 2; stroke-linejoin: round; }
 .personSkin { fill: #dce6ff; stroke: #5471c4; stroke-width: 2; }
 .personHair { fill: #283a78; }

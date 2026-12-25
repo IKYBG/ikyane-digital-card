@@ -1,5 +1,4 @@
-import { PrismaHero } from '@/components/ui/prisma-hero';
-
+import { Landing } from '@/components/qard/Landing';
 export default function Home() {
-  return <PrismaHero />;
+  return <Landing />;
 }

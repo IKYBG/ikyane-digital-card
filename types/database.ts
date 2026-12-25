@@ -37,6 +37,7 @@ export type SocialLink = {
   updated_at: string;
 };
 export type Appearance = {
+  ornament?: string;
   id: string;
   profile_id: string;
   theme: string;
@@ -80,7 +81,9 @@ export type Database = {
       qard_social_links: {
         Row: SocialLink;
         Insert: Pick<SocialLink, 'profile_id' | 'platform' | 'url'> &
-          Partial<Pick<SocialLink, 'label' | 'username' | 'position' | 'enabled'>> & {
+          Partial<
+            Pick<SocialLink, 'label' | 'username' | 'position' | 'enabled'>
+          > & {
             id?: string;
           };
         Update: Partial<SocialLink>;
@@ -143,6 +146,21 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      qard_email_exists: {
+        Args: { p_email: string };
+        Returns: boolean;
+      };
+      qard_allow_request: {
+        Args: { p_key: string; p_limit: number; p_window: number };
+        Returns: boolean;
+      };
+      qard_public_profile: {
+        Args: { p_slug: string };
+        Returns: Omit<
+          Profile,
+          'user_id' | 'plan' | 'onboarding_completed' | 'qr_downloaded_at'
+        > | null;
+      };
       qard_change_slug: {
         Args: { p_user_id: string; p_new_slug: string };
         Returns: string;

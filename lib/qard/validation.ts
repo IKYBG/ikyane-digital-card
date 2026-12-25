@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contactUrlError, normalizePhone } from './social';
 
 export const reservedSlugs = new Set([
   'admin',
@@ -34,7 +35,12 @@ export const slugSchema = z
   .refine((value) => !reservedSlugs.has(value), 'Cet identifiant est réservé.');
 
 const optionalText = (max: number) =>
-  z.string().trim().max(max).optional().or(z.literal(''));
+  z
+    .string()
+    .trim()
+    .max(max, `Utilisez au maximum ${max} caractères.`)
+    .optional()
+    .or(z.literal(''));
 const optionalUrl = z
   .union([
     z.literal(''),
@@ -55,54 +61,81 @@ export const profileSchema = z.object({
   job_title: optionalText(100),
   location: optionalText(100),
   email_public: z.union([z.literal(''), z.email('Email invalide.')]).optional(),
-  phone_public: optionalText(30),
+  phone_public: optionalText(30).refine(
+    (value) => !value || Boolean(normalizePhone(value)),
+    'Ajoutez l’indicatif du pays, par exemple +33…',
+  ),
   website: optionalUrl,
   published: z.boolean(),
   show_branding: z.boolean(),
 });
 
-export const socialLinkSchema = z.object({
-  platform: z.enum([
-    'instagram',
-    'snapchat',
-    'tiktok',
-    'discord',
-    'github',
-    'youtube',
-    'linkedin',
-    'x',
-    'facebook',
-    'twitch',
-    'reddit',
-    'telegram',
-    'whatsapp',
-    'spotify',
-    'email',
-    'phone',
-    'website',
-    'custom',
-  ]),
-  label: optionalText(40),
-  url: z
-    .string()
-    .trim()
-    .min(1, 'Ce champ est requis.')
-    .max(500)
-    .refine((value) => {
-      try {
-        return ['https:', 'http:', 'mailto:', 'tel:'].includes(
-          new URL(value).protocol,
-        );
-      } catch {
-        return false;
-      }
-    }, 'Ce lien n’utilise pas un protocole autorisé.'),
-  username: optionalText(80),
-  enabled: z.boolean(),
-});
+export const socialLinkSchema = z
+  .object({
+    platform: z.enum([
+      'instagram',
+      'snapchat',
+      'tiktok',
+      'discord',
+      'github',
+      'youtube',
+      'linkedin',
+      'x',
+      'facebook',
+      'twitch',
+      'reddit',
+      'telegram',
+      'whatsapp',
+      'spotify',
+      'email',
+      'phone',
+      'website',
+      'custom',
+    ]),
+    label: optionalText(40),
+    url: z
+      .string()
+      .trim()
+      .min(1, 'Ce champ est requis.')
+      .max(500)
+      .refine((value) => {
+        try {
+          return ['https:', 'http:', 'mailto:', 'tel:'].includes(
+            new URL(value).protocol,
+          );
+        } catch {
+          return false;
+        }
+      }, 'Ce lien n’utilise pas un protocole autorisé.'),
+    username: optionalText(80),
+    enabled: z.boolean(),
+  })
+  .superRefine((link, context) => {
+    const message = contactUrlError(link.platform, link.url);
+    if (message) context.addIssue({ code: 'custom', path: ['url'], message });
+  });
 
 export const appearanceSchema = z.object({
+  ornament: z
+    .enum([
+      'none',
+      'flame',
+      'aster',
+      'spark',
+      'stellar',
+      'silk',
+      'lace',
+      'branch',
+      'scroll',
+      'orbit',
+      'ribbon',
+      'roots',
+      'weave',
+    ])
+    .default('none'),
   theme: z.enum([
+    'qard-light',
+    'qard-dark',
     'midnight-glass',
     'frost',
     'graphite',

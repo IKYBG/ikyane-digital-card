@@ -1,3 +1,4 @@
+import { publicContacts } from '@/lib/qard/contacts';
 import { reportServerError } from '@/lib/server/observability';
 import { createClient } from '@/lib/supabase/server';
 
@@ -47,6 +48,7 @@ export async function GET() {
         },
         profile,
         links,
+        publicContacts: publicContacts(profile, links ?? []),
         appearance,
         analytics,
       },

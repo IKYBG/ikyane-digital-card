@@ -35,3 +35,9 @@ describe('createVCard', () => {
     expect(card).toContain('END:VCARD\r\n');
   });
 });
+
+it('escapes carriage returns so fields cannot inject another vCard property', () => {
+  const card = createVCard({ display_name: 'Alice\rTEL:attacker', last_name: '', first_name: '' } as Profile);
+  expect(card).not.toContain('\rTEL:attacker');
+  expect(card).toContain('Alice\\nTEL:attacker');
+});

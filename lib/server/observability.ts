@@ -14,7 +14,4 @@ export function reportServerError(context: string, error: unknown) {
   return errorId;
 }
 
-export function hasValidOrigin(request: Request) {
-  const origin = request.headers.get('origin');
-  return Boolean(origin && origin === new URL(request.url).origin);
-}
+export { hasValidOrigin } from '@/lib/security/origin';

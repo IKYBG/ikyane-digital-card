@@ -1,16 +1,16 @@
-import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
+import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { LinksManager } from '@/components/dashboard/LinksManager';
 import { getCurrentQard } from '@/lib/qard/data';
 export default async function LinksPage() {
-  const { profile, links } = await getCurrentQard();
+  const data = await getCurrentQard();
   return (
-    <>
-      <DashboardHeader
-        eyebrow="Contacts"
-        title="Vos liens"
-        description="Ajoutez, masquez ou réorganisez vos contacts."
+    <div className="links-page">
+      <WorkspaceReady route="/dashboard/links" />
+      <LinksManager
+        profile={data.profile}
+        initialLinks={data.links}
+        appearance={data.appearance}
       />
-      <LinksManager profile={profile} initialLinks={links} />
-    </>
+    </div>
   );
 }

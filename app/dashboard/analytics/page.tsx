@@ -1,3 +1,5 @@
+import { ActivityChart } from '@/components/dashboard/ActivityChart';
+import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import Link from 'next/link';
 import {
   BarChart3,
@@ -67,7 +69,6 @@ export default async function AnalyticsPage({
         .reduce((total, item) => total + Number(item.event_count), 0),
     };
   });
-  const max = Math.max(1, ...days.map((day) => day.views));
   const popular = links
     .map((link) => ({
       ...link,
@@ -83,6 +84,7 @@ export default async function AnalyticsPage({
     .slice(0, 5);
   return (
     <>
+      <WorkspaceReady route="/dashboard/analytics" />
       <DashboardHeader
         eyebrow="Activité"
         title="Vos statistiques"
@@ -114,7 +116,7 @@ export default async function AnalyticsPage({
         </article>
         <article>
           <Download />
-          <span>Contacts</span>
+          <span>Contacts enregistrés</span>
           <strong>{downloads}</strong>
         </article>
         <article>
@@ -124,10 +126,15 @@ export default async function AnalyticsPage({
         </article>
         <article>
           <TrendingUp />
-          <span>CTR</span>
+          <span>Taux de clic</span>
           <strong>{views ? Math.round((clicks / views) * 100) : 0}%</strong>
         </article>
       </div>
+      <p className="analytics-definition">
+        Contacts enregistrés : téléchargements de la fiche de contact. Taux de
+        clic : nombre de clics ÷ nombre de vues ; une visite peut produire
+        plusieurs clics.
+      </p>
       <section className="panel chart-panel">
         <div className="panel-title">
           <div>
@@ -137,26 +144,7 @@ export default async function AnalyticsPage({
           <BarChart3 />
         </div>
         {events.length ? (
-          <figure
-            className="bar-chart"
-            aria-label={`Évolution des vues et clics sur ${period} jours`}
-          >
-            {days.map((day) => (
-              <div
-                key={day.key}
-                title={`${day.label}: ${day.views} vues, ${day.clicks} clics`}
-              >
-                <span
-                  style={{ height: `${Math.max(3, (day.views / max) * 100)}%` }}
-                />
-                <i
-                  style={{
-                    height: `${Math.max(2, (day.clicks / max) * 100)}%`,
-                  }}
-                />
-              </div>
-            ))}
-          </figure>
+          <ActivityChart days={days} />
         ) : (
           <div className="empty-chart">
             <BarChart3 />

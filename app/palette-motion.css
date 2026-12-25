@@ -1,0 +1,135 @@
+/* Neutral paper stays stable; the photographic backdrop and accents adapt together. */
+@property --q-personal-backdrop {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #272b2c;
+}
+@property --q-personal-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #303638;
+}
+@property --q-personal-ambient-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #414748;
+}
+@property --q-personal-ambient-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #535a5b;
+}
+@property --q-personal-accent-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #edf0ef;
+}
+@property --q-personal-accent-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #adb4b2;
+}
+:root {
+  --q-ink: #252728;
+  --q-brown: #303638;
+  --q-muted: #666b6d;
+  --q-cream: #f7f7f5;
+  --q-paper-start: #ffffff;
+  --q-paper-middle: #eff0ee;
+  /* Contact shadow anchors the surface; a wider, lighter shadow supplies depth. */
+  --q-shadow:
+    0 2px 4px rgb(18 24 22 / 0.08), 0 16px 34px -10px rgb(18 24 22 / 0.31),
+    inset 0 1px 0 #fff;
+  --q-raised:
+    0 2px 3px rgb(18 24 22 / 0.08), 0 8px 16px -4px rgb(18 24 22 / 0.26),
+    inset 0 1px 0 #fff;
+  --q-paper-end: #ffffff;
+}
+html {
+  transition:
+    --q-personal-ambient-light 900ms ease,
+    --q-personal-ambient-glow 900ms ease,
+    --q-personal-backdrop var(--q-palette-duration, 240ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    --q-personal-accent var(--q-palette-duration, 240ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    --q-personal-accent-soft var(--q-palette-duration, 240ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    --q-personal-accent-border var(--q-palette-duration, 240ms)
+      var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+/* A new dashboard session inherits the neutral auth/landing atmosphere first.
+   Sidebar navigation keeps the mounted palette; later uploads use the shorter fade. */
+html[data-qard-palette-phase='arrival'] {
+  --q-palette-duration: 300ms;
+  --q-palette-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+.qard-site.dashboard-shell {
+  background: var(--q-personal-backdrop) !important;
+}
+.dashboard-background-shade {
+  background: var(--q-personal-backdrop);
+  isolation: isolate;
+}
+.dashboard-background-shade:before {
+  filter: grayscale(1) brightness(0.7) blur(1.4px);
+  mix-blend-mode: luminosity;
+  opacity: 0.8;
+}
+.dashboard-background-shade:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgb(0 0 0 / 0.13),
+    transparent 48%,
+    rgb(0 0 0 / 0.08)
+  );
+}
+.dashboard-sidebar,
+.mobile-dashboard-nav {
+  background: var(--q-personal-backdrop) !important;
+}
+.dashboard-mobile-topbar > a:last-child {
+  background: var(--q-personal-backdrop);
+  color: #fff;
+}
+/* The same accent serves primary actions and selected controls, including portals. */
+.dashboard-shell .button:not(.button-ghost),
+.inline-actions > button:nth-child(2) {
+  background: var(--q-personal-accent);
+  border-color: var(--q-personal-accent);
+  color: #fff;
+}
+.dashboard-shell .mini-switch input:checked + i {
+  background: var(--q-personal-accent);
+}
+.profile-chapters button[aria-selected='true'],
+.qstyle-studio button[aria-selected='true'],
+.dashboard-shell .qstyle-tabs button.active,
+.dashboard-shell .qstyle-theme-categories button.active {
+  background: var(--q-personal-accent-soft);
+  color: var(--q-personal-accent);
+  border-color: var(--q-personal-accent-border);
+}
+@media (prefers-reduced-motion: reduce), (update: slow), (pointer: coarse) {
+  html {
+    transition-duration: 0s;
+  }
+}
+
+.dashboard-sidebar nav a.active,
+.mobile-dashboard-nav > a.active,
+.mobile-dashboard-nav > button.active {
+  color: var(--q-personal-accent);
+}
+
+/* Reserve mobile rendering time for scrolling, typing and the card turn. */
+@media (pointer: coarse) {
+  .dashboard-background-shade::before,
+  .dashboard-background-shade::after,
+  .q-surface-light::before {
+    animation: none !important;
+  }
+}

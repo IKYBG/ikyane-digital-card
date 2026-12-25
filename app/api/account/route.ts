@@ -1,3 +1,4 @@
+import { readSmallJson } from '@/lib/security/request';
 import { hasValidOrigin, reportServerError } from '@/lib/server/observability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -5,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 export async function DELETE(request: Request) {
   if (!hasValidOrigin(request))
     return Response.json({ error: 'Origine invalide' }, { status: 403 });
-  const body = await request.json().catch(() => null);
+  const body = await readSmallJson(request) as { confirmation?: unknown } | null;
   if (body?.confirmation !== 'SUPPRIMER')
     return Response.json({ error: 'Confirmation requise' }, { status: 400 });
 

@@ -1,24 +1,22 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { AnimatePresence } from 'motion/react';
+import { QardDialog } from '@/components/qard/QardDialog';
 import { useRef, useState } from 'react';
-import {
-  Check,
-  ImagePlus,
-  Loader2,
-  Move,
-  Trash2,
-  X,
-  ZoomIn,
-} from 'lucide-react';
+import { Check, ImagePlus, Pencil, Loader2, Trash2, X } from 'lucide-react';
+import { ProfileUploadError, uploadProfileImage } from '@/lib/qard/upload';
+import { TouchCropper } from './TouchCropper';
 import { createClient } from '@/lib/supabase/client';
 
 export function MediaUploader({
   bucket,
-  userId,
   value,
   onChange,
   label,
   maxMb = 5,
+  variant,
 }: {
   bucket: 'avatars' | 'banners';
   userId: string;
@@ -26,10 +24,14 @@ export function MediaUploader({
   onChange: (url: string | null) => void | Promise<void>;
   label: string;
   maxMb?: number;
+  variant?: 'card';
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const pathname = usePathname();
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [selection, setSelection] = useState<{
     file: File;
     preview: string;
@@ -45,11 +47,15 @@ export function MediaUploader({
   function select(file?: File) {
     if (!file) return;
     if (
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-      file.size > maxMb * 1024 * 1024
+      !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(
+        file.type,
+      ) ||
+      file.size >
+        (file.type === 'image/gif' ? Math.min(maxMb, 3) : maxMb) * 1024 * 1024
     )
-      return setError(`JPG, PNG ou WebP · ${maxMb} Mo maximum.`);
+      return setError(`Photos : ${maxMb} Mo · GIF : 3 Mo, 20 s maximum.`);
     setError('');
+    setSessionExpired(false);
     setCrop({ zoom: 1, x: 0, y: 0 });
     setSelection({ file, preview: URL.createObjectURL(file) });
   }
@@ -62,19 +68,14 @@ export function MediaUploader({
     if (!selection) return;
     setLoading(true);
     setError('');
+    setSessionExpired(false);
     try {
-      const prepared = await prepareImage(selection.file, bucket, crop);
+      const animated = selection.file.type === 'image/gif';
+      const prepared = animated
+        ? selection.file
+        : await prepareImage(selection.file, bucket, crop);
       const supabase = createClient();
-      const path = `${userId}/${crypto.randomUUID()}.webp`;
-      const { error: uploadError } = await supabase.storage
-        .from(bucket)
-        .upload(path, prepared, {
-          contentType: 'image/webp',
-          cacheControl: '3600',
-        });
-      if (uploadError) throw uploadError;
-      const nextUrl = supabase.storage.from(bucket).getPublicUrl(path)
-        .data.publicUrl;
+      const { path, url: nextUrl } = await uploadProfileImage(bucket, prepared);
       const previousPath = value ? objectPath(value) : null;
       try {
         await onChange(nextUrl);
@@ -86,7 +87,14 @@ export function MediaUploader({
       if (previousPath)
         await supabase.storage.from(bucket).remove([previousPath]);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Upload impossible');
+      setSessionExpired(
+        caught instanceof ProfileUploadError && caught.code === 'session',
+      );
+      setError(
+        caught instanceof ProfileUploadError
+          ? caught.message
+          : 'Impossible d’enregistrer cette image. Votre cadrage est conservé ; réessayez.',
+      );
     } finally {
       setLoading(false);
     }
@@ -102,20 +110,24 @@ export function MediaUploader({
         const { error: removeError } = await createClient()
           .storage.from(bucket)
           .remove([path]);
-        if (removeError) throw removeError;
+        void removeError;
       }
-    } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : 'Suppression impossible',
-      );
+    } catch {
+      setError('Suppression non confirmée. Réessayez dans un instant.');
     } finally {
       setLoading(false);
     }
   }
   return (
-    <div className="media-uploader">
+    <div
+      className={
+        variant
+          ? `q-photo-control media-${bucket} media-card`
+          : `media-uploader media-${bucket}`
+      }
+    >
       <div
-        className={`media-uploader-preview ${bucket === 'banners' ? 'banner' : 'avatar'}`}
+        className={`${variant ? 'q-photo-preview' : 'media-uploader-preview'} ${bucket === 'banners' ? 'banner' : 'avatar'}`}
       >
         {value ? (
           <Image
@@ -128,152 +140,189 @@ export function MediaUploader({
         ) : (
           <ImagePlus size={20} aria-hidden="true" />
         )}
+        {variant === 'card' && (
+          <button
+            type="button"
+            className="media-image-action"
+            aria-label={`Changer ${label}`}
+            disabled={loading}
+            onClick={() => input.current?.click()}
+          />
+        )}
       </div>
       <div>
         <span>{label}</span>
         <small>
           {bucket === 'avatars'
-            ? 'Recadrée et optimisée automatiquement'
-            : 'Recadrée au format exact de votre Qard'}
+            ? 'Photo ou GIF animé · 3 Mo pour une animation'
+            : 'Photo ou GIF animé · 3 Mo, 20 s pour une animation'}
         </small>
       </div>
       <input
         ref={input}
         type="file"
         hidden
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         onChange={(event) => select(event.target.files?.[0])}
       />
-      <button type="button" onClick={() => input.current?.click()}>
+      <button
+        type="button"
+        disabled={loading}
+        aria-label={`Modifier ${label}`}
+        onClick={() => input.current?.click()}
+      >
         {loading ? (
           <Loader2 className="spin" size={17} />
         ) : (
-          <ImagePlus size={17} />
+          <Pencil size={17} />
         )}
-        {value ? 'Remplacer' : 'Ajouter'}
+        {variant
+          ? bucket === 'banners'
+            ? 'Bannière'
+            : ''
+          : value
+            ? 'Remplacer'
+            : 'Ajouter'}
       </button>
       {value && (
         <button
           type="button"
           aria-label={`Supprimer ${label}`}
-          onClick={() => void remove()}
+          disabled={loading}
+          onClick={() => setConfirmRemoval(true)}
         >
-          <Trash2 size={17} />
+          {variant ? <X size={17} /> : <Trash2 size={17} />}
         </button>
       )}
-      {error && <small className="field-error">{error}</small>}
-      {selection && (
-        <dialog open className="image-cropper" aria-label={`Ajuster ${label}`}>
-          <section>
-            <header>
-              <div>
-                <span>Ajuster l’image</span>
-                <small>
-                  {bucket === 'avatars'
-                    ? 'Placez votre visage au centre du cercle.'
-                    : 'Tout ce cadre sera visible, jusque dans les coins arrondis.'}
-                </small>
-              </div>
-              <button type="button" onClick={closeCropper} aria-label="Fermer">
-                <X size={18} />
-              </button>
-            </header>
-            <div
-              className={`cropper-stage ${bucket === 'banners' ? 'banner' : 'avatar'}`}
-            >
-              <Image
-                src={selection.preview}
-                alt="Aperçu du cadrage"
-                fill
-                unoptimized
-                sizes="520px"
-                style={{
-                  objectPosition: `${(crop.x + 100) / 2}% ${(crop.y + 100) / 2}%`,
-                  transformOrigin: `${(crop.x + 100) / 2}% ${(crop.y + 100) / 2}%`,
-                  transform: `scale(${crop.zoom})`,
-                }}
-              />
-              <i aria-hidden="true" />
-            </div>
-            <div className="cropper-controls">
-              <label>
-                <span>
-                  <ZoomIn size={15} /> Zoom
-                </span>
-                <input
-                  type="range"
-                  min="1"
-                  max="2.4"
-                  step="0.01"
-                  value={crop.zoom}
-                  onChange={(event) =>
-                    setCrop((current) => ({
-                      ...current,
-                      zoom: Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-              <label>
-                <span>
-                  <Move size={15} /> Horizontal
-                </span>
-                <input
-                  type="range"
-                  min="-100"
-                  max="100"
-                  value={crop.x}
-                  onChange={(event) =>
-                    setCrop((current) => ({
-                      ...current,
-                      x: Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-              <label>
-                <span>
-                  <Move size={15} /> Vertical
-                </span>
-                <input
-                  type="range"
-                  min="-100"
-                  max="100"
-                  value={crop.y}
-                  onChange={(event) =>
-                    setCrop((current) => ({
-                      ...current,
-                      y: Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-            </div>
-            <footer>
-              <button
-                type="button"
-                className="button button-ghost"
-                onClick={closeCropper}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="button"
-                onClick={() => void upload()}
-                disabled={loading}
-              >
-                {loading ? (
-                  <Loader2 className="spin" size={17} />
-                ) : (
-                  <Check size={17} />
-                )}
-                Utiliser ce cadrage
-              </button>
-            </footer>
-          </section>
-        </dialog>
+      {error && !selection && (
+        <small className="field-error" role="alert">
+          {error}
+        </small>
       )}
+      <AnimatePresence>
+        {confirmRemoval && (
+          <QardDialog
+            label={`Supprimer ${label} ?`}
+            className="q-preview-dialog media-remove-dialog"
+            onClose={() => {
+              if (!loading) setConfirmRemoval(false);
+            }}
+            surfaceMotion
+          >
+            <section>
+              <h2>Supprimer {label.toLowerCase()} ?</h2>
+              <p>
+                Votre carte utilisera son visuel par défaut. Vous pourrez
+                ajouter une autre image ensuite.
+              </p>
+              <footer>
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  disabled={loading}
+                  onClick={() => setConfirmRemoval(false)}
+                >
+                  Garder l’image
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={loading}
+                  onClick={() => {
+                    void remove().then(() => setConfirmRemoval(false));
+                  }}
+                >
+                  {loading ? 'Suppression…' : 'Supprimer l’image'}
+                </button>
+              </footer>
+            </section>
+          </QardDialog>
+        )}
+        {selection && (
+          <QardDialog
+            className="image-cropper"
+            label={`Ajuster ${label}`}
+            onClose={() => {
+              if (!loading) closeCropper();
+            }}
+          >
+            <section>
+              <header>
+                <div>
+                  <span>
+                    {selection.file.type === 'image/gif'
+                      ? 'Votre animation'
+                      : 'Ajuster l’image'}
+                  </span>
+                  <small>
+                    {selection.file.type === 'image/gif'
+                      ? 'Animation conservée. Le GIF est ajusté au cadre sans recadrage.'
+                      : bucket === 'avatars'
+                        ? 'Placez votre visage au centre du cercle.'
+                        : 'Tout ce cadre sera visible, jusque dans les coins arrondis.'}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={closeCropper}
+                  aria-label="Fermer"
+                >
+                  <X size={18} />
+                </button>
+              </header>
+              <TouchCropper
+                src={selection.preview}
+                bucket={bucket}
+                crop={crop}
+                onChange={setCrop}
+                disabled={loading}
+                animated={selection.file.type === 'image/gif'}
+              />
+              {error && (
+                <div className="media-upload-error" role="alert">
+                  <p>{error}</p>
+                  {sessionExpired && (
+                    <Link
+                      href={`/login?next=${encodeURIComponent(pathname)}`}
+                      className="button button-ghost"
+                    >
+                      Me reconnecter
+                    </Link>
+                  )}
+                </div>
+              )}
+              <footer>
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  disabled={loading}
+                  onClick={closeCropper}
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void upload()}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <Loader2 className="spin" size={17} />
+                  ) : (
+                    <Check size={17} />
+                  )}
+                  {loading
+                    ? 'Envoi en cours…'
+                    : selection.file.type === 'image/gif'
+                      ? 'Utiliser ce GIF'
+                      : 'Utiliser ce cadrage'}
+                </button>
+              </footer>
+            </section>
+          </QardDialog>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

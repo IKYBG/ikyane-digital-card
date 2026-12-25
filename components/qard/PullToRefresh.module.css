@@ -1,0 +1,79 @@
+.enabled {
+  overscroll-behavior-y: none;
+}
+.indicator {
+  --pull: 0px;
+  --progress: 0deg;
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: 50%;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 15px 8px 8px;
+  border: 1px solid #fff;
+  border-radius: 99px;
+  background: #f7f7f5;
+  color: #303030;
+  box-shadow: 0 5px 18px #00000020;
+  font-size: 12px;
+  line-height: 1.25;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 8px + var(--pull)));
+  transition:
+    transform 280ms cubic-bezier(0.22, 0.7, 0.25, 1),
+    opacity 180ms ease;
+}
+.indicator[data-phase='idle'] {
+  opacity: 0;
+}
+.indicator[data-phase='pulling'],
+.indicator[data-phase='ready'] {
+  transition: none;
+}
+.ring {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #efefed;
+  border-radius: 50%;
+}
+.ring::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(#40403c var(--progress), #d6d6d0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.indicator[data-phase='ready'] .ring > svg {
+  transform: rotate(180deg);
+}
+.ring > svg {
+  transition: transform 180ms ease;
+}
+.spin {
+  animation: refresh-spin 1000ms linear infinite;
+}
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .indicator,
+  .ring > svg {
+    transition: none;
+  }
+  .spin {
+    animation: none;
+  }
+}

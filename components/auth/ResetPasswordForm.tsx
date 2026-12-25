@@ -1,16 +1,22 @@
 'use client';
 import { useState, type SyntheticEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({
+  authorized = false,
+}: {
+  authorized?: boolean;
+}) {
   const router = useRouter();
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!authorized) return;
     setLoading(true);
     const value = new FormData(event.currentTarget).get('password');
     const confirmationValue = new FormData(event.currentTarget).get(
@@ -40,8 +46,27 @@ export function ResetPasswordForm() {
       setLoading(false);
     }
   }
+  if (!authorized)
+    return (
+      <section className="auth-form auth-form-card">
+        <span className="eyebrow">Votre compte</span>
+        <h1>Un nouveau lien est nécessaire.</h1>
+        <p>
+          Le lien a expiré ou cette page a été ouverte directement. Demandez un
+          nouveau lien pour choisir votre mot de passe.
+        </p>
+        <Link className="button" href="/forgot-password">
+          Recevoir un nouveau lien
+        </Link>
+        <Link href="/login">Revenir à la connexion</Link>
+      </section>
+    );
   return (
-    <form className="auth-form" onSubmit={submit} aria-busy={loading}>
+    <form
+      className="auth-form auth-form-card"
+      onSubmit={submit}
+      aria-busy={loading}
+    >
       <div>
         <span className="eyebrow">Qard</span>
         <h1>Nouveau mot de passe.</h1>
@@ -87,6 +112,7 @@ export function ResetPasswordForm() {
           {message}
         </p>
       )}
+      {message && <Link href="/forgot-password">Recevoir un nouveau lien</Link>}
       <button className="button" disabled={loading}>
         {loading && <Loader2 className="spin" size={17} />}
         {loading ? 'Enregistrement…' : 'Mettre à jour le mot de passe'}

@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/database';
 
 export async function updateSession(request: NextRequest) {
+  // Logout must work even when refreshing the old session fails.
+  if (request.nextUrl.pathname === '/auth/signout')
+    return NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
@@ -54,7 +57,10 @@ export async function updateSession(request: NextRequest) {
     login.searchParams.set('next', path);
     return NextResponse.redirect(login);
   }
-  if (signedIn && ['/', '/login', '/signup', '/forgot-password'].includes(path)) {
+  if (
+    signedIn &&
+    ['/', '/login', '/signup', '/forgot-password'].includes(path)
+  ) {
     const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     redirect.headers.set('Cache-Control', 'private, no-store');

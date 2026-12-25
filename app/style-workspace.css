@@ -1,0 +1,124 @@
+/* Style shares the banner atmosphere and paper shoreline of Links and Menu.
+   Anchor the edge to the controls, so card turns and gallery expansion cannot
+   detach it from the panel. The fixed navigation keeps its own viewport layer. */
+.dashboard-shell:has(.qstyle-layout) {
+  --workspace-paper: #f5f4f1;
+  --workspace-bleed: calc(100vw - 242px + 64px);
+  --workspace-bottom: 80px;
+}
+.dashboard-shell .dashboard-main:has(.qstyle-layout) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.dashboard-main:has(.qstyle-layout) :is(.workspace-stage, .workspace-content) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+.dashboard-shell .qstyle-layout {
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+}
+.dashboard-shell .qstyle-paper {
+  align-self: stretch;
+}
+.qstyle-paper::before {
+  top: 100px;
+}
+.qstyle-paper > .q-paper-wave {
+  top: 53px;
+  height: 48px;
+}
+.dashboard-shell .qstyle-paper .qstyle-studio {
+  background: linear-gradient(120deg, #fcfbfa, #f7f7f5);
+  border: 1px solid #ffffffb3;
+  box-shadow:
+    0 2px 3px #25262212,
+    0 9px 22px -12px #25262245;
+}
+.dashboard-shell .qstyle-tabs.q-segmented-tabs button[aria-selected='true'] {
+  color: var(--q-personal-card-ink, #303638);
+}
+.qstyle-paper .qstyle-choice {
+  background: #f5f5f380;
+}
+.qstyle-paper .qstyle-choice[aria-pressed='true'] {
+  border-color: var(--q-personal-card-ink, #303638);
+  background: var(--q-personal-accent-soft, #edf0ef);
+}
+.qstyle-paper .qstyle-selected {
+  color: #b7dfc7;
+}
+@media (min-width: 1001px) {
+  /* The desktop controls occupy one grid column; span the entire workspace
+     rather than centring the page background on that narrower column. */
+  .qstyle-layout::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: var(--workspace-bleed);
+    top: 172px;
+    bottom: calc(-1 * var(--workspace-bottom));
+    transform: translateX(-50%);
+    background: var(--workspace-paper);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .qstyle-paper::before {
+    content: none;
+  }
+  .qstyle-layout > .qstyle-desktop-wave {
+    left: 50%;
+    width: var(--workspace-bleed);
+    top: 125px;
+    height: 48px;
+    transform: translateX(-50%);
+    fill: var(--workspace-paper);
+    z-index: -1;
+  }
+}
+@media (max-width: 1000px) {
+  .dashboard-shell:has(.qstyle-layout) {
+    display: flex;
+    flex-direction: column;
+    --workspace-bleed: calc(100vw + 64px);
+    --workspace-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+  .dashboard-shell .dashboard-main:has(.qstyle-layout) {
+    flex: 1;
+    min-height: 0;
+  }
+  .dashboard-shell .qstyle-canvas-layout {
+    gap: 20px;
+  }
+  .qstyle-paper::before {
+    top: 80px;
+  }
+  .qstyle-paper > .q-paper-wave {
+    top: 33px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-studio {
+    padding: 16px;
+    border-radius: 26px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-studio-head {
+    min-height: 12px;
+    padding-bottom: 4px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-tabs {
+    margin-bottom: 10px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-tabs button {
+    min-height: 44px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-catalog-head,
+  .dashboard-shell .qstyle-canvas-layout .qstyle-theme-caption {
+    margin-bottom: 8px;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-choice-label {
+    font-size: 12px;
+  }
+}

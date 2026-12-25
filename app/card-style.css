@@ -1,0 +1,262 @@
+@property --q-personal-scene-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #272b2c;
+}
+@property --q-personal-card-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1c252b;
+}
+@property --q-personal-scene-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #646969;
+}
+@property --q-personal-scene-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #262929;
+}
+@property --q-personal-ornament-colour {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #707575;
+}
+@property --q-personal-ornament-shade {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4a5050;
+}
+:root {
+  --q-banner-gradient:
+    radial-gradient(
+      ellipse at 30% 5%,
+      color-mix(in srgb, var(--q-personal-scene-color) 97%, #fff),
+      transparent 75%
+    ),
+    var(--q-personal-scene-color);
+}
+.qard-banner-scene {
+  position: relative;
+  isolation: isolate;
+  /* Recompute locally so portals/public cards inherit their own sampled palette. */
+  --q-banner-gradient:
+    radial-gradient(
+      ellipse at 30% 5%,
+      color-mix(in srgb, var(--q-personal-scene-color) 97%, #fff),
+      transparent 75%
+    ),
+    var(--q-personal-scene-color);
+  --public-background: var(--q-banner-gradient);
+  --public-ink: #f7f9fc;
+  background: var(--q-banner-gradient);
+  color: #f7f9fc;
+  transition:
+    --q-personal-ornament-colour 240ms ease,
+    --q-personal-ornament-shade 240ms ease,
+    --q-personal-scene-color 240ms ease,
+    --q-personal-scene-light 240ms ease,
+    --q-personal-scene-deep 240ms ease,
+    --q-personal-card-ink 240ms ease,
+    --q-personal-backdrop 240ms ease,
+    --q-personal-accent 240ms ease;
+}
+.qard-scene-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+.qard-scene-atmosphere i {
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(
+    ellipse at 26% 25%,
+    var(--q-personal-scene-light),
+    transparent 62%
+  );
+  opacity: 0.8;
+  animation: q-scene-drift 28s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  animation-play-state: paused;
+}
+.qard-scene-atmosphere i + i {
+  background: radial-gradient(
+    ellipse at 76% 72%,
+    var(--q-personal-scene-deep),
+    transparent 65%
+  );
+  opacity: 0.7;
+  animation: none;
+}
+.qard-banner-scene[data-scene-active='true'] > .qard-scene-atmosphere i {
+  animation-play-state: running;
+}
+.qard-banner-scene:has([data-turning='true']) > .qard-scene-atmosphere i {
+  animation-play-state: paused;
+}
+@keyframes q-scene-drift {
+  from {
+    transform: translate(-4%, -3%) scale(1);
+  }
+  to {
+    transform: translate(6%, 5%);
+  }
+}
+@media (prefers-reduced-motion: reduce), (update: slow), (pointer: coarse) {
+  .qard-scene-atmosphere i {
+    animation: none;
+  }
+}
+.q-preview-surface.qard-banner-scene {
+  padding: 28px 20px 36px;
+  /* The page-wide card shadow must not enlarge the modal's scroll area. */
+  overflow: clip;
+}
+.qstyle-refined .qstyle-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qstyle-material-grid,
+.qstyle-motif-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.qstyle-choice {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #25272816;
+  border-radius: 22px;
+  padding: 20px 15px 12px;
+  background: #f4f5f5;
+  color: #252728;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.qstyle-choice[aria-pressed='true'] {
+  border-color: var(--q-personal-accent);
+  background: var(--q-personal-accent-soft);
+}
+.qstyle-choice:focus-visible {
+  outline: 2px solid var(--q-personal-accent);
+  outline-offset: 3px;
+}
+.qstyle-choice-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.qstyle-choice-label svg {
+  color: var(--q-personal-accent);
+  flex-shrink: 0;
+}
+.qstyle-sample {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 360 / 520;
+  border-radius: 13px;
+  background: #fafbfc;
+  color: var(--q-personal-accent);
+  box-shadow: 0 7px 12px -8px #10182080;
+}
+.qstyle-sample[data-material='qard-dark'] {
+  background: var(--q-personal-card-ink);
+  color: #f7f9fc;
+}
+.qstyle-sample-banner {
+  height: 34%;
+  background: var(--q-banner-gradient);
+  border-radius: 13px 13px 0 0;
+}
+.qstyle-sample-avatar {
+  width: 26%;
+  aspect-ratio: 1;
+  background: var(--q-personal-accent-border);
+  border: 2px solid #ffffff80;
+  border-radius: 50%;
+  margin: -12% 9% 12%;
+  z-index: 1;
+}
+.qstyle-sample-line {
+  width: 68%;
+  height: 3%;
+  margin: 0 10% 7%;
+  background: currentColor;
+  opacity: 0.25;
+  border-radius: 3px;
+}
+.qstyle-sample-line.short {
+  width: 46%;
+}
+.qstyle-sample-cta {
+  height: 9%;
+  margin: auto 9% 9%;
+  border-radius: 20px;
+  background: currentColor;
+}
+@media (min-width: 1200px) {
+  .qstyle-motif-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce), (update: slow), (pointer: coarse) {
+  .qard-banner-scene {
+    transition: none;
+  }
+}
+
+.q-editor-card-scene {
+  padding: 24px;
+  border-radius: 30px;
+}
+
+/* Both materials use the banner sample. Only contrast changes on white paper. */
+[data-material] {
+  --ornament-0: var(--q-personal-ornament-shade);
+  --ornament-1: var(--q-personal-ornament-colour);
+  --ornament-2: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour) 75%,
+    #fafbf9
+  );
+  --ornament-3: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour) 48%,
+    #fafbf9
+  );
+  --ornament-4: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour) 22%,
+    #fafbf9
+  );
+  --ornament-5: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour) 8%,
+    #fafbf9
+  );
+}
+[data-material='qard-light'] {
+  --ornament-1: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour) 70%,
+    var(--q-personal-ornament-shade)
+  );
+  --ornament-2: var(--q-personal-ornament-colour);
+  --ornament-3: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour) 75%,
+    #fafbf9
+  );
+}

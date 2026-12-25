@@ -1,0 +1,41 @@
+.frame {
+  --metal-body: color-mix(in srgb, var(--ornament-1), #101521 15%);
+  --metal-shadow: color-mix(in srgb, var(--ornament-1), #071018 78%);
+  --metal-light: color-mix(in srgb, var(--preview-accent, #f7f9fc), #fff 24%);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame {
+  transform-origin: var(--ornament-pivot, center);
+  animation: metal-drift var(--ornament-period, 14s) ease-in-out infinite
+    alternate;
+  animation-play-state: paused;
+}
+.frame[data-thumbnail='true'] {
+  animation: none;
+}
+.frame[data-motion='living'] {
+  animation-play-state: running;
+  will-change: transform;
+}
+@keyframes metal-drift {
+  from {
+    transform: translate(0, 0) rotate(-0.035deg);
+  }
+  to {
+    transform: translate(var(--ornament-drift-x), var(--ornament-drift-y))
+      rotate(0.035deg);
+  }
+}
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  .frame[data-motion] {
+    animation: none;
+    will-change: auto;
+  }
+}

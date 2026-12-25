@@ -422,33 +422,27 @@ function relativeLuminance(hex: string) {
   return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
 }
 
-export function resolveAppearance(appearance: Appearance) {
-  const theme = themeFor(appearance.theme);
-  const accent = hexPattern.test(appearance.accent_color)
-    ? appearance.accent_color
-    : theme.accent;
+export function cardTheme(appearance: Appearance): 'qard-light' | 'qard-dark' {
+  if (appearance.theme === 'qard-light' || appearance.theme === 'qard-dark')
+    return appearance.theme;
   const text = hexPattern.test(appearance.text_color)
     ? appearance.text_color
-    : theme.text;
-  const value = compatibleBackgroundValue(
-    appearance.background_type,
-    appearance.background_value,
-    appearance.theme,
-  );
-  const background =
-    appearance.background_type === 'image' && isValidBackground('image', value)
-      ? `url(${JSON.stringify(value)}) center / cover no-repeat`
-      : value || theme.bg;
-  const darkText = relativeLuminance(text) < 0.42;
+    : themeFor(appearance.theme).text;
+  return relativeLuminance(text) < 0.179 ? 'qard-light' : 'qard-dark';
+}
 
+/** The banner owns colour; the theme only changes the card's light/dark material. */
+export function resolveAppearance(appearance: Appearance) {
+  const light = cardTheme(appearance) === 'qard-light';
   return {
-    accent,
-    text,
-    background,
-    onAccent: relativeLuminance(accent) > 0.48 ? '#07111c' : '#ffffff',
-    surfaceRgb: darkText ? '242 245 247' : '3 10 23',
-    radius: theme.cardRadius,
-    opacity: theme.cardOpacity,
-    blur: theme.cardBlur,
+    accent: light ? 'var(--q-personal-accent)' : '#f7f9fc',
+    text: light ? '#252728' : '#f7f9fc',
+    background: 'var(--q-banner-gradient)',
+    onAccent: light ? '#ffffff' : 'var(--q-personal-accent)',
+    surface: light ? '#fafbfc' : 'var(--q-personal-card-ink, #1c252b)',
+    canvasText: '#f7f9fc',
+    radius: 30,
+    opacity: 1,
+    blur: 0,
   };
 }

@@ -1,7 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
-import { Check, Copy, Share2 } from 'lucide-react';
+import { useFeedback } from '@/components/qard/useFeedback';
+import * as motion from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
+import { Check, CircleAlert, Copy, Share2 } from 'lucide-react';
 export function ShareActions({
   url,
   published = true,
@@ -9,11 +11,7 @@ export function ShareActions({
   url: string;
   published?: boolean;
 }) {
-  const [feedback, setFeedback] = useState('');
-  function flash(message: string) {
-    setFeedback(message);
-    window.setTimeout(() => setFeedback(''), 1800);
-  }
+  const [feedback, flash] = useFeedback();
   async function share() {
     if (!published) return;
     try {
@@ -47,16 +45,46 @@ export function ShareActions({
   return (
     <div className="inline-actions">
       <button onClick={() => void copy()}>
-        <Copy size={16} /> Copier
+        <span className="copy-state-icon">
+          <AnimatePresence initial={false} mode="popLayout">
+            <motion.span
+              key={feedback === 'Lien copié' ? 'done' : 'copy'}
+              initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              transition={{ duration: 0.14 }}
+            >
+              {feedback === 'Lien copié' ? (
+                <Check size={16} />
+              ) : (
+                <Copy size={16} />
+              )}
+            </motion.span>
+          </AnimatePresence>
+        </span>{' '}
+        {feedback === 'Lien copié' ? 'Copié' : 'Copier'}
       </button>
       <button onClick={() => void share()}>
         <Share2 size={16} /> Partager
       </button>
-      {feedback && (
-        <output>
-          <Check size={14} /> {feedback}
-        </output>
-      )}
+      <AnimatePresence>
+        {feedback && (
+          <motion.output
+            className="share-feedback"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 5 }}
+            aria-live="polite"
+          >
+            {feedback.includes('impossible') ? (
+              <CircleAlert size={14} />
+            ) : (
+              <Check size={14} />
+            )}{' '}
+            {feedback}
+          </motion.output>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

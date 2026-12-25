@@ -1,3 +1,4 @@
+import { publicContacts } from './contacts';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
@@ -23,33 +24,31 @@ export const requireUser = cache(requireUserUncached);
 
 async function getCurrentQardUncached(): Promise<QardData> {
   const { supabase, userId } = await requireUser();
-  const { data: profile, error } = await supabase
+  const { data, error } = await supabase
     .from('qard_profiles')
-    .select('*')
+    .select('*, qard_social_links(*), qard_appearance(*)')
     .eq('user_id', userId)
-    .single();
-  if (error || !profile)
+    .single<
+      Profile & {
+        qard_social_links: SocialLink[];
+        qard_appearance: Appearance | Appearance[] | null;
+      }
+    >();
+  if (error || !data)
     throw new Error(
-      'Profil Qard introuvable. Applique la migration Supabase puis reconnecte-toi.',
+      'Impossible de charger votre Qard. Réessayez dans un instant.',
     );
-  const currentProfile = profile as Profile;
-  const [{ data: links }, { data: appearance }] = await Promise.all([
-    supabase
-      .from('qard_social_links')
-      .select('*')
-      .eq('profile_id', currentProfile.id)
-      .order('position'),
-    supabase
-      .from('qard_appearance')
-      .select('*')
-      .eq('profile_id', currentProfile.id)
-      .single(),
-  ]);
+  const { qard_social_links, qard_appearance, ...profile } = data;
+  const appearance = Array.isArray(qard_appearance)
+    ? qard_appearance[0]
+    : qard_appearance;
   if (!appearance) throw new Error('Apparence Qard introuvable.');
   return {
-    profile: currentProfile,
-    links: (links ?? []) as SocialLink[],
-    appearance: appearance as Appearance,
+    profile,
+    links: [...(qard_social_links ?? [])].sort(
+      (a, b) => a.position - b.position,
+    ),
+    appearance,
   };
 }
 
@@ -61,15 +60,24 @@ export async function getPublicQard(slug: string): Promise<QardData | null> {
   // while an authenticated owner can also preview their unpublished card.
   const profileFields =
     'id,slug,display_name,first_name,last_name,headline,bio,avatar_url,banner_url,company,job_title,location,email_public,phone_public,website,published,show_branding,created_at,updated_at';
+  // One RLS-protected round trip for the profile and both relations. No shared
+  // cache: an owner's unpublished preview must never leak to anonymous visitors.
+  const selection = `${profileFields},qard_social_links(*),qard_appearance(*)`;
+  type PublicRow = Omit<
+    Profile,
+    'user_id' | 'plan' | 'onboarding_completed' | 'qr_downloaded_at'
+  > & {
+    qard_social_links: SocialLink[];
+    qard_appearance: Appearance | Appearance[] | null;
+  };
   const initialProfile = await supabase
     .from('qard_profiles')
-    .select(profileFields)
+    .select(selection)
     .eq('slug', slug)
-    .maybeSingle();
-  let profile = initialProfile.data;
-  const profileError = initialProfile.error;
-  if (profileError) throw profileError;
-  if (!profile) {
+    .maybeSingle<PublicRow>();
+  let row = initialProfile.data;
+  if (initialProfile.error) throw initialProfile.error;
+  if (!row) {
     const { data: alias, error: aliasError } = await supabase
       .from('qard_slug_aliases')
       .select('profile_id')
@@ -79,14 +87,19 @@ export async function getPublicQard(slug: string): Promise<QardData | null> {
     if (alias) {
       const resolved = await supabase
         .from('qard_profiles')
-        .select(profileFields)
+        .select(selection)
         .eq('id', alias.profile_id)
-        .maybeSingle();
+        .maybeSingle<PublicRow>();
       if (resolved.error) throw resolved.error;
-      profile = resolved.data;
+      row = resolved.data;
     }
   }
-  if (!profile) return null;
+  if (!row) return null;
+  const { qard_social_links, qard_appearance, ...profile } = row;
+  const appearance = Array.isArray(qard_appearance)
+    ? qard_appearance[0]
+    : qard_appearance;
+  if (!appearance) return null;
   const publicProfile = {
     ...profile,
     user_id: '',
@@ -94,28 +107,18 @@ export async function getPublicQard(slug: string): Promise<QardData | null> {
     onboarding_completed: true,
     qr_downloaded_at: null,
   } satisfies Profile;
-  const [
-    { data: links, error: linksError },
-    { data: appearance, error: appearanceError },
-  ] = await Promise.all([
-    supabase
-      .from('qard_social_links')
-      .select('*')
-      .eq('profile_id', publicProfile.id)
-      .eq('enabled', true)
-      .order('position'),
-    supabase
-      .from('qard_appearance')
-      .select('*')
-      .eq('profile_id', publicProfile.id)
-      .single(),
-  ]);
-  if (linksError) throw linksError;
-  if (appearanceError) throw appearanceError;
-  if (!appearance) return null;
   return {
-    profile: publicProfile,
-    links: (links ?? []) as SocialLink[],
+    // Legacy values are projected into links before leaving the server. Hidden
+    // coordinates never reach the public payload or revive through a fallback.
+    profile: {
+      ...publicProfile,
+      email_public: null,
+      phone_public: null,
+      website: null,
+    },
+    links: publicContacts(publicProfile, qard_social_links ?? []).sort(
+      (a, b) => a.position - b.position,
+    ),
     appearance: appearance as Appearance,
   };
 }
