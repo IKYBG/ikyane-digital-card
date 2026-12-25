@@ -5,7 +5,7 @@
   overflow: hidden;
   pointer-events: none;
   contain: strict;
-  background: var(--q-personal-backdrop, #272b2c);
+  background: color-mix(in srgb, var(--q-personal-backdrop, #272b2c) 80%, #000);
 }
 
 /* Diffusion lives in the gradient itself, with no photograph, blur or RAF loop. */
@@ -18,10 +18,11 @@
   top: -25%;
   background: radial-gradient(
     ellipse at center,
-    var(--q-personal-ambient-light, #555b5d) 0%,
-    transparent 68%
+    var(--q-personal-ambient-glow, #707779) 0% 14%,
+    var(--q-personal-ambient-light, #555b5d) 38%,
+    transparent 72%
   );
-  animation: wander 23s cubic-bezier(0.45, 0, 0.55, 1) -8s infinite alternate;
+  animation: wander 12s cubic-bezier(0.45, 0, 0.55, 1) -4s infinite alternate;
 }
 
 .background .glow {
@@ -30,13 +31,14 @@
   top: 5%;
   background: radial-gradient(
     ellipse at center,
-    var(--q-personal-ambient-glow, #707779) 0%,
-    transparent 66%
+    var(--q-personal-ambient-glow, #707779) 0% 18%,
+    var(--q-personal-ambient-light, #555b5d) 42%,
+    transparent 74%
   );
-  opacity: 0.95;
+  opacity: 1;
   animation-name: breathe;
-  animation-duration: 31s;
-  animation-delay: -18s;
+  animation-duration: 17s;
+  animation-delay: -9s;
 }
 
 .background .drift {
@@ -44,50 +46,50 @@
   top: 52%;
   background: radial-gradient(
     ellipse at center,
-    var(--q-personal-ambient-light, #555b5d) 0%,
-    transparent 68%
+    var(--q-personal-ambient-light, #555b5d) 0% 24%,
+    transparent 72%
   );
-  opacity: 0.75;
-  animation-duration: 43s;
-  animation-delay: -27s;
+  opacity: 0.95;
+  animation-duration: 23s;
+  animation-delay: -14s;
   animation-direction: alternate-reverse;
 }
 
 @keyframes wander {
   0% {
-    transform: translate(-12%, -8%) scale(0.85);
+    transform: translate(-18%, -12%) scale(0.72);
   }
   32% {
-    transform: translate(18%, 9%) scale(1.18);
+    transform: translate(24%, 14%) scale(1.3);
   }
   68% {
-    transform: translate(-3%, 24%) scale(0.93);
+    transform: translate(-10%, 28%) scale(0.82);
   }
   100% {
-    transform: translate(22%, -5%) scale(1.12);
+    transform: translate(28%, -8%) scale(1.24);
   }
 }
 
 @keyframes breathe {
   0% {
-    transform: translate(10%, 12%) scale(1.12);
+    transform: translate(14%, 16%) scale(1.24);
   }
   43% {
-    transform: translate(-24%, -16%) scale(0.86);
+    transform: translate(-28%, -20%) scale(0.72);
   }
   100% {
-    transform: translate(-10%, 20%) scale(1.25);
+    transform: translate(-14%, 24%) scale(1.4);
   }
 }
 
 @media (max-width: 640px) {
   .background .light {
-    left: -36%;
+    left: -30%;
     top: -12%;
   }
   .background .glow {
-    right: -40%;
-    top: 14%;
+    right: -34%;
+    top: -4%;
   }
   .background .drift {
     display: none;
