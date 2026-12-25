@@ -139,7 +139,16 @@ html:has(dialog:modal) .qard-scene *::after {
   position: absolute;
   inset: 0;
   background: rgb(18 24 22 / 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   pointer-events: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .q-preview-veil {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgb(18 24 22 / 0.4);
+  }
 }
 .q-preview-dialog[data-surface-motion] > .q-dialog-content {
   position: relative;
