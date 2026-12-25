@@ -12,6 +12,7 @@ import { useCompactViewport } from '@/components/qard/useCompactViewport';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { CardOrnament } from '@/components/qard/CardOrnament';
 import { BannerScene } from '@/components/qard/BannerScene';
+import { LivingWave } from '@/components/qard/LivingWave';
 import { cardTheme } from '@/lib/qard/appearance';
 import { ornaments, ornamentId } from '@/lib/qard/ornaments';
 import { appearanceSchema } from '@/lib/qard/validation';
@@ -109,6 +110,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
 
   return (
     <div className={`qstyle-layout ${isMobile ? 'qstyle-canvas-layout' : ''}`}>
+      {!isMobile && <LivingWave className="qstyle-desktop-wave" />}
       {isMobile && (
         <aside
           className="qstyle-mobile-canvas"
@@ -117,7 +119,8 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           <LiveCardPreview data={preview} controllerRef={cardController} />
         </aside>
       )}
-      <div className="qstyle-controls">
+      <div className="qstyle-controls qstyle-paper q-paper-tail">
+        {isMobile && <LivingWave className="q-paper-wave" />}
         <section className="qstyle-studio qstyle-refined">
           <header className="qstyle-studio-head">
             <h2>Votre carte</h2>
