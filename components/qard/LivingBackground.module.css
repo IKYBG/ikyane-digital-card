@@ -1,0 +1,89 @@
+.background {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: var(--q-personal-backdrop, #272b2c);
+}
+
+/* Diffusion lives in the gradient itself, with no photograph, blur or RAF loop. */
+.background span {
+  position: absolute;
+  display: block;
+  inset: -28%;
+  background: radial-gradient(
+    ellipse at 25% 30%,
+    var(--q-personal-ambient-light, #414748),
+    transparent 64%
+  );
+  animation: wander 37s cubic-bezier(0.45, 0, 0.55, 1) -11s infinite alternate;
+}
+
+.background .glow {
+  background: radial-gradient(
+    ellipse at 76% 68%,
+    var(--q-personal-ambient-glow, #535a5b),
+    transparent 62%
+  );
+  opacity: 0.68;
+  animation-name: breathe;
+  animation-duration: 53s;
+  animation-delay: -29s;
+}
+
+.background .drift {
+  background: radial-gradient(
+    ellipse at 80% 18%,
+    var(--q-personal-ambient-light, #414748),
+    transparent 58%
+  );
+  opacity: 0.75;
+  animation-duration: 71s;
+  animation-delay: -43s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes wander {
+  0% {
+    transform: translate(-7%, -4%) scale(1);
+  }
+  32% {
+    transform: translate(4%, -2%) scale(1.08);
+  }
+  68% {
+    transform: translate(-2%, 6%) scale(0.96);
+  }
+  100% {
+    transform: translate(7%, 3%) scale(1.05);
+  }
+}
+
+@keyframes breathe {
+  0% {
+    transform: translate(4%, 3%) scale(1.06);
+  }
+  43% {
+    transform: translate(-5%, -4%) scale(0.94);
+  }
+  100% {
+    transform: translate(-3%, 5%) scale(1.12);
+  }
+}
+
+@media (max-width: 640px) {
+  .background .drift {
+    display: none;
+  }
+}
+
+:global(html[data-motion-paused='true']) .background span {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  .background span {
+    animation: none;
+  }
+}

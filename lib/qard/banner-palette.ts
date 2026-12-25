@@ -149,6 +149,8 @@ export function bannerTokens(
     '--q-personal-scene-deep': hsl(Math.min(50, s * 0.68), 15),
     '--q-personal-card-ink': hsl(Math.min(35, s * 0.5), 17),
     '--q-personal-backdrop': hsl(Math.min(48, s * 0.7), 20),
+    '--q-personal-ambient-light': hsl(Math.min(48, s * 0.7), 28),
+    '--q-personal-ambient-glow': hsl(Math.min(44, s * 0.65), 34),
     '--q-personal-accent': hsl(Math.min(42, s * 0.65), 24),
     '--q-personal-accent-soft': hsl(Math.min(26, s * 0.4), 94),
     '--q-personal-accent-border': hsl(Math.min(28, s * 0.45), 67),

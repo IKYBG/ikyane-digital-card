@@ -17,6 +17,24 @@ function hex(hsl: string) {
 }
 
 describe('banner palette', () => {
+  it('derives ambient light from the same banner hue with increasing lightness', () => {
+    for (const hue of [0, 130, 225, 300]) {
+      const tokens = bannerTokens(hue);
+      const values = [
+        '--q-personal-backdrop',
+        '--q-personal-ambient-light',
+        '--q-personal-ambient-glow',
+      ].map((key) => tokens[key].match(/[\d.]+/g)!.map(Number));
+      expect(values.every(([h]) => h === hue)).toBe(true);
+      expect(values[1][2]).toBeGreaterThan(values[0][2]);
+      expect(values[2][2]).toBeGreaterThan(values[1][2]);
+    }
+    expect(
+      bannerTokens({ hue: 0, saturation: 0, lightness: 0.5 })[
+        '--q-personal-ambient-light'
+      ],
+    ).toContain('0.00%');
+  });
   it('uses a substantial neighbouring banner hue for the atmosphere', () => {
     const blue = [30, 60, 170, 255];
     const cyan = [30, 170, 160, 255];

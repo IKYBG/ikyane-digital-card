@@ -9,6 +9,16 @@
   inherits: true;
   initial-value: #303638;
 }
+@property --q-personal-ambient-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #414748;
+}
+@property --q-personal-ambient-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #535a5b;
+}
 @property --q-personal-accent-soft {
   syntax: '<color>';
   inherits: true;
@@ -37,6 +47,8 @@
 }
 html {
   transition:
+    --q-personal-ambient-light 900ms ease,
+    --q-personal-ambient-glow 900ms ease,
     --q-personal-backdrop var(--q-palette-duration, 240ms)
       var(--q-palette-ease, cubic-bezier(0.22, 1, 0.36, 1)),
     --q-personal-accent var(--q-palette-duration, 240ms)
