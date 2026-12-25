@@ -183,6 +183,9 @@ export async function preparePreviewSurface(
           return;
         }
         if (cacheOnly) return;
+        // A different size or palette cannot reuse the detached texture.
+        // Release it before allocating the new surface on small devices.
+        releaseCache();
         const url = URL.createObjectURL(
           new Blob([key], { type: 'image/svg+xml' }),
         );

@@ -64,6 +64,34 @@
   font-size: 11px;
   font-weight: 400;
 }
+/* Identity and Style share the same quiet material and sliding capsule. */
+.profile-chapter-tabs.q-segmented-tabs,
+.dashboard-shell .qstyle-tabs.q-segmented-tabs {
+  padding: 5px;
+  gap: 2px;
+  background: #ededed49;
+  border: 1px solid #d8d8d833;
+  border-radius: 30px;
+}
+.profile-chapter-tabs.q-segmented-tabs button,
+.dashboard-shell .qstyle-tabs.q-segmented-tabs button {
+  min-height: 42px;
+  padding: 8px 6px;
+  border-radius: 24px;
+  background: transparent;
+  transition: color 160ms;
+}
+.q-segmented-tabs button[aria-selected='true'] {
+  background: transparent !important;
+  color: var(--q-ink);
+}
+.profile-chapter-selection.q-segmented-selection,
+.dashboard-shell .qstyle-selection.q-segmented-selection {
+  background: var(--q-paper);
+  box-shadow:
+    0 3px 6px #27272720,
+    inset 0 1px #fff;
+}
 .q-disclosure {
   overflow: hidden;
 }

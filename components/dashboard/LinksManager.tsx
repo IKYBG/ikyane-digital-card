@@ -15,7 +15,7 @@ import { LinkEditorSheet } from './LinkEditorSheet';
 import { findEditorPlatforms, overviewLinks } from '@/lib/qard/link-editor';
 import { useRouter } from 'next/navigation';
 import { useFeedback } from '@/components/qard/useFeedback';
-import { useState, useId, useRef, useEffect } from 'react';
+import { useState, useId, useRef, useEffect, useLayoutEffect } from 'react';
 import * as motion from 'motion/react-m';
 import {
   AnimatePresence,
@@ -474,6 +474,25 @@ export function LinksManager({
       reordering.current = false;
     }
   }
+  const paperTail = useRef<HTMLDivElement>(null);
+  const paperHeading = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const tail = paperTail.current;
+    const heading = paperHeading.current;
+    if (!tail || !heading) return;
+    // Follow the search field's real height, including wrapping or text zoom.
+    const measure = () => {
+      const edge =
+        heading.getBoundingClientRect().bottom -
+        tail.getBoundingClientRect().top +
+        6.5;
+      tail.style.setProperty('--links-paper-edge', `${edge}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(heading);
+    return () => observer.disconnect();
+  }, []);
   const data = { profile: legacyProfile, appearance, links };
   const visibleCount = publicContacts(legacyProfile, links).length;
   const displayed = overviewLinks(
@@ -684,24 +703,26 @@ export function LinksManager({
             </output>
           )}
         </section>
-        <div className="q-paper-tail links-paper-tail">
+        <div className="q-paper-tail links-paper-tail" ref={paperTail}>
           <LivingWave className="q-paper-wave" />
           <section
             className="links-card links-quick-add"
             data-workspace-arrival
             aria-labelledby={`${dndId}-quick`}
           >
-            <h2 id={`${dndId}-quick`}>Ajouter une plateforme</h2>
-            <label className="link-platform-search">
-              <Search size={20} />
-              <input
-                type="search"
-                value={catalogQuery}
-                onChange={(event) => setCatalogQuery(event.target.value)}
-                placeholder="Rechercher une plateforme"
-                aria-label="Rechercher une plateforme"
-              />
-            </label>
+            <header className="links-platform-heading" ref={paperHeading}>
+              <h2 id={`${dndId}-quick`}>Ajouter une plateforme</h2>
+              <label className="link-platform-search">
+                <Search size={20} />
+                <input
+                  type="search"
+                  value={catalogQuery}
+                  onChange={(event) => setCatalogQuery(event.target.value)}
+                  placeholder="Rechercher une plateforme"
+                  aria-label="Rechercher une plateforme"
+                />
+              </label>
+            </header>
             <div className="link-platform-grid">
               {quickPlatforms.map((item) => (
                 <PlatformTile

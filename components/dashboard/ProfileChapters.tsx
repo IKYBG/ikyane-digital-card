@@ -31,7 +31,7 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
         aria-label="Personnaliser les informations"
       >
         <div
-          className="profile-chapter-tabs"
+          className="profile-chapter-tabs q-segmented-tabs"
           role="tablist"
           aria-label="Rubriques du profil"
         >
@@ -63,7 +63,7 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
             >
               {active === index && (
                 <motion.span
-                  className="profile-chapter-selection"
+                  className="profile-chapter-selection q-segmented-selection"
                   layoutId={`${id}-selection`}
                   transition={reduced ? { duration: 0 } : qardMotion.spring}
                 />

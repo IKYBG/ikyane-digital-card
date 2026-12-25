@@ -172,8 +172,70 @@ html:has(dialog:modal) .qard-scene *::after {
   transition: none;
 }
 
-/* The material and contact shadow paint immediately. The costly lighting pass
-   is substituted with a prepared texture after entrance, never during it. */
-.q-preview-dialog[data-surface-motion] svg[data-ornament] [filter] {
+/* Prepare the final relief while hidden. If decoding fails, the original lit
+   vector is revealed once; a flat intermediate material is never displayed. */
+.q-preview-dialog[data-preparing] svg[data-ornament] [filter] {
   filter: none;
+}
+.q-preview-layout {
+  display: grid;
+  gap: 16px;
+}
+.q-preview-layout > .q-preview-surface.qard-banner-scene {
+  padding: max(20px, 8.5%);
+}
+.q-preview-layout .q-preview-branding {
+  justify-self: center;
+  padding: 4px 12px;
+  border: 1px solid #fff9;
+  border-radius: 99px;
+  background: #f8f8f5f0;
+  color: #303638;
+  font-size: 12px;
+  line-height: 18px;
+  text-decoration: none;
+}
+.q-preview-preparing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 12px 10px 18px;
+  border: 1px solid #fff9;
+  border-radius: 24px;
+  background: #f8f8f5;
+  color: #303638;
+  animation: preview-wait 160ms ease-out 200ms backwards;
+}
+.q-preview-preparing output {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.q-preview-preparing button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: #e9ece8;
+  cursor: pointer;
+}
+@keyframes preview-wait {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

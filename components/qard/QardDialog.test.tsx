@@ -42,6 +42,7 @@ function setup({
   surfaceReady = true,
   sheet = false,
   present = true,
+  prepareBeforeReveal = false,
 } = {}) {
   const frames = new Map<number, FrameRequestCallback>();
   let id = 0;
@@ -81,6 +82,7 @@ function setup({
     onClose: vi.fn(),
     surfaceMotion: surface,
     surfaceReady,
+    prepareBeforeReveal,
     sheetMotion: sheet,
     footer: sheet ? 'stationary dock' : undefined,
   }) as unknown as ReactElement<{
@@ -226,4 +228,65 @@ it('keeps the sheet host and its dock opaque while only the content exits', () =
   expect(content.props.exit.y).toBe(24);
   expect(footer).toBe('stationary dock');
   s.cleanup();
+});
+
+it('reveals the real preview only after its complete material is prepared', async () => {
+  let finish!: (restore: () => void) => void;
+  hooks.prepare.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const s = setup({ prepareBeforeReveal: true });
+  expect(s.props.animate).toMatchObject({ opacity: 0 });
+  s.paint();
+  s.paint();
+  expect(hooks.prepare).toHaveBeenCalledWith(
+    s.dialog,
+    expect.any(AbortSignal),
+    { cacheOnly: false },
+  );
+  expect(s.setShown).not.toHaveBeenCalled();
+  finish(() => {});
+  await Promise.resolve();
+  await Promise.resolve();
+  s.paint();
+  expect(s.setShown).toHaveBeenCalledWith(true);
+  // No second lighting pass can change the material after the entrance.
+  expect(hooks.effects[2]()).toBeUndefined();
+  s.cleanup();
+});
+
+it('also waits for the final material with reduced motion, without spatial movement', () => {
+  const s = setup({ prepareBeforeReveal: true, reduced: true });
+  expect(s.props.animate).toEqual({ opacity: 0, transform: 'none' });
+  s.cleanup();
+  const ready = setup({
+    prepareBeforeReveal: true,
+    reduced: true,
+    shown: true,
+  });
+  expect(ready.props.animate).toEqual({ opacity: 1 });
+  expect(ready.props.transition.duration).toBe(0);
+  ready.cleanup();
+});
+
+it('does not reveal a prepared preview after it has been closed', async () => {
+  let finish!: (restore: () => void) => void;
+  hooks.prepare.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const s = setup({ prepareBeforeReveal: true });
+  s.paint();
+  s.paint();
+  s.cleanup();
+  finish(() => {});
+  await Promise.resolve();
+  await Promise.resolve();
+  s.paint();
+  expect(s.setShown).not.toHaveBeenCalled();
 });

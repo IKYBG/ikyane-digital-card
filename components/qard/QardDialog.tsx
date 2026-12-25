@@ -5,6 +5,7 @@ import * as motion from 'motion/react-m';
 import { useReducedMotion, useIsPresent } from 'motion/react';
 import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 import { qardMotion } from '@/lib/qard/motion';
+import { Loader2, X } from 'lucide-react';
 
 /** A native modal retains focus, Escape and background inertness. */
 export function QardDialog({
@@ -16,6 +17,7 @@ export function QardDialog({
   modal = true,
   surfaceMotion = false,
   surfaceReady = true,
+  prepareBeforeReveal = false,
   sheetMotion = false,
   footer,
   style,
@@ -29,6 +31,7 @@ export function QardDialog({
   modal?: boolean;
   surfaceMotion?: boolean;
   surfaceReady?: boolean;
+  prepareBeforeReveal?: boolean;
   sheetMotion?: boolean;
   footer?: React.ReactNode;
   style?: React.CSSProperties;
@@ -39,6 +42,7 @@ export function QardDialog({
   const present = useIsPresent();
   const [shown, setShown] = useState(false);
   const [settled, setSettled] = useState(false);
+  const waitingForSurface = surfaceMotion && prepareBeforeReveal && !shown;
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -54,8 +58,8 @@ export function QardDialog({
       dialog?.focus({ preventScroll: true });
     } else dialog?.show();
     // showModal changes display/top-layer membership. Let the fully mounted
-    // card paint before starting its compositor animation (especially WebKit).
-    // Only reuse an existing texture here; never calculate lighting on click.
+    // card lay out before preparing its material (especially WebKit). The full
+    // preview stays hidden until its final relief is ready, including on reopen.
     let frame = 0;
     const preparation = new AbortController();
     if (surfaceMotion)
@@ -63,7 +67,7 @@ export function QardDialog({
         frame = requestAnimationFrame(() => {
           if (!dialog) return;
           void preparePreviewSurface(dialog, preparation.signal, {
-            cacheOnly: true,
+            cacheOnly: !prepareBeforeReveal,
           })
             .catch(() => {})
             .then(() => {
@@ -101,9 +105,10 @@ export function QardDialog({
       if (trigger?.isConnected && restoreFocus)
         trigger.focus({ preventScroll: true });
     };
-  }, [modal, id, surfaceMotion]);
+  }, [modal, id, surfaceMotion, prepareBeforeReveal]);
   useEffect(() => {
     if (
+      prepareBeforeReveal ||
       !surfaceMotion ||
       !surfaceReady ||
       (!settled && !reduced) ||
@@ -126,7 +131,7 @@ export function QardDialog({
       else window.clearTimeout(idle);
       preparation.abort();
     };
-  }, [surfaceMotion, surfaceReady, settled, reduced]);
+  }, [surfaceMotion, surfaceReady, settled, reduced, prepareBeforeReveal]);
   return createPortal(
     <>
       {!modal && (
@@ -143,6 +148,8 @@ export function QardDialog({
         ref={ref}
         data-closing={!present || undefined}
         data-surface-motion={surfaceMotion || undefined}
+        data-preparing={waitingForSurface || undefined}
+        aria-busy={waitingForSurface || undefined}
         data-transitioning={
           (surfaceMotion && !reduced && (!settled || !present)) || undefined
         }
@@ -181,23 +188,41 @@ export function QardDialog({
             />
             <motion.div
               className="q-dialog-content"
+              inert={waitingForSurface}
               initial={
-                surfaceMotion && !reduced
+                waitingForSurface
                   ? {
-                      opacity: 0.01,
-                      transform: 'translate3d(0, 12px, 0) scale(0.96)',
-                    }
-                  : { opacity: reduced ? 1 : 0 }
-              }
-              animate={
-                surfaceMotion && !reduced && !shown
-                  ? {
-                      opacity: 0.01,
-                      transform: 'translate3d(0, 12px, 0) scale(0.96)',
+                      opacity: 0,
+                      transform: reduced
+                        ? 'none'
+                        : 'translate3d(0, 12px, 0) scale(0.96)',
                     }
                   : surfaceMotion && !reduced
-                    ? { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
-                    : { opacity: 1 }
+                    ? {
+                        opacity: 0.01,
+                        transform: 'translate3d(0, 12px, 0) scale(0.96)',
+                      }
+                    : { opacity: reduced ? 1 : 0 }
+              }
+              animate={
+                waitingForSurface
+                  ? {
+                      opacity: 0,
+                      transform: reduced
+                        ? 'none'
+                        : 'translate3d(0, 12px, 0) scale(0.96)',
+                    }
+                  : surfaceMotion && !reduced && !shown
+                    ? {
+                        opacity: 0.01,
+                        transform: 'translate3d(0, 12px, 0) scale(0.96)',
+                      }
+                    : surfaceMotion && !reduced
+                      ? {
+                          opacity: 1,
+                          transform: 'translate3d(0, 0, 0) scale(1)',
+                        }
+                      : { opacity: 1 }
               }
               exit={
                 surfaceMotion && !reduced
@@ -225,6 +250,21 @@ export function QardDialog({
             >
               {children}
             </motion.div>
+            {waitingForSurface && (
+              <div className="q-preview-preparing">
+                <output>
+                  <Loader2 className="spin" size={18} />
+                  Préparation de votre carte…
+                </output>
+                <button
+                  type="button"
+                  aria-label="Fermer la préparation de l’aperçu"
+                  onClick={onClose}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            )}
           </>
         ) : sheetMotion ? (
           <>

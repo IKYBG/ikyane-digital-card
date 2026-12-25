@@ -2,6 +2,9 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, useId, useEffect } from 'react';
 import { HeightMotion } from './HeightMotion';
+import * as motion from 'motion/react-m';
+import { LazyMotion, domMax, useReducedMotion } from 'motion/react';
+import { qardMotion } from '@/lib/qard/motion';
 import { LiveCardPreview } from './LiveCardPreview';
 import { Check, ChevronDown, ChevronUp, Palette, Layers2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -19,6 +22,7 @@ const styleSections = ['motif', 'theme'] as const;
 
 export function AppearanceEditor({ data }: { data: QardData }) {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [appearance, setAppearance] = useState(data.appearance);
   const [status, setStatus] = useState('');
   const [section, setSection] = useState<'theme' | 'motif'>('motif');
@@ -137,49 +141,58 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               </button>
             )}
           </header>
-          <div
-            className="qstyle-tabs"
-            role="tablist"
-            aria-label="Style de la carte"
-          >
-            {styleSections.map((id, i) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`${uid}-${id}`}
-                aria-selected={section === id}
-                aria-controls={`${uid}-panel`}
-                tabIndex={section === id ? 0 : -1}
-                className={section === id ? 'active' : ''}
-                onClick={() => setSection(id)}
-                onKeyDown={(event) => {
-                  if (
-                    ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-                      event.key,
-                    )
-                  ) {
-                    event.preventDefault();
-                    const next =
-                      event.key === 'Home'
-                        ? styleSections[0]
-                        : event.key === 'End'
-                          ? styleSections[styleSections.length - 1]
-                          : styleSections[(i + 1) % styleSections.length];
-                    setSection(next);
-                    document.getElementById(`${uid}-${next}`)?.focus();
-                  }
-                }}
-              >
-                {id === 'theme' ? (
-                  <Palette size={18} />
-                ) : (
-                  <Layers2 size={18} strokeWidth={1.7} />
-                )}
-                {id === 'theme' ? 'Thème' : 'Motif'}
-              </button>
-            ))}
-          </div>
+          <LazyMotion features={domMax}>
+            <div
+              className="qstyle-tabs q-segmented-tabs"
+              role="tablist"
+              aria-label="Style de la carte"
+            >
+              {styleSections.map((id, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`${uid}-${id}`}
+                  aria-selected={section === id}
+                  aria-controls={`${uid}-panel`}
+                  tabIndex={section === id ? 0 : -1}
+                  className={section === id ? 'active' : ''}
+                  onClick={() => setSection(id)}
+                  onKeyDown={(event) => {
+                    if (
+                      ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                        event.key,
+                      )
+                    ) {
+                      event.preventDefault();
+                      const next =
+                        event.key === 'Home'
+                          ? styleSections[0]
+                          : event.key === 'End'
+                            ? styleSections[styleSections.length - 1]
+                            : styleSections[(i + 1) % styleSections.length];
+                      setSection(next);
+                      document.getElementById(`${uid}-${next}`)?.focus();
+                    }
+                  }}
+                >
+                  {section === id && (
+                    <motion.span
+                      className="qstyle-selection q-segmented-selection"
+                      layoutId={`${uid}-style-selection`}
+                      transition={reduced ? { duration: 0 } : qardMotion.spring}
+                    />
+                  )}
+                  {id === 'theme' ? (
+                    <Palette size={18} />
+                  ) : (
+                    <Layers2 size={18} strokeWidth={1.7} />
+                  )}
+                  <span>{id === 'theme' ? 'Thème' : 'Motif'}</span>
+                </button>
+              ))}
+            </div>
+          </LazyMotion>
           <HeightMotion>
             <div
               key={section}

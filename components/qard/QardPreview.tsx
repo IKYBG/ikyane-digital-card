@@ -60,6 +60,7 @@ export const QardPreview = memo(function QardPreview({
   focusLinkId,
   controllerRef,
   previewOnly = false,
+  modalPreview = false,
   onSideChange,
 }: {
   data: QardData;
@@ -70,6 +71,7 @@ export const QardPreview = memo(function QardPreview({
   focusLinkId?: string;
   controllerRef?: Ref<CardPreviewController>;
   previewOnly?: boolean;
+  modalPreview?: boolean;
   onSideChange?: (side: 'front' | 'back') => void;
 }) {
   const { profile, appearance } = data;
@@ -303,6 +305,7 @@ export const QardPreview = memo(function QardPreview({
   return (
     <motion.article
       initial={
+        modalPreview ||
         publicView ||
         reducedMotion ||
         !appearance.animation_enabled ||
@@ -616,7 +619,7 @@ export const QardPreview = memo(function QardPreview({
           </pre>
         </details>
       )}
-      {profile.show_branding && (
+      {profile.show_branding && !modalPreview && (
         <a className={styles.branding} href="/">
           Créé avec <b>Qard</b>
         </a>

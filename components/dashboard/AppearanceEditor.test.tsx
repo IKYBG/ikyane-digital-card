@@ -29,6 +29,10 @@ vi.mock('react', async (original) => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: h.refresh }),
 }));
+vi.mock('motion/react', async (original) => ({
+  ...(await original<typeof import('motion/react')>()),
+  useReducedMotion: () => false,
+}));
 vi.mock('@/components/qard/useCompactViewport', () => ({
   useCompactViewport: () => true,
 }));

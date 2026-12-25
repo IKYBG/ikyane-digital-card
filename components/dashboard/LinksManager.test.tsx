@@ -27,6 +27,7 @@ vi.mock('react', async (original) => ({
   },
   useRef: (v: unknown) => (h.refs[h.r++] ??= { current: v }),
   useEffect: () => {},
+  useLayoutEffect: () => {},
   useId: () => 'test',
 }));
 vi.mock('motion/react', async (original) => ({

@@ -201,7 +201,15 @@ it('does not reuse lighting after the palette or geometry changes', async () => 
   const second = new AbortController();
   await preparePreviewSurface(s.root, second.signal, { cacheOnly: true });
   expect(s.svg.after).toHaveBeenCalledOnce();
+  expect(s.canvas.width).toBeGreaterThan(0);
+  // Inspect the old surface at allocation time, before the fixture reuses it.
+  const allocate = vi.fn(() => {
+    expect(s.canvas.width).toBe(0);
+    return s.canvas;
+  });
+  vi.stubGlobal('document', { createElement: allocate });
   await preparePreviewSurface(s.root, second.signal);
+  expect(allocate).toHaveBeenCalledOnce();
   expect(s.revoke).toHaveBeenCalledTimes(2);
   second.abort();
 });

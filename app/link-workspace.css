@@ -1116,6 +1116,15 @@ body:has(.links-success-receipt) .links-paper-tail {
 .q-menu-error {
   color: #973e32;
 }
+.links-platform-heading {
+  display: flow-root;
+}
+.links-paper-tail::before {
+  top: calc(var(--links-paper-edge, 104px) + 15px);
+}
+.links-paper-tail > .q-paper-wave {
+  top: calc(var(--links-paper-edge, 104px) - 16px);
+}
 @media (max-width: 1000px) {
   .dashboard-shell:has(.links-workspace, .q-menu-page) {
     display: flex;

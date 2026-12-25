@@ -1,12 +1,14 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Eye, X } from 'lucide-react';
+import { Eye, X, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 import { QardDialog } from './QardDialog';
 import { BannerScene } from './BannerScene';
 import type { BannerColour } from '@/lib/qard/banner-palette';
-import { cachedBannerColour, sampleBanner } from '@/lib/qard/banner-sample';
-import { cachedTrace, loadTrace } from '@/lib/qard/ornament-traces';
+import { sampleBanner } from '@/lib/qard/banner-sample';
+import { loadTrace } from '@/lib/qard/ornament-traces';
+import { preparePreviewAssets } from '@/lib/qard/preview-assets';
 import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
 // Keep the resolved component, not a second lazy wrapper that can suspend on
@@ -34,26 +36,26 @@ export function QardPreviewDialog({
   const [open, setOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [readyMotif, setReadyMotif] = useState<string>();
   const motif = ornamentId(data.appearance.ornament);
-  const surfaceReady =
-    motif === 'none' || readyMotif === motif || !!cachedTrace(motif);
   const [initialColour, setInitialColour] = useState<BannerColour | null>();
   const mounted = useRef(true);
+  const attempt = useRef(0);
+  const opening = useRef(false);
+  const invalidateOpening = useCallback(() => {
+    attempt.current++;
+    opening.current = false;
+  }, []);
   const [Preview, setPreview] = useState<typeof readyPreview>(
     () => readyPreview,
   );
   const warmPreview = useCallback(() => {
-    // Palette sampling is optional work, never a gate on opening the dialog.
-    if (data.profile.banner_url)
-      void sampleBanner(data.profile.banner_url).catch(() => {});
-    if (motif !== 'none')
-      void loadTrace(motif)
-        .then(() => {
-          if (mounted.current) setReadyMotif(motif);
-        })
-        .catch(() => {});
-    return loadPreview();
+    return preparePreviewAssets(
+      loadPreview(),
+      motif === 'none' ? Promise.resolve() : loadTrace(motif),
+      data.profile.banner_url
+        ? sampleBanner(data.profile.banner_url).catch(() => null)
+        : Promise.resolve(null),
+    );
   }, [motif, data.profile.banner_url]);
   const prepare = useCallback(() => {
     void warmPreview().catch(() => {});
@@ -64,27 +66,30 @@ export function QardPreviewDialog({
     const timer = setTimeout(prepare, 600);
     return () => {
       mounted.current = false;
+      invalidateOpening();
       clearTimeout(timer);
     };
-  }, [prepare]);
+  }, [prepare, invalidateOpening]);
   const showPreview = async () => {
+    if (opening.current) return;
+    opening.current = true;
+    const current = ++attempt.current;
     setPreparing(true);
     setFailed(false);
     try {
-      const Component = await warmPreview();
-      if (mounted.current) {
+      const { Component, initialColour } = await warmPreview();
+      if (mounted.current && current === attempt.current) {
         setPreview(() => Component);
-        setInitialColour(
-          data.profile.banner_url
-            ? cachedBannerColour(data.profile.banner_url)
-            : null,
-        );
+        setInitialColour(initialColour);
         setOpen(true);
       }
     } catch {
-      if (mounted.current) setFailed(true);
+      if (mounted.current && current === attempt.current) setFailed(true);
     } finally {
-      if (mounted.current) setPreparing(false);
+      if (mounted.current && current === attempt.current) {
+        opening.current = false;
+        setPreparing(false);
+      }
     }
   };
   return (
@@ -102,7 +107,12 @@ export function QardPreviewDialog({
       >
         {children ?? (
           <>
-            {label} <Eye size={18} strokeWidth={1.7} />
+            {label}{' '}
+            {preparing ? (
+              <Loader2 className="spin" size={18} />
+            ) : (
+              <Eye size={18} strokeWidth={1.7} />
+            )}
           </>
         )}
       </button>
@@ -113,10 +123,10 @@ export function QardPreviewDialog({
             label="Aperçu de ma Qard"
             className="q-preview-dialog"
             surfaceMotion
-            surfaceReady={surfaceReady}
+            prepareBeforeReveal
             onClose={() => setOpen(false)}
           >
-            <div>
+            <div className="q-preview-layout">
               <BannerScene
                 banner={data.profile.banner_url}
                 initialColour={initialColour}
@@ -134,8 +144,14 @@ export function QardPreviewDialog({
                   data={data}
                   initialSide={initialSide}
                   focusLinkId={focusLinkId}
+                  modalPreview
                 />
               </BannerScene>
+              {data.profile.show_branding && (
+                <Link className="q-preview-branding" href="/">
+                  Créé avec <b>Qard</b>
+                </Link>
+              )}
             </div>
           </QardDialog>
         )}
