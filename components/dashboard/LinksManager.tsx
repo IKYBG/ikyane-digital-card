@@ -482,10 +482,16 @@ export function LinksManager({
     if (!tail || !heading) return;
     // Follow the search field's real height, including wrapping or text zoom.
     const measure = () => {
-      const edge =
-        heading.getBoundingClientRect().bottom -
-        tail.getBoundingClientRect().top +
-        6.5;
+      // Layout offsets exclude the arrival slide: reading painted rectangles
+      // could permanently retain its temporary vertical displacement.
+      let edge = heading.offsetHeight + 6.5;
+      let node: HTMLElement | null = heading;
+      while (node && node !== tail) {
+        edge += node.offsetTop;
+        const parent = node.offsetParent as HTMLElement | null;
+        if (parent && parent !== tail) edge += parent.clientTop;
+        node = parent;
+      }
       tail.style.setProperty('--links-paper-edge', `${edge}px`);
     };
     measure();
