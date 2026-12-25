@@ -29,7 +29,6 @@ import { profileSchema, socialLinkSchema } from '@/lib/qard/validation';
 import type { QardData, SocialLink } from '@/types/database';
 import { normalizeSocialUrl } from '@/lib/qard/social';
 import { MediaUploader } from './MediaUploader';
-import { BANNER_BACKGROUND_EVENT } from '@/components/qard/BannerBackground';
 import { z } from 'zod';
 
 const QardPreview = dynamic(
@@ -327,9 +326,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
     }
 
     setStatus('saved');
-    if (field === 'banner_url') {
-      window.dispatchEvent(new CustomEvent(BANNER_BACKGROUND_EVENT, { detail: nextValue }));
-    }
   }
 
   function advanceGuide() {
