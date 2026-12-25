@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { ProfileChapters } from './ProfileChapters';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { SurfaceLight } from '@/components/qard/SurfaceLight';
@@ -27,13 +28,12 @@ import {
   Globe2,
   Save,
   SlidersHorizontal,
-  X,
 } from 'lucide-react';
 import { BannerScene } from '@/components/qard/BannerScene';
 import { createClient } from '@/lib/supabase/client';
-import { profileSchema, socialLinkSchema } from '@/lib/qard/validation';
-import type { QardData, SocialLink } from '@/types/database';
-import { normalizeSocialUrl } from '@/lib/qard/social';
+import { profileSchema } from '@/lib/qard/validation';
+import type { QardData } from '@/types/database';
+import { publicContacts } from '@/lib/qard/contacts';
 import { MediaUploader } from './MediaUploader';
 import { z } from 'zod';
 
@@ -51,65 +51,6 @@ const QardPreview = dynamic(
 );
 
 type Values = z.infer<typeof profileSchema>;
-const mobileQuestions = [
-  {
-    kind: 'profile',
-    field: 'email_public',
-    label: 'Email public',
-    placeholder: 'vous@exemple.fr',
-    type: 'email',
-  },
-  {
-    kind: 'profile',
-    field: 'phone_public',
-    label: 'Téléphone',
-    placeholder: '+33 6 00 00 00 00',
-    type: 'tel',
-  },
-  {
-    kind: 'profile',
-    field: 'website',
-    label: 'Site web',
-    placeholder: 'https://votresite.fr',
-    type: 'url',
-  },
-  {
-    kind: 'social',
-    field: 'instagram',
-    label: 'Instagram',
-    placeholder: '@votrecompte',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'snapchat',
-    label: 'Snapchat',
-    placeholder: 'votrecompte',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'tiktok',
-    label: 'TikTok',
-    placeholder: '@votrecompte',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'discord',
-    label: 'Discord',
-    placeholder: 'votre.pseudo',
-    type: 'text',
-  },
-  {
-    kind: 'social',
-    field: 'github',
-    label: 'GitHub',
-    placeholder: 'votrecompte',
-    type: 'text',
-  },
-] as const;
-
 function subscribeToMobileViewport(onChange: () => void) {
   const query = window.matchMedia('(max-width: 1000px)');
   query.addEventListener('change', onChange);
@@ -126,9 +67,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const [showBanner, setShowBanner] = useState(data.appearance.show_banner);
   const router = useRouter();
   const [status, setStatus] = useState<
-    'idle' | 'dirty' | 'saving' | 'saved' | 'error'
+    'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'invalid'
   >('idle');
-  const [links, setLinks] = useState(data.links);
+  const links = data.links;
   const isMobile = useSyncExternalStore(
     subscribeToMobileViewport,
     getMobileViewport,
@@ -138,20 +79,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
     null,
   );
   const previewVisible = previewPreference ?? !isMobile;
-  const [guideOpen, setGuideOpen] = useState(false);
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [questionAnswer, setQuestionAnswer] = useState('');
-  const [guideBusy, setGuideBusy] = useState(false);
-  const [guideCompleted, setGuideCompleted] = useState(
-    Boolean(
-      data.profile.email_public?.trim() ||
-      data.profile.phone_public?.trim() ||
-      data.profile.website?.trim() ||
-      data.links.some((link) => link.enabled),
-    ),
-  );
-  const [guideError, setGuideError] = useState('');
-  const guideRef = useRef<HTMLDialogElement>(null);
+  const hasEdited = useRef(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const saveRevision = useRef(0);
   const lastQueuedProfile = useRef('');
@@ -160,9 +88,18 @@ export function ProfileEditor({ data }: { data: QardData }) {
     control,
     getValues,
     setValue,
+    setError,
+    clearErrors,
     formState: { errors, isDirty },
   } = useForm<Values>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodResolver(
+      profileSchema.omit({
+        email_public: true,
+        phone_public: true,
+        website: true,
+      }),
+    ),
+    mode: 'onChange',
     defaultValues: {
       display_name: data.profile.display_name,
       first_name: data.profile.first_name ?? '',
@@ -185,24 +122,27 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const values = useWatch({ control }) as Values;
   const deferredValues = useDeferredValue(values);
   const deferredLinks = useDeferredValue(links);
-  const hasConfiguredQard = guideCompleted;
-  const currentQuestion = mobileQuestions[questionIndex];
+  const hasConfiguredQard = publicContacts(data.profile, data.links).length > 0;
   const persistProfileValues = useCallback(
     async (nextValues: Values) => {
-      const payload = Object.fromEntries(
-        (
-          Object.entries(profileSchema.shape) as Array<
-            [keyof Values, z.ZodType]
-          >
-        ).flatMap(([key, schema]) => {
-          const parsedField = schema.safeParse(nextValues[key]);
-          return parsedField.success ? [[key, parsedField.data]] : [];
-        }),
-      ) as Partial<Values>;
-      if (Object.keys(payload).length === 0) {
-        setStatus('error');
+      const parsed = profileSchema
+        .omit({ email_public: true, phone_public: true, website: true })
+        .safeParse(nextValues);
+      if (!parsed.success) {
+        // Invalidate queued snapshots immediately: an older request cannot label
+        // a rejected visible draft as saved when it eventually completes.
+        saveRevision.current++;
+        lastQueuedProfile.current = '';
+        for (const issue of parsed.error.issues) {
+          const field = issue.path[0] as keyof Values;
+          if (field)
+            setError(field, { type: 'validate', message: issue.message });
+        }
+        setStatus('invalid');
         return;
       }
+      clearErrors();
+      const payload = parsed.data;
       const signature = JSON.stringify(payload);
       if (signature === lastQueuedProfile.current) return;
       lastQueuedProfile.current = signature;
@@ -233,34 +173,10 @@ export function ProfileEditor({ data }: { data: QardData }) {
         });
       await saveQueue.current;
     },
-    [data.profile.id, router],
+    [data.profile.id, router, setError, clearErrors],
   );
   useEffect(() => {
-    if (!guideOpen || !guideRef.current) return;
-    const dialog = guideRef.current;
-    dialog.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const viewport = window.visualViewport;
-    const updateViewport = () => {
-      dialog.style.setProperty(
-        '--guide-height',
-        `${viewport?.height ?? window.innerHeight}px`,
-      );
-      dialog.style.setProperty('--guide-top', `${viewport?.offsetTop ?? 0}px`);
-    };
-    updateViewport();
-    viewport?.addEventListener('resize', updateViewport);
-    viewport?.addEventListener('scroll', updateViewport);
-    return () => {
-      viewport?.removeEventListener('resize', updateViewport);
-      viewport?.removeEventListener('scroll', updateViewport);
-      document.body.style.overflow = previousOverflow;
-      if (dialog.open) dialog.close();
-    };
-  }, [guideOpen]);
-  useEffect(() => {
-    if (!isDirty) return;
+    if (!hasEdited.current) return;
     const timer = window.setTimeout(() => {
       void persistProfileValues(values);
     }, 650);
@@ -325,120 +241,14 @@ export function ProfileEditor({ data }: { data: QardData }) {
       setShowBanner(true);
     }
 
-    setStatus('saved');
+    setStatus(
+      profileSchema
+        .omit({ email_public: true, phone_public: true, website: true })
+        .safeParse(getValues()).success
+        ? 'saved'
+        : 'invalid',
+    );
     router.refresh();
-  }
-
-  function advanceGuide() {
-    setGuideError('');
-    if (questionIndex === mobileQuestions.length - 1) {
-      setGuideCompleted(
-        Boolean(
-          getValues('email_public') ||
-          getValues('phone_public') ||
-          getValues('website') ||
-          links.some((link) => link.enabled),
-        ),
-      );
-      setGuideOpen(false);
-      setQuestionIndex(0);
-      return;
-    }
-    const nextIndex = questionIndex + 1;
-    const nextQuestion = mobileQuestions[nextIndex];
-    setQuestionIndex(nextIndex);
-    if (nextQuestion.kind === 'profile') {
-      setQuestionAnswer(
-        String(getValues(nextQuestion.field as keyof Values) ?? ''),
-      );
-    } else {
-      const existing = links.find(
-        (link) => link.platform === nextQuestion.field,
-      );
-      setQuestionAnswer(existing?.username ?? '');
-    }
-  }
-
-  async function saveGuideAnswer() {
-    if (guideBusy) return;
-    setGuideError('');
-    const answer = questionAnswer.trim();
-    if (!answer) return advanceGuide();
-    if (currentQuestion.kind === 'profile') {
-      const parsed =
-        profileSchema.shape[currentQuestion.field].safeParse(answer);
-      if (!parsed.success) {
-        setGuideError(
-          parsed.error.issues[0]?.message ?? 'Vérifiez cette information.',
-        );
-        return;
-      }
-      setValue(currentQuestion.field, answer, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-      advanceGuide();
-      return;
-    }
-    setGuideBusy(true);
-    try {
-      const supabase = createClient();
-      const existing = links.find(
-        (link) => link.platform === currentQuestion.field,
-      );
-      const payload = {
-        platform: currentQuestion.field,
-        label: existing?.label ?? '',
-        url: normalizeSocialUrl(currentQuestion.field, answer),
-        username:
-          answer.trim().length <= 80 ? answer.trim().replace(/^@/, '') : '',
-        enabled: existing?.enabled ?? true,
-      };
-      const parsedLink = socialLinkSchema.safeParse(payload);
-      if (!parsedLink.success) {
-        setGuideBusy(false);
-        setGuideError('Vérifiez cet identifiant.');
-        return;
-      }
-      const request = existing
-        ? supabase
-            .from('qard_social_links')
-            .update(parsedLink.data)
-            .eq('id', existing.id)
-            .select()
-            .single()
-        : supabase
-            .from('qard_social_links')
-            .insert({
-              ...parsedLink.data,
-              profile_id: data.profile.id,
-              position: links.length,
-            })
-            .select()
-            .single();
-      const { data: saved, error } = await request;
-      setGuideBusy(false);
-      if (error || !saved) {
-        setStatus('error');
-        setGuideError(
-          'Enregistrement impossible. Réessayez sans quitter cette étape.',
-        );
-        return;
-      }
-      router.refresh();
-      setLinks((current) =>
-        existing
-          ? current.map((link) =>
-              link.id === existing.id ? (saved as SocialLink) : link,
-            )
-          : [...current, saved as SocialLink],
-      );
-      advanceGuide();
-    } catch {
-      setGuideError('Connexion interrompue. Réessayez dans un instant.');
-    } finally {
-      setGuideBusy(false);
-    }
   }
 
   return (
@@ -448,17 +258,12 @@ export function ProfileEditor({ data }: { data: QardData }) {
           className={`mobile-card-controls${hasConfiguredQard ? ' configured' : ''}`}
         >
           {!hasConfiguredQard && (
-            <button
-              type="button"
+            <Link
+              href="/dashboard/links"
               className="button mobile-configure-button"
-              onClick={() => {
-                setQuestionIndex(0);
-                setQuestionAnswer(String(getValues('email_public') ?? ''));
-                setGuideOpen(true);
-              }}
             >
-              <SlidersHorizontal size={17} /> Configurer ma Qard
-            </button>
+              <SlidersHorizontal size={17} /> Ajouter mes contacts
+            </Link>
           )}
           <button
             type="button"
@@ -479,10 +284,12 @@ export function ProfileEditor({ data }: { data: QardData }) {
               event.target.type === 'file'
             )
               return;
+            hasEdited.current = true;
+            saveRevision.current++;
             setStatus('dirty');
           }}
           onBlurCapture={() => {
-            if (isDirty) void persistProfileValues(getValues());
+            if (hasEdited.current) void persistProfileValues(getValues());
           }}
         >
           <header className="q-identity-head" data-workspace-arrival>
@@ -500,6 +307,8 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <>
                   <Check size={14} /> Enregistré
                 </>
+              ) : status === 'invalid' ? (
+                'À corriger · saisie conservée'
               ) : status === 'error' ? (
                 <>
                   Erreur d’enregistrement
@@ -560,10 +369,20 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <UserRound />
                 <span>
                   Nom affiché
-                  <input {...register('display_name')} />
-                  {errors.display_name && (
-                    <small role="alert">{errors.display_name.message}</small>
-                  )}
+                  <input
+                    {...register('display_name')}
+                    aria-invalid={Boolean(errors.display_name)}
+                    aria-describedby="identity-display_name-hint"
+                  />
+                  <small
+                    id="identity-display_name-hint"
+                    className={
+                      errors.display_name ? 'field-error' : 'field-hint'
+                    }
+                  >
+                    {errors.display_name?.message ??
+                      `${values.display_name?.length ?? 0} / 80`}
+                  </small>
                 </span>
                 <Pencil size={19} />
               </label>
@@ -573,8 +392,17 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   Activité
                   <input
                     {...register('headline')}
+                    aria-invalid={Boolean(errors.headline)}
+                    aria-describedby="identity-headline-hint"
                     placeholder="Votre activité"
                   />
+                  <small
+                    id="identity-headline-hint"
+                    className={errors.headline ? 'field-error' : 'field-hint'}
+                  >
+                    {errors.headline?.message ??
+                      `${values.headline?.length ?? 0} / 120`}
+                  </small>
                 </span>
                 <Pencil size={19} />
               </label>
@@ -588,7 +416,18 @@ export function ProfileEditor({ data }: { data: QardData }) {
                       type="text"
                       placeholder="Votre prénom"
                       {...register('first_name')}
+                      aria-invalid={Boolean(errors.first_name)}
+                      aria-describedby="identity-first_name-hint"
                     />
+                    <small
+                      id="identity-first_name-hint"
+                      className={
+                        errors.first_name ? 'field-error' : 'field-hint'
+                      }
+                    >
+                      {errors.first_name?.message ??
+                        `${values.first_name?.length ?? 0} / 60`}
+                    </small>
                   </label>
                   <label>
                     Nom
@@ -596,7 +435,18 @@ export function ProfileEditor({ data }: { data: QardData }) {
                       type="text"
                       placeholder="Votre nom"
                       {...register('last_name')}
+                      aria-invalid={Boolean(errors.last_name)}
+                      aria-describedby="identity-last_name-hint"
                     />
+                    <small
+                      id="identity-last_name-hint"
+                      className={
+                        errors.last_name ? 'field-error' : 'field-hint'
+                      }
+                    >
+                      {errors.last_name?.message ??
+                        `${values.last_name?.length ?? 0} / 60`}
+                    </small>
                   </label>
                 </div>
                 <label>
@@ -605,7 +455,16 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     placeholder="Votre métier"
                     autoComplete="organization-title"
                     {...register('job_title')}
+                    aria-invalid={Boolean(errors.job_title)}
+                    aria-describedby="identity-job_title-hint"
                   />
+                  <small
+                    id="identity-job_title-hint"
+                    className={errors.job_title ? 'field-error' : 'field-hint'}
+                  >
+                    {errors.job_title?.message ??
+                      `${values.job_title?.length ?? 0} / 100`}
+                  </small>
                 </label>
               </>
               <>
@@ -615,7 +474,16 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     placeholder="Votre entreprise ou école"
                     autoComplete="organization"
                     {...register('company')}
+                    aria-invalid={Boolean(errors.company)}
+                    aria-describedby="identity-company-hint"
                   />
+                  <small
+                    id="identity-company-hint"
+                    className={errors.company ? 'field-error' : 'field-hint'}
+                  >
+                    {errors.company?.message ??
+                      `${values.company?.length ?? 0} / 100`}
+                  </small>
                 </label>
                 <label>
                   Localisation
@@ -623,7 +491,16 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     placeholder="Votre ville"
                     autoComplete="address-level2"
                     {...register('location')}
+                    aria-invalid={Boolean(errors.location)}
+                    aria-describedby="identity-location-hint"
                   />
+                  <small
+                    id="identity-location-hint"
+                    className={errors.location ? 'field-error' : 'field-hint'}
+                  >
+                    {errors.location?.message ??
+                      `${values.location?.length ?? 0} / 100`}
+                  </small>
                 </label>
                 <label>
                   Quelques mots sur vous
@@ -631,42 +508,28 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     rows={3}
                     placeholder="Ce qui vous anime, ce que vous aimeriez partager…"
                     {...register('bio')}
+                    aria-invalid={Boolean(errors.bio)}
+                    aria-describedby="identity-bio-hint"
                   />
+                  <small
+                    id="identity-bio-hint"
+                    className={errors.bio ? 'field-error' : 'field-hint'}
+                  >
+                    {errors.bio?.message ?? `${values.bio?.length ?? 0} / 420`}
+                  </small>
                 </label>
               </>
               <>
-                <label>
-                  Email public
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    placeholder="vous@exemple.fr"
-                    {...register('email_public')}
-                  />
-                  {errors.email_public && (
-                    <small role="alert">{errors.email_public.message}</small>
-                  )}
-                </label>
-                <label>
-                  Téléphone
-                  <input
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="Votre numéro"
-                    {...register('phone_public')}
-                  />
-                </label>
-                <label>
-                  Site web
-                  <input
-                    type="url"
-                    placeholder="https://…"
-                    {...register('website')}
-                  />
-                  {errors.website && (
-                    <small role="alert">{errors.website.message}</small>
-                  )}
-                </label>
+                <div className="identity-contact-guide">
+                  <h3>Vos contacts, au même endroit</h3>
+                  <p>
+                    Ajoutez, modifiez ou masquez vos coordonnées et réseaux dans
+                    Liens. Ils apparaissent directement sur votre carte.
+                  </p>
+                  <Link href="/dashboard/links" className="button">
+                    Gérer mes contacts <ChevronRight size={17} />
+                  </Link>
+                </div>
               </>
             </ProfileChapters>
             <details className="editor-section profile-form-section publication-section">
@@ -723,77 +586,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
           {previewVisible && <QardPreview data={preview} compact />}
         </BannerScene>
       </aside>
-      {guideOpen && (
-        <dialog
-          ref={guideRef}
-          className="mobile-guide"
-          aria-labelledby="mobile-guide-title"
-          onCancel={(event) => {
-            event.preventDefault();
-            setGuideOpen(false);
-          }}
-        >
-          <div className="mobile-guide-sheet">
-            <header>
-              <span>
-                {questionIndex + 1} / {mobileQuestions.length}
-              </span>
-              <button
-                type="button"
-                onClick={() => setGuideOpen(false)}
-                aria-label="Arrêter la configuration"
-                autoFocus
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <div className="mobile-guide-progress">
-              <i
-                style={{
-                  width: `${((questionIndex + 1) / mobileQuestions.length) * 100}%`,
-                }}
-              />
-            </div>
-            <h2 id="mobile-guide-title">{currentQuestion.label}</h2>
-            <input
-              aria-label={currentQuestion.label}
-              aria-invalid={Boolean(guideError)}
-              aria-describedby={guideError ? 'guide-error' : undefined}
-              type={currentQuestion.type}
-              value={questionAnswer}
-              onChange={(event) => setQuestionAnswer(event.target.value)}
-              placeholder={currentQuestion.placeholder}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void saveGuideAnswer();
-                }
-              }}
-            />
-            {guideError && (
-              <p id="guide-error" className="field-error" role="alert">
-                {guideError}
-              </p>
-            )}
-            <footer>
-              <button type="button" onClick={advanceGuide} disabled={guideBusy}>
-                Passer
-              </button>
-              <button
-                type="button"
-                className="button"
-                onClick={() => void saveGuideAnswer()}
-                disabled={guideBusy}
-              >
-                {questionIndex === mobileQuestions.length - 1
-                  ? 'Terminer'
-                  : 'Continuer'}
-                <ChevronRight size={17} />
-              </button>
-            </footer>
-          </div>
-        </dialog>
-      )}
     </div>
   );
 }

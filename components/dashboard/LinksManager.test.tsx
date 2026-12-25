@@ -16,7 +16,8 @@ vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   useState: (initial: unknown) => {
     const i = h.i++;
-    if (!(i in h.states)) h.states[i] = initial;
+    if (!(i in h.states))
+      h.states[i] = typeof initial === 'function' ? initial() : initial;
     return [
       h.states[i],
       (v: unknown) => {
@@ -56,11 +57,14 @@ const originalLink = {
   username: 'camille',
   enabled: true,
 } as SocialLink;
-function render(initialLinks = [originalLink]) {
+function render(
+  initialLinks = [originalLink],
+  profile = { id: 'profile' } as Profile,
+) {
   h.i = 0;
   h.r = 0;
   return LinksManager({
-    profile: { id: 'profile' } as Profile,
+    profile,
     appearance: {} as Appearance,
     initialLinks,
   });
@@ -280,4 +284,72 @@ it('keeps Site web available through Tout voir when it is the only unused platfo
       (n) => n.props.platform === 'website' && n.props.onChoose,
     ),
   ).toBe(true);
+});
+
+it('retains a per-platform draft when the editor closes and opens again', () => {
+  choose('youtube');
+  value('@camille-film');
+  nodes(render())
+    .find((n) => n.props.title === 'Ajouter YouTube')!
+    .props.onClose();
+  choose('email');
+  value('camille@example.com');
+  nodes(render())
+    .find((n) => n.props.title === 'Ajouter Email')!
+    .props.onClose();
+  choose('youtube');
+  expect(
+    nodes(render()).find((n) => n.type === 'input' && n.props.required)!.props
+      .value,
+  ).toBe('@camille-film');
+});
+it('does not save a phone made of letters or claim it was added', async () => {
+  choose('phone');
+  value('abc');
+  submit();
+  await settle();
+  expect(h.insert).not.toHaveBeenCalled();
+  expect(nodes(render()).some((n) => n.props.linkId)).toBe(false);
+  expect(
+    nodes(render()).find((n) => n.props.role === 'alert')?.props.children,
+  ).toContain('numéro');
+});
+it('stores the chosen country code in a WhatsApp destination', async () => {
+  choose('whatsapp');
+  value('06 12 34 56 78');
+  submit();
+  await settle();
+  expect(h.insert.mock.calls[0][0].url).toBe('https://wa.me/33612345678');
+});
+
+it('keeps an inherited email when adding a second email account', async () => {
+  const oldEmail = {
+    ...originalLink,
+    id: 'old-email',
+    platform: 'email',
+    url: 'mailto:old@example.com',
+    username: 'old@example.com',
+  };
+  const newEmail = {
+    ...oldEmail,
+    id: 'new-email',
+    url: 'mailto:new@example.com',
+    username: 'new@example.com',
+  };
+  h.single
+    .mockResolvedValueOnce({ data: oldEmail, error: null })
+    .mockResolvedValueOnce({ data: newEmail, error: null });
+  render([], { id: 'profile', email_public: 'old@example.com' } as Profile);
+  choose('email');
+  value('new@example.com');
+  submit();
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  expect(h.insert).toHaveBeenCalledTimes(2);
+  expect(h.insert.mock.calls[0][0].url).toBe('mailto:old@example.com');
+  expect(h.insert.mock.calls[1][0].url).toBe('mailto:new@example.com');
+  const receipt = nodes(render()).find((n) => n.props.linkId === 'new-email');
+  expect(receipt?.props.data.links.map((link: SocialLink) => link.id)).toEqual([
+    'old-email',
+    'new-email',
+  ]);
 });

@@ -10,7 +10,7 @@ export async function GET(
   const slug = parsed.data;
   const data = await getPublicQard(slug);
   if (!data) return new Response('Qard introuvable', { status: 404 });
-  return new Response(createVCard(data.profile), {
+  return new Response(createVCard(data.profile, data.links), {
     headers: {
       'content-type': 'text/vcard; charset=utf-8',
       'content-disposition': `attachment; filename="${slug}-qard-contact.vcf"`,

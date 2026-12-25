@@ -1,13 +1,28 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useFeedback } from '@/components/qard/useFeedback';
-import { Check, Copy, Download, ExternalLink } from 'lucide-react';
+import {
+  Check,
+  CircleAlert,
+  Copy,
+  Download,
+  ExternalLink,
+  Share2,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Profile } from '@/types/database';
 
 export function QRManager({ profile, url }: { profile: Profile; url: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [toast, flash] = useFeedback();
+  const [toast, announce] = useFeedback();
+  const [tone, setTone] = useState<'success' | 'error' | 'info'>('info');
+  function flash(
+    message: string,
+    type: 'success' | 'error' | 'info' = 'success',
+  ) {
+    setTone(type);
+    announce(message);
+  }
   const [readyUrl, setReadyUrl] = useState('');
   const ready = readyUrl === url;
   const [errorUrl, setErrorUrl] = useState('');
@@ -22,7 +37,7 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
           width: 680,
           margin: 4,
           errorCorrectionLevel: 'H',
-          color: { dark: '#402612', light: '#ffffff' },
+          color: { dark: '#29312f', light: '#ffffff' },
         });
         if (active) setReadyUrl(url);
       })
@@ -45,34 +60,40 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
         .eq('id', profile.id),
     ]);
   }
-  async function download() {
+  async function download(share = false) {
     if (busy || !ready) return;
     setBusy(true);
     try {
       if (!profile.published)
-        return flash('Publiez votre Qard avant de télécharger le QR');
+        return flash('Publiez votre Qard avant de télécharger le QR', 'info');
       const target = canvas.current;
-      if (!target) return flash('Téléchargement impossible');
+      if (!target) return flash('Téléchargement impossible', 'error');
       const blob = await new Promise<Blob | null>((resolve) =>
         target.toBlob(resolve, 'image/png'),
       );
-      if (!blob) return flash('Téléchargement impossible');
+      if (!blob) return flash('Téléchargement impossible', 'error');
       const file = new File([blob], `qard-${profile.slug}-qr.png`, {
         type: 'image/png',
       });
-      if (navigator.canShare?.({ files: [file] })) {
+      if (share && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({
             files: [file],
             title: `QR Qard de ${profile.display_name}`,
           });
           void record().catch(() => undefined);
-          flash('QR prêt à enregistrer dans votre galerie');
+          flash('QR transmis au menu de partage', 'info');
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError')
             return;
+          flash('Partage indisponible. Utilisez Télécharger.', 'error');
+          return;
         }
+      }
+      if (share) {
+        flash('Partage indisponible. Utilisez Télécharger.', 'info');
+        return;
       }
       const link = document.createElement('a');
       link.download = `qard-${profile.slug}-qr.png`;
@@ -80,9 +101,9 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       void record().catch(() => undefined);
-      flash('QR téléchargé');
+      flash('Téléchargement lancé', 'info');
     } catch {
-      flash('Téléchargement impossible. Réessayez.');
+      flash('Téléchargement impossible. Réessayez.', 'error');
     } finally {
       setBusy(false);
     }
@@ -102,6 +123,30 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
               ? 'Scannez-le pour ouvrir votre Qard.'
               : 'Préparation du QR…'}
         </output>
+        <div
+          className="download-grid qr-single-action"
+          aria-disabled={!profile.published}
+        >
+          <button
+            className="button"
+            onClick={() => void download()}
+            disabled={!profile.published || !ready || busy}
+          >
+            <Download size={17} /> Télécharger le QR
+          </button>
+        </div>
+        <button
+          type="button"
+          className="button button-ghost"
+          disabled={!profile.published || !ready || busy}
+          onClick={() => void download(true)}
+        >
+          <Share2 size={17} /> Partager le QR
+        </button>
+        <small className="qr-warning">
+          Télécharger enregistre un fichier PNG. Partager ouvre les applications
+          proposées par votre téléphone.
+        </small>
       </section>
       <section className="panel qr-controls">
         <h2>Votre QR permanent</h2>
@@ -126,7 +171,7 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
                 void navigator.clipboard
                   .writeText(url)
                   .then(() => flash('Lien copié'))
-                  .catch(() => flash('Copie impossible'));
+                  .catch(() => flash('Copie impossible', 'error'));
               }}
             >
               <Copy size={17} />
@@ -145,26 +190,14 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
             </a>
           </div>
         </label>
-        <div
-          className="download-grid qr-single-action"
-          aria-disabled={!profile.published}
-        >
-          <button
-            className="button"
-            onClick={() => void download()}
-            disabled={!profile.published || !ready || busy}
-          >
-            <Download size={17} /> Télécharger le QR
-          </button>
-        </div>
-        <small className="qr-warning">
-          Sur mobile, utilisez ensuite « Enregistrer l’image » pour l’ajouter à
-          votre galerie.
-        </small>
       </section>
       {toast && (
         <output className="qard-toast" aria-live="polite">
-          <Check size={15} />
+          {tone === 'error' ? (
+            <CircleAlert size={15} />
+          ) : tone === 'success' ? (
+            <Check size={15} />
+          ) : null}
           {toast}
         </output>
       )}

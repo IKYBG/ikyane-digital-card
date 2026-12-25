@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useFeedback } from '@/components/qard/useFeedback';
 import * as motion from 'motion/react-m';
 import { AnimatePresence } from 'motion/react';
-import { Check, Copy, Share2 } from 'lucide-react';
+import { Check, CircleAlert, Copy, Share2 } from 'lucide-react';
 export function ShareActions({
   url,
   published = true,
@@ -76,7 +76,12 @@ export function ShareActions({
             exit={{ opacity: 0, y: 5 }}
             aria-live="polite"
           >
-            <Check size={14} /> {feedback}
+            {feedback.includes('impossible') ? (
+              <CircleAlert size={14} />
+            ) : (
+              <Check size={14} />
+            )}{' '}
+            {feedback}
           </motion.output>
         )}
       </AnimatePresence>

@@ -1,4 +1,11 @@
 'use client';
+import { HeightMotion } from './HeightMotion';
+import {
+  managedContacts,
+  publicContacts,
+  isInherited,
+  legacyFields,
+} from '@/lib/qard/contacts';
 import { ContactRow } from './ContactRow';
 import { ContactAddedFeedback } from './ContactAddedFeedback';
 import { sameContact } from '@/lib/qard/contact-identity';
@@ -43,7 +50,13 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { normalizeSocialUrl, platformLabels } from '@/lib/qard/social';
+import {
+  normalizeSocialUrl,
+  normalizePhone,
+  isSafePublicUrl,
+  contactInputError,
+  platformLabels,
+} from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
 import { socialLinkSchema } from '@/lib/qard/validation';
 import type { Appearance, Profile, SocialLink } from '@/types/database';
@@ -59,7 +72,8 @@ const contactSensors = [
 function contactInputType(platform: string) {
   if (platform === 'email') return 'email';
   if (platform === 'phone' || platform === 'whatsapp') return 'tel';
-  if (platform === 'website' || platform === 'custom') return 'url';
+  if (['website', 'custom', 'discord', 'spotify'].includes(platform))
+    return 'url';
   return 'text';
 }
 export function LinksManager({
@@ -92,22 +106,41 @@ export function LinksManager({
   const reordering = useRef(false);
   const pending = useRef(new Set<string>());
   const router = useRouter();
-  const [links, setLinks] = useState(initialLinks);
+  const [legacyProfile, setLegacyProfile] = useState(profile);
+  const [links, setLinks] = useState(() =>
+    managedContacts(profile, initialLinks),
+  );
+  const drafts = useRef(new Map<string, { value: string; label: string }>());
+  const [phoneCountry, setPhoneCountry] = useState<'FR' | 'international'>(
+    'FR',
+  );
   const [platform, setPlatform] = useState('instagram');
   const [choosing, setChoosing] = useState(true);
   const [label, setLabel] = useState('');
   const [value, setValue] = useState('');
+  const normalizedValue =
+    ['phone', 'whatsapp'].includes(platform) && !/^https?:/.test(value)
+      ? (normalizePhone(value, phoneCountry) ?? value)
+      : value;
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [toast, flash] = useFeedback();
   useEffect(() => {
     // Merge a fresh server snapshot without clearing the current input draft.
-    if (!reordering.current && !pending.current.size) setLinks(initialLinks);
-  }, [initialLinks]);
+    if (!reordering.current && !saving.current && !pending.current.size) {
+      setLegacyProfile(profile);
+      setLinks(managedContacts(profile, initialLinks));
+    }
+  }, [initialLinks, profile]);
   async function saveLink() {
     if (saving.current || busy || !value.trim()) return;
     setEntryError('');
+    const inputError = contactInputError(platform, value);
+    if (inputError) {
+      setEntryError(inputError);
+      return;
+    }
     setSavedContact(null);
     const duplicate = links.find(
       (link) =>
@@ -116,7 +149,7 @@ export function LinksManager({
           link.platform,
           link.url,
           platform,
-          normalizeSocialUrl(platform, value),
+          normalizeSocialUrl(platform, normalizedValue),
         ),
     );
     if (duplicate) {
@@ -131,7 +164,7 @@ export function LinksManager({
       profile_id: profile.id,
       platform,
       label: label.trim(),
-      url: normalizeSocialUrl(platform, value),
+      url: normalizeSocialUrl(platform, normalizedValue),
       username: value.trim().length <= 80 ? value.trim().replace(/^@/, '') : '',
       position: editingId
         ? (links.find((item) => item.id === editingId)?.position ??
@@ -141,6 +174,18 @@ export function LinksManager({
         ? (links.find((item) => item.id === editingId)?.enabled ?? true)
         : true,
     };
+    if (
+      ['phone', 'whatsapp'].includes(platform) &&
+      !/^https?:/.test(value) &&
+      !normalizePhone(value, phoneCountry)
+    ) {
+      setEntryError(
+        'Vérifiez le numéro et l’indicatif du pays. France : 06… ou +33 6… ; autres pays : +indicatif…',
+      );
+      saving.current = false;
+      setBusy(false);
+      return;
+    }
     const parsed = socialLinkSchema.safeParse(payload);
     if (!parsed.success) {
       setEntryError(parsed.error.issues[0]?.message ?? 'Lien invalide');
@@ -149,18 +194,46 @@ export function LinksManager({
       return;
     }
     try {
-      const query = editingId
-        ? createClient()
-            .from('qard_social_links')
-            .update(parsed.data)
-            .eq('id', editingId)
-        : createClient()
-            .from('qard_social_links')
-            .insert({
-              ...parsed.data,
-              profile_id: profile.id,
-              position: payload.position,
-            });
+      // Preserve an inherited coordinate when adding another account on the
+      // same platform, rather than losing it on the next server snapshot.
+      const inherited =
+        !editingId &&
+        links.find((item) => isInherited(item) && item.platform === platform);
+      if (inherited) {
+        const { data: promoted, error: promotionError } = await createClient()
+          .from('qard_social_links')
+          .insert({
+            profile_id: profile.id,
+            platform: inherited.platform,
+            label: inherited.label,
+            url: inherited.url,
+            username: inherited.username,
+            position: inherited.position,
+            enabled: inherited.enabled,
+          })
+          .select()
+          .single();
+        if (promotionError || !promoted)
+          throw promotionError ?? new Error('promotion');
+        setLinks((current) =>
+          current.map((item) =>
+            item.id === inherited.id ? (promoted as SocialLink) : item,
+          ),
+        );
+      }
+      const query =
+        editingId && !editingId.startsWith('profile-')
+          ? createClient()
+              .from('qard_social_links')
+              .update(parsed.data)
+              .eq('id', editingId)
+          : createClient()
+              .from('qard_social_links')
+              .insert({
+                ...parsed.data,
+                profile_id: profile.id,
+                position: payload.position,
+              });
       const { data, error } = await query.select().single();
       if (!error && data) {
         setLinks((current) =>
@@ -170,6 +243,7 @@ export function LinksManager({
               )
             : [...current, data as SocialLink],
         );
+        drafts.current.delete(editingId ?? platform);
         setValue('');
         setLabel('');
         setEditingId(null);
@@ -200,7 +274,8 @@ export function LinksManager({
   }
   function edit(link: SocialLink) {
     setExpandedContactId(null);
-    if (saving.current || pending.current.has(link.id)) return;
+    if (saving.current || reordering.current || pending.current.has(link.id))
+      return;
     setEntryError('');
     setSavedContact(null);
     setChoosing(false);
@@ -208,23 +283,56 @@ export function LinksManager({
     setPendingDeleteId(null);
     setEditingId(link.id);
     setPlatform(link.platform);
-    setLabel(link.label ?? '');
-    setValue(link.username || link.url);
+    const draft = drafts.current.get(link.id);
+    setLabel(draft?.label ?? link.label ?? '');
+    setValue(
+      draft?.value ??
+        (link.username ||
+          (link.platform === 'email'
+            ? link.url.replace(/^mailto:/i, '')
+            : link.platform === 'phone'
+              ? link.url.replace(/^tel:/i, '')
+              : link.url)),
+    );
   }
   async function remove(id: string) {
-    if (pending.current.has(id)) return;
+    if (reordering.current || pending.current.has(id)) return;
     if (pendingDeleteId !== id) {
       setPendingDeleteId(id);
       return;
     }
     pending.current.add(id);
     try {
-      const { error } = await createClient()
-        .from('qard_social_links')
-        .delete()
-        .eq('id', id);
+      const removed = links.find((item) => item.id === id);
+      if (removed && removed.platform in legacyFields) {
+        const field =
+          legacyFields[removed.platform as keyof typeof legacyFields];
+        const { error: legacyError } = await createClient()
+          .from('qard_profiles')
+          .update({ [field]: null })
+          .eq('id', profile.id)
+          .select('id')
+          .single();
+        if (legacyError) throw legacyError;
+        setLegacyProfile((current) => ({ ...current, [field]: null }));
+      }
+      const { error } = id.startsWith('profile-')
+        ? { error: null }
+        : await createClient()
+            .from('qard_social_links')
+            .delete()
+            .eq('id', id)
+            .select('id')
+            .single();
       if (error) throw error;
       setLinks((current) => current.filter((item) => item.id !== id));
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(
+            '.links-organize:not(:disabled), .links-add-button',
+          )
+          ?.focus({ preventScroll: true }),
+      );
       setPendingDeleteId(null);
       setSavedContact((current) => (current?.id === id ? null : current));
       flash('Lien supprimé');
@@ -236,20 +344,52 @@ export function LinksManager({
     }
   }
   async function toggle(link: SocialLink) {
-    if (pending.current.has(link.id)) return;
+    if (reordering.current || pending.current.has(link.id)) return;
     pending.current.add(link.id);
     const enabled = !link.enabled;
+    if (enabled && !isSafePublicUrl(link.platform, link.url)) {
+      pending.current.delete(link.id);
+      edit(link);
+      setEntryError('Corrigez ce lien avant de l’afficher sur votre Qard.');
+      return;
+    }
     setLinks((current) =>
       current.map((item) =>
         item.id === link.id ? { ...item, enabled } : item,
       ),
     );
     try {
-      const { error } = await createClient()
-        .from('qard_social_links')
-        .update({ enabled })
-        .eq('id', link.id);
-      if (error) throw error;
+      const { data: saved, error } = isInherited(link)
+        ? await createClient()
+            .from('qard_social_links')
+            .insert({
+              profile_id: profile.id,
+              platform: link.platform,
+              label: link.label,
+              url: link.url,
+              username: link.username,
+              position: link.position,
+              enabled,
+            })
+            .select()
+            .single()
+        : await createClient()
+            .from('qard_social_links')
+            .update({ enabled })
+            .eq('id', link.id)
+            .select()
+            .single();
+      if (error || !saved) throw error ?? new Error('missing');
+      setLinks((current) =>
+        current.map((item) =>
+          item.id === link.id ? (saved as SocialLink) : item,
+        ),
+      );
+      flash(
+        enabled
+          ? 'Contact visible sur votre Qard'
+          : 'Contact masqué sur votre Qard',
+      );
       router.refresh();
     } catch {
       setLinks((current) =>
@@ -263,7 +403,13 @@ export function LinksManager({
     }
   }
   async function dragEnd(event: DragEndEvent) {
-    if (reordering.current || !event.over || event.active.id === event.over.id)
+    if (
+      reordering.current ||
+      saving.current ||
+      pending.current.size ||
+      !event.over ||
+      event.active.id === event.over.id
+    )
       return;
     const from = links.findIndex((item) => item.id === event.active.id);
     const to = links.findIndex((item) => item.id === event.over?.id);
@@ -278,13 +424,36 @@ export function LinksManager({
     try {
       const results = await Promise.all(
         reordered.map((item) =>
-          supabase
-            .from('qard_social_links')
-            .update({ position: item.position })
-            .eq('id', item.id),
+          isInherited(item)
+            ? supabase
+                .from('qard_social_links')
+                .insert({
+                  profile_id: profile.id,
+                  platform: item.platform,
+                  label: item.label,
+                  url: item.url,
+                  username: item.username,
+                  enabled: item.enabled,
+                  position: item.position,
+                })
+                .select()
+                .single()
+            : supabase
+                .from('qard_social_links')
+                .update({ position: item.position })
+                .eq('id', item.id)
+                .select('id')
+                .single(),
         ),
       );
       if (results.some(({ error }) => error)) throw new Error('order');
+      setLinks((current) =>
+        current.map((item, index) =>
+          isInherited(item) && 'data' in results[index] && results[index].data
+            ? (results[index].data as SocialLink)
+            : item,
+        ),
+      );
       flash('Ordre enregistré');
       router.refresh();
     } catch {
@@ -295,7 +464,8 @@ export function LinksManager({
           .select('*')
           .eq('profile_id', profile.id)
           .order('position');
-        if (data) setLinks(data as SocialLink[]);
+        if (data)
+          setLinks(managedContacts(legacyProfile, data as SocialLink[]));
       } catch {
         /* Keep the visible draft until the next successful refresh. */
       }
@@ -303,7 +473,11 @@ export function LinksManager({
       reordering.current = false;
     }
   }
-  const data = { profile, appearance, links };
+  const data = { profile: legacyProfile, appearance, links };
+  const invalidCount = links.filter(
+    (link) => !isSafePublicUrl(link.platform, link.url),
+  ).length;
+  const visibleCount = publicContacts(legacyProfile, links).length;
   const displayed = overviewLinks(
     links,
     organizing ? null : highlightedId,
@@ -337,16 +511,21 @@ export function LinksManager({
     : `${editingId ? 'Modifier' : 'Ajouter'} ${platformLabels[platform] ?? 'un lien'}`;
   function choose(next: string) {
     if (saving.current) return;
+    drafts.current.set(editingId ?? platform, { value, label });
     setEditingId(null);
-    setValue('');
-    setLabel(platformLabels[next] ?? '');
+    const draft = drafts.current.get(next);
+    setValue(draft?.value ?? '');
+    setLabel(draft?.label ?? platformLabels[next] ?? '');
     setEntryError('');
     setPlatform(next);
     setChoosing(false);
     setSheetOpen(true);
   }
   function closeSheet() {
-    if (!saving.current) setSheetOpen(false);
+    if (!saving.current) {
+      drafts.current.set(editingId ?? platform, { value, label });
+      setSheetOpen(false);
+    }
   }
   return (
     <LazyMotion features={domMax}>
@@ -355,11 +534,8 @@ export function LinksManager({
           <h1>Mes liens</h1>
           <p aria-live="polite">
             <i aria-hidden="true" />
-            {links.filter((link) => link.enabled).length}{' '}
-            {links.filter((link) => link.enabled).length === 1
-              ? 'lien'
-              : 'liens'}{' '}
-            sur votre Qard
+            {visibleCount} {visibleCount === 1 ? 'lien' : 'liens'} sur votre
+            Qard
           </p>
         </header>
         <button
@@ -402,7 +578,8 @@ export function LinksManager({
           </header>
           {organizing && (
             <output className="links-organize-help" aria-live="polite">
-              Glissez les poignées pour choisir l’ordre des liens.
+              Glissez les poignées. Au clavier : Espace, flèches, puis Espace
+              pour valider ; Échap pour annuler.
             </output>
           )}
           {links.length ? (
@@ -410,21 +587,39 @@ export function LinksManager({
               id={dndId}
               sensors={contactSensors}
               collisionDetection={closestCenter}
+              accessibility={{
+                screenReaderInstructions: {
+                  draggable:
+                    'Espace pour déplacer le contact, flèches pour choisir sa position, Espace pour valider, Échap pour annuler.',
+                },
+                announcements: {
+                  onDragStart: ({ active }) =>
+                    `${platformLabels[links.find((link) => link.id === active.id)?.platform ?? ''] ?? 'Contact'} sélectionné.`,
+                  onDragOver: ({ over }) =>
+                    over
+                      ? `Position ${links.findIndex((link) => link.id === over.id) + 1} sur ${links.length}.`
+                      : 'Hors de la liste.',
+                  onDragEnd: ({ over }) =>
+                    over
+                      ? `Contact placé en position ${links.findIndex((link) => link.id === over.id) + 1}.`
+                      : 'Déplacement annulé.',
+                  onDragCancel: () => 'Déplacement annulé.',
+                },
+              }}
               onDragEnd={dragEnd}
             >
               <SortableContext
                 items={links.map((item) => item.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="links-ledger">
-                  <AnimatePresence initial={false}>
+                <HeightMotion>
+                  <div className="links-ledger">
                     {displayed.map((link) => (
                       <motion.div
                         key={link.id}
                         layout={organizing ? false : 'position'}
                         initial={organizing ? false : { opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, x: -8 }}
                         transition={{
                           duration: reduced ? 0 : 0.28,
                           ease: qardMotion.ease,
@@ -449,8 +644,8 @@ export function LinksManager({
                         />
                       </motion.div>
                     ))}
-                  </AnimatePresence>
-                </div>
+                  </div>
+                </HeightMotion>
               </SortableContext>
             </DndContext>
           ) : (
@@ -484,6 +679,12 @@ export function LinksManager({
               </span>
               <ArrowRight size={21} />
             </button>
+          )}
+          {invalidCount > 0 && (
+            <p className="links-inline-feedback">
+              {invalidCount} lien{invalidCount > 1 ? 's' : ''} à corriger.
+              Ouvrez Modifier pour les rendre accessibles sur votre carte.
+            </p>
           )}
           {toast && (
             <output className="links-inline-feedback" aria-live="polite">
@@ -678,47 +879,111 @@ export function LinksManager({
                         {entryError}
                       </p>
                     )}
+                    {['phone', 'whatsapp'].includes(platform) && (
+                      <label>
+                        Pays du numéro
+                        <select
+                          value={phoneCountry}
+                          onChange={(event) =>
+                            setPhoneCountry(
+                              event.target.value as typeof phoneCountry,
+                            )
+                          }
+                        >
+                          <option value="FR">France (+33)</option>
+                          <option value="international">
+                            Autre pays (indicatif requis)
+                          </option>
+                        </select>
+                      </label>
+                    )}
                     <label>
                       {platform === 'email'
                         ? 'Adresse e-mail'
                         : ['phone', 'whatsapp'].includes(platform)
                           ? 'Numéro de téléphone'
-                          : ['website', 'custom', 'discord'].includes(platform)
+                          : [
+                                'website',
+                                'custom',
+                                'discord',
+                                'spotify',
+                              ].includes(platform)
                             ? 'Adresse du lien'
                             : `Identifiant ${platformLabels[platform]}`}
                       <input
                         disabled={busy}
                         type={contactInputType(platform)}
                         value={value}
-                        onChange={(event) => setValue(event.target.value)}
+                        onChange={(event) => {
+                          setValue(event.target.value);
+                          setEntryError('');
+                        }}
                         placeholder={
                           platform === 'email'
                             ? 'vous@exemple.fr'
                             : ['phone', 'whatsapp'].includes(platform)
                               ? '+33…'
-                              : ['website', 'custom', 'discord'].includes(
-                                    platform,
-                                  )
+                              : [
+                                    'website',
+                                    'custom',
+                                    'discord',
+                                    'spotify',
+                                  ].includes(platform)
                                 ? 'https://…'
                                 : '@votreidentifiant'
                         }
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
+                        aria-invalid={Boolean(entryError)}
+                        aria-describedby={`${dndId}-input-help`}
                         required
                         inputMode={
                           ['phone', 'whatsapp'].includes(platform)
                             ? 'tel'
                             : platform === 'email'
                               ? 'email'
-                              : ['website', 'custom', 'discord'].includes(
-                                    platform,
-                                  )
+                              : [
+                                    'website',
+                                    'custom',
+                                    'discord',
+                                    'spotify',
+                                  ].includes(platform)
                                 ? 'url'
                                 : 'text'
                         }
                       />
                     </label>
+                    <small
+                      id={`${dndId}-input-help`}
+                      className="link-input-help"
+                    >
+                      {['phone', 'whatsapp'].includes(platform)
+                        ? normalizePhone(value, phoneCountry)
+                          ? `Numéro utilisé : ${normalizePhone(value, phoneCountry)}`
+                          : 'Choisissez le pays ou saisissez le numéro avec +indicatif.'
+                        : platform === 'discord'
+                          ? 'Collez un lien discord.com ou discord.gg.'
+                          : platform === 'spotify'
+                            ? 'Collez le lien complet depuis Spotify.'
+                            : ['email', 'website', 'custom'].includes(platform)
+                              ? 'Ce contact sera accessible depuis votre Qard.'
+                              : 'Votre identifiant ou le lien complet de votre profil.'}
+                    </small>
+                    {value && !busy && (
+                      <button
+                        className="link-draft-discard"
+                        type="button"
+                        onClick={() => {
+                          drafts.current.delete(editingId ?? platform);
+                          setValue('');
+                          setLabel(platformLabels[platform] ?? '');
+                          setEntryError('');
+                        }}
+                      >
+                        Effacer cette saisie
+                      </button>
+                    )}
                     <label>
                       Libellé (facultatif)
                       <input

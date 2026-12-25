@@ -1,5 +1,5 @@
 'use client';
-import { useId } from 'react';
+import { useId, useRef, useEffect } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -11,7 +11,7 @@ import {
   Trash2,
   Check,
 } from 'lucide-react';
-import { platformLabels } from '@/lib/qard/social';
+import { isSafePublicUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
 import type { SocialLink } from '@/types/database';
 
@@ -48,6 +48,15 @@ export function ContactRow({
     isDragging,
   } = useSortable({ id: link.id, disabled: !organizing });
   const uid = useId();
+  const options = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (confirmingDelete) cancel.current?.focus({ preventScroll: true });
+    else if (wasConfirming.current)
+      options.current?.focus({ preventScroll: true });
+    wasConfirming.current = confirmingDelete;
+  }, [confirmingDelete]);
   const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
   let displayHandle = handle;
@@ -86,7 +95,11 @@ export function ContactRow({
           </span>
           <small title={handle}>
             {link.label && link.label !== name ? link.label : displayHandle}
-            {!link.enabled && <span> · Masqué</span>}
+            {!isSafePublicUrl(link.platform, link.url) ? (
+              <span className="contact-needs-fix"> · À corriger</span>
+            ) : (
+              !link.enabled && <span> · Masqué</span>
+            )}
           </small>
         </button>
         {organizing ? (
@@ -104,6 +117,7 @@ export function ContactRow({
           <button
             type="button"
             className="contact-line-tool"
+            ref={options}
             onClick={onExpand}
             aria-label={`Options pour ${name} ${handle}`}
             aria-expanded={expanded}
@@ -119,7 +133,7 @@ export function ContactRow({
             <div className="contact-line-confirm">
               <p>Supprimer ce contact ?</p>
               <div>
-                <button type="button" onClick={onCancelDelete}>
+                <button ref={cancel} type="button" onClick={onCancelDelete}>
                   Annuler
                 </button>
                 <button

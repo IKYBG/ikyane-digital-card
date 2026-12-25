@@ -1,3 +1,4 @@
+import { publicContacts } from './contacts';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
@@ -107,10 +108,17 @@ export async function getPublicQard(slug: string): Promise<QardData | null> {
     qr_downloaded_at: null,
   } satisfies Profile;
   return {
-    profile: publicProfile,
-    links: (qard_social_links ?? [])
-      .filter((link) => link.enabled)
-      .sort((a, b) => a.position - b.position),
+    // Legacy values are projected into links before leaving the server. Hidden
+    // coordinates never reach the public payload or revive through a fallback.
+    profile: {
+      ...publicProfile,
+      email_public: null,
+      phone_public: null,
+      website: null,
+    },
+    links: publicContacts(publicProfile, qard_social_links ?? []).sort(
+      (a, b) => a.position - b.position,
+    ),
     appearance: appearance as Appearance,
   };
 }

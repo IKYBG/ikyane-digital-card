@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useLayoutEffect, useRef, type Ref } from 'react';
+import { useState, type Ref } from 'react';
 import type { CardPreviewController } from '@/components/qard/QardPreview';
 import type { QardData } from '@/types/database';
 const Preview = dynamic(
@@ -16,19 +16,11 @@ export function LiveCardPreview({
   data: QardData;
   controllerRef?: Ref<CardPreviewController>;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = box.current?.animate([{ opacity: 0.65 }, { opacity: 1 }], {
-      duration: 300,
-      easing: 'ease-out',
-    });
-    return () => animation?.cancel();
-  }, [data.appearance.ornament, data.appearance.theme]);
+  const [side, setSide] = useState<'front' | 'back'>('front');
   return (
     <div
-      ref={box}
       className="live-card-full"
+      data-side={side}
       aria-label="Aperçu de votre carte"
     >
       <div className="live-card-readable">
@@ -38,6 +30,7 @@ export function LiveCardPreview({
           publicView
           previewOnly
           controllerRef={controllerRef}
+          onSideChange={setSide}
         />
       </div>
     </div>

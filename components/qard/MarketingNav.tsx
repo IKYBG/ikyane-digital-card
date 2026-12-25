@@ -8,7 +8,9 @@ export function MarketingNav() {
       <nav aria-label="Navigation principale">
         <Link href="/card">Exemple</Link>
         <Link href="/pricing">Tarifs</Link>
-        <Link href="/login">Se connecter</Link>
+        <Link href="/login" className="marketing-login">
+          Connexion
+        </Link>
         <Link className="button button-small" href="/signup">
           Créer ma Qard
         </Link>

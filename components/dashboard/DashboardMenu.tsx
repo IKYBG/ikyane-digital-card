@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  BarChart3,
   ArrowRight,
   Check,
   Eye,
@@ -74,6 +75,11 @@ export function DashboardMenu({ data }: { data: QardData }) {
         aria-label="Mon espace"
         data-workspace-arrival
       >
+        <Link href="/dashboard/analytics">
+          <BarChart3 size={25} />
+          <span>Statistiques</span>
+          <ArrowRight size={22} />
+        </Link>
         <Link href="/dashboard/qr">
           <QrCode size={25} />
           <span>Mon QR code</span>

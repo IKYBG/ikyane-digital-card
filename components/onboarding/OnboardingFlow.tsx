@@ -21,7 +21,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 import { getPublicProfileUrl } from '@/lib/qard/url';
-import { normalizeSocialUrl } from '@/lib/qard/social';
+import { contactInputError, normalizeSocialUrl } from '@/lib/qard/social';
 import { slugSchema, socialLinkSchema } from '@/lib/qard/validation';
 import type { Profile } from '@/types/database';
 import styles from './onboarding.module.css';
@@ -215,6 +215,10 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         }
         setStep(step + 1);
         return;
+      }
+      if (contact.trim()) {
+        const error = contactInputError(contactType, contact);
+        if (error) throw new Error(error);
       }
       const cleanSlug = slugSchema.parse(slug);
       const link = contact.trim()

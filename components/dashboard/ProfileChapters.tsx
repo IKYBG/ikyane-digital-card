@@ -1,5 +1,6 @@
 'use client';
 
+import { HeightMotion } from './HeightMotion';
 import { Children, useId, useRef, useState, type ReactNode } from 'react';
 import * as motion from 'motion/react-m';
 import { useReducedMotion, LazyMotion, domMax } from 'motion/react';
@@ -71,35 +72,40 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
             </button>
           ))}
         </div>
-        {chapters.map((chapter, index) => (
-          <motion.div
-            key={chapter.label}
-            role="tabpanel"
-            id={`${id}-panel-${index}`}
-            aria-labelledby={`${id}-tab-${index}`}
-            hidden={active !== index}
-            initial={false}
-            animate={{
-              opacity: active === index ? 1 : 0,
-              y: active === index ? 0 : 4,
-            }}
-            transition={{ duration: reduced ? 0 : 0.18, ease: qardMotion.ease }}
-          >
-            <div className="editor-section-body">{panels[index]}</div>
-            {index < chapters.length - 1 && (
-              <button
-                className="profile-chapter-next"
-                type="button"
-                onClick={() => select(index + 1, true)}
-              >
-                {index === 0
-                  ? 'Ajouter quelques détails'
-                  : 'Choisir mes coordonnées'}{' '}
-                <ArrowRight size={17} />
-              </button>
-            )}
-          </motion.div>
-        ))}
+        <HeightMotion>
+          {chapters.map((chapter, index) => (
+            <motion.div
+              key={chapter.label}
+              role="tabpanel"
+              id={`${id}-panel-${index}`}
+              aria-labelledby={`${id}-tab-${index}`}
+              hidden={active !== index}
+              initial={false}
+              animate={{
+                opacity: active === index ? 1 : 0,
+                y: active === index ? 0 : 4,
+              }}
+              transition={{
+                duration: reduced ? 0 : 0.18,
+                ease: qardMotion.ease,
+              }}
+            >
+              <div className="editor-section-body">{panels[index]}</div>
+              {index < chapters.length - 1 && (
+                <button
+                  className="profile-chapter-next"
+                  type="button"
+                  onClick={() => select(index + 1, true)}
+                >
+                  {index === 0
+                    ? 'Ajouter quelques détails'
+                    : 'Gérer mes contacts'}{' '}
+                  <ArrowRight size={17} />
+                </button>
+              )}
+            </motion.div>
+          ))}
+        </HeightMotion>
       </section>
     </LazyMotion>
   );

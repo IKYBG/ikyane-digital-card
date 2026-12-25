@@ -28,6 +28,7 @@ export function MediaUploader({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -109,12 +110,10 @@ export function MediaUploader({
         const { error: removeError } = await createClient()
           .storage.from(bucket)
           .remove([path]);
-        if (removeError) throw removeError;
+        void removeError;
       }
-    } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : 'Suppression impossible',
-      );
+    } catch {
+      setError('Suppression non confirmée. Réessayez dans un instant.');
     } finally {
       setLoading(false);
     }
@@ -190,7 +189,7 @@ export function MediaUploader({
           type="button"
           aria-label={`Supprimer ${label}`}
           disabled={loading}
-          onClick={() => void remove()}
+          onClick={() => setConfirmRemoval(true)}
         >
           {variant ? <X size={17} /> : <Trash2 size={17} />}
         </button>
@@ -201,6 +200,44 @@ export function MediaUploader({
         </small>
       )}
       <AnimatePresence>
+        {confirmRemoval && (
+          <QardDialog
+            label={`Supprimer ${label} ?`}
+            className="q-preview-dialog media-remove-dialog"
+            onClose={() => {
+              if (!loading) setConfirmRemoval(false);
+            }}
+            surfaceMotion
+          >
+            <section>
+              <h2>Supprimer {label.toLowerCase()} ?</h2>
+              <p>
+                Votre carte utilisera son visuel par défaut. Vous pourrez
+                ajouter une autre image ensuite.
+              </p>
+              <footer>
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  disabled={loading}
+                  onClick={() => setConfirmRemoval(false)}
+                >
+                  Garder l’image
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={loading}
+                  onClick={() => {
+                    void remove().then(() => setConfirmRemoval(false));
+                  }}
+                >
+                  {loading ? 'Suppression…' : 'Supprimer l’image'}
+                </button>
+              </footer>
+            </section>
+          </QardDialog>
+        )}
         {selection && (
           <QardDialog
             className="image-cropper"

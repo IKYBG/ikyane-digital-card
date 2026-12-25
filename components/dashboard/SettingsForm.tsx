@@ -1,6 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Download, Loader2 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { QardDialog } from '@/components/qard/QardDialog';
+import { Disclosure } from './Disclosure';
+import { authErrorMessage } from '@/lib/auth/errors';
+import { Check, Download, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { getPublicProfileUrl } from '@/lib/qard/url';
@@ -15,6 +19,8 @@ export function SettingsForm({
   accountEmail: string;
 }) {
   const router = useRouter();
+  const [leavingHref, setLeavingHref] = useState<string | null>(null);
+  const discarding = useRef(false);
   const [name, setName] = useState(profile.display_name);
   const [slug, setSlug] = useState(profile.slug);
   const [email, setEmail] = useState(accountEmail);
@@ -32,7 +38,50 @@ export function SettingsForm({
   const [slugState, setSlugState] = useState('');
   const [deleteText, setDeleteText] = useState('');
   const slugRequest = useRef(0);
-  const changedSlug = slug !== profile.slug;
+  const [savedProfile, setSavedProfile] = useState({
+    name: profile.display_name,
+    slug: profile.slug,
+  });
+  const [savedEmail, setSavedEmail] = useState(accountEmail);
+  const profileDirty = name !== savedProfile.name || slug !== savedProfile.slug;
+  const accountDirty = email !== savedEmail || Boolean(password);
+  const changedSlug = slug !== savedProfile.slug;
+  useEffect(() => {
+    if (!profileDirty && !accountDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!discarding.current) {
+        event.preventDefault();
+        // oxlint-disable-next-line typescript/no-deprecated -- older browsers also require returnValue for the native reload safeguard.
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', warn);
+    // Same-document navigation has the same draft boundary as a reload.
+    const navigate = (event: MouseEvent) => {
+      const target = event.target as Element;
+      const link = target.closest('a[href]');
+      if (
+        !link ||
+        link.hasAttribute('download') ||
+        link.getAttribute('href')?.startsWith('#') ||
+        link.getAttribute('target') === '_blank' ||
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
+      if (!discarding.current) {
+        event.preventDefault();
+        event.stopPropagation();
+        setLeavingHref(link.getAttribute('href'));
+      }
+    };
+    document.addEventListener('click', navigate, true);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', navigate, true);
+    };
+  }, [profileDirty, accountDirty]);
   useEffect(() => {
     const controller = new AbortController();
     const request = ++slugRequest.current;
@@ -100,7 +149,12 @@ export function SettingsForm({
         .update({ display_name: name.trim() })
         .eq('id', profile.id);
       setStatusTone(error ? 'error' : 'success');
-      setStatus(error ? error.message : 'Profil enregistré');
+      setStatus(
+        error
+          ? 'Enregistrement impossible. Votre saisie est conservée ; réessayez.'
+          : 'Profil enregistré',
+      );
+      if (!error) setSavedProfile({ name: name.trim(), slug: parsed.data });
       setBusy(null);
       router.refresh();
     } catch {
@@ -113,7 +167,7 @@ export function SettingsForm({
   async function saveAccount() {
     if (busy) return;
     setStatusScope('account');
-    if (email === accountEmail && !password) {
+    if (email === savedEmail && !password) {
       setStatusTone('success');
       setStatus('Aucune modification à enregistrer.');
       return;
@@ -127,18 +181,21 @@ export function SettingsForm({
       setStatusTone('loading');
       setStatus('Enregistrement…');
       const changes: { email?: string; password?: string } = {};
-      if (email !== accountEmail) changes.email = email;
+      if (email !== savedEmail) changes.email = email;
       if (password) changes.password = password;
       const { error } = await createClient().auth.updateUser(changes);
       setStatusTone(error ? 'error' : 'success');
       setStatus(
         error
-          ? error.message
+          ? authErrorMessage(error)
           : changes.email
             ? 'Vérifie le nouvel email pour confirmer.'
             : 'Compte mis à jour',
       );
-      if (!error) setPassword('');
+      if (!error) {
+        setPassword('');
+        setSavedEmail(email);
+      }
     } catch {
       setStatusTone('error');
       setStatus('Connexion interrompue. Réessayez.');
@@ -187,6 +244,45 @@ export function SettingsForm({
   }
   return (
     <div className="qsettings">
+      <AnimatePresence>
+        {leavingHref && (
+          <QardDialog
+            label="Changements non enregistrés"
+            className="q-preview-dialog media-remove-dialog"
+            surfaceMotion
+            onClose={() => setLeavingHref(null)}
+          >
+            <section>
+              <h2>Garder vos changements ?</h2>
+              <p>
+                Votre saisie n’est pas encore enregistrée. Restez ici pour
+                l’enregistrer, ou quittez les paramètres sans la conserver.
+              </p>
+              <footer>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => setLeavingHref(null)}
+                >
+                  Continuer mes réglages
+                </button>
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  onClick={() => {
+                    discarding.current = true;
+                    const href = leavingHref;
+                    setLeavingHref(null);
+                    router.push(href);
+                  }}
+                >
+                  Quitter sans enregistrer
+                </button>
+              </footer>
+            </section>
+          </QardDialog>
+        )}
+      </AnimatePresence>
       <form
         className="qsettings-profile"
         onSubmit={(event) => {
@@ -197,7 +293,10 @@ export function SettingsForm({
       >
         <header>
           <h2>Votre profil public</h2>
-          <p>Le nom et l’adresse que les autres voient.</p>
+          <p>
+            Le même nom que dans Mon identité. Ici, les changements sont
+            enregistrés avec le bouton ci-dessous.
+          </p>
         </header>
         <label>
           Nom affiché
@@ -244,16 +343,15 @@ export function SettingsForm({
           {busy === 'profile' && <Loader2 className="spin" size={17} />}{' '}
           Enregistrer les changements
         </button>
+        {profileDirty && (
+          <p className="qsettings-hint">Changements non enregistrés</p>
+        )}
         {notice('profile')}
       </form>
-      <details className="qsettings-disclosure">
-        <summary>
-          <span>
-            <strong>Connexion et sécurité</strong>
-            <small>Votre e-mail et votre mot de passe</small>
-          </span>
-          <ChevronDown size={18} strokeWidth={1.7} aria-hidden="true" />
-        </summary>
+      <Disclosure
+        title="Connexion et sécurité"
+        description="Votre e-mail et votre mot de passe"
+      >
         <form
           className="qsettings-fields"
           onSubmit={(event) => {
@@ -295,7 +393,7 @@ export function SettingsForm({
           </button>
           {notice('account')}
         </form>
-      </details>
+      </Disclosure>
       <section className="qsettings-data">
         <header>
           <h2>Vos données</h2>
@@ -305,14 +403,11 @@ export function SettingsForm({
           <Download size={18} strokeWidth={1.7} /> Télécharger mes données
         </a>
       </section>
-      <details className="qsettings-disclosure qsettings-delete">
-        <summary>
-          <span>
-            <strong>Fermer mon compte</strong>
-            <small>Supprimer votre carte et ses données</small>
-          </span>
-          <ChevronDown size={18} strokeWidth={1.7} aria-hidden="true" />
-        </summary>
+      <Disclosure
+        title="Fermer mon compte"
+        description="Supprimer votre carte et ses données"
+        className="qsettings-delete"
+      >
         <form
           className="qsettings-fields"
           onSubmit={(event) => {
@@ -343,7 +438,7 @@ export function SettingsForm({
           </button>
           {notice('delete')}
         </form>
-      </details>
+      </Disclosure>
     </div>
   );
 }

@@ -17,9 +17,21 @@ const row = {
   display_name: 'Camille',
   qard_appearance: [appearance],
   qard_social_links: [
-    { id: 'later', enabled: true, position: 2 },
+    {
+      id: 'later',
+      platform: 'instagram',
+      url: 'https://instagram.com/camille',
+      enabled: true,
+      position: 2,
+    },
     { id: 'hidden', enabled: false, position: 0 },
-    { id: 'first', enabled: true, position: 1 },
+    {
+      id: 'first',
+      platform: 'github',
+      url: 'https://github.com/camille',
+      enabled: true,
+      position: 1,
+    },
   ],
 };
 beforeEach(() => {
@@ -65,4 +77,27 @@ describe('public card loading', () => {
     });
     await expect(getPublicQard('camille')).rejects.toThrow('unavailable');
   });
+});
+
+it('removes masked legacy coordinates and hidden URLs from the entire public response', async () => {
+  maybeSingle.mockResolvedValueOnce({
+    data: {
+      ...row,
+      email_public: 'private@example.com',
+      qard_social_links: [
+        {
+          id: 'masked-email',
+          platform: 'email',
+          enabled: false,
+          url: 'mailto:private@example.com',
+          position: 0,
+        },
+      ],
+    },
+    error: null,
+  });
+  const data = await getPublicQard('camille');
+  expect(data?.links).toEqual([]);
+  expect(data?.profile.email_public).toBeNull();
+  expect(JSON.stringify(data)).not.toContain('private@example.com');
 });

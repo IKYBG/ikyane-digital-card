@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState } from 'react';
 
+import { usePathname } from 'next/navigation';
+
 const AuthHandoff = createContext<{
   email: string;
   setEmail: (email: string) => void;
@@ -13,7 +15,13 @@ export function AuthHandoffProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [email, setEmail] = useState('');
+  const path = usePathname();
+  const [state, setState] = useState({ path, email: '' });
+  // Reset on an intentional new route, preserving the signup → login handoff.
+  if (state.path !== path)
+    setState({ path, email: path === '/login' ? state.email : '' });
+  const email = state.email;
+  const setEmail = (email: string) => setState({ path, email });
   return <AuthHandoff value={{ email, setEmail }}>{children}</AuthHandoff>;
 }
 

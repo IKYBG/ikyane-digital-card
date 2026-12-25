@@ -1,4 +1,5 @@
 'use client';
+import { publicContacts } from '@/lib/qard/contacts';
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
 import Image from 'next/image';
@@ -30,7 +31,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import type { QardData, SocialLink } from '@/types/database';
-import { CardOrnament } from './CardOrnament';
+import { CardDecoration } from './CardDecoration';
 import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
 import { isSafePublicUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from './SocialIcon';
@@ -59,6 +60,7 @@ export const QardPreview = memo(function QardPreview({
   focusLinkId,
   controllerRef,
   previewOnly = false,
+  onSideChange,
 }: {
   data: QardData;
   compact?: boolean;
@@ -68,6 +70,7 @@ export const QardPreview = memo(function QardPreview({
   focusLinkId?: string;
   controllerRef?: Ref<CardPreviewController>;
   previewOnly?: boolean;
+  onSideChange?: (side: 'front' | 'back') => void;
 }) {
   const { profile, appearance } = data;
   const structuredName = [profile.first_name, profile.last_name]
@@ -134,63 +137,33 @@ export const QardPreview = memo(function QardPreview({
       ?.focus({ preventScroll: true });
     focusAfterFlip.current = false;
   };
-  const enabledLinks = data.links.filter(
-    (link) => link.enabled && isSafePublicUrl(link.platform, link.url),
-  );
+  const enabledLinks = publicContacts(profile, data.links);
   const networkLinks = enabledLinks.filter(
     (link) => !directPlatforms.has(link.platform),
   );
-  const configuredDirect = enabledLinks.filter((link) =>
+  const directLinks: DisplayLink[] = enabledLinks.filter((link) =>
     directPlatforms.has(link.platform),
   );
-  const directLinks: DisplayLink[] = [...configuredDirect];
-
-  if (
-    profile.email_public &&
-    !directLinks.some((link) => link.platform === 'email')
-  ) {
-    directLinks.push({
-      id: 'profile-email',
-      platform: 'email',
-      label: 'E-mail',
-      url: `mailto:${profile.email_public}`,
-      username: profile.email_public,
-    });
-  }
-  if (
-    profile.phone_public &&
-    !directLinks.some((link) => link.platform === 'phone')
-  ) {
-    directLinks.push({
-      id: 'profile-phone',
-      platform: 'phone',
-      label: 'Téléphone',
-      url: `tel:${profile.phone_public.replace(/\s/g, '')}`,
-      username: profile.phone_public,
-    });
-  }
-  if (
-    profile.website &&
-    !directLinks.some((link) => link.platform === 'website')
-  ) {
-    directLinks.push({
-      id: 'profile-website',
-      platform: 'website',
-      label: 'Site web',
-      url: profile.website,
-      username: profile.website.replace(/^https?:\/\//, ''),
-    });
-  }
 
   const visual = appearance.show_banner ? profile.banner_url : null;
   const avatarVisual = profile.avatar_url;
   const presentation = resolveAppearance(appearance);
   const vars = {
-    '--preview-accent': presentation.accent,
+    '--preview-accent': previewOnly
+      ? 'var(--live-accent)'
+      : presentation.accent,
+    '--live-accent': presentation.accent,
     '--public-ink': presentation.canvasText,
-    '--preview-text': presentation.text,
-    '--preview-on-accent': presentation.onAccent,
-    '--preview-surface': presentation.surface,
+    '--preview-text': previewOnly ? 'var(--live-text)' : presentation.text,
+    '--live-text': presentation.text,
+    '--preview-on-accent': previewOnly
+      ? 'var(--live-on-accent)'
+      : presentation.onAccent,
+    '--live-on-accent': presentation.onAccent,
+    '--preview-surface': previewOnly
+      ? 'var(--live-surface)'
+      : presentation.surface,
+    '--live-surface': presentation.surface,
     '--preview-radius': `${presentation.radius}px`,
     '--preview-opacity': presentation.opacity,
     '--preview-blur': `${presentation.blur}px`,
@@ -213,6 +186,7 @@ export const QardPreview = memo(function QardPreview({
       reducedMotion: Boolean(reducedMotion),
       swap: () => {
         sideRef.current = sideRef.current === 'front' ? 'back' : 'front';
+        onSideChange?.(sideRef.current);
         flushSync(() => setSide(sideRef.current));
       },
       finish: finishFlip,
@@ -371,7 +345,7 @@ export const QardPreview = memo(function QardPreview({
             {/* The metal belongs to the card, not to either face. Keeping one
                 continuously visible surface avoids revealing/rasterizing a
                 filtered SVG exactly at the narrow midpoint on Safari. */}
-            <CardOrnament
+            <CardDecoration
               motif={appearance.ornament}
               still={!appearance.animation_enabled}
             />

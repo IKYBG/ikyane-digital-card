@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, useId, useEffect } from 'react';
+import { HeightMotion } from './HeightMotion';
 import { LiveCardPreview } from './LiveCardPreview';
 import { Check, ChevronDown, ChevronUp, Palette, Layers2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -179,122 +180,146 @@ export function AppearanceEditor({ data }: { data: QardData }) {
               </button>
             ))}
           </div>
-          <div
-            key={section}
-            className="qstyle-tab-content"
-            data-section={section}
-            id={`${uid}-panel`}
-            role="tabpanel"
-            aria-labelledby={`${uid}-${section}`}
-          >
-            {section === 'theme' ? (
-              <>
-                <div className="qstyle-theme-caption">
-                  2 thèmes · Aperçu en direct
-                </div>
-                <div className="qstyle-material-grid">
-                  {(['qard-light', 'qard-dark'] as const).map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="qstyle-choice"
-                      aria-pressed={theme === id}
-                      onClick={() =>
-                        void choose({
-                          ...appearanceRef.current,
-                          theme: id,
-                          text_color:
-                            id === 'qard-light' ? '#252728' : '#f7f9fc',
-                          accent_color:
-                            id === 'qard-light' ? '#303638' : '#f7f9fc',
-                          button_style: 'solid',
-                          font_family: 'inter',
-                          avatar_shape: 'circle',
-                          card_radius: 30,
-                          card_opacity: 1,
-                          card_blur: 0,
-                        })
-                      }
-                    >
-                      <span className="qstyle-sample" data-material={id}>
-                        {theme === id && (
-                          <span className="qstyle-selected" aria-hidden="true">
-                            <Check size={12} />
-                          </span>
-                        )}
-                        <span className="qstyle-sample-banner" />
-                        <span className="qstyle-sample-avatar" />
-                        <span className="qstyle-sample-line" />
-                        <span className="qstyle-sample-line short" />
-                        <span className="qstyle-sample-cta" />
-                      </span>
-                      <span className="qstyle-choice-label">
-                        {id === 'qard-light' ? 'Clair' : 'Sombre'}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="qstyle-catalog-head">
-                  <span>{ornaments.length} motifs</span>
-                  <button
-                    type="button"
-                    aria-expanded={allMotifs}
-                    aria-controls={`${uid}-motifs`}
-                    onClick={() => setAllMotifs((value) => !value)}
-                  >
-                    {allMotifs ? 'Réduire' : 'Tout voir'}
-                    {allMotifs ? (
-                      <ChevronUp size={15} />
-                    ) : (
-                      <ChevronDown size={15} />
-                    )}
-                  </button>
-                </div>
-                <div
-                  id={`${uid}-motifs`}
-                  className={`qstyle-motif-grid ${allMotifs ? 'is-expanded' : ''}`}
-                >
-                  {ornaments.map((motif) => (
-                    <button
-                      type="button"
-                      key={motif.id}
-                      className="qstyle-choice"
-                      aria-pressed={
-                        ornamentId(appearance.ornament) === motif.id
-                      }
-                      onClick={() =>
-                        void choose({
-                          ...appearanceRef.current,
-                          ornament: motif.id,
-                        })
-                      }
-                    >
-                      <span
-                        className="qstyle-sample qstyle-motif-sample"
-                        data-material={theme}
+          <HeightMotion>
+            <div
+              key={section}
+              className="qstyle-tab-content"
+              data-section={section}
+              id={`${uid}-panel`}
+              role="tabpanel"
+              aria-labelledby={`${uid}-${section}`}
+            >
+              {section === 'theme' ? (
+                <>
+                  <div className="qstyle-theme-caption">
+                    2 thèmes · Aperçu en direct
+                  </div>
+                  <div className="qstyle-material-grid">
+                    {(['qard-light', 'qard-dark'] as const).map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="qstyle-choice"
+                        aria-pressed={theme === id}
+                        onClick={() =>
+                          void choose({
+                            ...appearanceRef.current,
+                            theme: id,
+                            text_color:
+                              id === 'qard-light' ? '#252728' : '#f7f9fc',
+                            accent_color:
+                              id === 'qard-light' ? '#303638' : '#f7f9fc',
+                            button_style: 'solid',
+                            font_family: 'inter',
+                            avatar_shape: 'circle',
+                            card_radius: 30,
+                            card_opacity: 1,
+                            card_blur: 0,
+                          })
+                        }
                       >
-                        <span className="qstyle-sample-banner" />
-                        <span className="qstyle-sample-avatar" />
-                        <span className="qstyle-sample-line" />
-                        <span className="qstyle-sample-line short" />
-                        <span className="qstyle-sample-cta" />
-                        <CardOrnament motif={motif.id} still thumbnail />
-                        {ornamentId(appearance.ornament) === motif.id && (
-                          <span className="qstyle-selected" aria-hidden="true">
-                            <Check size={12} />
-                          </span>
-                        )}
-                      </span>
-                      <span className="qstyle-choice-label">{motif.name}</span>
+                        <span className="qstyle-sample" data-material={id}>
+                          {theme === id && (
+                            <span
+                              className="qstyle-selected"
+                              aria-hidden="true"
+                            >
+                              <Check size={12} />
+                            </span>
+                          )}
+                          <span className="qstyle-sample-banner" />
+                          <span className="qstyle-sample-avatar" />
+                          <span className="qstyle-sample-line" />
+                          <span className="qstyle-sample-line short" />
+                          <span className="qstyle-sample-cta" />
+                        </span>
+                        <span className="qstyle-choice-label">
+                          {id === 'qard-light' ? 'Clair' : 'Sombre'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="qstyle-catalog-head">
+                    <span>{ornaments.length} motifs</span>
+                    <button
+                      type="button"
+                      aria-expanded={allMotifs}
+                      aria-controls={`${uid}-motifs`}
+                      onClick={() => {
+                        setAllMotifs((value) => !value);
+                        if (allMotifs)
+                          requestAnimationFrame(() => {
+                            const grid = document.getElementById(
+                              `${uid}-motifs`,
+                            );
+                            const selected = grid?.querySelector<HTMLElement>(
+                              '[aria-pressed="true"]',
+                            );
+                            if (grid && selected)
+                              grid.scrollLeft =
+                                selected.offsetLeft - grid.offsetLeft - 8;
+                          });
+                      }}
+                    >
+                      {allMotifs ? 'Réduire' : 'Tout voir'}
+                      {allMotifs ? (
+                        <ChevronUp size={15} />
+                      ) : (
+                        <ChevronDown size={15} />
+                      )}
                     </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+                  </div>
+                  <div
+                    id={`${uid}-motifs`}
+                    className={`qstyle-motif-grid ${allMotifs ? 'is-expanded' : ''}`}
+                  >
+                    {ornaments.map((motif) => (
+                      <button
+                        type="button"
+                        key={motif.id}
+                        className="qstyle-choice"
+                        aria-pressed={
+                          ornamentId(appearance.ornament) === motif.id
+                        }
+                        onClick={() =>
+                          void choose({
+                            ...appearanceRef.current,
+                            ornament: motif.id,
+                          })
+                        }
+                      >
+                        <span
+                          className="qstyle-sample qstyle-motif-sample"
+                          data-material={theme}
+                        >
+                          <span className="qstyle-sample-banner" />
+                          <span className="qstyle-sample-avatar" />
+                          <span className="qstyle-sample-line" />
+                          <span className="qstyle-sample-line short" />
+                          <span className="qstyle-sample-cta" />
+                          <CardOrnament motif={motif.id} still thumbnail />
+                          {ornamentId(appearance.ornament) === motif.id && (
+                            <span
+                              className="qstyle-selected"
+                              aria-hidden="true"
+                            >
+                              <Check size={12} />
+                            </span>
+                          )}
+                        </span>
+                        <span className="qstyle-choice-label">
+                          {motif.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </HeightMotion>
         </section>
       </div>
       {!isMobile && (

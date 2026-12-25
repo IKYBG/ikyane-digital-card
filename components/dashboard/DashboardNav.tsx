@@ -7,7 +7,7 @@ import { qardMotion } from '@/lib/qard/motion';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
-  ExternalLink,
+  Eye,
   Home,
   UserRound,
   Link2,
@@ -59,7 +59,6 @@ function isActive(path: string, href: string) {
 }
 
 export function DashboardNav({
-  slug,
   plan,
   currentPath,
   data,
@@ -155,14 +154,13 @@ export function DashboardNav({
           <Link href="/dashboard/settings" prefetch={true}>
             <Settings size={17} /> Réglages
           </Link>
-          <Link
-            href={`/u/${slug}`}
-            target="_blank"
-            rel="noreferrer"
-            prefetch={false}
+          <QardPreviewDialog
+            data={data}
+            label="Voir ma Qard"
+            triggerClassName="sidebar-preview"
           >
-            <ExternalLink size={17} /> Voir ma Qard
-          </Link>
+            <Eye size={17} /> Voir ma Qard
+          </QardPreviewDialog>
           <button onClick={() => void signOut()} disabled={signingOut}>
             <LogOut size={17} />
             {signingOut ? 'Déconnexion…' : 'Se déconnecter'}

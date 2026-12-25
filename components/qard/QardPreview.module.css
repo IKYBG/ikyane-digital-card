@@ -874,3 +874,26 @@
     animation: none;
   }
 }
+/* Editing keeps more contacts readable within the compact style canvas. */
+:global(.live-card-readable) .back .banner {
+  height: 17%;
+  min-height: 55px;
+}
+:global(.live-card-readable) .back .identity {
+  grid-template-columns: 17cqw minmax(0, 1fr);
+  min-height: 17cqw;
+  margin-top: -6cqw;
+}
+:global(.live-card-readable) .back .avatar {
+  width: 17cqw;
+  height: 17cqw;
+}
+:global(.live-card-readable) .back .nameRow {
+  padding-top: 6cqw;
+}
+:global(.live-card-readable) .back .nameRow h2 {
+  font-size: clamp(16px, 5cqw, 21px);
+}
+:global(.live-card-readable) .back .nameRow p {
+  font-size: 12px;
+}
