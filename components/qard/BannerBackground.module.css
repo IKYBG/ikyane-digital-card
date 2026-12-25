@@ -1,0 +1,96 @@
+.background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: #e6ddd3;
+}
+
+.background i {
+  position: absolute;
+  display: block;
+  inset: -18%;
+  transition: background-color 1800ms ease;
+}
+
+.base {
+  background-color: var(--banner-base);
+}
+
+/* Softness is baked into the gradients: no animated blur or paint loop. */
+.background .light,
+.background .glow,
+.background .drift {
+  inset: -30%;
+  background-color: var(--banner-light);
+  mask-image: radial-gradient(
+    ellipse at 30% 35%,
+    #000 0%,
+    #0009 22%,
+    transparent 58%
+  );
+  animation: wander 37s cubic-bezier(0.45, 0, 0.55, 1) -11s infinite alternate;
+}
+
+.background .glow {
+  background-color: var(--banner-glow);
+  mask-image: radial-gradient(
+    ellipse at 72% 68%,
+    #000b 0%,
+    #0005 24%,
+    transparent 60%
+  );
+  animation-name: breathe;
+  animation-duration: 53s;
+  animation-delay: -29s;
+}
+
+.background .drift {
+  background-color: var(--banner-light);
+  mask-image: radial-gradient(ellipse at 80% 22%, #000a, transparent 54%);
+  animation-duration: 71s;
+  animation-delay: -43s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes wander {
+  0% {
+    transform: translate(-7%, -4%) scale(1);
+  }
+  32% {
+    transform: translate(4%, -2%) scale(1.08);
+  }
+  68% {
+    transform: translate(-2%, 6%) scale(0.96);
+  }
+  100% {
+    transform: translate(7%, 3%) scale(1.05);
+  }
+}
+
+@keyframes breathe {
+  0% {
+    transform: translate(4%, 3%) scale(1.06);
+  }
+  43% {
+    transform: translate(-5%, -4%) scale(0.94);
+  }
+  100% {
+    transform: translate(-3%, 5%) scale(1.12);
+  }
+}
+
+@media (max-width: 640px) {
+  .background .drift {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background i {
+    animation: none;
+    transition: none;
+  }
+}
