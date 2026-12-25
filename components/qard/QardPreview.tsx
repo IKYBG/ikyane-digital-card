@@ -8,7 +8,6 @@ import {
   useRef,
   useEffect,
   useState,
-  useId,
   useImperativeHandle,
   type Ref,
   type KeyboardEvent,
@@ -25,30 +24,16 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   GraduationCap,
-  Sparkles,
+  Waypoints,
   UserRound,
   ArrowLeft,
   MapPin,
 } from 'lucide-react';
-import type { QardData, SocialLink } from '@/types/database';
+import type { QardData } from '@/types/database';
 import { CardDecoration } from './CardDecoration';
 import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
-import { isSafePublicUrl, platformLabels } from '@/lib/qard/social';
-import { SocialIcon } from './SocialIcon';
-import {
-  contactCategories,
-  contactCategory,
-  contactPageSize,
-  type ContactCategory,
-} from '@/lib/qard/contact-categories';
-
-const directPlatforms = new Set(['email', 'phone', 'website']);
-
-type DisplayLink = Pick<
-  SocialLink,
-  'id' | 'platform' | 'label' | 'url' | 'username'
->;
-
+import { isSafePublicUrl } from '@/lib/qard/social';
+import { CardContacts } from './CardContacts';
 export type CardPreviewController = { showFront: () => Promise<void> };
 
 export const QardPreview = memo(function QardPreview({
@@ -92,25 +77,6 @@ export const QardPreview = memo(function QardPreview({
   const turnAbortRef = useRef<AbortController | null>(null);
   const flipRef = useRef<HTMLDivElement>(null);
   const [motionReport, setMotionReport] = useState('');
-  const categoryId = useId();
-  const [category, setCategory] = useState<ContactCategory>(
-    contactCategory(
-      data.links.find((link) => link.id === focusLinkId)?.platform ??
-        'instagram',
-    ),
-  );
-  const [contactPage, setContactPage] = useState(focusLinkId ? -1 : 0);
-  const [pageSize, setPageSize] = useState(5);
-  const contactViewport = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const viewport = contactViewport.current;
-    if (!viewport) return;
-    const measure = () => setPageSize(contactPageSize(viewport.clientHeight));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, []);
   useEffect(() => {
     const element = flipRef.current;
     const report = (event: Event) =>
@@ -140,13 +106,6 @@ export const QardPreview = memo(function QardPreview({
     focusAfterFlip.current = false;
   };
   const enabledLinks = publicContacts(profile, data.links);
-  const networkLinks = enabledLinks.filter(
-    (link) => !directPlatforms.has(link.platform),
-  );
-  const directLinks: DisplayLink[] = enabledLinks.filter((link) =>
-    directPlatforms.has(link.platform),
-  );
-
   const visual = appearance.show_banner ? profile.banner_url : null;
   const avatarVisual = profile.avatar_url;
   const presentation = resolveAppearance(appearance);
@@ -209,6 +168,10 @@ export const QardPreview = memo(function QardPreview({
     }
   };
   const handleGestureStart = (event: PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('[data-card-contacts], dialog')) {
+      gestureRef.current = null;
+      return;
+    }
     gestureRef.current = {
       x: event.clientX,
       y: event.clientY,
@@ -245,61 +208,8 @@ export const QardPreview = memo(function QardPreview({
   };
   const frontTabIndex = side === 'front' ? 0 : -1;
   const backTabIndex = side === 'back' ? 0 : -1;
-  const displayLinks = [...networkLinks, ...directLinks].filter((link) =>
+  const displayLinks = enabledLinks.filter((link) =>
     isSafePublicUrl(link.platform, link.url),
-  );
-  const groups = contactCategories.map((group) => ({
-    ...group,
-    links: displayLinks.filter(
-      (link) => contactCategory(link.platform) === group.id,
-    ),
-  }));
-  const active =
-    groups.find((group) => group.id === category && group.links.length) ??
-    groups.find((group) => group.links.length) ??
-    groups[0];
-  const lastPage = Math.max(0, Math.ceil(active.links.length / pageSize) - 1);
-  const focusedIndex = focusLinkId
-    ? active.links.findIndex((link) => link.id === focusLinkId)
-    : -1;
-  const page = Math.min(
-    contactPage < 0 && focusedIndex >= 0
-      ? Math.floor(focusedIndex / pageSize)
-      : Math.max(0, contactPage),
-    lastPage,
-  );
-  const shownLinks = active.links.slice(page * pageSize, (page + 1) * pageSize);
-  const selectCategory = (next: ContactCategory) => {
-    setCategory(next);
-    setContactPage(0);
-  };
-  const renderLink = (link: DisplayLink) => (
-    <a
-      tabIndex={backTabIndex}
-      href={link.url}
-      target={link.url.startsWith('http') ? '_blank' : undefined}
-      rel="noreferrer"
-      key={link.id}
-      className={`${styles.contactItem} ${link.platform}`}
-      data-highlighted={link.id === focusLinkId || undefined}
-      title={`${link.label || platformLabels[link.platform] || 'Lien'} : ${link.username || link.url}`}
-      data-qard-link-id={
-        analyticsAttributes && !link.id.startsWith('profile-')
-          ? link.id
-          : undefined
-      }
-    >
-      <span className={styles.contactIcon}>
-        <SocialIcon platform={link.platform} />
-      </span>
-      <div>
-        <strong>{link.label || platformLabels[link.platform] || 'Lien'}</strong>
-        <small>
-          {link.username || link.url.replace(/^(mailto:|tel:|https?:\/\/)/, '')}
-        </small>
-      </div>
-      <ArrowRight className={styles.contactChevron} size={21} />
-    </a>
   );
 
   return (
@@ -413,7 +323,7 @@ export const QardPreview = memo(function QardPreview({
                   )}
                   {profile.bio && (
                     <p className={styles.bio}>
-                      <Sparkles />
+                      <Waypoints />
                       <span>{profile.bio}</span>
                     </p>
                   )}
@@ -464,108 +374,13 @@ export const QardPreview = memo(function QardPreview({
                     {profile.headline && <p>{profile.headline}</p>}
                   </div>
                 </div>
-                <div className={styles.contactArea}>
-                  <div
-                    className={styles.categories}
-                    role="tablist"
-                    aria-label="Types de contacts"
-                  >
-                    {groups.map((group) => (
-                      <button
-                        type="button"
-                        role="tab"
-                        key={group.id}
-                        id={`${categoryId}-${group.id}`}
-                        aria-controls={`${categoryId}-contacts`}
-                        aria-selected={active.id === group.id}
-                        disabled={!group.links.length}
-                        tabIndex={
-                          side === 'back' && active.id === group.id ? 0 : -1
-                        }
-                        onClick={() => selectCategory(group.id)}
-                        onKeyDown={(event) => {
-                          if (
-                            ![
-                              'ArrowLeft',
-                              'ArrowRight',
-                              'Home',
-                              'End',
-                            ].includes(event.key)
-                          )
-                            return;
-                          event.preventDefault();
-                          const available = groups.filter(
-                            (item) => item.links.length,
-                          );
-                          const index = available.findIndex(
-                            (item) => item.id === group.id,
-                          );
-                          const next =
-                            event.key === 'Home'
-                              ? 0
-                              : event.key === 'End'
-                                ? available.length - 1
-                                : (index +
-                                    (event.key === 'ArrowRight' ? 1 : -1) +
-                                    available.length) %
-                                  available.length;
-                          selectCategory(available[next].id);
-                          document
-                            .getElementById(
-                              `${categoryId}-${available[next].id}`,
-                            )
-                            ?.focus({ preventScroll: true });
-                        }}
-                      >
-                        {group.label} <span>{group.links.length}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className={styles.contactViewport} ref={contactViewport}>
-                    <div
-                      key={`${active.id}-${page}`}
-                      className={styles.contactList}
-                      role="tabpanel"
-                      id={`${categoryId}-contacts`}
-                      aria-labelledby={`${categoryId}-${active.id}`}
-                    >
-                      {shownLinks.map(renderLink)}
-                      {!displayLinks.length && (
-                        <p className={styles.emptyContact}>
-                          Aucun contact public pour le moment.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div
-                    className={styles.contactPager}
-                    data-visible={lastPage > 0}
-                  >
-                    <button
-                      type="button"
-                      aria-label="Contacts précédents"
-                      disabled={page === 0}
-                      tabIndex={backTabIndex}
-                      onClick={() => setContactPage(page - 1)}
-                    >
-                      <ArrowLeft size={16} />
-                    </button>
-                    <span role="status">
-                      {active.links.length
-                        ? `${page * pageSize + 1}–${Math.min((page + 1) * pageSize, active.links.length)} sur ${active.links.length}`
-                        : ''}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Contacts suivants"
-                      disabled={page === lastPage}
-                      tabIndex={backTabIndex}
-                      onClick={() => setContactPage(page + 1)}
-                    >
-                      <ArrowRight size={16} />
-                    </button>
-                  </div>
-                </div>
+                <CardContacts
+                  links={displayLinks}
+                  active={side === 'back'}
+                  focusLinkId={focusLinkId}
+                  analyticsAttributes={analyticsAttributes}
+                  variables={vars}
+                />
                 <button
                   type="button"
                   tabIndex={backTabIndex}

@@ -24,7 +24,9 @@ export function PlatformTile({
       onClick={() => onChoose(platform)}
       aria-label={`${name}${added ? ' — Déjà ajouté' : ''}`}
     >
-      <SocialIcon platform={platform} size={26} />
+      <span className="link-platform-icon" aria-hidden="true">
+        <SocialIcon platform={platform} size={26} />
+      </span>
       <span>
         <strong>{name}</strong>
         {added && (

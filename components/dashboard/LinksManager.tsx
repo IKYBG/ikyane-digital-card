@@ -746,7 +746,9 @@ export function LinksManager({
                   aria-controls={`${dndId}-platforms`}
                   onClick={() => setPlatformsExpanded((current) => !current)}
                 >
-                  <LayoutGrid size={24} />
+                  <span className="link-platform-icon" aria-hidden="true">
+                    <LayoutGrid size={24} />
+                  </span>
                   <span>
                     <strong>
                       {platformsExpanded ? 'Réduire' : 'Tout voir'}
