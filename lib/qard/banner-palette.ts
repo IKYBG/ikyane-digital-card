@@ -1,3 +1,5 @@
+import { contrastRatio } from './qr';
+
 export type BannerColour = {
   hue: number;
   ornamentSaturation?: number;
@@ -138,6 +140,29 @@ export function bannerTokens(
     `hsl(${h.toFixed(2)} ${saturation.toFixed(2)}% ${lightness.toFixed(2)}%)`;
   const companion = sample.secondary ?? sample;
   const sceneLight = `hsl(${companion.hue.toFixed(2)} ${Math.min(56, companion.saturation * 76).toFixed(2)}% 39%)`;
+  const ambientSaturation = Math.min(48, s * 0.7);
+  const ambientHex = (lightness: number) => {
+    const light = lightness / 100;
+    const a = (ambientSaturation / 100) * Math.min(light, 1 - light);
+    const channel = (n: number) => {
+      const k = (n + h / 30) % 12;
+      return Math.round(
+        255 * (light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))),
+      )
+        .toString(16)
+        .padStart(2, '0');
+    };
+    return '#' + channel(0) + channel(8) + channel(4);
+  };
+  // Make the clouds visible, while retaining readable white dashboard headings
+  // even directly over the brightest area (including yellow/green banners).
+  let ambientGlow = 54;
+  while (
+    ambientGlow > 24 &&
+    contrastRatio(ambientHex(ambientGlow), '#ffffff') < 5
+  ) {
+    ambientGlow -= 1;
+  }
   return {
     '--q-personal-ornament-colour': hsl(
       Math.min(90, metalS * 0.95),
@@ -149,8 +174,11 @@ export function bannerTokens(
     '--q-personal-scene-deep': hsl(Math.min(50, s * 0.68), 15),
     '--q-personal-card-ink': hsl(Math.min(35, s * 0.5), 17),
     '--q-personal-backdrop': hsl(Math.min(48, s * 0.7), 20),
-    '--q-personal-ambient-light': hsl(Math.min(48, s * 0.7), 28),
-    '--q-personal-ambient-glow': hsl(Math.min(44, s * 0.65), 34),
+    '--q-personal-ambient-light': hsl(
+      ambientSaturation,
+      20 + (ambientGlow - 20) * 0.55,
+    ),
+    '--q-personal-ambient-glow': hsl(ambientSaturation, ambientGlow),
     '--q-personal-accent': hsl(Math.min(42, s * 0.65), 24),
     '--q-personal-accent-soft': hsl(Math.min(26, s * 0.4), 94),
     '--q-personal-accent-border': hsl(Math.min(28, s * 0.45), 67),

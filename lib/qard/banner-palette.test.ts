@@ -35,6 +35,15 @@ describe('banner palette', () => {
       ],
     ).toContain('0.00%');
   });
+  it('keeps animated clouds distinct from the base and white headings readable', () => {
+    for (let hue = 0; hue < 360; hue += 15) {
+      const tokens = bannerTokens(hue);
+      const glow = tokens['--q-personal-ambient-glow'];
+      expect(contrastRatio(hex(glow), '#ffffff')).toBeGreaterThanOrEqual(5);
+      const lightness = glow.match(/[\d.]+/g)!.map(Number)[2];
+      expect(lightness).toBeGreaterThanOrEqual(30);
+    }
+  });
   it('uses a substantial neighbouring banner hue for the atmosphere', () => {
     const blue = [30, 60, 170, 255];
     const cyan = [30, 170, 160, 255];

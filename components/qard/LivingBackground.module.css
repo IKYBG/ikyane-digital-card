@@ -12,67 +12,83 @@
 .background span {
   position: absolute;
   display: block;
-  inset: -28%;
+  width: clamp(440px, 76vw, 1100px);
+  aspect-ratio: 1;
+  left: -12%;
+  top: -25%;
   background: radial-gradient(
-    ellipse at 25% 30%,
-    var(--q-personal-ambient-light, #414748),
-    transparent 64%
+    ellipse at center,
+    var(--q-personal-ambient-light, #555b5d) 0%,
+    transparent 68%
   );
-  animation: wander 37s cubic-bezier(0.45, 0, 0.55, 1) -11s infinite alternate;
+  animation: wander 23s cubic-bezier(0.45, 0, 0.55, 1) -8s infinite alternate;
 }
 
 .background .glow {
+  left: auto;
+  right: -14%;
+  top: 5%;
   background: radial-gradient(
-    ellipse at 76% 68%,
-    var(--q-personal-ambient-glow, #535a5b),
-    transparent 62%
+    ellipse at center,
+    var(--q-personal-ambient-glow, #707779) 0%,
+    transparent 66%
   );
-  opacity: 0.68;
+  opacity: 0.95;
   animation-name: breathe;
-  animation-duration: 53s;
-  animation-delay: -29s;
+  animation-duration: 31s;
+  animation-delay: -18s;
 }
 
 .background .drift {
+  left: 3%;
+  top: 52%;
   background: radial-gradient(
-    ellipse at 80% 18%,
-    var(--q-personal-ambient-light, #414748),
-    transparent 58%
+    ellipse at center,
+    var(--q-personal-ambient-light, #555b5d) 0%,
+    transparent 68%
   );
   opacity: 0.75;
-  animation-duration: 71s;
-  animation-delay: -43s;
+  animation-duration: 43s;
+  animation-delay: -27s;
   animation-direction: alternate-reverse;
 }
 
 @keyframes wander {
   0% {
-    transform: translate(-7%, -4%) scale(1);
+    transform: translate(-12%, -8%) scale(0.85);
   }
   32% {
-    transform: translate(4%, -2%) scale(1.08);
+    transform: translate(18%, 9%) scale(1.18);
   }
   68% {
-    transform: translate(-2%, 6%) scale(0.96);
+    transform: translate(-3%, 24%) scale(0.93);
   }
   100% {
-    transform: translate(7%, 3%) scale(1.05);
+    transform: translate(22%, -5%) scale(1.12);
   }
 }
 
 @keyframes breathe {
   0% {
-    transform: translate(4%, 3%) scale(1.06);
+    transform: translate(10%, 12%) scale(1.12);
   }
   43% {
-    transform: translate(-5%, -4%) scale(0.94);
+    transform: translate(-24%, -16%) scale(0.86);
   }
   100% {
-    transform: translate(-3%, 5%) scale(1.12);
+    transform: translate(-10%, 20%) scale(1.25);
   }
 }
 
 @media (max-width: 640px) {
+  .background .light {
+    left: -36%;
+    top: -12%;
+  }
+  .background .glow {
+    right: -40%;
+    top: 14%;
+  }
   .background .drift {
     display: none;
   }

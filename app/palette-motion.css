@@ -12,12 +12,12 @@
 @property --q-personal-ambient-light {
   syntax: '<color>';
   inherits: true;
-  initial-value: #414748;
+  initial-value: #555b5d;
 }
 @property --q-personal-ambient-glow {
   syntax: '<color>';
   inherits: true;
-  initial-value: #535a5b;
+  initial-value: #707779;
 }
 @property --q-personal-accent-soft {
   syntax: '<color>';
