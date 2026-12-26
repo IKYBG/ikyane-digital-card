@@ -7,6 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { QardLogo } from '@/components/qard/QardLogo';
 import { RouteStage } from '@/components/qard/MotionProvider';
+import { ParticleImage } from '@/components/qard/ParticleImage';
 import styles from './auth-shell.module.css';
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
@@ -16,7 +17,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthHandoffProvider>
       <main className={`auth-scene ${styles.scene}`} data-scene={scene}>
-        <div className={styles.photograph} aria-hidden="true">
+        <div
+          className={styles.photograph}
+          aria-hidden="true"
+          data-particle-surface
+        >
           <AuthPhotograph scene={scene} />
           <div className={styles.caption}>
             <span>QUELQUES SECONDES. UNE RENCONTRE.</span>
@@ -88,7 +93,7 @@ function AuthPhotograph({ scene }: { scene: Scene }) {
   const [ready, setReady] = useState<Partial<Record<Scene, HTMLImageElement>>>(
     {},
   );
-  const layers = useRef<Partial<Record<Scene, HTMLPictureElement | null>>>({});
+  const layers = useRef<Partial<Record<Scene, HTMLDivElement | null>>>({});
 
   const incomingImage = ready[scene];
   useEffect(() => {
@@ -112,8 +117,9 @@ function AuthPhotograph({ scene }: { scene: Scene }) {
   return (['signup', 'login'] as const)
     .filter((item) => item === displayed || item === scene)
     .map((item) => (
-      <picture
+      <div
         key={item}
+        className={styles.photoLayer}
         ref={(node) => {
           layers.current[item] = node;
         }}
@@ -123,27 +129,31 @@ function AuthPhotograph({ scene }: { scene: Scene }) {
           zIndex: item === scene ? 1 : 0,
         }}
       >
-        <source
-          media="(min-width: 1001px)"
-          srcSet={photos[item].landscape.srcSet}
-          sizes={landscapeSizes}
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          {...photos[item].mobile}
-          alt=""
-          loading="eager"
-          fetchPriority={item === displayed ? 'high' : 'auto'}
-          onLoad={async (event) => {
-            const image = event.currentTarget;
-            try {
-              await image.decode();
-            } catch {
-              if (!image.naturalWidth) return;
-            }
-            setReady((current) => ({ ...current, [item]: image }));
-          }}
-        />
-      </picture>
+        <ParticleImage>
+          <picture>
+            <source
+              media="(min-width: 1001px)"
+              srcSet={photos[item].landscape.srcSet}
+              sizes={landscapeSizes}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              {...photos[item].mobile}
+              alt=""
+              loading="eager"
+              fetchPriority={item === displayed ? 'high' : 'auto'}
+              onLoad={async (event) => {
+                const image = event.currentTarget;
+                try {
+                  await image.decode();
+                } catch {
+                  if (!image.naturalWidth) return;
+                }
+                setReady((current) => ({ ...current, [item]: image }));
+              }}
+            />
+          </picture>
+        </ParticleImage>
+      </div>
     ));
 }

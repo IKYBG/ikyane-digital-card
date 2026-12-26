@@ -6,6 +6,7 @@ import * as motion from 'motion/react-m';
 import { useReducedMotion } from 'motion/react';
 import { QardLogo } from './QardLogo';
 import { qardMotion } from '@/lib/qard/motion';
+import { ParticleImage } from './ParticleImage';
 export function Landing() {
   const reduced = useReducedMotion();
   const photo = {
@@ -34,18 +35,25 @@ export function Landing() {
           <Link href="/login">Connexion</Link>
         </nav>
       </header>
-      <section className="landing-intro">
+      <section className="landing-intro" data-particle-surface>
         <div className="landing-photograph">
-          <picture>
-            <source
-              media="(min-width: 900px)"
-              srcSet={desktop.srcSet}
-              sizes="100vw"
-            />
-            {/* Art-directed source selection: the mobile photograph is never stretched across desktop. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...mobile} alt={photo.alt} fetchPriority="high" />
-          </picture>
+          <ParticleImage>
+            <picture>
+              <source
+                media="(min-width: 900px)"
+                srcSet={desktop.srcSet}
+                sizes="100vw"
+              />
+              {/* Art-directed source selection: the mobile photograph is never stretched across desktop. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                {...mobile}
+                alt={photo.alt}
+                fetchPriority="high"
+                style={{ animation: 'none' }}
+              />
+            </picture>
+          </ParticleImage>
         </div>
 
         <motion.div
