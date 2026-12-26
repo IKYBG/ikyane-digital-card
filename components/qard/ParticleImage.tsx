@@ -55,8 +55,8 @@ export function ParticleImage({ children }: { children: ReactNode }) {
         renderer = createParticleImage(canvas, image, surface);
         source = currentSource;
         if (renderer) {
-          root.dataset.particleReady = 'true';
           renderer.setPlaying(true);
+          root.dataset.particleReady = 'true';
         } else {
           failed = true;
           root.dataset.particleReady = 'false';

@@ -17,7 +17,13 @@ baisse. L’animation s’arrête hors écran et dans un onglet masqué ; les re
 sont libérées au démontage. La préférence de réduction des animations et
 l’absence de WebGL conservent la photographie fixe.
 
-Le `<picture>` existant reste présent dès le rendu serveur. Le canevas reprend
+Le `<picture>` existant reste présent dès le rendu serveur, puis devient invisible
+après le premier rendu du champ. L’image animée est exclusivement reconstruite
+par les points colorés sur un fond opaque : aucune photographie n’est dessinée
+derrière les particules. Une dispersion révèle donc réellement des vides, qui
+se comblent quand les particules se renouvellent.
+
+Le canevas reprend
 son `currentSrc`, son cadrage centré et son mode `cover` ou `contain`, sans second
 téléchargement. Le changement de photographie inscription/connexion conserve
 le fondu existant. Les textes, formulaires et commandes sont hors du canevas.

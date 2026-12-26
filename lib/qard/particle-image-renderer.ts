@@ -32,7 +32,10 @@ void main() {
   float eddy = seed.z * 31.7 + seed.w * 93.1;
   vec2 flow = vec2(cos(angle + eddy), sin(angle - eddy));
   flow += 0.35 * vec2(sin(phase + q.y * 8.0), cos(phase + q.x * 7.0));
-  velocity += flow * 0.05 * nearFactor * stepSize;
+  // Keep the idle image legible. Ambient eddies stay close to each source point;
+  // the much stronger pointer impulse can genuinely tear the image apart.
+  velocity += flow * 0.0125 * nearFactor * stepSize;
+  velocity += (seed.xy * resolution - p) * 0.003 * stepSize;
 
   vec2 offset = p - pointer.xy;
   float influence = pow(max(0.0, 1.0 - length(offset) / 100.0), 2.0);
@@ -66,13 +69,19 @@ uniform vec2 imageFit;
 uniform float time;
 uniform float pixelRatio;
 uniform float pointSize;
+uniform float pointSpread;
 out vec2 imageUV;
 out float opacity;
 void main() {
-  gl_Position = vec4(state.x * 2.0 - 1.0, 1.0 - state.y * 2.0, 0.0, 1.0);
-  float depth = mix(0.75, 1.25, seed.w);
+  // Fine, independently coloured grains share a simulated current. This keeps
+  // the grain small on a large photograph without multiplying simulation memory.
+  vec2 grain = (fract(seed.zw * vec2(123.34, 345.45)
+    + float(gl_InstanceID) * vec2(0.754877, 0.56984)) - 0.5) * pointSpread;
+  vec2 position = state.xy + grain / resolution;
+  gl_Position = vec4(position.x * 2.0 - 1.0, 1.0 - position.y * 2.0, 0.0, 1.0);
+  float depth = mix(0.75, 1.25, fract(seed.w + float(gl_InstanceID) * 0.618));
   gl_PointSize = pointSize * depth * pixelRatio;
-  imageUV = (seed.xy - 0.5) * imageFit + 0.5;
+  imageUV = (seed.xy + grain / resolution - 0.5) * imageFit + 0.5;
   float age = fract(time / 200.0 + seed.z);
   opacity = 0.85 * depth * smoothstep(0.0, 0.1, age)
     * (1.0 - smoothstep(0.72, 1.0, age));
@@ -90,26 +99,6 @@ void main() {
   float edge = 1.0 - smoothstep(0.35, 1.0, radius);
   vec4 sampleColor = texture(photograph, imageUV);
   color = vec4(sampleColor.rgb, sampleColor.a * opacity * edge);
-}`;
-
-const imageVertex = `#version 300 es
-precision highp float;
-uniform vec2 imageFit;
-out vec2 imageUV;
-void main() {
-  vec2 uv = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
-  imageUV = (uv - 0.5) * imageFit + 0.5;
-  gl_Position = vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
-}`;
-
-const imageFragment = `#version 300 es
-precision mediump float;
-uniform sampler2D photograph;
-in vec2 imageUV;
-out vec4 color;
-void main() {
-  if (any(lessThan(imageUV, vec2(0.0))) || any(greaterThan(imageUV, vec2(1.0)))) discard;
-  color = texture(photograph, imageUV);
 }`;
 
 export function createParticleImage(
@@ -138,6 +127,7 @@ export function createParticleImage(
   let width = 1;
   let height = 1;
   let pixelRatio = 1;
+  let grains = 1;
   let fitted: [number, number] = [1, 1];
   let bounds = canvas.getBoundingClientRect();
   const quality = particleImageQuality(
@@ -147,6 +137,7 @@ export function createParticleImage(
     navigator.hardwareConcurrency,
   );
   let count = quality.count;
+  canvas.dataset.particleCount = String(count);
   let frameInterval = 1000 / quality.fps;
   let lastFrame = 0;
   let time = 0;
@@ -234,7 +225,6 @@ export function createParticleImage(
       'nextState',
     );
     const particles = program(particleVertex, particleFragment);
-    const background = program(imageVertex, imageFragment);
     const uniforms = (target: WebGLProgram, names: string[]) =>
       Object.fromEntries(
         names.map((name) => [name, gl.getUniformLocation(target, name)]),
@@ -251,8 +241,8 @@ export function createParticleImage(
       'time',
       'pixelRatio',
       'pointSize',
+      'pointSpread',
     ]);
-    const baseFit = gl.getUniformLocation(background, 'imageFit');
 
     const seeds = new Float32Array(count * 4);
     const initial = new Float32Array(count * 4);
@@ -291,7 +281,9 @@ export function createParticleImage(
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.disable(gl.DEPTH_TEST);
-    gl.clearColor(0, 0, 0, 0);
+    // The photograph is NEVER drawn as a background. Every visible image pixel
+    // comes from the coloured points; dispersion reveals this opaque backdrop.
+    gl.clearColor(10 / 255, 10 / 255, 10 / 255, 1);
 
     const resize = () => {
       updateBounds();
@@ -313,6 +305,10 @@ export function createParticleImage(
         image.naturalHeight,
         fit,
       );
+      grains = Math.min(
+        4,
+        Math.max(1, Math.ceil((width * height * 1.6) / quality.count)),
+      );
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
@@ -328,6 +324,7 @@ export function createParticleImage(
         else slowFrames = Math.max(0, slowFrames - 0.1);
         if (slowFrames > 25) {
           count = Math.max(24_000, Math.floor(count * 0.72));
+          canvas.dataset.particleCount = String(count);
           frameInterval = Math.max(frameInterval, 1000 / 30);
           slowFrames = 0;
         }
@@ -355,11 +352,6 @@ export function createParticleImage(
         sourceIndex = 1 - sourceIndex;
 
         gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.disable(gl.BLEND);
-        gl.useProgram(background);
-        gl.uniform2f(baseFit, ...fitted);
-        gl.bindVertexArray(null);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.useProgram(particles);
@@ -367,15 +359,16 @@ export function createParticleImage(
         gl.uniform2f(draw.imageFit, ...fitted);
         gl.uniform1f(draw.time, time);
         gl.uniform1f(draw.pixelRatio, pixelRatio);
+        gl.uniform1f(draw.pointSpread, Math.sqrt((width * height) / count) * 2);
         gl.uniform1f(
           draw.pointSize,
           Math.max(
-            1.4,
-            Math.min(2.4, Math.sqrt((width * height) / count) * 1.8),
+            1.2,
+            Math.min(3, Math.sqrt((width * height) / (count * grains)) * 2.6),
           ),
         );
         gl.bindVertexArray(vaos[sourceIndex]);
-        gl.drawArrays(gl.POINTS, 0, count);
+        gl.drawArraysInstanced(gl.POINTS, 0, count, grains);
         gl.bindVertexArray(null);
         momentumX *= Math.pow(0.78, step);
         momentumY *= Math.pow(0.78, step);
@@ -405,7 +398,9 @@ export function createParticleImage(
         lastFrame = 0;
         lastPointerTime = 0;
         momentumX = momentumY = 0;
-        if (value) animation = requestAnimationFrame(render);
+        // Paint before revealing the canvas: the fallback photograph can then
+        // be hidden without a blank frame or an image beneath the particle field.
+        if (value) render(performance.now());
       },
       dispose,
     };
