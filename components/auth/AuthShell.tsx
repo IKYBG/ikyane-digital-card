@@ -1,12 +1,12 @@
 'use client';
 import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { AuthHandoffProvider, useAuthHandoff } from './AuthHandoff';
+import { AuthHandoffProvider } from './AuthHandoff';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { QardLogo } from '@/components/qard/QardLogo';
-import { RouteStage } from '@/components/qard/MotionProvider';
+import { AuthPanel } from './AuthPanel';
 import { ParticleImage } from '@/components/qard/ParticleImage';
 import styles from './auth-shell.module.css';
 
@@ -39,22 +39,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
         <section className={styles.paper}>
-          <AuthContent>{children}</AuthContent>
+          <AuthPanel>{children}</AuthPanel>
         </section>
       </main>
     </AuthHandoffProvider>
-  );
-}
-
-function AuthContent({ children }: { children: React.ReactNode }) {
-  const { email } = useAuthHandoff();
-  const path = usePathname();
-  return (
-    <RouteStage
-      guided={path === '/onboarding' || (path === '/login' && !!email)}
-    >
-      {children}
-    </RouteStage>
   );
 }
 

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 import { useAuthArrival } from '@/components/qard/MotionProvider';
@@ -19,6 +19,13 @@ type Mode = 'login' | 'signup' | 'forgot';
 
 import { authErrorMessage } from '@/lib/auth/errors';
 import { useAuthHandoff } from './AuthHandoff';
+import { AuthButtonContent } from './AuthButtonContent';
+import { AuthFeedback } from './AuthFeedback';
+import {
+  authFieldErrors,
+  type AuthErrors,
+  type AuthField,
+} from '@/lib/auth/form-validation';
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const authArrival = useAuthArrival();
@@ -37,6 +44,26 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<AuthErrors>({});
+  const busy = useRef(false);
+
+  function readFields(form: HTMLFormElement) {
+    const values = new FormData(form);
+    const field = (name: string) => {
+      const value = values.get(name);
+      return typeof value === 'string' ? value : '';
+    };
+    return {
+      email: field('email').trim(),
+      password: field('password'),
+      confirmPassword: field('confirmPassword'),
+    };
+  }
+  function clearField(name: AuthField) {
+    setFieldErrors((current) => ({ ...current, [name]: undefined }));
+    setError('');
+    setSuccess('');
+  }
 
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -45,37 +72,44 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }, [mode, handoff.email]);
 
   async function googleSignIn() {
+    if (busy.current || entering) return;
+    busy.current = true;
     setLoading(true);
     setError('');
-    const { error: authError } = await createClient().auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-      },
-    });
-    if (authError) {
-      setError(authErrorMessage(authError));
+    try {
+      const { error: authError } = await createClient().auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+        },
+      });
+      if (authError) throw authError;
+    } catch (caught) {
+      setError(authErrorMessage(caught));
+    } finally {
+      busy.current = false;
       setLoading(false);
     }
   }
 
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
+    if (busy.current || entering) return;
     setError('');
     setSuccess('');
-    const form = new FormData(event.currentTarget);
-    const field = (name: string) => {
-      const value = form.get(name);
-      return typeof value === 'string' ? value : '';
-    };
-    const email = field('email').trim();
-    const password = field('password');
-    if (mode === 'signup' && password !== field('confirmPassword')) {
-      setError('Les mots de passe ne correspondent pas.');
-      setLoading(false);
+    const fields = readFields(event.currentTarget);
+    const errors = authFieldErrors(mode, fields);
+    setFieldErrors(errors);
+    const first = Object.keys(errors)[0];
+    if (first) {
+      const input = event.currentTarget.elements.namedItem(first);
+      if (input instanceof HTMLInputElement)
+        input.focus({ preventScroll: true });
       return;
     }
+    const { email, password } = fields;
+    busy.current = true;
+    setLoading(true);
     try {
       const supabase = createClient();
       if (mode === 'signup') {
@@ -127,6 +161,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     } catch (caught) {
       setError(authErrorMessage(caught));
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   }
@@ -142,6 +177,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       className={`auth-form auth-form-card auth-mode-${mode}`}
       data-entering={entering}
       onSubmit={submit}
+      noValidate
       aria-busy={loading || entering}
     >
       <div className="auth-heading">
@@ -175,8 +211,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
           required
           disabled={loading || entering}
           placeholder="vous@exemple.fr"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-invalid={!!fieldErrors.email}
+          aria-describedby={fieldErrors.email ? 'auth-email-error' : undefined}
+          onChange={() => clearField('email')}
         />
       </label>
+      <AuthFeedback id="auth-email-error" message={fieldErrors.email} />
       {mode !== 'forgot' && (
         <label>
           Mot de passe
@@ -193,9 +235,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
               placeholder={
                 mode === 'signup' ? '8 caractères minimum' : '••••••••'
               }
+              aria-invalid={!!fieldErrors.password}
+              aria-describedby={
+                fieldErrors.password ? 'auth-password-error' : undefined
+              }
+              onChange={() => clearField('password')}
             />
             <button
               type="button"
+              disabled={loading || entering}
+              aria-pressed={showPassword}
               onClick={() => setShowPassword((current) => !current)}
               aria-label={
                 showPassword
@@ -207,6 +256,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </button>
           </span>
         </label>
+      )}
+      {mode !== 'forgot' && (
+        <AuthFeedback id="auth-password-error" message={fieldErrors.password} />
       )}
       {mode === 'signup' && (
         <label>
@@ -220,9 +272,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
               minLength={8}
               disabled={loading || entering}
               placeholder="••••••••"
+              aria-invalid={!!fieldErrors.confirmPassword}
+              aria-describedby={
+                fieldErrors.confirmPassword ? 'auth-confirm-error' : undefined
+              }
+              onChange={() => clearField('confirmPassword')}
             />
             <button
               type="button"
+              disabled={loading || entering}
+              aria-pressed={showConfirmation}
               aria-label={
                 showConfirmation
                   ? 'Masquer la confirmation'
@@ -235,21 +294,19 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </span>
         </label>
       )}
+      {mode === 'signup' && (
+        <AuthFeedback
+          id="auth-confirm-error"
+          message={fieldErrors.confirmPassword}
+        />
+      )}
       {mode === 'login' && (
         <Link className="forgot-link" href="/forgot-password">
           Mot de passe oublié ?
         </Link>
       )}
-      {error && (
-        <p className="form-message error" role="alert">
-          {error}
-        </p>
-      )}
-      {success && (
-        <output className="form-message success" aria-live="polite">
-          {success}
-        </output>
-      )}
+      <AuthFeedback message={error} />
+      <AuthFeedback message={success} success />
       {mode !== 'forgot' &&
         process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
           <button
@@ -261,22 +318,24 @@ export function AuthForm({ mode }: { mode: Mode }) {
             Continuer avec Google
           </button>
         )}
-      <button className="button" disabled={loading || entering}>
-        {loading || entering ? (
-          <>
-            <Loader2 className="spin" />
-            <span>{entering ? 'Votre Qard arrive…' : 'Un instant…'}</span>
-          </>
-        ) : (
-          <>
-            {mode === 'login'
+      <button type="submit" className="button" disabled={loading || entering}>
+        <AuthButtonContent
+          pending={loading || entering}
+          label={
+            mode === 'login'
               ? 'Se connecter'
               : mode === 'signup'
                 ? 'Créer mon compte'
-                : 'Envoyer le lien'}{' '}
-            <ArrowRight size={17} />
-          </>
-        )}
+                : 'Envoyer le lien'
+          }
+          busyLabel={
+            entering
+              ? 'Votre Qard arrive…'
+              : mode === 'forgot'
+                ? 'Envoi en cours…'
+                : 'Connexion en cours…'
+          }
+        />
       </button>
       {mode === 'signup' && (
         <p className="auth-legal-note">

@@ -7,8 +7,16 @@ import {
   useReducedMotion,
 } from 'motion/react';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { qardMotion } from '@/lib/qard/motion';
+import { publicAuthArrival } from '@/lib/auth/motion';
 import { PullToRefresh } from './PullToRefresh';
 
 const AuthArrivalContext = createContext<{
@@ -37,6 +45,12 @@ function scene(path: string) {
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const reduced = useReducedMotion();
+  const [navigation, setNavigation] = useState<{
+    from: string | null;
+    to: string;
+  }>({ from: null, to: path });
+  if (navigation.to !== path) setNavigation({ from: navigation.to, to: path });
+  const entrance = publicAuthArrival(navigation.from, path);
   const pendingArrival = useRef(false);
   const authArrival = useMemo(
     () => ({
@@ -127,10 +141,13 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             initial={
               reduced || ['workspace', 'card'].includes(scene(path))
                 ? false
-                : { opacity: 0.35 }
+                : (entrance ?? { opacity: 0.35 })
             }
-            animate={{ opacity: 1 }}
-            transition={{ duration: qardMotion.surface, ease: qardMotion.ease }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: entrance ? 0.36 : qardMotion.surface,
+              ease: qardMotion.ease,
+            }}
           >
             {children}
           </motion.div>

@@ -9,15 +9,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Eye,
-  EyeOff,
-  Loader2,
-  Mail,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth/errors';
 import {
@@ -28,6 +20,7 @@ import {
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 import styles from './signup-form.module.css';
 import { useAuthHandoff } from './AuthHandoff';
+import { AuthButtonContent } from './AuthButtonContent';
 
 const headings = [
   'Créer un compte',
@@ -70,13 +63,24 @@ export function SignupForm() {
     previous.current = stage;
     // Focus the heading without opening the mobile keyboard or jumping scroll.
     heading.current?.focus({ preventScroll: true });
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const bounds = panel.current?.getBoundingClientRect();
+    // On a short screen the Continue button can sit below the next heading.
+    // Bring that heading back only when it would otherwise be off screen.
+    if (bounds && (bounds.top < 16 || bounds.top > window.innerHeight - 180))
+      panel.current?.scrollIntoView({
+        block: 'start',
+        behavior: reduced ? 'instant' : 'smooth',
+      });
+    if (reduced) return;
     const animation = panel.current?.animate(
       [
-        { opacity: 0.6, transform: `translate3d(${direction * 10}px, 0, 0)` },
+        { opacity: 0.65, transform: `translate3d(${direction * 14}px, 0, 0)` },
         { opacity: 1, transform: 'translate3d(0, 0, 0)' },
       ],
-      { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+      { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' },
     );
     return () => animation?.cancel();
   }, [stage]);
@@ -93,6 +97,9 @@ export function SignupForm() {
     const message = signupError(step, fields);
     if (message) {
       setError(message);
+      panel.current
+        ?.querySelector<HTMLInputElement>('input:not(:disabled)')
+        ?.focus({ preventScroll: true });
       return;
     }
     if (step === 0) {
@@ -201,31 +208,42 @@ export function SignupForm() {
       className={`auth-form auth-form-card ${styles.form}`}
       onSubmit={submit}
       noValidate
-      aria-busy={loading || entering}
+      aria-busy={pending}
       data-handoff={entering || undefined}
     >
       <div className={styles.topline}>
         <span className="auth-kicker">VOTRE ESPACE QARD</span>
-        <div
-          className={styles.progress}
-          aria-label={
-            result ? 'Inscription terminée' : `Étape ${step + 1} sur 3`
-          }
-        >
-          <span>{result ? 'Terminé' : `Étape ${step + 1} sur 3`}</span>
-          <ol aria-hidden="true">
-            {[0, 1, 2].map((index) => (
-              <li
-                key={index}
-                data-state={
-                  stage > index ? 'done' : stage === index ? 'current' : 'next'
-                }
+        <span className={styles.stepCount} aria-live="polite">
+          {result ? 'Terminé' : `Étape ${step + 1} sur 3`}
+        </span>
+      </div>
+      <div
+        className={styles.progress}
+        aria-label={result ? 'Inscription terminée' : `Étape ${step + 1} sur 3`}
+      >
+        <ol>
+          {[0, 1, 2].map((index) => (
+            <li
+              key={index}
+              data-state={
+                stage > index ? 'done' : stage === index ? 'current' : 'next'
+              }
+            >
+              <button
+                type="button"
+                disabled={pending || !!result || index >= step}
+                aria-current={stage === index ? 'step' : undefined}
+                aria-label={`${index < step ? 'Revenir à l’étape' : 'Étape'} ${index + 1} : ${labels[index]}`}
+                onClick={() => move(index as SignupStep)}
               >
-                {stage > index && <Check size={12} />}
-              </li>
-            ))}
-          </ol>
-        </div>
+                <span className={styles.stepNumber} aria-hidden="true">
+                  {stage > index ? <Check size={12} /> : index + 1}
+                </span>
+                <span>{['E-mail', 'Mot de passe', 'Confirmation'][index]}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
       </div>
       <div ref={panel} className={styles.stage}>
         <div className="auth-heading">
@@ -308,6 +326,10 @@ export function SignupForm() {
                       }));
                       setError('');
                     }}
+                    onBlur={(event) => {
+                      if (event.currentTarget.value && step === index)
+                        setError(signupError(step, fields));
+                    }}
                   />
                   {index > 0 && (
                     <button
@@ -372,26 +394,25 @@ export function SignupForm() {
             className={styles.primary}
             disabled={pending}
           >
-            <span>
-              {redirecting
-                ? 'Vers la connexion…'
-                : pending
-                  ? entering
+            <AuthButtonContent
+              pending={pending}
+              label={
+                result
+                  ? 'Personnaliser ma Qard'
+                  : step === 2
+                    ? 'Créer mon compte'
+                    : 'Continuer'
+              }
+              busyLabel={
+                redirecting
+                  ? 'Vers la connexion…'
+                  : entering
                     ? 'Préparation de votre carte…'
                     : step === 0
                       ? 'Vérification…'
                       : 'Création en cours…'
-                  : result
-                    ? 'Personnaliser ma Qard'
-                    : step === 2
-                      ? 'Créer mon compte'
-                      : 'Continuer'}
-            </span>
-            {pending && !redirecting ? (
-              <Loader2 className="spin" />
-            ) : (
-              <ArrowRight />
-            )}
+              }
+            />
           </button>
         )}
         {!result &&

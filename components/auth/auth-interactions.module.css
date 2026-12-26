@@ -1,0 +1,105 @@
+.panel {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+.panelContent {
+  display: flow-root;
+  width: 100%;
+}
+.buttonContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.buttonLabels {
+  display: grid;
+  min-width: 0;
+  text-align: left;
+}
+.buttonLabels > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity 160ms ease,
+    transform 220ms var(--q-ease);
+}
+.busyLabel {
+  opacity: 0;
+  transform: translateY(3px);
+}
+.buttonIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+.buttonIcon > svg {
+  grid-area: 1 / 1;
+  transition: opacity 160ms ease;
+}
+.busyIcon {
+  opacity: 0;
+}
+.buttonContent[data-pending='true'] .restLabel {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+.buttonContent[data-pending='true'] .busyLabel {
+  opacity: 1;
+  transform: none;
+}
+.buttonContent[data-pending='true'] .restIcon {
+  opacity: 0;
+}
+.buttonContent[data-pending='true'] .busyIcon {
+  opacity: 1;
+  animation: auth-wait 1s linear infinite;
+}
+.feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: #983f35;
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 0;
+  animation: auth-feedback 180ms ease-out;
+}
+.feedback svg {
+  flex: 0 0 15px;
+  margin-top: 2px;
+}
+.feedback[data-success='true'] {
+  color: #45634e;
+}
+@keyframes auth-wait {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes auth-feedback {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buttonLabels > span,
+  .buttonIcon > svg {
+    transition: none;
+    transform: none !important;
+  }
+  .buttonContent[data-pending='true'] .busyIcon,
+  .feedback {
+    animation: none;
+  }
+}

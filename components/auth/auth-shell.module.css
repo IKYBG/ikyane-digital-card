@@ -158,6 +158,13 @@
   outline: 2px solid #67645b;
   outline-offset: 3px;
 }
+.scene:global(.auth-scene) :global(.auth-form input[aria-invalid='true']) {
+  border-color: #ad6f61 !important;
+}
+.scene:global(.auth-scene)
+  :global(.auth-form input[aria-invalid='true']:focus) {
+  outline-color: #ad6f61;
+}
 .scene:global(.auth-scene) :global(.auth-form .password-field input) {
   padding-right: 52px;
 }

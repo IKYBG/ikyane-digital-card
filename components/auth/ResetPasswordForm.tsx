@@ -1,9 +1,12 @@
 'use client';
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { AuthButtonContent } from './AuthButtonContent';
+import { AuthFeedback } from './AuthFeedback';
+import { authFieldErrors, type AuthErrors } from '@/lib/auth/form-validation';
 
 export function ResetPasswordForm({
   authorized = false,
@@ -14,10 +17,12 @@ export function ResetPasswordForm({
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<AuthErrors>({});
+  const busy = useRef(false);
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!authorized) return;
-    setLoading(true);
+    if (!authorized || busy.current) return;
+    setMessage('');
     const value = new FormData(event.currentTarget).get('password');
     const confirmationValue = new FormData(event.currentTarget).get(
       'passwordConfirmation',
@@ -25,11 +30,22 @@ export function ResetPasswordForm({
     const password = typeof value === 'string' ? value : '';
     const confirmation =
       typeof confirmationValue === 'string' ? confirmationValue : '';
-    if (password !== confirmation) {
-      setMessage('Les deux mots de passe ne correspondent pas.');
-      setLoading(false);
+    const errors = authFieldErrors('reset', {
+      email: '',
+      password,
+      confirmPassword: confirmation,
+    });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      const input = event.currentTarget.elements.namedItem(
+        errors.password ? 'password' : 'passwordConfirmation',
+      );
+      if (input instanceof HTMLInputElement)
+        input.focus({ preventScroll: true });
       return;
     }
+    busy.current = true;
+    setLoading(true);
     try {
       const { error } = await createClient().auth.updateUser({ password });
       if (error) throw error;
@@ -43,6 +59,7 @@ export function ResetPasswordForm({
           : 'Impossible de modifier le mot de passe. Demande un nouveau lien.',
       );
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   }
@@ -65,6 +82,7 @@ export function ResetPasswordForm({
     <form
       className="auth-form auth-form-card"
       onSubmit={submit}
+      noValidate
       aria-busy={loading}
     >
       <div>
@@ -82,9 +100,22 @@ export function ResetPasswordForm({
             required
             disabled={loading}
             autoComplete="new-password"
+            aria-invalid={!!fieldErrors.password}
+            aria-describedby={
+              fieldErrors.password ? 'reset-password-error' : undefined
+            }
+            onChange={() => {
+              setMessage('');
+              setFieldErrors((current) => ({
+                ...current,
+                password: undefined,
+              }));
+            }}
           />
           <button
             type="button"
+            disabled={loading}
+            aria-pressed={showPassword}
             onClick={() => setShowPassword((current) => !current)}
             aria-label={
               showPassword
@@ -96,6 +127,7 @@ export function ResetPasswordForm({
           </button>
         </span>
       </label>
+      <AuthFeedback id="reset-password-error" message={fieldErrors.password} />
       <label>
         Confirmer le mot de passe
         <input
@@ -105,17 +137,31 @@ export function ResetPasswordForm({
           required
           disabled={loading}
           autoComplete="new-password"
+          aria-invalid={!!fieldErrors.confirmPassword}
+          aria-describedby={
+            fieldErrors.confirmPassword ? 'reset-confirm-error' : undefined
+          }
+          onChange={() => {
+            setMessage('');
+            setFieldErrors((current) => ({
+              ...current,
+              confirmPassword: undefined,
+            }));
+          }}
         />
       </label>
-      {message && (
-        <p className="form-message error" role="alert">
-          {message}
-        </p>
-      )}
+      <AuthFeedback
+        id="reset-confirm-error"
+        message={fieldErrors.confirmPassword}
+      />
+      <AuthFeedback message={message} />
       {message && <Link href="/forgot-password">Recevoir un nouveau lien</Link>}
-      <button className="button" disabled={loading}>
-        {loading && <Loader2 className="spin" size={17} />}
-        {loading ? 'Enregistrement…' : 'Mettre à jour le mot de passe'}
+      <button type="submit" className="button" disabled={loading}>
+        <AuthButtonContent
+          label="Mettre à jour le mot de passe"
+          busyLabel="Enregistrement…"
+          pending={loading}
+        />
       </button>
     </form>
   );
