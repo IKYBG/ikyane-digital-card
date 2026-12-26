@@ -143,6 +143,40 @@ it('does not consume the closing half while Safari delays the first frame', asyn
   expect(swap).toHaveBeenCalledOnce();
 });
 
+it.each(['front', 'back'])(
+  'follows a rightward slider from the %s face and preserves the existing turn geometry',
+  async (face) => {
+    outgoing.dataset.cardFace = face;
+    const pending = turnCard(element, {
+      swap: vi.fn(),
+      finish: vi.fn(),
+      signal: new AbortController().signal,
+      direction: 'right',
+    });
+    advanceFrame(0);
+    advanceFrame(100);
+    // Positive perspective makes the right edge recede: a positive Y rotation.
+    expect(Number(element.style.transform.split(',')[3])).toBeGreaterThan(0);
+    expect(outgoing.style.opacity).toBe('1');
+    finishFrames(116);
+    await pending;
+  },
+);
+
+it('reverses the turn for a leftward direct swipe', async () => {
+  const pending = turnCard(element, {
+    swap: vi.fn(),
+    finish: vi.fn(),
+    signal: new AbortController().signal,
+    direction: 'left',
+  });
+  advanceFrame(0);
+  advanceFrame(100);
+  expect(Number(element.style.transform.split(',')[3])).toBeLessThan(0);
+  finishFrames(116);
+  await pending;
+});
+
 it('bounds missed-frame progress and paints the midpoint instead of skipping a half-turn', async () => {
   const controller = new AbortController();
   const swap = vi.fn();

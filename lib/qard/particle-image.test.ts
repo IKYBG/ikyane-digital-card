@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { particleImageFit, particleImageQuality } from './particle-image';
+import {
+  createParticleSeeds,
+  particleImageFit,
+  particleImageQuality,
+} from './particle-image';
 
 describe('particle photograph art direction', () => {
   it('samples exactly the centre crop used by a desktop cover image', () => {
@@ -21,4 +25,22 @@ describe('particle photograph art direction', () => {
     });
     expect(particleImageQuality(390, 292.5, true, 8).count).toBe(171_113);
   });
+});
+
+it('covers the photograph evenly, including when adaptive quality draws only a prefix', () => {
+  const count = 24_000;
+  const { seeds, initial } = createParticleSeeds(count, 390, 293);
+  const quadrants = [0, 0, 0, 0];
+  for (let i = 0; i < count; i++) {
+    const x = seeds[i * 4];
+    const y = seeds[i * 4 + 1];
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x).toBeLessThanOrEqual(1);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(y).toBeLessThanOrEqual(1);
+    expect(initial[i * 4]).toBe(x);
+    expect(initial[i * 4 + 1]).toBe(y);
+    if (i < count / 4) quadrants[(x >= 0.5 ? 1 : 0) + (y >= 0.5 ? 2 : 0)]++;
+  }
+  quadrants.forEach((value) => expect(value).toBeGreaterThan(count / 20));
 });

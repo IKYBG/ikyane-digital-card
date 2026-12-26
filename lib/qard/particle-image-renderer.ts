@@ -1,4 +1,8 @@
-import { particleImageFit, particleImageQuality } from './particle-image';
+import {
+  createParticleSeeds,
+  particleImageFit,
+  particleImageQuality,
+} from './particle-image';
 import { createParticleContact } from './particle-contact';
 
 export type ParticleImageRenderer = {
@@ -18,6 +22,9 @@ uniform float time;
 uniform float stepSize;
 uniform vec4 pointer;
 uniform vec4 contact;
+uniform vec4 contact1;
+uniform vec4 contact2;
+uniform vec4 contact3;
 out vec4 nextState;
 
 void main() {
@@ -36,8 +43,7 @@ void main() {
   flow += 0.35 * vec2(sin(phase + q.y * 8.0), cos(phase + q.x * 7.0));
   // Keep the idle image legible. Ambient eddies stay close to each source point;
   // the much stronger pointer impulse can genuinely tear the image apart.
-  velocity += flow * 0.0125 * nearFactor * stepSize;
-  velocity += (seed.xy * resolution - p) * 0.003 * stepSize;
+  velocity += flow * 0.0025 * nearFactor * stepSize;
 
   vec2 offset = p - pointer.xy;
   float influence = pow(max(0.0, 1.0 - length(offset) / 100.0), 2.0);
@@ -45,9 +51,14 @@ void main() {
   vec2 tangent = vec2(-offset.y, offset.x) / max(length(offset), 1.0);
   velocity += (momentum + tangent * length(momentum) * 0.22)
     * influence * nearFactor * stepSize;
-  if (contact.z > 0.001) {
-    vec2 away = p - contact.xy;
-    vec2 pad = away / vec2(contact.w, contact.w * 0.86);
+  vec4 touches[4] = vec4[4](contact, contact1, contact2, contact3);
+  vec2 pressureAcceleration = vec2(0.0);
+  float agitation = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 touch = touches[i];
+    if (touch.z <= 0.001) continue;
+    vec2 away = p - touch.xy;
+    vec2 pad = away / vec2(touch.w, touch.w * 0.86);
     float distance = length(pad);
     float pressure = exp(-distance * distance * 2.0)
       * (1.0 - smoothstep(0.65, 1.0, distance));
@@ -55,9 +66,13 @@ void main() {
       * sin(seed.z * 6.283 + time * 0.003) * 0.18;
     // Pressure disperses the actual image grains with a soft spatial edge.
     // The existing spring and damping gently reform the image after release.
-    velocity += (pad + curl) * pressure
-      * contact.z * 0.18 * nearFactor * stepSize;
+    pressureAcceleration += (pad + curl) * pressure * touch.z * 0.30;
+    agitation += pressure * touch.z;
   }
+  velocity += pressureAcceleration / (1.0 + length(pressureAcceleration) * 1.5)
+    * nearFactor * stepSize;
+  velocity += (seed.xy * resolution - p)
+    * mix(0.0045, 0.0018, min(agitation * 0.5, 1.0)) * stepSize;
   velocity *= pow(0.95, stepSize);
   p += velocity * stepSize;
   // Individual lifetimes softly replace displaced dust with the original image.
@@ -85,21 +100,26 @@ uniform float time;
 uniform float pixelRatio;
 uniform float pointSize;
 uniform float pointSpread;
+uniform float grainCount;
 out vec2 imageUV;
 out float opacity;
 void main() {
   // Fine, independently coloured grains share a simulated current. This keeps
   // the grain small on a large photograph without multiplying simulation memory.
-  vec2 grain = (fract(seed.zw * vec2(123.34, 345.45)
-    + float(gl_InstanceID) * vec2(0.754877, 0.56984)) - 0.5) * pointSpread;
+  float instance = float(gl_InstanceID);
+  vec2 grain = vec2(0.0);
+  if (grainCount == 2.0) grain = vec2(instance - 0.5, 0.0) * 0.5;
+  else if (grainCount == 3.0) grain = vec2(cos(instance * 2.094), sin(instance * 2.094)) * 0.27;
+  else if (grainCount == 4.0) grain = vec2(float(gl_InstanceID & 1) - 0.5, float((gl_InstanceID >> 1) & 1) - 0.5) * 0.5;
+  grain = (grain + (fract(seed.zw * vec2(123.34, 345.45)) - 0.5) * 0.06) * pointSpread;
   vec2 position = state.xy + grain / resolution;
   gl_Position = vec4(position.x * 2.0 - 1.0, 1.0 - position.y * 2.0, 0.0, 1.0);
-  float depth = mix(0.75, 1.25, fract(seed.w + float(gl_InstanceID) * 0.618));
+  float depth = mix(0.94, 1.06, fract(seed.w + instance * 0.618));
   gl_PointSize = pointSize * depth * pixelRatio;
   imageUV = (seed.xy + grain / resolution - 0.5) * imageFit + 0.5;
   float age = fract(time / 200.0 + seed.z);
-  opacity = 0.85 * depth * smoothstep(0.0, 0.1, age)
-    * (1.0 - smoothstep(0.72, 1.0, age));
+  opacity = min(1.0, depth) * smoothstep(0.0, 0.025, age)
+    * (1.0 - smoothstep(0.95, 1.0, age));
 }`;
 
 const particleFragment = `#version 300 es
@@ -111,7 +131,7 @@ out vec4 color;
 void main() {
   if (any(lessThan(imageUV, vec2(0.0))) || any(greaterThan(imageUV, vec2(1.0)))) discard;
   float radius = length(gl_PointCoord - 0.5) * 2.0;
-  float edge = 1.0 - smoothstep(0.35, 1.0, radius);
+  float edge = 1.0 - smoothstep(0.72, 1.05, radius);
   vec4 sampleColor = texture(photograph, imageUV);
   color = vec4(sampleColor.rgb, sampleColor.a * opacity * edge);
 }`;
@@ -288,6 +308,9 @@ export function createParticleImage(
       'stepSize',
       'pointer',
       'contact',
+      'contact1',
+      'contact2',
+      'contact3',
     ]);
     const draw = uniforms(particles, [
       'resolution',
@@ -296,17 +319,14 @@ export function createParticleImage(
       'pixelRatio',
       'pointSize',
       'pointSpread',
+      'grainCount',
     ]);
 
-    const seeds = new Float32Array(count * 4);
-    const initial = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) {
-      const offset = i * 4;
-      seeds[offset] = initial[offset] = Math.random();
-      seeds[offset + 1] = initial[offset + 1] = Math.random();
-      seeds[offset + 2] = Math.random();
-      seeds[offset + 3] = Math.random();
-    }
+    const { seeds, initial } = createParticleSeeds(
+      count,
+      bounds.width,
+      bounds.height,
+    );
     const seedBuffer = gl.createBuffer()!;
     buffers.push(seedBuffer);
     gl.bindBuffer(gl.ARRAY_BUFFER, seedBuffer);
@@ -397,6 +417,27 @@ export function createParticleImage(
           pressure[2],
           pressure[3],
         );
+        gl.uniform4f(
+          sim.contact1,
+          pressure[4],
+          pressure[5],
+          pressure[6],
+          pressure[7],
+        );
+        gl.uniform4f(
+          sim.contact2,
+          pressure[8],
+          pressure[9],
+          pressure[10],
+          pressure[11],
+        );
+        gl.uniform4f(
+          sim.contact3,
+          pressure[12],
+          pressure[13],
+          pressure[14],
+          pressure[15],
+        );
         gl.bindVertexArray(vaos[sourceIndex]);
         gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback);
         gl.bindBufferBase(
@@ -421,12 +462,13 @@ export function createParticleImage(
         gl.uniform2f(draw.imageFit, ...fitted);
         gl.uniform1f(draw.time, time);
         gl.uniform1f(draw.pixelRatio, pixelRatio);
-        gl.uniform1f(draw.pointSpread, Math.sqrt((width * height) / count) * 2);
+        gl.uniform1f(draw.pointSpread, Math.sqrt((width * height) / count));
+        gl.uniform1f(draw.grainCount, grains);
         gl.uniform1f(
           draw.pointSize,
           Math.max(
-            1.2,
-            Math.min(3, Math.sqrt((width * height) / (count * grains)) * 2.6),
+            1.1,
+            Math.min(3, Math.sqrt((width * height) / (count * grains)) * 2.2),
           ),
         );
         gl.bindVertexArray(vaos[sourceIndex]);

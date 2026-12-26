@@ -8,11 +8,13 @@ export async function turnCard(
     finish,
     signal,
     reducedMotion = false,
+    direction: gestureDirection,
   }: {
     swap: () => void;
     finish: () => void;
     signal: AbortSignal;
     reducedMotion?: boolean;
+    direction?: 'left' | 'right';
   },
 ) {
   if (signal.aborted) return;
@@ -49,7 +51,15 @@ export async function turnCard(
   let maxFrameGapMs = 0;
   let settled = false;
   const duration = 500;
-  const direction = outgoing.dataset.cardFace === 'back' ? -1 : 1;
+  // A positive CSS Y rotation carries the front toward the right: its right
+  // edge recedes. Preserve the existing default for non-directional controls.
+  const direction = gestureDirection
+    ? gestureDirection === 'right'
+      ? -1
+      : 1
+    : outgoing.dataset.cardFace === 'back'
+      ? -1
+      : 1;
   element.dataset.turning = 'true';
   outgoing.style.opacity = '1';
   incoming.style.opacity = '0';

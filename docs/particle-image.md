@@ -12,8 +12,11 @@ rayon de 100 px, amortissement et renouvellement individuel sur 200 pas. Aucun
 effet de dispersion globale n’est déclenché à chaque entrée de souris.
 
 Un appui ou un toucher ajoute une pression locale : montée progressive sur
-environ 100 ms, léger écartement des grains avec un courant tangentiel, puis
-relâchement amorti. Un tap très bref reste visible ; un appui maintenu suit le
+environ 100 ms, écartement des grains avec un courant tangentiel, puis
+relâchement amorti. Les appuis rapprochés gardent l’énergie présente et renforcent
+progressivement la dispersion, avec une limite de pression. Jusqu’à quatre zones
+récentes restent actives ; le nombre de particules simulées ne change pas avec
+les clics. Un tap très bref reste visible ; un appui maintenu suit le
 doigt. Les écouteurs sont passifs et ne capturent pas le pointeur : le défilement
 reste natif. Les boutons et liens ne déclenchent pas cette pression, et une
 annulation tactile, une perte de focus ou une mise en pause libère l’appui.
@@ -23,6 +26,12 @@ le GPU. La densité est plafonnée selon l’appareil, puis réduite si la caden
 baisse. L’animation s’arrête hors écran et dans un onglet masqué ; les ressources
 sont libérées au démontage. La préférence de réduction des animations et
 l’absence de WebGL conservent la photographie fixe.
+
+Les échantillons de l’image sont répartis par cellules, puis permutés pour que
+les réductions de densité couvrent toujours toute la scène. Les grains sont plus
+opaques et la dérive au repos plus faible : les petites silhouettes des écrans
+de connexion et d’inscription restent discernables sans ajouter une photo fixe
+derrière le champ. Les grains disparaissent brièvement avant leur renouvellement.
 
 Le `<picture>` existant reste présent dès le rendu serveur, puis devient invisible
 après le premier rendu du champ. L’image animée est exclusivement reconstruite

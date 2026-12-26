@@ -138,7 +138,7 @@ export const QardPreview = memo(function QardPreview({
     '--text-primary': presentation.text,
   } as React.CSSProperties;
 
-  const flip = () => {
+  const flip = (direction?: 'left' | 'right') => {
     const element = flipRef.current;
     if (turningRef.current || !element) return turnPromise.current;
     turningRef.current = true;
@@ -151,6 +151,7 @@ export const QardPreview = memo(function QardPreview({
     turnPromise.current = turnCard(element, {
       signal: controller.signal,
       reducedMotion: Boolean(reducedMotion),
+      direction,
       swap: () => {
         sideRef.current = sideRef.current === 'front' ? 'back' : 'front';
         onSideChange?.(sideRef.current);
@@ -205,7 +206,7 @@ export const QardPreview = memo(function QardPreview({
         (Math.abs(distance) > 22 && Math.abs(velocity) > 420));
     if (!isClick && !isHorizontalDrag) return;
     dragFlippedRef.current = true;
-    void flip();
+    void flip(isHorizontalDrag ? (distance > 0 ? 'right' : 'left') : undefined);
     if (gestureTimer.current !== null) clearTimeout(gestureTimer.current);
     gestureTimer.current = setTimeout(() => {
       dragFlippedRef.current = false;
@@ -376,7 +377,7 @@ export const QardPreview = memo(function QardPreview({
                   label={
                     previewOnly ? 'Voir mes contacts' : 'Entrer en contact'
                   }
-                  onConfirm={flip}
+                  onConfirm={() => flip('right')}
                 />
               </div>
             </section>
@@ -422,7 +423,7 @@ export const QardPreview = memo(function QardPreview({
                 <SlideCommit
                   tabIndex={backTabIndex}
                   label={previewOnly ? 'Retour au recto' : 'Retour au profil'}
-                  onConfirm={flip}
+                  onConfirm={() => flip('right')}
                 />
               </div>
             </section>

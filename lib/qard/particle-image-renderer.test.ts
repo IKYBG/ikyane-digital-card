@@ -211,7 +211,7 @@ it('animates even a stationary brief tap, follows a held finger and releases on 
   expect(s.pressure()[2]).toBeGreaterThan(0);
   s.clock.now = 1180;
   s.event('pointercancel', touch(), true);
-  s.frame(3200);
+  s.frame(7000);
   expect(s.pressure()[2]).toBeLessThan(0.001);
   expect(s.surface.addEventListener).toHaveBeenCalledWith(
     'pointerdown',
@@ -248,5 +248,27 @@ it('ignores controls, secondary touches and presses outside the image, and clear
   s.renderer.setPlaying(false);
   s.renderer.setPlaying(true);
   expect(s.pressure()[2]).toBe(0);
+  s.renderer.dispose();
+});
+
+it('sends independent recent touch fields to the GPU instead of erasing the preceding gesture', () => {
+  const s = setup();
+  s.renderer.setPlaying(true);
+  s.event('pointerdown', touch({ clientX: 10, clientY: 10 }));
+  s.clock.now = 1010;
+  s.event('pointerup', touch(), true);
+  s.clock.now = 1150;
+  s.event('pointerdown', touch({ clientX: 90, clientY: 90 }));
+  s.clock.now = 1160;
+  s.event('pointerup', touch(), true);
+  s.frame(1250);
+  const packets = vi.mocked(s.gl.uniform4f as (...args: unknown[]) => void).mock
+    .calls;
+  expect(
+    Number(packets.filter(([name]) => name === 'contact').at(-1)![3]),
+  ).toBeGreaterThan(0);
+  expect(
+    Number(packets.filter(([name]) => name === 'contact1').at(-1)![3]),
+  ).toBeGreaterThan(0);
   s.renderer.dispose();
 });
