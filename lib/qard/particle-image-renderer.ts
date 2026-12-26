@@ -1,4 +1,5 @@
 import { particleImageFit, particleImageQuality } from './particle-image';
+import { createParticleContact } from './particle-contact';
 
 export type ParticleImageRenderer = {
   resize(): void;
@@ -16,6 +17,7 @@ uniform vec2 resolution;
 uniform float time;
 uniform float stepSize;
 uniform vec4 pointer;
+uniform vec4 contact;
 out vec4 nextState;
 
 void main() {
@@ -43,6 +45,19 @@ void main() {
   vec2 tangent = vec2(-offset.y, offset.x) / max(length(offset), 1.0);
   velocity += (momentum + tangent * length(momentum) * 0.22)
     * influence * nearFactor * stepSize;
+  if (contact.z > 0.001) {
+    vec2 away = p - contact.xy;
+    vec2 pad = away / vec2(contact.w, contact.w * 0.86);
+    float distance = length(pad);
+    float pressure = exp(-distance * distance * 2.0)
+      * (1.0 - smoothstep(0.65, 1.0, distance));
+    vec2 curl = vec2(-pad.y, pad.x)
+      * sin(seed.z * 6.283 + time * 0.003) * 0.18;
+    // Pressure disperses the actual image grains with a soft spatial edge.
+    // The existing spring and damping gently reform the image after release.
+    velocity += (pad + curl) * pressure
+      * contact.z * 0.18 * nearFactor * stepSize;
+  }
   velocity *= pow(0.95, stepSize);
   p += velocity * stepSize;
   // Individual lifetimes softly replace displaced dust with the original image.
@@ -147,6 +162,8 @@ export function createParticleImage(
   let momentumX = 0;
   let momentumY = 0;
   let lastPointerTime = 0;
+  let activePointer: number | undefined;
+  const contact = createParticleContact();
   let slowFrames = 0;
 
   const dispose = () => {
@@ -154,8 +171,11 @@ export function createParticleImage(
     disposed = true;
     cancelAnimationFrame(animation);
     surface.removeEventListener('pointermove', onPointer);
+    surface.removeEventListener('pointerdown', pressPointer);
     surface.removeEventListener('pointerleave', leavePointer);
-    surface.removeEventListener('pointerup', releaseTouch);
+    window.removeEventListener('pointerup', releasePointer);
+    window.removeEventListener('pointercancel', releasePointer);
+    window.removeEventListener('blur', leavePointer);
     window.removeEventListener('scroll', updateBounds, true);
     for (const program of programs) gl.deleteProgram(program);
     for (const buffer of buffers) gl.deleteBuffer(buffer);
@@ -198,7 +218,7 @@ export function createParticleImage(
     bounds = canvas.getBoundingClientRect();
   }
   function onPointer(event: PointerEvent) {
-    if (!playing) return;
+    if (!playing || event.isPrimary === false) return;
     const x = event.clientX - bounds.left;
     const y = event.clientY - bounds.top;
     const elapsed = event.timeStamp - lastPointerTime;
@@ -210,11 +230,44 @@ export function createParticleImage(
     pointerX = x;
     pointerY = y;
     lastPointerTime = event.timeStamp;
+    if (event.pointerId === activePointer) contact.move(x, y);
+  }
+  function pressPointer(event: PointerEvent) {
+    if (!playing || event.isPrimary === false || event.button !== 0) return;
+    // A decorative image must never compete with navigation, form controls or
+    // the browser's native scrolling. No preventDefault or pointer capture.
+    const target = event.target as Element | null;
+    if (
+      target?.closest?.(
+        'a, button, input, textarea, select, summary, [contenteditable], [role="button"], [role="slider"]',
+      )
+    )
+      return;
+    updateBounds();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
+    activePointer = event.pointerId;
+    pointerX = x;
+    pointerY = y;
+    momentumX = momentumY = 0;
+    lastPointerTime = event.timeStamp;
+    contact.begin(
+      x,
+      y,
+      performance.now(),
+      Math.min(96, Math.max(64, bounds.width * 0.22)),
+    );
   }
   function leavePointer() {
     lastPointerTime = 0;
+    activePointer = undefined;
+    contact.end(performance.now());
   }
-  function releaseTouch(event: PointerEvent) {
+  function releasePointer(event: PointerEvent) {
+    if (event.pointerId !== activePointer) return;
+    activePointer = undefined;
+    contact.end(performance.now());
     if (event.pointerType !== 'mouse') leavePointer();
   }
 
@@ -234,6 +287,7 @@ export function createParticleImage(
       'time',
       'stepSize',
       'pointer',
+      'contact',
     ]);
     const draw = uniforms(particles, [
       'resolution',
@@ -335,6 +389,14 @@ export function createParticleImage(
         gl.uniform1f(sim.time, time);
         gl.uniform1f(sim.stepSize, step);
         gl.uniform4f(sim.pointer, pointerX, pointerY, momentumX, momentumY);
+        const pressure = contact.update(now);
+        gl.uniform4f(
+          sim.contact,
+          pressure[0],
+          pressure[1],
+          pressure[2],
+          pressure[3],
+        );
         gl.bindVertexArray(vaos[sourceIndex]);
         gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback);
         gl.bindBufferBase(
@@ -380,8 +442,11 @@ export function createParticleImage(
       throw new Error('Particle image resources unavailable');
     }
     surface.addEventListener('pointermove', onPointer, { passive: true });
+    surface.addEventListener('pointerdown', pressPointer, { passive: true });
     surface.addEventListener('pointerleave', leavePointer, { passive: true });
-    surface.addEventListener('pointerup', releaseTouch, { passive: true });
+    window.addEventListener('pointerup', releasePointer, { passive: true });
+    window.addEventListener('pointercancel', releasePointer, { passive: true });
+    window.addEventListener('blur', leavePointer);
     window.addEventListener('scroll', updateBounds, {
       passive: true,
       capture: true,
@@ -397,6 +462,8 @@ export function createParticleImage(
         animation = 0;
         lastFrame = 0;
         lastPointerTime = 0;
+        activePointer = undefined;
+        contact.reset();
         momentumX = momentumY = 0;
         // Paint before revealing the canvas: the fallback photograph can then
         // be hidden without a blank frame or an image beneath the particle field.

@@ -1,9 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createParticleImage } from './particle-image-renderer';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
-it('reconstructs the image exclusively with points on an opaque background and releases its resources', () => {
+function setup() {
   const gl: Record<string, unknown> = {
     VERTEX_SHADER: 35633,
     FRAGMENT_SHADER: 35632,
@@ -97,17 +100,24 @@ it('reconstructs the image exclusively with points on an opaque background and r
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
   };
   const surface = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
-  vi.stubGlobal('window', {
+  const browserWindow = {
     matchMedia: () => ({ matches: false }),
     devicePixelRatio: 1,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
-  });
+  };
+  vi.stubGlobal('window', browserWindow);
   vi.stubGlobal('navigator', { hardwareConcurrency: 8 });
   vi.stubGlobal('getComputedStyle', () => ({ objectFit: 'cover' }));
+  let nextFrame: FrameRequestCallback;
+  const clock = { now: 1000 };
+  vi.spyOn(performance, 'now').mockImplementation(() => clock.now);
   vi.stubGlobal(
     'requestAnimationFrame',
-    vi.fn(() => 1),
+    vi.fn((frame: FrameRequestCallback) => {
+      nextFrame = frame;
+      return 1;
+    }),
   );
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
   const renderer = createParticleImage(
@@ -115,6 +125,37 @@ it('reconstructs the image exclusively with points on an opaque background and r
     { naturalWidth: 1200, naturalHeight: 1800 } as HTMLImageElement,
     surface as unknown as HTMLElement,
   )!;
+  return {
+    renderer,
+    gl,
+    surface,
+    browserWindow,
+    clock,
+    frame(now: number) {
+      clock.now = now;
+      nextFrame(now);
+    },
+    event(name: string, event: object, global = false) {
+      const registrations = global
+        ? browserWindow.addEventListener
+        : surface.addEventListener;
+      const handler = registrations.mock.calls.find(
+        ([type]) => type === name,
+      )?.[1] as (event: object) => void;
+      handler(event);
+    },
+    pressure() {
+      return vi
+        .mocked(gl.uniform4f as (...args: unknown[]) => void)
+        .mock.calls.filter(([name]) => name === 'contact')
+        .at(-1)!
+        .slice(1) as number[];
+    },
+  };
+}
+
+it('reconstructs the image exclusively with points on an opaque background and releases its resources', () => {
+  const { renderer, gl } = setup();
   renderer.setPlaying(true);
   // A full-screen textured triangle would turn the effect back into an overlay.
   expect(gl.drawArrays).toHaveBeenCalledExactlyOnceWith(gl.POINTS, 0, 24_000);
@@ -133,4 +174,79 @@ it('reconstructs the image exclusively with points on an opaque background and r
   expect(gl.deleteVertexArray).toHaveBeenCalledTimes(2);
   expect(gl.deleteTexture).toHaveBeenCalledOnce();
   expect(gl.deleteTransformFeedback).toHaveBeenCalledOnce();
+});
+
+function touch(overrides: object = {}) {
+  return {
+    pointerId: 1,
+    pointerType: 'touch',
+    isPrimary: true,
+    button: 0,
+    clientX: 40,
+    clientY: 50,
+    timeStamp: 1000,
+    target: { closest: () => null },
+    preventDefault: vi.fn(),
+    ...overrides,
+  };
+}
+
+it('animates even a stationary brief tap, follows a held finger and releases on native scroll cancellation', () => {
+  const s = setup();
+  s.renderer.setPlaying(true);
+  const down = touch();
+  s.event('pointerdown', down);
+  s.clock.now = 1008;
+  s.event('pointerup', touch(), true);
+  s.frame(1050);
+  expect(s.pressure().slice(0, 2)).toEqual([40, 50]);
+  expect(s.pressure()[2]).toBeGreaterThan(0);
+  expect(down.preventDefault).not.toHaveBeenCalled();
+
+  s.clock.now = 1100;
+  s.event('pointerdown', touch());
+  s.event('pointermove', touch({ clientX: 65, clientY: 70, timeStamp: 1130 }));
+  s.frame(1180);
+  expect(s.pressure().slice(0, 2)).toEqual([65, 70]);
+  expect(s.pressure()[2]).toBeGreaterThan(0);
+  s.clock.now = 1180;
+  s.event('pointercancel', touch(), true);
+  s.frame(3200);
+  expect(s.pressure()[2]).toBeLessThan(0.001);
+  expect(s.surface.addEventListener).toHaveBeenCalledWith(
+    'pointerdown',
+    expect.any(Function),
+    { passive: true },
+  );
+  expect(s.browserWindow.addEventListener).toHaveBeenCalledWith(
+    'pointercancel',
+    expect.any(Function),
+    { passive: true },
+  );
+  s.renderer.dispose();
+  expect(s.browserWindow.removeEventListener).toHaveBeenCalledWith(
+    'pointercancel',
+    expect.any(Function),
+  );
+});
+
+it('ignores controls, secondary touches and presses outside the image, and clears pressure when suspended', () => {
+  const s = setup();
+  s.renderer.setPlaying(true);
+  for (const down of [
+    touch({ target: { closest: () => ({}) } }),
+    touch({ isPrimary: false, pointerId: 2 }),
+    touch({ button: 2 }),
+    touch({ clientX: 150 }),
+  ])
+    s.event('pointerdown', down);
+  s.frame(1050);
+  expect(s.pressure()[2]).toBe(0);
+  s.event('pointerdown', touch());
+  s.frame(1150);
+  expect(s.pressure()[2]).toBeGreaterThan(0);
+  s.renderer.setPlaying(false);
+  s.renderer.setPlaying(true);
+  expect(s.pressure()[2]).toBe(0);
+  s.renderer.dispose();
 });

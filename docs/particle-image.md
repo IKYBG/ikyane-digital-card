@@ -11,6 +11,13 @@ le navigateur : courants continus, transmission de l’élan du pointeur dans un
 rayon de 100 px, amortissement et renouvellement individuel sur 200 pas. Aucun
 effet de dispersion globale n’est déclenché à chaque entrée de souris.
 
+Un appui ou un toucher ajoute une pression locale : montée progressive sur
+environ 100 ms, léger écartement des grains avec un courant tangentiel, puis
+relâchement amorti. Un tap très bref reste visible ; un appui maintenu suit le
+doigt. Les écouteurs sont passifs et ne capturent pas le pointeur : le défilement
+reste natif. Les boutons et liens ne déclenchent pas cette pression, et une
+annulation tactile, une perte de focus ou une mise en pause libère l’appui.
+
 Le moteur WebGL 2 est chargé après la photographie et conserve ses positions sur
 le GPU. La densité est plafonnée selon l’appareil, puis réduite si la cadence
 baisse. L’animation s’arrête hors écran et dans un onglet masqué ; les ressources
