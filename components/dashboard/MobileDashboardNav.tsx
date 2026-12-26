@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Home, UserRound, Link2, Palette, Menu } from 'lucide-react';
 import { NavBubble } from './NavBubble';
+import { LivingBackground } from '@/components/qard/LivingBackground';
 const destinations = [
   { href: '/dashboard', label: 'Vue d’ensemble', short: 'Accueil', icon: Home },
   {
@@ -45,6 +46,7 @@ export function MobileDashboardNav({
   const index = found < 0 ? 4 : found;
   return (
     <nav className="mobile-dashboard-nav" aria-label="Navigation dashboard">
+      <LivingBackground compact />
       <NavBubble index={index} />
       {destinations.map(({ href, label, short, icon: Icon }, i) => (
         <Link

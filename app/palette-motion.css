@@ -103,6 +103,10 @@ html[data-qard-palette-phase='arrival'] {
 .mobile-dashboard-nav {
   background: var(--q-personal-backdrop) !important;
 }
+.mobile-dashboard-nav {
+  isolation: isolate;
+  overflow: hidden;
+}
 .dashboard-mobile-topbar > a:last-child {
   background: var(--q-personal-backdrop);
   color: #fff;

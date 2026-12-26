@@ -17,10 +17,13 @@
   isolation: isolate;
   width: 100%;
   touch-action: pan-y pinch-zoom;
+  perspective: 1200px;
+  perspective-origin: 50% 45%;
 }
 .stage {
   position: relative;
   outline: none;
+  transform-origin: 50% 50%;
 }
 .flip {
   display: grid;

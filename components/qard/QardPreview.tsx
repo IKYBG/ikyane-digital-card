@@ -16,17 +16,15 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { turnCard } from '@/lib/qard/card-turn';
+import { blocksCardGesture } from '@/lib/qard/card-interaction';
 import * as motion from 'motion/react-m';
 import { useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
 import { qardMotion } from '@/lib/qard/motion';
 import {
-  ArrowRight,
   BriefcaseBusiness,
   GraduationCap,
   Waypoints,
-  UserRound,
-  ArrowLeft,
   MapPin,
 } from 'lucide-react';
 import type { QardData } from '@/types/database';
@@ -34,6 +32,8 @@ import { CardDecoration } from './CardDecoration';
 import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
 import { isSafePublicUrl } from '@/lib/qard/social';
 import { CardContacts } from './CardContacts';
+import { SlideCommit } from './SlideCommit';
+import { useCardTilt } from './useCardTilt';
 export type CardPreviewController = { showFront: () => Promise<void> };
 
 export const QardPreview = memo(function QardPreview({
@@ -70,6 +70,10 @@ export const QardPreview = memo(function QardPreview({
     null,
   );
   const reducedMotion = useReducedMotion();
+  const tilt = useCardTilt(
+    Boolean(reducedMotion) || !appearance.animation_enabled,
+  );
+  const shellRef = useRef<HTMLDivElement>(null);
   const [side, setSide] = useState<'front' | 'back'>(initialSide);
   const sideRef = useRef(side);
   const turnPromise = useRef<Promise<void>>(Promise.resolve());
@@ -97,6 +101,7 @@ export const QardPreview = memo(function QardPreview({
   );
   const finishFlip = () => {
     turningRef.current = false;
+    tilt.reset();
     if (!focusAfterFlip.current) return;
     cardRef.current
       ?.querySelector<HTMLElement>(
@@ -137,6 +142,7 @@ export const QardPreview = memo(function QardPreview({
     const element = flipRef.current;
     if (turningRef.current || !element) return turnPromise.current;
     turningRef.current = true;
+    tilt.reset(true);
     focusAfterFlip.current = Boolean(
       cardRef.current?.contains(document.activeElement),
     );
@@ -168,8 +174,11 @@ export const QardPreview = memo(function QardPreview({
     }
   };
   const handleGestureStart = (event: PointerEvent<HTMLDivElement>) => {
-    const targetDialog = (event.target as HTMLElement).closest('dialog');
-    if (targetDialog && !targetDialog.contains(event.currentTarget)) {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      blocksCardGesture(event.target as Element, event.currentTarget)
+    ) {
       gestureRef.current = null;
       return;
     }
@@ -183,7 +192,8 @@ export const QardPreview = memo(function QardPreview({
     const start = gestureRef.current;
     gestureRef.current = null;
     if (!start) return;
-    if ((event.target as HTMLElement).closest('a, button')) return;
+    if ((event.target as HTMLElement).closest('a, button, [data-card-control]'))
+      return;
     const distance = event.clientX - start.x;
     const verticalDistance = event.clientY - start.y;
     const duration = Math.max(1, performance.now() - start.time);
@@ -237,10 +247,37 @@ export const QardPreview = memo(function QardPreview({
     >
       <div
         className={styles.shell}
+        ref={shellRef}
+        onPointerDownCapture={(event) => {
+          if ((event.target as HTMLElement).closest('[data-card-control]'))
+            tilt.reset(true);
+        }}
         onPointerDown={handleGestureStart}
-        onPointerUp={handleGestureEnd}
+        onPointerMove={(event) => {
+          if (
+            turningRef.current ||
+            !event.isPrimary ||
+            blocksCardGesture(event.target as Element, event.currentTarget)
+          )
+            return;
+          if (event.pointerType !== 'mouse' && !gestureRef.current) return;
+          const rect = shellRef.current?.getBoundingClientRect();
+          if (rect)
+            tilt.follow(
+              event.clientX,
+              event.clientY,
+              rect,
+              event.pointerType !== 'mouse',
+            );
+        }}
+        onPointerLeave={() => tilt.reset(turningRef.current)}
+        onPointerUp={(event) => {
+          handleGestureEnd(event);
+          if (event.pointerType !== 'mouse') tilt.reset(turningRef.current);
+        }}
         onPointerCancel={() => {
           gestureRef.current = null;
+          tilt.reset(turningRef.current);
         }}
         onClickCapture={handleGestureClickCapture}
       >
@@ -254,7 +291,12 @@ export const QardPreview = memo(function QardPreview({
           aria-hidden="true"
           style={{ opacity: 0.52 }}
         />
-        <div className={styles.stage} ref={cardRef} onKeyDown={handleCardKey}>
+        <motion.div
+          className={styles.stage}
+          ref={cardRef}
+          onKeyDown={handleCardKey}
+          style={tilt.style}
+        >
           <div className={styles.flip} data-side={side} ref={flipRef}>
             {/* The metal belongs to the card, not to either face. Keeping one
                 continuously visible surface avoids revealing/rasterizing a
@@ -329,18 +371,13 @@ export const QardPreview = memo(function QardPreview({
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
+                <SlideCommit
                   tabIndex={frontTabIndex}
-                  className={styles.contactButton}
-                  onClick={flip}
-                >
-                  <UserRound />
-                  <span>
-                    {previewOnly ? 'Voir mes contacts' : 'Entrer en contact'}
-                  </span>
-                  <ArrowRight />
-                </button>
+                  label={
+                    previewOnly ? 'Voir mes contacts' : 'Entrer en contact'
+                  }
+                  onConfirm={flip}
+                />
               </div>
             </section>
             <section
@@ -382,22 +419,15 @@ export const QardPreview = memo(function QardPreview({
                   analyticsAttributes={analyticsAttributes}
                   variables={vars}
                 />
-                <button
-                  type="button"
+                <SlideCommit
                   tabIndex={backTabIndex}
-                  className={`${styles.contactButton} ${styles.backFlip}`}
-                  onClick={flip}
-                >
-                  <ArrowLeft />
-                  <span>
-                    {previewOnly ? 'Retour au recto' : 'Retour au profil'}
-                  </span>
-                  <span className={styles.buttonSpacer} aria-hidden="true" />
-                </button>
+                  label={previewOnly ? 'Retour au recto' : 'Retour au profil'}
+                  onConfirm={flip}
+                />
               </div>
             </section>
           </div>
-        </div>
+        </motion.div>
       </div>
       {motionReport && (
         <details

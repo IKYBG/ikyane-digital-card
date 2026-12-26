@@ -105,6 +105,28 @@
   animation-play-state: paused;
 }
 
+/* Reuse the banner palette and motion inside the mobile dock, above its base
+   but below the stationary links and independently moving selection capsule. */
+.background.dock {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+}
+.background.dock span {
+  width: 78%;
+  left: -12%;
+  top: -150%;
+}
+.background.dock .glow {
+  left: auto;
+  right: -12%;
+  top: -190%;
+}
+.background.dock .drift {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce), (update: slow) {
   .background span {
     animation: none;
