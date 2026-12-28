@@ -1,4 +1,4 @@
-# Manual simulator verification only: no signing, publishing or automatic triggers.
+# Manual workflows only. No publishing or automatic triggers.
 workflows:
   ios-simulator:
     name: Qard — compilation et tests simulateur
@@ -16,3 +16,24 @@ workflows:
       - native/ios/build/*.txt
       - native/ios/build/*.json
       - native/ios/build/*.xcresult
+  ios-signed-preview:
+    name: Qard — IPA signé pour test interne, sans envoi
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.myqard.ios
+      vars:
+        QARD_HOST: myqard.vercel.app
+        QARD_TEAM_ID: 3S7Y9WUM42
+        # First private upload only. Increment before any subsequent upload.
+        QARD_BUILD_NUMBER: "1"
+    scripts:
+      - name: Archiver et vérifier la signature, sans publication
+        script: bash scripts/ios/build-signed-on-codemagic.sh
+    artifacts:
+      - native/ios/build/ipa/*.ipa
+      - native/ios/build/signed-build.txt
+      - native/ios/build/signed-context.json

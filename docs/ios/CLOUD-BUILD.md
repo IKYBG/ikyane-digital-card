@@ -1,6 +1,6 @@
 # Continuer depuis Linux, sans Mac personnel
 
-État au 28 décembre 2026 : **premier build Codemagic demandé, en attente d’un Mac M2 gratuit lors du dernier contrôle**. Aucun résultat de compilation Apple disponible à ce stade.
+État au 28 décembre 2026 : **premier build Codemagic réussi, six tests Apple passés**. Intégration Apple et certificat de distribution enregistrés dans Codemagic ; signature de Qard non encore exécutée.
 
 ## Parcours Codemagic activé
 
@@ -8,9 +8,22 @@ Le propriétaire a connecté son compte personnel et ajouté le dépôt Qard. La
 
 La branche `codex/qard-ios-migration` a été poussée au commit `670a28c`. `vercel.json` désactive les déploiements Git uniquement pour cette branche afin de préserver la production. Source : [configuration Git Vercel](https://vercel.com/docs/project-configuration/git-configuration).
 
-Build demandé : [Codemagic 6b325e102ec2fb6a1d46912d](https://codemagic.io/app/6b325ccd8462d672cc3b7dbd/build/6b325e102ec2fb6a1d46912d). Le service affiche « Waiting for an available Mac mini M2 » et précise que la file d’attente ne consomme aucune minute. Ne pas confondre demande acceptée et compilation réussie ; consulter ce build avant d’en relancer un.
+Build réussi : [Codemagic 6b325e102ec2fb6a1d46912d](https://codemagic.io/app/6b325ccd8462d672cc3b7dbd/build/6b325e102ec2fb6a1d46912d). Cinq tests natifs et un test UI public, zéro échec, `TEST SUCCEEDED`. Compilation/tests : 8 min 12 s. La capture annoncée dans le `.xcresult` n’est pas encore comparée ; aucun test sur iPhone physique.
 
-Apple Developer et App Store Connect sont connectés. L’abonnement individuel actif et le véritable Team ID ont été observés dans la page Membership ; l’ancienne valeur fournie a été corrigée dans `Local.xcconfig`, ignoré par Git. Aucune app n’existe encore dans App Store Connect, et aucune clé, signature ou distribution n’a été créée.
+Apple Developer et App Store Connect sont connectés. L’abonnement individuel actif et le véritable Team ID ont été observés dans la page Membership ; l’ancienne valeur fournie a été corrigée dans `Local.xcconfig`, ignoré par Git. Le propriétaire a créé et ajouté la clé `Qard Codemagic`, puis un certificat `qard_distribution` (production). Un premier certificat a été retiré de Codemagic sur sa demande, sans révocation Apple ; ne pas créer d’autres doublons. Aucun contenu de clé ni mot de passe n’est stocké dans le dépôt. Aucune app n’existe encore dans App Store Connect au dernier contrôle.
+
+## Export signé préparé, non lancé
+
+`ios-signed-preview` utilise uniquement les identités déjà configurées via `environment.ios_signing` : distribution App Store, bundle `app.myqard.ios`. Il n’utilise pas la clé API dans son script, ne crée aucun certificat/profil et ne possède aucune section `publishing`. Aucun déclencheur automatique. Mac M2, plafond de 25 minutes, facturation payante à laisser désactivée.
+
+Avant lancement :
+
+1. Enregistrer l’App ID `app.myqard.ios` / Qard dans l’équipe vérifiée, avec Associated Domains requis par les entitlements existants. Le formulaire de confirmation est préparé, pas encore soumis. Aucune association serveur n’est activée par cette seule option.
+2. Créer un profil App Store pour cet identifiant et le certificat **actuel**, puis l’importer dans Codemagic. Vérifier l’indicateur de certificat compatible ; le premier certificat retiré ne doit pas être sélectionné.
+3. Créer ensuite la fiche App Store Connect avant tout envoi TestFlight.
+4. Lancer manuellement `ios-signed-preview` après ces vérifications. Le script refuse un export autre que local/App Store interne, contrôle l’identifiant et le numéro du paquet, et vérifie la signature de l’archive.
+
+Le numéro `QARD_BUILD_NUMBER=1` est réservé au premier envoi ; l’incrémenter avant chaque nouvel envoi. Un IPA marqué `testFlightInternalTestingOnly` reste réservé aux testeurs internes. Il ne s’installe pas en téléchargeant directement le fichier sur l’iPhone : il doit ensuite être envoyé à TestFlight après autorisation. Le workflow actuel n’effectue **aucun envoi**. Sources : [signature Codemagic](https://docs.codemagic.io/yaml-code-signing/signing-ios/), [build natif](https://docs.codemagic.io/yaml-quick-start/building-a-native-ios-app/).
 
 ## Choix pour le prototype existant
 

@@ -1,7 +1,7 @@
 # Qard iOS
 
 Prototype technique de fidélité basé sur le Web `932df8fbcf48843add1df0b277e48362f3b2adc3`.
-**Pas encore compilé sur Apple, pas installable sur iPhone à ce stade, migration non validée.**
+**Compilation et six tests réussis sur simulateur Apple ; pas encore installé sur iPhone, migration non validée.**
 
 Le Swift réutilise le site Next existant dans WKWebView ; les intégrations natives sont dans `Qard/`. Aucun écran Web ni backend n’a été modifié. Google OAuth, signature, association des domaines, validation visuelle et conformité de publication restent ouverts. Voir [architecture](../../docs/ios/ARCHITECTURE.md), [validation](../../docs/ios/VALIDATION.md) et [parcours sans Mac personnel](../../docs/ios/CLOUD-BUILD.md).
 
@@ -29,11 +29,11 @@ QARD_SIMULATOR_ID=<identifiant-réel> bash scripts/ios/build-simulator.sh
 
 Sur un runner Mac propre, `bash scripts/ios/verify-on-mac.sh` choisit un iPhone disponible, vérifie le projet, compile et exécute XCTest. `QARD_RUN_UI=true` ajoute le parcours public accueil → connexion et une capture réelle dans le `.xcresult`. Ce parcours ne crée aucun compte. `QARD_HOST` désigne le serveur HTTPS Qard ; choisir un déploiement immuable dont le commit a été vérifié pour la comparaison. Le défaut `myqard.vercel.app` est mutable : il ne prouve pas l’identité de version.
 
-Le workflow `.github/workflows/ios-verify.yml` prépare ce même parcours sur GitHub Actions. Il ne se lance ni au push ni sur un calendrier. Aucun certificat ni secret Apple n’est nécessaire pour le simulateur. Ce workflow GitHub reste non activé. Le parcours Codemagic alternatif a été connecté et un premier build gratuit est en file d’attente ; voir `CLOUD-BUILD.md` avant de lancer un doublon.
+Le workflow `.github/workflows/ios-verify.yml` prépare ce même parcours sur GitHub Actions. Il ne se lance ni au push ni sur un calendrier. Aucun certificat ni secret Apple n’est nécessaire pour le simulateur. Ce workflow GitHub reste non activé. Le premier build Codemagic a réussi : cinq tests natifs et le parcours public accueil → connexion. Voir `CLOUD-BUILD.md` pour les preuves et limites.
 
 ## iPhone physique
 
-Une app de simulateur ne s’installe pas sur un iPhone. Un export signé exige un identifiant d’app enregistré, le vrai Team ID, un certificat et son profil. Pour un test ad hoc, le profil doit inclure l’iPhone. Ne mettre aucune clé ni aucun profil dans le dépôt ou le chat. Le parcours de distribution sera choisi avec le propriétaire : TestFlight après accord explicite d’envoi, ou installation ad hoc adaptée. Aucun de ces parcours n’est activé ici.
+Une app de simulateur ne s’installe pas sur un iPhone. Un export signé exige un identifiant d’app enregistré, le vrai Team ID, un certificat et son profil. Ne mettre aucune clé ni aucun profil dans le dépôt ou le chat. `ios-signed-preview` prépare un IPA destiné aux tests internes TestFlight, avec les identités déjà enregistrées dans Codemagic. Ce workflow manuel ne crée aucun certificat et ne publie rien. Le profil App Store Qard manque encore : ne pas lancer avant sa configuration. L’envoi TestFlight reste soumis à accord explicite.
 
 ## Captures
 

@@ -1,6 +1,12 @@
 # Validation de la migration iOS
 
-État au 28 décembre 2026 : **prototype implémenté, migration non validée**. Aucun build Apple, aucune installation iPhone, aucune paire de captures Web/iOS réelle. Aucune app publiée. Un build Codemagic a été demandé et attend une machine gratuite au dernier contrôle ; voir `CLOUD-BUILD.md`.
+État au 28 décembre 2026 : **compilation Apple et six tests réussis, migration non validée**. Aucune installation iPhone ni paire de comparaison Web/iOS inspectée. Aucune app publiée. Le premier build Codemagic a réussi ; voir `CLOUD-BUILD.md`.
+
+## Premier résultat Apple
+
+Build `6b325e102ec2fb6a1d46912d`, révision native `670a28c` : le journal affiche `TEST SUCCEEDED`, cinq tests QardTests et un test QardUITests, zéro échec. Le parcours UI ouvre la page de connexion ; il ne valide pas une authentification ni le dashboard. L’étape de compilation/tests a duré 8 min 12 s. Le journal annonce une capture `login-ios-real` dans le `.xcresult`, non encore extraite ni comparée. Il mentionne iOS 27.2 ; les avertissements de mesure système/WebPrivacy restent distincts des tests passés. La révision Web servie n’est pas attestée.
+
+Le certificat Apple Distribution est visible dans Codemagic après création par le propriétaire. L’identifiant `app.myqard.ios` est préparé sur Apple, pas encore enregistré lors de ce contrôle. Le nouveau workflow signé est préparé mais non exécuté ; aucun profil App Store Qard n’a encore été ajouté.
 
 ## Référence préservée
 
@@ -43,7 +49,7 @@ Les métadonnées sont déclaratives, pas une attestation automatique de provena
 
 ## Reste à valider
 
-- Compiler Swift sur macOS/Xcode, exécuter XCTest puis le parcours UI réel. Le contrôle structurel Linux ne garantit pas la compilation.
+- Étendre les tests iOS au-delà des six tests initiaux, extraire et inspecter les captures Apple.
 - Configurer signature et bundle enregistrés, utiliser le Team ID désormais vérifié dans Apple, puis installer sur l’iPhone. Le Team ID seul ne permet pas l’installation.
 - Finaliser Google OAuth et son retour de session ; le prototype bloque actuellement ce parcours avec une explication. Valider connexion classique, expiration, déconnexion et récupération.
 - Activer les Universal Links après association vérifiée du domaine et de l’app ; aucune association serveur n’a été publiée.
@@ -51,4 +57,4 @@ Les métadonnées sont déclaratives, pas une attestation automatique de provena
 - Comparer les 127 cas, les animations, couleurs de bannières, motifs et états secondaires avec des captures Apple réelles ; mesurer performances et mémoire.
 - Traiter les points App Store de `APPLE-READINESS.md`, dont fonctionnalité minimale, confidentialité, connexion, suppression de compte et éventuels achats.
 
-Le quota gratuit Codemagic est vérifié et le premier build est en file d’attente : voir `CLOUD-BUILD.md`. Le workflow GitHub alternatif reste non activé. Aucun coût supplémentaire ni envoi TestFlight n’est autorisé par cette préparation.
+Le premier build Codemagic a réussi : voir `CLOUD-BUILD.md`. Le workflow GitHub alternatif reste non activé. Aucun coût supplémentaire ni envoi TestFlight n’est autorisé par cette préparation.
