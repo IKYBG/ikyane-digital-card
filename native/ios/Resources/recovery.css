@@ -1,0 +1,184 @@
+/* Generated from Qard CSS. Do not edit; run prepare-resources.mjs. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow-x: hidden;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease,
+    border-color 0.18s ease;
+}
+.global-error {
+  min-height: 100svh;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.global-error h1 {
+  margin: 18px 0 8px;
+  font-size: clamp(2.4rem, 6vw, 5rem);
+  letter-spacing: -0.065em;
+}
+.global-error p {
+  max-width: 500px;
+  margin: 0 0 26px;
+  color: #806b54;
+}
+.global-error {
+  --background: var(--brand-canvas);
+  --surface: rgb(250 250 250 / 0.94);
+  --surface-raised: var(--brand-surface-soft);
+  --text-primary: var(--brand-ink);
+  --text-secondary: var(--brand-copy);
+  --text-tertiary: var(--brand-muted);
+  --border: var(--brand-line);
+  --border-bright: var(--brand-line-strong);
+  --electric: var(--brand-blue);
+  --electric-bright: #3a3a34;
+  --cobalt: var(--brand-blue-strong);
+  --indigo: var(--brand-lilac);
+  --shadow-card: var(--brand-shadow);
+  color: var(--brand-ink);
+  background: var(--brand-canvas);
+}
+@font-face {
+  font-family: Qard Sans;
+  src: url('dm-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Qard Sans;
+  src: url('dm-sans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Qard Sans;
+  src: url('dm-sans-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Qard Sans;
+  src: url('dm-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --q-brown: #393939;
+  --q-ink: #272727;
+  --q-cream: #fafafa;
+  --q-muted: #858585;
+  --q-paper: linear-gradient(
+    125deg,
+    var(--q-paper-start),
+    var(--q-paper-middle) 75%,
+    var(--q-paper-end)
+  );
+  --q-shadow: 0 16px 24px -8px #18181866, inset 0 1px 1px #ffffff;
+  --q-raised: 0 8px 10px -3px #27272755, inset 0 1px 2px #ffffff;
+  --q-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --electric: #393939;
+  --text-primary: #272727;
+  --text-secondary: #636363;
+  --text-muted: #636363;
+  --bg-primary: #fafafa;
+  --bg-secondary: #f7f7f7;
+  --border-color: #d8d8d844;
+  --font-sans: 'Qard Sans', Arial, sans-serif;
+}
+body {
+  font-family: var(--font-sans);
+  background: #fafafa;
+  color: var(--q-ink);
+}
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  touch-action: manipulation;
+}
+.qard-logo {
+  display: inline-flex !important;
+  align-items: flex-start !important;
+  gap: 0 !important;
+  font-family: var(--font-sans);
+  font-size: 32px !important;
+  letter-spacing: -1.7px;
+  font-weight: 500 !important;
+  color: inherit !important;
+  line-height: 1;
+}
+.qard-logo sup {
+  font-size: 0.55em;
+  line-height: 1;
+  margin: 1px 0 0 3px;
+  letter-spacing: 0;
+}
+.button {
+  border: 1px solid transparent;
+  background: linear-gradient(110deg, #393939, #272727);
+  color: #fafafa;
+  border-radius: 40px;
+  min-height: 48px;
+  box-shadow: 0 8px 12px -5px #27272755;
+  font-weight: 500;
+  padding: 12px 22px;
+}
+.qard-site .button {
+  border: 1px solid transparent;
+  background: linear-gradient(110deg, #393939, #272727);
+  color: #fafafa;
+  border-radius: 40px;
+  min-height: 48px;
+  box-shadow: 0 8px 12px -5px #27272755;
+  font-weight: 500;
+  padding: 12px 22px;
+}
+:root {
+  --q-fast: 140ms;
+  --q-surface: 240ms;
+  --q-page: 280ms;
+  --q-radius: 24px;
+}
+.global-error {
+  --brand-canvas: var(--q-cream);
+  --brand-surface: #fafafa;
+  --brand-surface-soft: #f7f7f7;
+  --brand-ink: var(--q-ink);
+  --brand-copy: #636363;
+  --brand-muted: #636363;
+  --brand-blue: var(--q-brown);
+  --brand-blue-strong: #272727;
+  --brand-line: #d8d8d844;
+  --experience-paper: var(--q-cream);
+  --experience-ink: var(--q-ink);
+  --experience-apricot: #d8d8d8;
+  --experience-apricot-soft: #f7f7f7;
+}
+.public-qard-error,
+.global-error {
+  color: var(--q-ink);
+  background: var(--q-cream);
+}
+.public-qard-error p,
+.global-error p {
+  color: #636363;
+}

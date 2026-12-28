@@ -1,0 +1,8 @@
+// No credentials. Local.xcconfig is intentionally ignored by Git.
+QARD_HOST = myqard.vercel.app
+QARD_ORIGIN = https:/$()/$(QARD_HOST)
+PRODUCT_BUNDLE_IDENTIFIER = app.myqard.ios
+DEVELOPMENT_TEAM =
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SWIFT_VERSION = 5.0
+#include? "Local.xcconfig"

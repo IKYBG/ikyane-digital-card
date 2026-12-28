@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'">
+<title>Qard</title>
+<link rel="stylesheet" href="recovery.css"><style>
+.loading,.error,.interrupted{display:none}
+body[data-state=loading] .loading,body[data-state=error] .error,body[data-state=interrupted] .interrupted{display:block}
+body[data-state=loading] nav{display:none}
+body:not([data-returnable=true]) a[href="qard-dismiss:"]{display:none}
+nav{display:grid;gap:16px;text-align:center}a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+</style>
+<body data-state="loading"><main class="qard-site global-error"><div class="qard-logo">Qard<sup aria-hidden="true">*</sup></div>
+<h1 class="loading">Votre Qard arrive…</h1><p class="loading" role="status">Connexion à votre espace.</p>
+<h1 class="error">Connexion interrompue.</h1><p class="error" role="alert">Qard n’a pas pu charger cette page. Vérifiez votre connexion, puis réessayez.</p>
+<h1 class="interrupted">Reprenons votre Qard.</h1><p class="interrupted" role="alert">iOS a interrompu cette page. Vos modifications non enregistrées peuvent être perdues. Rechargez pour retrouver vos données sauvegardées.</p>
+<nav><a class="button" href="qard-retry:">Réessayer</a><a href="qard-dismiss:">Revenir à la page</a></nav></main></body></html>

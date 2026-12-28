@@ -1,0 +1,26 @@
+{
+  "case": "REPLACE-with-matrix-case",
+  "revision": "REPLACE-with-verified-served-web-commit",
+  "dataset": "REPLACE-with-non-sensitive-fixture-id",
+  "frame": "REPLACE-with-measured-matching-animation-state",
+  "web": {
+    "path": "REPLACE-web.png",
+    "revision": "REPLACE-with-verified-served-web-commit",
+    "dataset": "REPLACE-with-non-sensitive-fixture-id",
+    "frame": "REPLACE-with-measured-matching-animation-state",
+    "scale": 1,
+    "crop": { "left": 0, "top": 0, "width": 390, "height": 844 }
+  },
+  "ios": {
+    "path": "REPLACE-actual-ios.png",
+    "capture": "simulator",
+    "revision": "REPLACE-with-verified-served-web-commit",
+    "dataset": "REPLACE-with-non-sensitive-fixture-id",
+    "frame": "REPLACE-with-measured-matching-animation-state",
+    "scale": 3,
+    "crop": { "left": 0, "top": 0, "width": 1170, "height": 2532 }
+  },
+  "regions": [
+    { "name": "REPLACE-with-measured-component", "category": "geometry", "x": 0, "y": 0, "width": 390, "height": 100 }
+  ]
+}

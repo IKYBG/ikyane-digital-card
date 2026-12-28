@@ -1,0 +1,16 @@
+# Préparation Apple — non validée pour soumission
+
+Recherche effectuée le 28 décembre 2026. Vérifier de nouveau les exigences au moment de publier.
+
+- **Compilation** : Apple exige depuis le 28 avril 2026 Xcode 26 ou ultérieur et le SDK iOS 26 ou ultérieur pour l’envoi à App Store Connect. Cible d’exécution choisie : iOS 17 ; cela ne remplace pas l’exigence de SDK de compilation. [Exigence Apple](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/). Aucun Xcode disponible ici.
+- **Mac** : choisir un Mac compatible avec la version stable de Xcode utilisée ; consulter le [tableau Apple](https://developer.apple.com/xcode/system-requirements). Aucun service payant ou runner distant lancé.
+- **App Review** : utilité native suffisante (4.2), app complète (2.1), règles de connexion tierce (4.8), suppression de compte (5.1.1), contenu utilisateur (1.2) et paiements numériques (3.1) à traiter selon les fonctions réellement proposées. [Règles officielles](https://developer.apple.com/app-store/review/guidelines/). L’approbation n’est pas garantie par l’architecture.
+- **Connexion** : email existant conservé ; Google nécessite le parcours système et potentiellement une option équivalente conforme à 4.8. Ne pas activer un bouton qui termine dans une session Safari séparée. Apple Sign In non configuré et aucune clé créée.
+- **Suppression** : `/api/account` et la confirmation existante dans Paramètres sont présents ; validation iOS à effectuer sur un compte jetable. Ne pas utiliser le compte du propriétaire pour ce test.
+- **Données** : déclarer email/identifiant, profil, photos, liens, statistiques et diagnostics réellement collectés par les services utilisés. Le manifeste fourni documente seulement l’usage natif ; il ne signifie pas « aucune donnée collectée » par Qard. Réconcilier la politique de confidentialité et les formulaires App Store Connect avant soumission.
+- **Permissions** : descriptions de caméra et bibliothèque dans Info.plist. Aucune permission n’est demandée au lancement ; sélection via le picker WebKit, sans balayage de la photothèque. [Comportement officiel du picker](https://developer.apple.com/documentation/webkit/wkuidelegate/webview(_:runopenpanelwith:initiatedbyframe:completionhandler:)).
+- **Universal Links** : entitlements et réception implémentés. Team ID/bundle ID réels et association HTTPS nécessaires ; génération seule ≠ activation. [Associated Domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
+- **UGC** : profils et liens publics demandent une évaluation des signalements, modération et assistance. Ne pas supposer que la suppression de compte suffit.
+- **Abonnements** : aucun StoreKit ajouté. Faire l’inventaire réel des achats numériques et des storefronts avant un choix de paiement ; ne pas simplement ouvrir un checkout externe dans le conteneur.
+- **Signature / distribution** : identifiant proposé `app.myqard.ios`, non vérifié/enregistré. Team vide volontairement. App Store Connect, TestFlight, profils et certificats non créés ; aucune publication autorisée dans ce lot.
+- **Ressources** : polices originales copiées sans modification ; icône existante 512 px mise au format 1024 px. Son adéquation finale à l’App Store doit être contrôlée, sans considérer l’agrandissement comme une source graphique plus détaillée.

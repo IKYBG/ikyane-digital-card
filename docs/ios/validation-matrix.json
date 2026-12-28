@@ -1,0 +1,909 @@
+{
+  "reference": "932df8fbcf48843add1df0b277e48362f3b2adc3",
+  "devices": [
+    {
+      "cssWidth": 320,
+      "class": "small"
+    },
+    {
+      "cssWidth": 390,
+      "class": "standard"
+    },
+    {
+      "cssWidth": 430,
+      "class": "large"
+    }
+  ],
+  "note": "Native viewport height and scale must be measured; never substitute browser emulation for iOS. Use a disposable fixture account, never the owner account for destructive cases.",
+  "cases": [
+    {
+      "id": "landing/initial",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "landing/particles-touch",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "landing/scroll",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "landing/login-navigation",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "landing/signup-navigation",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/initial",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/empty-submit",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/invalid-email",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/password-visible",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/pending",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/bad-credentials",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/offline",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "login/success",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/email",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/email-invalid",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/email-existing",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/password",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/password-short",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/confirmation",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/mismatch",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/back",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/pending",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/email-confirmation",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "signup/session-success",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "forgot-password/initial",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "forgot-password/invalid-email",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "forgot-password/pending",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "forgot-password/success",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "forgot-password/offline",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "forgot-password/expired-link",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "reset-password/expired",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "reset-password/authorized",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "reset-password/mismatch",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "reset-password/pending",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "reset-password/success",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "onboarding/initial",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "onboarding/profile-input",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "onboarding/photo-picker",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "onboarding/picker-cancel",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "onboarding/upload-error",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "onboarding/complete",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "dashboard/arrival",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "dashboard/empty-profile",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "dashboard/saved-profile",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "dashboard/dock-near",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "dashboard/dock-far",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "dashboard/return-from-background",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/vous",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/univers",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/contact",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/field-edit",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/avatar-crop",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/banner-crop",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/pending-save",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/save-error",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "editor/unsaved-exit",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/empty",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/list",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/all-platforms",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/collapse",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/search-none",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/add",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/duplicate-platform",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/edit",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/hide",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/reorder",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/delete",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/undo",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "links/save-error",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/front",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/back",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/motif",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/theme",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/all-motifs",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/selection",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/banner-palette-change",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "appearance/prepared-preview",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "menu/initial",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "menu/copy-success",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "menu/copy-failure",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "menu/preview",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "settings/public-address",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "settings/account",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "settings/export",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "settings/delete-confirm",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "settings/delete-error",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "settings/logout",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "qr/loading",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "qr/unpublished",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "qr/ready",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "qr/download",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "qr/share",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "qr/share-cancel",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "qr/share-failure",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "analytics/empty",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "analytics/with-data",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "analytics/failure",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/empty",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/front",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/back",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/sparse-links",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/many-links",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/swipe",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/blank-space-flip",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/all-links",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/close-x",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/close-backdrop",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/external-link",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/phone",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "public-card/email",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "preview/preparing",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "preview/front",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "preview/back",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "preview/close",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "preview/all-links",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "preview/return-focus",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/keyboard-open",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/keyboard-dismiss",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/rotation",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/large-text",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/voiceover",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/reduce-motion",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/low-power",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/background-keyboard",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/web-process-lost",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/cold-offline",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    },
+    {
+      "id": "system/reconnect",
+      "status": "not-run",
+      "webCapture": null,
+      "iosCapture": null,
+      "result": null
+    }
+  ]
+}
