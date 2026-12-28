@@ -27,7 +27,7 @@ vi.mock('react-dom', () => ({ createPortal: (element: unknown) => element }));
 vi.mock('motion/react-m', () => ({ dialog: 'dialog', div: 'div' }));
 vi.mock('motion/react', () => ({
   useReducedMotion: () => hooks.reduced,
-  useIsPresent: () => hooks.present,
+  usePresence: () => [hooks.present, vi.fn()],
 }));
 vi.mock('@/lib/qard/preview-surface', () => ({
   preparePreviewSurface: hooks.prepare,
@@ -63,6 +63,7 @@ function setup({
     removeEventListener: vi.fn(),
   });
   const dialog = {
+    dataset: {} as DOMStringMap,
     showModal: vi.fn(),
     focus: vi.fn(),
     open: true,
@@ -219,15 +220,15 @@ it('keeps the sheet host and its dock opaque while only the content exits', () =
     initial: unknown;
     exit: unknown;
     children: ReactElement<{
-      children: ReactElement<{ exit: { opacity: number; y: number } }>[];
+      children: ReactElement<{ className: string }>[];
     }>;
   };
   expect(host.initial).toBe(false);
   expect(host.animate).toEqual({ opacity: 1 });
   expect(host.exit).toBeUndefined();
-  const [content, footer] = host.children.props.children;
-  expect(content.props.exit.opacity).toBe(0);
-  expect(content.props.exit.y).toBe(24);
+  const [veil, content, footer] = host.children.props.children;
+  expect(veil.props.className).toBe('link-sheet-veil');
+  expect(content.props.className).toBe('q-dialog-content');
   expect(footer).toBe('stationary dock');
   s.cleanup();
 });
@@ -324,4 +325,13 @@ it('opens a simple panel without card lighting or a frame delay', () => {
   expect(hooks.effects[2]()).toBeUndefined();
   expect(hooks.prepare).not.toHaveBeenCalled();
   s.cleanup();
+});
+
+it('starts the editor after the native dialog is open and resets it on cleanup', () => {
+  const s = setup({ surface: false, sheet: true });
+  expect(s.dialog.dataset.entered).toBeUndefined();
+  s.paint();
+  expect(s.dialog.dataset.entered).toBe('true');
+  s.cleanup();
+  expect(s.dialog.dataset.entered).toBeUndefined();
 });

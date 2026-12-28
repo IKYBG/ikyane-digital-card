@@ -122,3 +122,26 @@
     font-size: 12px;
   }
 }
+
+/* WebKit otherwise paints a full-resolution diffuse+specular SVG on the
+   first frame of the page and again when a motif is switched. */
+.live-ornament {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.live-ornament:not([data-vector-fallback]) svg[data-ornament] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-ornament {
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+  }
+  .live-ornament:is(
+    :has(canvas[data-ornament-texture]),
+    [data-vector-fallback]
+  ) {
+    opacity: 1;
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { avatarSizes, bannerSizes } from '@/lib/qard/preview-images';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence } from 'motion/react';
@@ -160,8 +161,9 @@ export function MediaUploader({
             src={value}
             alt={`Aperçu — ${label}`}
             fill
-            sizes="72px"
-            unoptimized
+            sizes={bucket === 'banners' ? bannerSizes : avatarSizes}
+            loading="eager"
+            unoptimized={/\.gif(?:[?#]|$)/i.test(value)}
           />
         ) : (
           <ImagePlus size={20} aria-hidden="true" />

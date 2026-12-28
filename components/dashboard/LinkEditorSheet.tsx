@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import { QardDialog } from '@/components/qard/QardDialog';
 import { MobileDashboardNav } from './MobileDashboardNav';
@@ -114,7 +115,7 @@ export function LinkEditorSheet({
     >
       <div ref={host} className="link-sheet-interior">
         <span className="link-sheet-grip" aria-hidden="true" />
-        {children}
+        <AnimatePresence initial={false}>{children}</AnimatePresence>
       </div>
     </QardDialog>
   );

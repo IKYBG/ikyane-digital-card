@@ -3,7 +3,7 @@ import { useEffect, type RefObject } from 'react';
 import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 
 /** Bake the existing metal lighting once, outside the route/choice transition.
- * Keep the vector visible until decoding succeeds; cancel stale colours/sizes.
+ * Reserve geometry without painting the filtered vector during the slide.
  */
 export function usePreviewTexture(
   ref: RefObject<HTMLElement | null>,
@@ -16,24 +16,40 @@ export function usePreviewTexture(
     let timer: ReturnType<typeof setTimeout>;
     let size = '';
     let visible = true;
+    let dirty = true;
     const prepare = () => {
       clearTimeout(timer);
-      task?.abort();
+      dirty = true;
       if (!visible) return;
+      task?.abort();
+      delete root.dataset.vectorFallback;
       timer = setTimeout(() => {
+        dirty = false;
         task = new AbortController();
-        void preparePreviewSurface(root, task.signal);
-      }, 450);
+        const { signal } = task;
+        void preparePreviewSurface(root, signal).then(() => {
+          if (
+            !signal.aborted &&
+            root.querySelector('svg[data-ornament]') &&
+            !root.querySelector('canvas[data-ornament-texture]')
+          )
+            root.dataset.vectorFallback = 'true';
+        });
+      }, 16);
     };
     const visibility = new IntersectionObserver(([entry]) => {
       root.dataset.previewOffscreen = String(!entry.isIntersecting);
       if (visible === entry.isIntersecting) return;
       visible = entry.isIntersecting;
-      prepare();
+      if (dirty) prepare();
     });
     visibility.observe(root);
     const resize = new ResizeObserver(([entry]) => {
       const next = `${Math.round(entry.contentRect.width)}:${Math.round(entry.contentRect.height)}`;
+      if (!size) {
+        size = next;
+        return;
+      }
       if (next === size) return;
       size = next;
       prepare();

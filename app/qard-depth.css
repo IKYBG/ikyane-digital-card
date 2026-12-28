@@ -261,7 +261,8 @@ html:has(dialog:modal)
     opacity 320ms cubic-bezier(0.25, 0.1, 0.25, 1),
     transform 320ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
-.q-preview-compositor-veil[data-revealed],
+.q-preview-dialog[data-entered]:not([data-closing])
+  > .q-preview-compositor-veil,
 .q-preview-dialog[data-surface-motion]
   > .q-preview-compositor-content[data-revealed] {
   opacity: 1;
@@ -277,11 +278,6 @@ html:has(dialog:modal)
 .q-preview-dialog[data-surface-motion][data-closing]
   > .q-preview-compositor-content {
   transform: translate3d(0, 6px, 0);
-}
-@starting-style {
-  .q-preview-compositor-veil[data-revealed] {
-    opacity: 0;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .q-preview-compositor-veil,

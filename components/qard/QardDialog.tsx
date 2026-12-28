@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as motion from 'motion/react-m';
-import { useReducedMotion, useIsPresent } from 'motion/react';
+import { useReducedMotion, usePresence } from 'motion/react';
 import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 import { qardMotion } from '@/lib/qard/motion';
 import { Loader2, X } from 'lucide-react';
@@ -43,7 +43,7 @@ export function QardDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
-  const present = useIsPresent();
+  const [present, safeToRemove] = usePresence(sheetMotion === true);
   const [shown, setShown] = useState(surfaceMotion === 'panel');
   const [settled, setSettled] = useState(false);
   const waitingForSurface = surfaceMotion && prepareBeforeReveal && !shown;
@@ -65,9 +65,16 @@ export function QardDialog({
     // SVG on the next frame resolves its layout. Avoid two more frame queues.
     let frame = 0;
     const preparation = new AbortController();
-    if (surfaceMotion === true)
+    if (surfaceMotion === true || sheetMotion === true)
       frame = requestAnimationFrame(() => {
-        if (!dialog) return;
+        if (!dialog || dialog.dataset.closing) return;
+        if (compositorMotion || sheetMotion === true) {
+          // Commit the initial top-layer style before starting its transition.
+          // showModal and the first frame can otherwise be coalesced by WebKit.
+          void dialog.offsetWidth;
+          dialog.dataset.entered = 'true';
+        }
+        if (surfaceMotion !== true) return;
         void preparePreviewSurface(dialog, preparation.signal, {
           cacheOnly: !prepareBeforeReveal,
         })
@@ -103,10 +110,18 @@ export function QardDialog({
         dialog?.contains(document.activeElement) ||
         document.activeElement === document.body;
       if (dialog?.open) dialog.close();
+      if (dialog) delete dialog.dataset.entered;
       if (trigger?.isConnected && restoreFocus)
         trigger.focus({ preventScroll: true });
     };
-  }, [modal, id, surfaceMotion, prepareBeforeReveal]);
+  }, [
+    modal,
+    id,
+    surfaceMotion,
+    prepareBeforeReveal,
+    compositorMotion,
+    sheetMotion,
+  ]);
   useEffect(() => {
     if (
       prepareBeforeReveal ||
@@ -133,6 +148,13 @@ export function QardDialog({
       preparation.abort();
     };
   }, [surfaceMotion, surfaceReady, settled, reduced, prepareBeforeReveal]);
+  useEffect(() => {
+    if (sheetMotion !== true || present) return;
+    // Keep focus trapped until the panel and veil have both left. A
+    // backgrounded tab or an interrupted transition may skip transitionend.
+    const timer = setTimeout(() => safeToRemove?.(), reduced ? 0 : 320);
+    return () => clearTimeout(timer);
+  }, [sheetMotion, present, reduced, safeToRemove]);
   return createPortal(
     <>
       {!modal && (
@@ -299,26 +321,24 @@ export function QardDialog({
           </>
         ) : sheetMotion ? (
           <>
-            <motion.div
+            <div
+              className="link-sheet-veil"
+              data-dialog-veil
+              aria-hidden="true"
+            />
+            <div
               className="q-dialog-content"
-              initial={!reduced ? { opacity: 0.6, y: 36 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              exit={
-                !reduced
-                  ? {
-                      opacity: 0,
-                      y: 24,
-                      transition: { duration: 0.22, ease: qardMotion.ease },
-                    }
-                  : undefined
-              }
-              transition={{
-                duration: reduced ? 0 : 0.32,
-                ease: [0.22, 0.72, 0.24, 1],
+              onTransitionEnd={(event) => {
+                if (
+                  !present &&
+                  event.target === event.currentTarget &&
+                  event.propertyName === 'transform'
+                )
+                  safeToRemove?.();
               }}
             >
               {children}
-            </motion.div>
+            </div>
             {footer}
           </>
         ) : (

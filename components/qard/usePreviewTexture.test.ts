@@ -59,7 +59,15 @@ function TextureFixture() {
       disconnect() {}
     },
   );
-  usePreviewTexture({ current: { dataset: {} } as HTMLElement }, {});
+  usePreviewTexture(
+    {
+      current: {
+        dataset: {},
+        querySelector: () => null,
+      } as unknown as HTMLElement,
+    },
+    {},
+  );
   const cleanup = h.effect!();
   return {
     cleanup,
@@ -76,11 +84,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
   h.prepare.mockClear();
 });
-it('leaves navigation time to finish and ignores its own canvas insertion', () => {
+it('coalesces the initial resize into the first frame and ignores its own canvas insertion', () => {
   const s = TextureFixture();
-  vi.advanceTimersByTime(280);
+  s.resize(320);
+  vi.advanceTimersByTime(15);
   expect(h.prepare).not.toHaveBeenCalled();
-  vi.advanceTimersByTime(170);
+  vi.advanceTimersByTime(1);
   expect(h.prepare).toHaveBeenCalledOnce();
   s.canvas();
   vi.advanceTimersByTime(1000);
@@ -117,6 +126,15 @@ it('defers lighting offscreen and bakes the latest size once on return', () => {
   expect(h.prepare).not.toHaveBeenCalled();
   s.visible(true);
   vi.advanceTimersByTime(450);
+  expect(h.prepare).toHaveBeenCalledOnce();
+  s.cleanup();
+});
+it('preserves the prepared layer across a scroll out and back', () => {
+  const s = TextureFixture();
+  vi.advanceTimersByTime(60);
+  s.visible(false);
+  s.visible(true);
+  vi.advanceTimersByTime(60);
   expect(h.prepare).toHaveBeenCalledOnce();
   s.cleanup();
 });

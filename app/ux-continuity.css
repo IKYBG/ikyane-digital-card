@@ -384,19 +384,14 @@
   font-weight: 500;
   text-decoration: none;
 }
-.links-workspace .links-ledger > .q-collapse[data-open='false'] {
-  border-top: 0;
-}
 .links-page-heading p {
   flex-wrap: wrap;
 }
 
-.links-ledger .q-collapse[data-unclip] > div {
+/* Clipping is essential during the reveal, but a sortable row needs to
+   cross the boundary between the first four contacts and the rest. */
+.links-ledger:has([data-dragging]) > .q-collapse > div {
   overflow: visible;
-}
-.links-ledger .q-collapse:has([data-dragging]) {
-  position: relative;
-  z-index: 5;
 }
 
 /* Keep both controls anchored when the first unsaved choice appears. */

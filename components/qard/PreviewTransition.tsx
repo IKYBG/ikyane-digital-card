@@ -29,7 +29,6 @@ export function PreviewTransition({
     <>
       <div
         className="q-preview-veil q-preview-compositor-veil"
-        data-revealed={present || undefined}
         aria-hidden="true"
       />
       <div

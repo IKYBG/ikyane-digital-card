@@ -28,7 +28,8 @@ beforeEach(() => {
   h.current = 0;
   h.reduced = false;
   vi.clearAllMocks();
-  h.animate.mockReturnValue({ cancel: h.cancel });
+  h.animate.mockReturnValue({ cancel: h.cancel, pause: vi.fn() });
+  vi.stubGlobal('requestAnimationFrame', vi.fn());
   vi.stubGlobal('getComputedStyle', () => ({
     transform: `matrix(1, 0, 0, 1, ${h.current * 100}, 0)`,
     width: '100px',

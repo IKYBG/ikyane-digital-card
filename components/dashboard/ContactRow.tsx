@@ -1,5 +1,6 @@
 'use client';
-import { useId, useRef, useEffect } from 'react';
+import { useId, useRef, useEffect, useState } from 'react';
+import { Collapse } from './Collapse';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -50,6 +51,8 @@ export function ContactRow({
   const uid = useId();
   const options = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
+  // Mount on first use and keep the controls through subsequent closes.
+  const [visited, setVisited] = useState(false);
   const wasConfirming = useRef(false);
   useEffect(() => {
     if (confirmingDelete) cancel.current?.focus({ preventScroll: true });
@@ -119,7 +122,10 @@ export function ContactRow({
             type="button"
             className="contact-line-tool"
             ref={options}
-            onClick={onExpand}
+            onClick={() => {
+              setVisited(true);
+              onExpand();
+            }}
             aria-label={`Options pour ${name} ${handle}`}
             aria-expanded={expanded}
             aria-controls={`${uid}-options`}
@@ -128,50 +134,52 @@ export function ContactRow({
           </button>
         )}
       </div>
-      {expanded && (
-        <div id={`${uid}-options`} className="contact-line-options">
-          {confirmingDelete ? (
-            <div className="contact-line-confirm">
-              <p>Supprimer ce contact ?</p>
-              <div>
-                <button ref={cancel} type="button" onClick={onCancelDelete}>
-                  Annuler
+      <Collapse open={expanded} id={`${uid}-options`}>
+        {(expanded || visited) && (
+          <div className="contact-line-options">
+            {confirmingDelete ? (
+              <div className="contact-line-confirm">
+                <p>Supprimer ce contact ?</p>
+                <div>
+                  <button ref={cancel} type="button" onClick={onCancelDelete}>
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    className="contact-line-remove"
+                    onClick={() => onDelete(link.id)}
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <button type="button" onClick={() => onEdit(link)}>
+                  <Pencil size={16} strokeWidth={1.7} /> Modifier le contact
+                </button>
+                <button type="button" onClick={() => onToggle(link)}>
+                  {link.enabled ? (
+                    <EyeOff size={17} strokeWidth={1.7} />
+                  ) : (
+                    <Eye size={17} strokeWidth={1.7} />
+                  )}
+                  {link.enabled
+                    ? 'Masquer sur ma carte'
+                    : 'Afficher sur ma carte'}
                 </button>
                 <button
                   type="button"
-                  className="contact-line-remove"
+                  className="contact-line-remove-option"
                   onClick={() => onDelete(link.id)}
                 >
-                  Supprimer
+                  <Trash2 size={17} strokeWidth={1.7} /> Supprimer le contact
                 </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <button type="button" onClick={() => onEdit(link)}>
-                <Pencil size={16} strokeWidth={1.7} /> Modifier le contact
-              </button>
-              <button type="button" onClick={() => onToggle(link)}>
-                {link.enabled ? (
-                  <EyeOff size={17} strokeWidth={1.7} />
-                ) : (
-                  <Eye size={17} strokeWidth={1.7} />
-                )}
-                {link.enabled
-                  ? 'Masquer sur ma carte'
-                  : 'Afficher sur ma carte'}
-              </button>
-              <button
-                type="button"
-                className="contact-line-remove-option"
-                onClick={() => onDelete(link.id)}
-              >
-                <Trash2 size={17} strokeWidth={1.7} /> Supprimer le contact
-              </button>
-            </>
-          )}
-        </div>
-      )}
+              </>
+            )}
+          </div>
+        )}
+      </Collapse>
     </article>
   );
 }

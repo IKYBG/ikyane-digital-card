@@ -509,6 +509,28 @@ export function LinksManager({
     organizing ? null : highlightedId,
     true,
   );
+  // Uncover full-height rows as a group. Shrinking each row separately
+  // stacks the drag handles on top of each other during the transition.
+  const renderContact = (link: (typeof displayed)[number]) => (
+    <ContactRow
+      key={link.id}
+      link={link}
+      onDelete={remove}
+      onToggle={toggle}
+      onEdit={edit}
+      onCancelDelete={() => setPendingDeleteId(null)}
+      confirmingDelete={pendingDeleteId === link.id}
+      organizing={organizing}
+      expanded={expandedContactId === link.id}
+      isNew={highlightedId === link.id}
+      onExpand={() => {
+        setExpandedContactId((current) =>
+          current === link.id ? null : link.id,
+        );
+        setPendingDeleteId(null);
+      }}
+    />
+  );
   const searchResults = findEditorPlatforms(catalogQuery);
   const suggestions = catalogQuery.trim()
     ? searchResults
@@ -605,12 +627,16 @@ export function LinksManager({
               {organizing ? 'Terminer' : 'Organiser'}
             </button>
           </header>
-          {organizing && (
-            <output className="links-organize-help" aria-live="polite">
-              Glissez les poignées. Au clavier : Espace, flèches, puis Espace
-              pour valider ; Échap pour annuler.
-            </output>
-          )}
+          <Collapse open={organizing}>
+            <p className="links-organize-help">
+              Glissez les poignées pour réordonner les liens.
+              <span className="links-keyboard-help">
+                {' '}
+                Au clavier, utilisez Espace puis les flèches. Validez avec
+                Espace ou annulez avec Échap.
+              </span>
+            </p>
+          </Collapse>
           {links.length ? (
             <DndContext
               id={dndId}
@@ -642,31 +668,14 @@ export function LinksManager({
                 strategy={verticalListSortingStrategy}
               >
                 <div className="links-ledger">
-                  {displayed.map((link, index) => (
-                    <Collapse
-                      key={link.id}
-                      open={allLinks || organizing || index < 4}
-                      unclip={organizing}
-                    >
-                      <ContactRow
-                        link={link}
-                        onDelete={remove}
-                        onToggle={toggle}
-                        onEdit={edit}
-                        onCancelDelete={() => setPendingDeleteId(null)}
-                        confirmingDelete={pendingDeleteId === link.id}
-                        organizing={organizing}
-                        expanded={expandedContactId === link.id}
-                        isNew={highlightedId === link.id}
-                        onExpand={() => {
-                          setExpandedContactId((current) =>
-                            current === link.id ? null : link.id,
-                          );
-                          setPendingDeleteId(null);
-                        }}
-                      />
+                  {displayed.slice(0, 4).map(renderContact)}
+                  {displayed.length > 4 && (
+                    <Collapse open={allLinks || organizing}>
+                      <div className="links-more-rows">
+                        {displayed.slice(4).map(renderContact)}
+                      </div>
                     </Collapse>
-                  ))}
+                  )}
                 </div>
               </SortableContext>
             </DndContext>
@@ -684,23 +693,25 @@ export function LinksManager({
               </button>
             </div>
           )}
-          {links.length > 4 && !organizing && (
-            <button
-              className="links-see-all"
-              type="button"
-              aria-expanded={allLinks}
-              onClick={() => {
-                setAllLinks((current) => !current);
-                setExpandedContactId(null);
-              }}
-            >
-              <span>
-                {allLinks
-                  ? 'Réduire la liste'
-                  : `Voir les ${links.length} liens enregistrés`}
-              </span>
-              <ArrowRight size={21} />
-            </button>
+          {links.length > 4 && (
+            <Collapse open={!organizing}>
+              <button
+                className="links-see-all"
+                type="button"
+                aria-expanded={allLinks}
+                onClick={() => {
+                  setAllLinks((current) => !current);
+                  setExpandedContactId(null);
+                }}
+              >
+                <span>
+                  {allLinks
+                    ? 'Réduire la liste'
+                    : `Voir les ${links.length} liens enregistrés`}
+                </span>
+                <ArrowRight size={21} />
+              </button>
+            </Collapse>
           )}
           {toast && (
             <output className="links-inline-feedback" aria-live="polite">

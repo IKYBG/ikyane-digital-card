@@ -296,6 +296,11 @@ export const QardPreview = memo(function QardPreview({
                 continuously visible surface avoids revealing/rasterizing a
                 filtered SVG exactly at the narrow midpoint on Safari. */}
             <CardDecoration
+              liveMaterial={
+                previewOnly
+                  ? cardTheme(appearance) + presentation.accent
+                  : undefined
+              }
               motif={appearance.ornament}
               still={!appearance.animation_enabled}
             />

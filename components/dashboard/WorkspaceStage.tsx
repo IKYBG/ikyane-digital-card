@@ -9,7 +9,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { useReducedMotion } from 'motion/react';
 import { WorkspaceSkeleton } from './WorkspaceSkeleton';
-import { qardMotion } from '@/lib/qard/motion';
+import { playAfterLayout } from '@/lib/qard/paint-motion';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 
 const routeOrder = [
@@ -157,15 +157,17 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       if (typeof document !== 'undefined')
         document.documentElement.dataset.workspaceMoving = 'true';
       animations.current = [
-        node.animate(
-          [
-            { opacity: 0.78, transform: `translate3d(${offset}px, 0, 0)` },
-            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-          ],
-          {
-            duration: qardMotion.page * 1000,
-            easing: `cubic-bezier(${qardMotion.ease.join(',')})`,
-          },
+        playAfterLayout(
+          node.animate(
+            [
+              { opacity: 0.48, transform: `translate3d(${offset}px, 0, 0)` },
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            ],
+            {
+              duration: 320,
+              easing: 'cubic-bezier(.27,.58,.28,1)',
+            },
+          ),
         ),
       ];
       void Promise.allSettled(

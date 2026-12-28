@@ -45,12 +45,12 @@ function setup(
   const observer = vi.fn();
   vi.stubGlobal('MutationObserver', observer);
   const blocks = Array.from({ length: blockCount }, () => ({
-    animate: vi.fn(() => ({ cancel: vi.fn() })),
+    animate: vi.fn(() => ({ cancel: vi.fn(), pause: vi.fn() })),
   }));
   const content = {
     querySelectorAll: vi.fn(() => blocks),
     parentElement: { setAttribute: vi.fn() },
-    animate: vi.fn(() => ({ cancel: vi.fn() })),
+    animate: vi.fn(() => ({ cancel: vi.fn(), pause: vi.fn() })),
   };
   hooks.refs = [
     content,
@@ -163,12 +163,12 @@ describe('stable dock navigation', () => {
       expect(s.content.animate).toHaveBeenCalledWith(
         [
           {
-            opacity: 0.78,
+            opacity: 0.48,
             transform: `translate3d(${previous === '/dashboard/settings' ? -24 : 24}px, 0, 0)`,
           },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        expect.objectContaining({ duration: 280 }),
+        expect.objectContaining({ duration: 320 }),
       );
       expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
         'aria-busy',

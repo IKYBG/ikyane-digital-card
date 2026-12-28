@@ -121,25 +121,27 @@ export function PlatformPicker({
         id={`${uid}-results`}
         role="tabpanel"
         aria-labelledby={`${uid}-${filter}`}
-        className="link-platform-grid link-panel-reveal"
+        className="link-platform-results"
       >
-        {platforms.map((platform) => (
-          <PlatformTile
-            key={platform}
-            platform={platform}
-            added={addedPlatforms.includes(platform)}
-            onChoose={onChoose}
-          />
-        ))}
+        <div className="link-platform-grid">
+          {platforms.map((platform) => (
+            <PlatformTile
+              key={platform}
+              platform={platform}
+              added={addedPlatforms.includes(platform)}
+              onChoose={onChoose}
+            />
+          ))}
+        </div>
+        {!platforms.length && (
+          <p className="link-platform-empty">
+            Aucune plateforme trouvée.{' '}
+            <button type="button" onClick={() => onChoose('custom')}>
+              Ajouter un autre lien
+            </button>
+          </p>
+        )}
       </div>
-      {!platforms.length && (
-        <p className="link-platform-empty">
-          Aucune plateforme trouvée.{' '}
-          <button type="button" onClick={() => onChoose('custom')}>
-            Ajouter un autre lien
-          </button>
-        </p>
-      )}
     </section>
   );
 }

@@ -28,9 +28,7 @@ html[data-native-ios] .auth-topbar {
     height: 64px;
     left: max(16px, env(safe-area-inset-left));
     right: max(16px, env(safe-area-inset-right));
-    transition:
-      opacity 160ms ease,
-      visibility 160ms;
+    transition: opacity 160ms ease;
   }
   html[data-native-keyboard='true'] .mobile-dashboard-nav {
     opacity: 0;
