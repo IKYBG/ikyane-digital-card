@@ -21,6 +21,7 @@
 .links-add-button,
 .links-organize,
 .links-workspace .link-platform-search,
+.q-links-sheet .link-platform-search,
 .link-platform-tile {
   background: var(--q-surface-depth);
   border-color: #ffffff85;
@@ -57,9 +58,6 @@
 .link-platform-icon svg {
   width: 22px;
   height: 22px;
-}
-.links-workspace .contact-line-options {
-  padding-left: 48px;
 }
 .link-platform-tile {
   gap: 7px;
@@ -238,4 +236,214 @@
   .dashboard-shell .period-tabs a {
     transition: none;
   }
+}
+
+/* The same paper and ink travel into the native dialog portal. */
+.q-preview-dialog.media-remove-dialog .q-dialog-content > section {
+  position: relative;
+  background: var(--q-surface-depth);
+  color: #272d2b;
+}
+.media-dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #30363814;
+  border-radius: 50%;
+  color: inherit;
+  background: #fff;
+  box-shadow: var(--q-control-relief);
+}
+.media-dialog-close + h2 {
+  padding-right: 42px;
+}
+.media-remove-dialog footer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 10px;
+}
+.media-remove-dialog footer .button {
+  width: 100%;
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 28px;
+  font-size: 14px;
+}
+.media-remove-dialog footer .button:not(.button-ghost),
+.dashboard-shell .style-commit .button,
+.dashboard-shell .qsettings .qsettings-save {
+  background: var(--q-personal-card-ink, #303638);
+  color: #fff;
+  box-shadow: var(--q-control-relief);
+}
+.media-remove-dialog [role='alert'] {
+  color: #943d31;
+}
+.qsettings .qsettings-disclosure {
+  padding: 0;
+  margin-top: 20px;
+  border: 1px solid #fff9;
+  border-radius: 22px;
+  background: #ffffffab;
+  box-shadow: var(--q-control-relief);
+}
+.qsettings .qsettings-fields {
+  padding: 4px 16px 18px;
+}
+.qsettings .qsettings-disclosure .q-disclosure-trigger {
+  padding: 16px;
+}
+.qsettings .qsettings-delete .q-disclosure-trigger strong {
+  color: #853932;
+}
+.qsettings .qsettings-export {
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 24px;
+  border: 1px solid #30363844;
+}
+.dashboard-shell .analytics-definition {
+  margin: 14px 6px 24px;
+  line-height: 1.55;
+}
+.dashboard-shell :is(.chart-panel, .popular-panel, .dashboard-error) {
+  border-radius: 26px;
+  background: var(--q-surface-depth);
+  color: #303638;
+  box-shadow: var(--q-panel-relief);
+}
+.dashboard-shell .dashboard-error {
+  padding: 24px;
+}
+.dashboard-shell .dashboard-mobile-topbar .dashboard-preview-button,
+.dashboard-shell .mobile-dashboard-nav > a,
+.qstyle-catalog-head button,
+.links-workspace .links-organize {
+  min-height: 44px;
+}
+.dashboard-shell .q-photo-control > button[aria-label^='Supprimer']::after,
+.dashboard-shell .media-avatars > button[aria-label^='Modifier']::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+@media (max-width: 1000px) {
+  .q-menu-page {
+    gap: 16px;
+  }
+  .q-menu-page h1 {
+    margin-top: 12px;
+  }
+  .q-menu-paper {
+    margin-top: 18px;
+    padding-top: 16px;
+    gap: 16px;
+  }
+  .q-menu-actions > :is(a, button) {
+    min-height: clamp(52px, 6.5svh, 62px);
+    padding-block: 10px;
+  }
+}
+
+/* Keep longer documents readable and give failed routes a clear way back. */
+.qard-site.legal-site {
+  padding-bottom: max(48px, env(safe-area-inset-bottom));
+  background: #f0f2ef !important;
+}
+.legal-site .legal-copy {
+  margin: clamp(24px, 5vw, 56px) auto 0;
+  padding: clamp(22px, 5vw, 48px);
+  border-radius: 28px;
+  background: var(--q-surface-depth);
+  box-shadow: var(--q-panel-relief);
+}
+.legal-copy > span,
+.global-error > span:not(.qard-logo) {
+  color: #52605a;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-transform: none;
+}
+.legal-site .legal-copy h1,
+.qard-site.global-error h1,
+.public-qard-error h1 {
+  font-size: clamp(30px, 5vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  max-width: 22ch;
+  overflow-wrap: anywhere;
+}
+.legal-copy h2 {
+  margin: 24px 0 8px;
+  border-top: 1px solid #3036381a;
+  padding-top: 20px;
+}
+.legal-copy p {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.qard-site.global-error,
+.public-qard-error {
+  gap: 12px;
+  color: #303638;
+  background: var(--q-surface-depth);
+}
+.qard-site.global-error > .qard-logo {
+  font-size: 32px;
+}
+.qard-site.global-error .button,
+.public-qard-error .button {
+  background: #252b2a;
+  color: #fff;
+  border-radius: 28px;
+  box-shadow: var(--q-control-relief);
+}
+.qard-landing > footer nav a,
+.public-qard-error > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.q-links-sheet .link-platform-search {
+  min-height: 46px;
+}
+
+@media (max-width: 420px) {
+  .legal-site .marketing-nav {
+    gap: 6px;
+    height: auto;
+    min-height: 56px;
+    padding: 6px 6px 6px 14px;
+  }
+  .legal-site .marketing-nav nav {
+    gap: 8px;
+  }
+  .legal-site .marketing-nav nav .button {
+    padding: 10px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .legal-site .marketing-nav .qard-logo {
+    font-size: 23px !important;
+  }
+  .legal-site .marketing-nav nav .marketing-login {
+    font-size: 12px;
+  }
+}
+.q-legal-paper .legal-copy {
+  width: 100%;
+}
+.q-legal-paper .legal-copy h1 {
+  letter-spacing: -0.035em;
+  line-height: 1.12;
 }

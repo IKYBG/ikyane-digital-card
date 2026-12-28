@@ -10,7 +10,7 @@ html[data-native-ios][data-native-chrome='light'] {
 html[data-native-ios] .dashboard-mobile-topbar {
   padding-top: calc(16px + env(safe-area-inset-top));
 }
-html[data-native-ios] :is(.auth-topbar, .marketing-nav) {
+html[data-native-ios] .auth-topbar {
   padding-top: calc(16px + env(safe-area-inset-top));
 }
 
@@ -77,4 +77,8 @@ html[data-native-ios] :is(.auth-topbar, .marketing-nav) {
   html[data-native-ios] .mobile-dashboard-nav {
     transition: none;
   }
+}
+
+html[data-native-ios] .legal-site .marketing-nav {
+  margin-top: calc(12px + env(safe-area-inset-top));
 }

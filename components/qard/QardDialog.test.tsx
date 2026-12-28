@@ -37,7 +37,7 @@ import { QardDialog } from './QardDialog';
 function setup({
   shown = false,
   reduced = false,
-  surface = true,
+  surface = true as boolean | 'panel',
   settled = false,
   surfaceReady = true,
   sheet = false as boolean | 'full',
@@ -316,4 +316,13 @@ it('does not reveal a prepared preview after it has been closed', async () => {
   await Promise.resolve();
   s.paint();
   expect(s.setShown).not.toHaveBeenCalled();
+});
+
+it('opens a simple panel without card lighting or a frame delay', () => {
+  const s = setup({ surface: 'panel', shown: true, settled: true });
+  expect(s.frames.size).toBe(0);
+  expect(s.props.animate).toMatchObject({ opacity: 1 });
+  expect(hooks.effects[2]()).toBeUndefined();
+  expect(hooks.prepare).not.toHaveBeenCalled();
+  s.cleanup();
 });

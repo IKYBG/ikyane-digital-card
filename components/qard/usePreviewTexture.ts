@@ -15,18 +15,23 @@ export function usePreviewTexture(
     let task: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
     let size = '';
-    const visibility = new IntersectionObserver(([entry]) => {
-      root.dataset.previewOffscreen = String(!entry.isIntersecting);
-    });
-    visibility.observe(root);
+    let visible = true;
     const prepare = () => {
       clearTimeout(timer);
       task?.abort();
+      if (!visible) return;
       timer = setTimeout(() => {
         task = new AbortController();
         void preparePreviewSurface(root, task.signal);
       }, 450);
     };
+    const visibility = new IntersectionObserver(([entry]) => {
+      root.dataset.previewOffscreen = String(!entry.isIntersecting);
+      if (visible === entry.isIntersecting) return;
+      visible = entry.isIntersecting;
+      prepare();
+    });
+    visibility.observe(root);
     const resize = new ResizeObserver(([entry]) => {
       const next = `${Math.round(entry.contentRect.width)}:${Math.round(entry.contentRect.height)}`;
       if (next === size) return;

@@ -5,6 +5,7 @@ export function LivingBackground({ compact = false }: { compact?: boolean }) {
   return (
     <div
       className={`${styles.background}${compact ? ` ${styles.dock}` : ''}`}
+      data-ambient-light=""
       aria-hidden="true"
     >
       <span className={styles.light} />

@@ -61,6 +61,7 @@ export function NativeViewport() {
         '/',
         '/login',
         '/signup',
+        '/onboarding',
         '/forgot-password',
         '/reset-password',
       ].includes(path);

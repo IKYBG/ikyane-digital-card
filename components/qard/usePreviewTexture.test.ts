@@ -14,6 +14,7 @@ vi.mock('@/lib/qard/preview-surface', () => ({
 import { usePreviewTexture } from './usePreviewTexture';
 function TextureFixture() {
   vi.useFakeTimers();
+  let visibility: (entries: unknown[]) => void = () => {};
   let resize: (entries: unknown[]) => void = () => {};
   let mutate: (records: unknown[]) => void = () => {};
   class ElementStub {
@@ -31,6 +32,9 @@ function TextureFixture() {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
+      constructor(fn: typeof visibility) {
+        visibility = fn;
+      }
       observe() {}
       disconnect() {}
     },
@@ -59,6 +63,7 @@ function TextureFixture() {
   const cleanup = h.effect!();
   return {
     cleanup,
+    visible: (isIntersecting: boolean) => visibility([{ isIntersecting }]),
     resize: (width: number) =>
       resize([{ contentRect: { width, height: 500 } }]),
     trace: () => mutate([{ target: new SvgStub(), addedNodes: [] }]),
@@ -101,4 +106,17 @@ it('does not prepare a card removed during its entrance', () => {
   s.cleanup();
   vi.advanceTimersByTime(1000);
   expect(h.prepare).not.toHaveBeenCalled();
+});
+
+it('defers lighting offscreen and bakes the latest size once on return', () => {
+  const s = TextureFixture();
+  s.visible(false);
+  s.resize(280);
+  s.trace();
+  vi.advanceTimersByTime(900);
+  expect(h.prepare).not.toHaveBeenCalled();
+  s.visible(true);
+  vi.advanceTimersByTime(450);
+  expect(h.prepare).toHaveBeenCalledOnce();
+  s.cleanup();
 });

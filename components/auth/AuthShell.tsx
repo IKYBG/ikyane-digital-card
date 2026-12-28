@@ -54,6 +54,7 @@ const photos = Object.fromEntries(
     {
       landscape: getImageProps({
         alt: '',
+        loading: 'eager',
         sizes: landscapeSizes,
         src: `/design/qard-shadows-${scene}-landscape.webp`,
         width: 2400,
@@ -61,6 +62,7 @@ const photos = Object.fromEntries(
       }).props,
       mobile: getImageProps({
         alt: '',
+        loading: 'eager',
         sizes: '100vw',
         src: `/design/qard-shadows-${scene}-extended.webp`,
         width: 1920,
@@ -128,7 +130,6 @@ function AuthPhotograph({ scene }: { scene: Scene }) {
             <img
               {...photos[item].mobile}
               alt=""
-              loading="eager"
               fetchPriority={item === displayed ? 'high' : 'auto'}
               onLoad={async (event) => {
                 const image = event.currentTarget;

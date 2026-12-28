@@ -60,7 +60,7 @@ it('preserves nearby movement and gives a long crossing more travel time', () =>
   h.current = 0;
   navigate(3);
   const far = h.animate.mock.calls[1][1];
-  expect(far.duration).toBe(500);
+  expect(far.duration).toBe(344);
   expect(far.duration).toBeGreaterThan(near.duration);
   expect(far.easing).not.toEqual(near.easing);
 });
@@ -74,12 +74,12 @@ it('retargets from the actual in-flight position rather than the old destination
   expect(h.animate.mock.calls[1][0][0].transform).toBe(
     'matrix(1, 0, 0, 1, 150, 0)',
   );
-  expect(h.animate.mock.calls[1][1].duration).toBe(335);
+  expect(h.animate.mock.calls[1][1].duration).toBe(296);
 });
 it('uses the same timing in reverse and caps the duration', () => {
   h.current = 4;
   navigate(0);
-  expect(h.animate.mock.calls[0][1].duration).toBe(610);
+  expect(h.animate.mock.calls[0][1].duration).toBe(376);
 });
 it('settles immediately when motion is reduced', () => {
   h.reduced = true;

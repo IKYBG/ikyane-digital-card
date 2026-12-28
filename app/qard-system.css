@@ -105,15 +105,6 @@ a.button {
     background-color 180ms,
     color 180ms;
 }
-button:active {
-  transform: scale(0.97);
-}
-a.button:active {
-  transform: scale(0.97);
-}
-.outline-pill:active {
-  transform: scale(0.97);
-}
 button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
@@ -1966,9 +1957,6 @@ select {
   stroke-width: 1.8;
   transition: transform 180ms ease;
 }
-.landing-cta:active {
-  transform: scale(0.975);
-}
 .qard-landing a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 5px;
@@ -2441,7 +2429,9 @@ select {
   width: 100%;
   max-width: none;
 }
-.dashboard-shell .dashboard-mobile-topbar > :is(a:last-child, .dashboard-preview-button) {
+.dashboard-shell
+  .dashboard-mobile-topbar
+  > :is(a:last-child, .dashboard-preview-button) {
   font-family: var(--font-sans);
   font-weight: 400;
   letter-spacing: 0;

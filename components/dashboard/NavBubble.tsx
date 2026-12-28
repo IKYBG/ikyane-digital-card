@@ -24,7 +24,7 @@ export function NavBubble({ index }: { index: number }) {
     const animation = node.animate(
       [{ transform: from }, { transform: target }],
       {
-        duration: Math.min(610, 280 + Math.max(0, distance - 1) * 110),
+        duration: Math.min(376, 280 + Math.max(0, distance - 1) * 32),
         easing:
           distance > 1
             ? 'cubic-bezier(.22, .72, .24, 1)'

@@ -98,10 +98,6 @@
 .mobile-dashboard-nav > button.active {
   background: transparent !important;
 }
-.mobile-dashboard-nav > a:active > .mobile-nav-icon,
-.mobile-dashboard-nav > button:active > .mobile-nav-icon {
-  scale: 0.88;
-}
 /* Immediate tactile feedback remains active while a destination is fetched. */
 :where(
   .landing-cta,
@@ -116,16 +112,6 @@
     box-shadow 180ms,
     color 160ms,
     background-color 160ms;
-}
-:where(
-  .landing-cta,
-  .outline-pill,
-  .button,
-  .auth-form button,
-  .q-home a,
-  .q-home button
-):active {
-  scale: 0.97;
 }
 :where(.landing-cta, .outline-pill, .button) svg {
   transition: translate 180ms var(--q-ease);
@@ -494,14 +480,9 @@
 :where(.dashboard-shell, .auth-scene, .qard-landing) :is(button, a, summary) {
   -webkit-tap-highlight-color: transparent;
   transition:
-    scale 130ms var(--q-ease),
     background-color 180ms,
     color 180ms,
     box-shadow 180ms;
-}
-:where(.dashboard-shell, .auth-scene, .qard-landing)
-  :is(button, a, summary):active:not(:disabled) {
-  scale: 0.975;
 }
 :where(.dashboard-shell, .auth-scene, .qard-landing)
   :is(button, a, summary):focus-visible {

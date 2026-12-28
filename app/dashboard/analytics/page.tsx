@@ -130,8 +130,8 @@ export default async function AnalyticsPage({
           </article>
         </div>
         <p className="analytics-definition">
-          Taux de clic : nombre de clics ÷ nombre de vues ; une visite peut
-          produire plusieurs clics.
+          Le taux de clic rapporte les clics aux vues. Une même visite peut
+          générer plusieurs clics.
         </p>
         <section className="panel chart-panel">
           <div className="panel-title">

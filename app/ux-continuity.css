@@ -67,6 +67,8 @@
 /* Identity and Style share the same quiet material and sliding capsule. */
 .profile-chapter-tabs.q-segmented-tabs,
 .dashboard-shell .qstyle-tabs.q-segmented-tabs {
+  position: relative;
+  isolation: isolate;
   padding: 5px;
   gap: 2px;
   background: #ededed49;
@@ -87,6 +89,12 @@
 }
 .profile-chapter-selection.q-segmented-selection,
 .dashboard-shell .qstyle-selection.q-segmented-selection {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  inset: 5px auto 5px 5px;
+  width: calc(50% - 6px);
+  border-radius: 24px;
   background: var(--q-paper);
   box-shadow:
     0 3px 6px #27272720,
@@ -311,38 +319,6 @@
     transition: none;
   }
 }
-@property --live-surface {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #fafbfc;
-}
-@property --live-text {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #252728;
-}
-@property --live-accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #303638;
-}
-@property --live-on-accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #ffffff;
-}
-.live-card-readable > article[data-material] {
-  transition:
-    --live-surface 380ms ease,
-    --live-text 380ms ease,
-    --live-accent 380ms ease,
-    --live-on-accent 380ms ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-card-readable > article[data-material] {
-    transition: none;
-  }
-}
 .q-preview-dialog.media-remove-dialog[data-surface-motion] > .q-dialog-content {
   padding: 0;
   background: transparent;
@@ -423,9 +399,58 @@
   z-index: 5;
 }
 
-.qstyle-studio-head > .q-collapse {
-  width: 100%;
+/* Keep both controls anchored when the first unsaved choice appears. */
+.dashboard-shell .qstyle-canvas-layout .qstyle-tabs.q-segmented-tabs {
+  position: relative;
+  padding: 5px;
 }
-.q-style-save-actions {
-  padding-top: 6px;
+.q-segmented-selection[data-second='true'] {
+  transform: translateX(calc(100% + 2px));
+}
+.style-commit {
+  width: 100%;
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+}
+.style-commit output.is-error {
+  margin-bottom: 10px;
+  line-height: 1.45;
+}
+.style-commit[data-dirty='true'] output:not(.is-error) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.dashboard-shell .style-commit .q-style-save-actions {
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.style-commit .q-style-save-actions > button {
+  flex: auto;
+  font-size: 13px;
+  padding: 8px 4px;
+  border-radius: 24px;
+  line-height: 1.15;
+}
+.style-commit .q-style-save-actions > button:not(.button) {
+  text-decoration: none;
+  color: var(--q-personal-card-ink, #303638);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .q-segmented-selection {
+    transition: transform 260ms cubic-bezier(0.22, 0.75, 0.22, 1);
+  }
+  .style-commit > .q-style-save-actions,
+  .style-commit[data-dirty='false'] output {
+    animation: commit-appear 180ms ease-out;
+  }
+}
+@keyframes commit-appear {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
 }

@@ -1,3 +1,4 @@
+import { QardLogo } from '@/components/qard/QardLogo';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { PublicQard } from '@/components/qard/PublicQard';
@@ -65,9 +66,10 @@ export default async function PublicProfilePage({
   } catch {
     return (
       <main className="public-qard-error">
-        <b>Qard</b>
-        <h1>Service temporairement indisponible.</h1>
-        <p>Réessaie dans quelques instants.</p>
+        <QardLogo />
+        <h1>Impossible d’ouvrir cette Qard.</h1>
+        <p>Vérifiez votre connexion, puis réessayez.</p>
+        <a className="button" href={`/u/${encodeURIComponent(slug)}`}>Réessayer</a>
       </main>
     );
   }

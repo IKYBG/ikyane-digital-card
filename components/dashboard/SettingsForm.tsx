@@ -241,7 +241,7 @@ export function SettingsForm({
           <QardDialog
             label="Changements non enregistrés"
             className="q-preview-dialog media-remove-dialog"
-            surfaceMotion
+            surfaceMotion="panel"
             onClose={() => setLeavingHref(null)}
           >
             <section>

@@ -42,11 +42,7 @@
     0 1px 2px #ffffff38,
     inset 0 1px 0 #ffffff45;
   border: 1px solid color-mix(in srgb, var(--preview-text) 18%, transparent);
-  background: linear-gradient(
-    125deg,
-    var(--preview-surface),
-    var(--card-material)
-  );
+  background: var(--preview-surface);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -229,10 +225,6 @@
 .backFlip:hover {
   box-shadow: 0 12px 18px -5px #27272766;
   transform: translateY(-1px);
-}
-.contactButton:active,
-.backFlip:active {
-  transform: scale(0.97);
 }
 .contactButton svg,
 .backFlip svg {
@@ -899,4 +891,21 @@
 }
 :global(.live-card-readable) .back .nameRow p {
   font-size: 12px;
+}
+
+/* Animate the painted surfaces, not four inherited tokens on the SVG tree. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(.live-card-readable) .face {
+    transition:
+      background-color 240ms ease,
+      border-color 240ms ease,
+      color 240ms ease;
+  }
+  :global(.live-card-readable) :is(.backFlip, .contactButton) {
+    transition:
+      background-color 240ms ease,
+      color 240ms ease,
+      box-shadow 180ms ease,
+      transform 140ms var(--q-ease);
+  }
 }

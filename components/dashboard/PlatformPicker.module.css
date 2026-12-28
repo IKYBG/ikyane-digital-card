@@ -88,9 +88,6 @@
 .grid button:hover {
   background: #fff;
 }
-.grid button:active {
-  transform: scale(0.97);
-}
 .grid button:focus-visible,
 .textButton:focus-visible {
   outline: 2px solid #555;
@@ -250,4 +247,6 @@
   background: transparent !important;
 }
 
-.grid button { position: relative; }
+.grid button {
+  position: relative;
+}

@@ -172,7 +172,7 @@ export function SignupForm() {
       setResendWait(60);
       setFields((current) => ({ ...current, password: '', confirmation: '' }));
     } catch (caught) {
-      setError(authErrorMessage(caught));
+      setError(authErrorMessage(caught, 'signup'));
     } finally {
       busy.current = false;
       setLoading(false);
@@ -237,7 +237,7 @@ export function SignupForm() {
       resendDeadline.current = Date.now() + 60000;
       setResendWait(60);
     } catch (caught) {
-      setResendMessage(authErrorMessage(caught));
+      setResendMessage(authErrorMessage(caught, 'resend'));
       resendDeadline.current = Date.now() + 60000;
       setResendWait(60);
     } finally {
@@ -258,7 +258,8 @@ export function SignupForm() {
               legal === 'terms' ? 'Conditions d’utilisation' : 'Confidentialité'
             }
             className="q-preview-dialog q-legal-dialog"
-            surfaceMotion
+            surfaceMotion="panel"
+            dismissOnBackdrop
             onClose={() => setLegal(null)}
           >
             <section className="q-legal-paper">

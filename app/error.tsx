@@ -5,8 +5,8 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
     <main className="qard-site global-error">
       <QardLogo linked={false} />
       <span>Erreur</span>
-      <h1>Qard a rencontré un obstacle.</h1>
-      <p>Ce contenu n’a pas pu être chargé. Réessayez dans un instant.</p>
+      <h1>Impossible d’afficher cette page.</h1>
+      <p>Vérifiez votre connexion, puis réessayez.</p>
       <button className="button" onClick={reset}>
         Réessayer
       </button>

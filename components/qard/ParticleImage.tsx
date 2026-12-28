@@ -26,7 +26,11 @@ export function ParticleImage({ children }: { children: ReactNode }) {
     let source = '';
     let failed = false;
 
-    const active = () => visible && !document.hidden && !motion.matches;
+    const active = () =>
+      visible &&
+      !document.hidden &&
+      !motion.matches &&
+      !document.querySelector('dialog:modal');
     const stop = () => {
       generation++;
       renderer?.dispose();
@@ -47,9 +51,8 @@ export function ParticleImage({ children }: { children: ReactNode }) {
       const request = ++generation;
       try {
         // Never delay the first paint or load a second copy of the photograph.
-        const { createParticleImage } = await import(
-          '@/lib/qard/particle-image-renderer'
-        );
+        const { createParticleImage } =
+          await import('@/lib/qard/particle-image-renderer');
         if (disposed || request !== generation || !active()) return;
         renderer?.dispose();
         renderer = createParticleImage(canvas, image, surface);
@@ -94,6 +97,7 @@ export function ParticleImage({ children }: { children: ReactNode }) {
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
     document.addEventListener('visibilitychange', sync);
+    document.addEventListener('toggle', sync, true);
     motion.addEventListener('change', sync);
 
     return () => {
@@ -105,6 +109,7 @@ export function ParticleImage({ children }: { children: ReactNode }) {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       document.removeEventListener('visibilitychange', sync);
+      document.removeEventListener('toggle', sync, true);
       motion.removeEventListener('change', sync);
     };
   }, []);

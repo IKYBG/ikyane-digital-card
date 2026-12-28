@@ -204,16 +204,26 @@
 }
 .questions {
   max-width: 720px;
-  margin: 52px auto 0;
+  margin: 32px auto 0;
+  padding: 24px clamp(18px, 4vw, 28px) 8px;
+  border-radius: 28px;
+  background: var(--q-surface-depth);
+  box-shadow: var(--q-panel-relief);
 }
 .questions h2 {
-  margin: 0 0 16px;
+  margin: 0 0 4px;
   font-size: 23px;
   font-weight: 550;
   letter-spacing: -0.02em;
 }
 .question {
   border-bottom: 1px solid #30363820;
+}
+.question:last-child {
+  border-bottom: 0;
+}
+.question button[aria-expanded='true'] {
+  font-weight: 600;
 }
 .question h3 {
   margin: 0;
@@ -284,10 +294,6 @@
 .page :is(a, button):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
-}
-.primary:active,
-.navigation > a:last-child:active {
-  transform: scale(0.98);
 }
 @media (hover: hover) {
   .primary:hover {

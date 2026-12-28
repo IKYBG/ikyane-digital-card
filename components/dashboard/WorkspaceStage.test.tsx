@@ -163,9 +163,10 @@ describe('stable dock navigation', () => {
       expect(s.content.animate).toHaveBeenCalledWith(
         [
           {
+            opacity: 0.78,
             transform: `translate3d(${previous === '/dashboard/settings' ? -24 : 24}px, 0, 0)`,
           },
-          { transform: 'translate3d(0, 0, 0)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
         expect.objectContaining({ duration: 280 }),
       );

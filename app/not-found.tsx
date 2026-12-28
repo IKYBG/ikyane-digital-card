@@ -6,7 +6,7 @@ export default function NotFound() {
       <QardLogo />
       <span>404</span>
       <h1>Cette page n’existe pas.</h1>
-      <p>La rencontre a peut-être changé d’adresse.</p>
+      <p>Vérifiez l’adresse ou revenez à l’accueil.</p>
       <Link className="button" href="/">
         Retour à Qard
       </Link>

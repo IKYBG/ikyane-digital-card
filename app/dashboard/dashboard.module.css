@@ -240,9 +240,6 @@
     transform: translate(2px, -2px);
   }
 }
-.url:active {
-  transform: scale(0.985);
-}
 .url:focus-visible {
   outline: 2px solid #636363;
   outline-offset: 4px;

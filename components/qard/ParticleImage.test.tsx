@@ -49,6 +49,7 @@ function setup() {
   };
   const document = {
     hidden: false,
+    querySelector: vi.fn((): object | null => null),
     addEventListener: (name: string, fn: () => void) => events.set(name, fn),
     removeEventListener: vi.fn(),
   };
@@ -142,4 +143,17 @@ it('replaces the sampled texture after the browser selects a new responsive sour
   expect(s.renderer.dispose).toHaveBeenCalledOnce();
   expect(create).toHaveBeenCalledTimes(2);
   expect(s.root.dataset.particleReady).toBe('true');
+});
+
+it('suspends the photo behind a modal and resumes without rebuilding it', async () => {
+  const s = setup();
+  s.visible(true);
+  await vi.dynamicImportSettled();
+  s.document.querySelector.mockReturnValue({});
+  s.event('toggle');
+  expect(s.renderer.setPlaying).toHaveBeenLastCalledWith(false);
+  s.document.querySelector.mockReturnValue(null);
+  s.event('toggle');
+  expect(s.renderer.setPlaying).toHaveBeenLastCalledWith(true);
+  expect(create).toHaveBeenCalledOnce();
 });

@@ -26,7 +26,6 @@ export function BannerPalette({ banner }: { banner: string | null }) {
     let cancelled = false;
     let resetTimer: ReturnType<typeof setTimeout> | undefined;
     let arrivalTimer: ReturnType<typeof setTimeout> | undefined;
-    let paintFrame = 0;
     const root = document.documentElement;
     const apply = (colour: BannerColour | null) => {
       if (cancelled) return;
@@ -47,16 +46,12 @@ export function BannerPalette({ banner }: { banner: string | null }) {
       };
       if (arriving.current) {
         root.dataset.qardPalettePhase = 'arrival';
-        // Paint the neutral shell before applying even a cached banner palette.
-        paintFrame = requestAnimationFrame(() => {
-          paintFrame = requestAnimationFrame(() => {
-            arriving.current = false;
-            paint();
-            arrivalTimer = setTimeout(() => {
-              delete root.dataset.qardPalettePhase;
-            }, 350);
-          });
-        });
+        // A cached colour is ready now. Avoid two neutral frames on touch devices.
+        arriving.current = false;
+        paint();
+        arrivalTimer = setTimeout(() => {
+          delete root.dataset.qardPalettePhase;
+        }, 350);
       } else {
         paint();
       }
@@ -65,7 +60,6 @@ export function BannerPalette({ banner }: { banner: string | null }) {
       cancelled = true;
       clearTimeout(resetTimer);
       clearTimeout(arrivalTimer);
-      cancelAnimationFrame(paintFrame);
       delete root.dataset.qardPalettePhase;
     };
     if (!banner) {

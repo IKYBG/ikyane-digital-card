@@ -288,7 +288,9 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
           <QardDialog
             onClose={() => setExpanded(false)}
             label="Mon QR code agrandi"
-            className={styles.dialog}
+            className="q-preview-dialog"
+            surfaceMotion="panel"
+            dismissOnBackdrop
           >
             <div className={styles.scan}>
               <button

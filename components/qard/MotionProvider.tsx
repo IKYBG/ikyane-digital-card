@@ -18,6 +18,7 @@ import {
 import { qardMotion } from '@/lib/qard/motion';
 import { publicAuthArrival } from '@/lib/auth/motion';
 import { PullToRefresh } from './PullToRefresh';
+import { usePressFeedback } from './usePressFeedback';
 import { NativeViewport } from './NativeViewport';
 
 const AuthArrivalContext = createContext<{
@@ -46,6 +47,7 @@ function scene(path: string) {
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const reduced = useReducedMotion();
+  usePressFeedback(reduced);
   const [navigation, setNavigation] = useState<{
     from: string | null;
     to: string;
@@ -101,11 +103,15 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
         next.pathname === location.pathname
       )
         return;
-      if (progress.current) progress.current.dataset.pending = 'true';
       clearTimeout(timer);
+      // A local draft guard may cancel navigation after this capture listener.
       timer = setTimeout(() => {
-        if (progress.current) progress.current.dataset.pending = 'false';
-      }, 12000);
+        if (!progress.current || document.querySelector('dialog[open]')) return;
+        progress.current.dataset.pending = 'true';
+        timer = setTimeout(() => {
+          if (progress.current) progress.current.dataset.pending = 'false';
+        }, 12000);
+      }, 180);
     };
     document.addEventListener('click', start, true);
     return () => {

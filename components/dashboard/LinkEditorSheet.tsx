@@ -43,25 +43,36 @@ export function LinkEditorSheet({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
+    let frame = 0;
     const measure = () => {
+      frame = 0;
       const view = window.visualViewport;
       if (!view) return;
       const bottom = Math.max(
         0,
         window.innerHeight - view.height - view.offsetTop,
       );
-      setViewport({
-        bottom,
-        height: view.height,
-        keyboard: window.innerHeight - view.height > 140,
-      });
+      const height = view.height;
+      const keyboard = window.innerHeight - height > 140;
+      setViewport((previous) =>
+        previous?.height === height &&
+        previous.bottom === bottom &&
+        previous.keyboard === keyboard
+          ? previous
+          : { bottom, height, keyboard },
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
-    window.visualViewport?.addEventListener('resize', measure);
-    window.visualViewport?.addEventListener('scroll', measure);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', schedule);
+    viewport?.addEventListener('scroll', schedule);
     return () => {
-      window.visualViewport?.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('scroll', measure);
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener('resize', schedule);
+      viewport?.removeEventListener('scroll', schedule);
     };
   }, []);
   useEffect(() => {

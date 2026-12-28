@@ -203,13 +203,13 @@
   min-height: 54px;
   padding: 15px 20px;
   border: 0;
-  border-radius: 14px;
-  background: #2e2d28;
+  border-radius: 999px;
+  background: var(--auth-ink);
   color: #fff;
   font: inherit;
   font-size: 15px;
   text-align: left;
-  box-shadow: 0 5px 12px #24231d10;
+  box-shadow: var(--auth-relief);
   cursor: pointer;
   transition: background-color 180ms;
 }

@@ -116,21 +116,11 @@ export const QardPreview = memo(function QardPreview({
   const avatarVisual = profile.avatar_url;
   const presentation = resolveAppearance(appearance);
   const vars = {
-    '--preview-accent': previewOnly
-      ? 'var(--live-accent)'
-      : presentation.accent,
-    '--live-accent': presentation.accent,
+    '--preview-accent': presentation.accent,
     '--public-ink': presentation.canvasText,
-    '--preview-text': previewOnly ? 'var(--live-text)' : presentation.text,
-    '--live-text': presentation.text,
-    '--preview-on-accent': previewOnly
-      ? 'var(--live-on-accent)'
-      : presentation.onAccent,
-    '--live-on-accent': presentation.onAccent,
-    '--preview-surface': previewOnly
-      ? 'var(--live-surface)'
-      : presentation.surface,
-    '--live-surface': presentation.surface,
+    '--preview-text': presentation.text,
+    '--preview-on-accent': presentation.onAccent,
+    '--preview-surface': presentation.surface,
     '--preview-radius': `${presentation.radius}px`,
     '--preview-opacity': presentation.opacity,
     '--preview-blur': `${presentation.blur}px`,

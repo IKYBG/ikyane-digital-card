@@ -1,14 +1,16 @@
 /* One quiet visual language for every authentication screen. Scoped so the
    landing page, dashboard and public cards keep their existing composition. */
 .scene:global(.auth-scene) {
-  --q-ink: #292824;
-  --q-muted: #77746e;
+  --auth-ink: #252b2a;
+  --auth-relief: 0 4px 6px #18201c0b, 0 10px 20px -10px #18201c66;
+  --q-ink: #272c2a;
+  --q-muted: #646962;
   min-height: 100svh;
   display: grid;
   grid-template-columns: 55% 45%;
   padding: 16px;
   gap: 0;
-  background: #f7f6f2;
+  background: #f4f5f2;
   color: var(--q-ink);
 }
 .photograph {
@@ -116,7 +118,7 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.16em;
-  color: #77746e;
+  color: #646962;
   margin-bottom: 18px;
 }
 .scene :global(.auth-form h1) {
@@ -147,14 +149,17 @@
   padding: 0 17px;
   font-size: 16px;
   border: 1px solid #cfcdc5 !important;
-  border-radius: 13px !important;
-  background: #fffefa !important;
-  color: #292824;
+  border-radius: 17px !important;
+  background: #fdfefc !important;
+  color: #272c2a;
   box-shadow: none !important;
-  transition: border-color 150ms;
+  transition:
+    border-color 150ms,
+    box-shadow 180ms;
 }
 .scene:global(.auth-scene) :global(.auth-form input:focus) {
   border-color: #67645b !important;
+  box-shadow: 0 0 0 4px #30363812 !important;
   outline: 2px solid #67645b;
   outline-offset: 3px;
 }
@@ -170,9 +175,9 @@
 }
 .scene:global(.auth-scene) :global(.auth-form .password-field button) {
   right: 6px;
-  width: 40px;
-  height: 40px;
-  color: #77746e;
+  width: 44px;
+  height: 44px;
+  color: #646962;
 }
 .scene :global(.auth-form .password-field svg) {
   width: 19px;
@@ -192,10 +197,10 @@
   margin-top: 2px;
   font-size: 15px;
   font-weight: 500;
-  background: #302f2a;
-  border: 1px solid #302f2a;
-  border-radius: 13px;
-  box-shadow: 0 3px 6px #302f2a12;
+  background: var(--auth-ink);
+  border: 1px solid var(--auth-ink);
+  border-radius: 999px;
+  box-shadow: var(--auth-relief);
 }
 .scene:global(.auth-scene)
   :global(.auth-form > .button:not(.button-ghost):hover) {
@@ -211,10 +216,10 @@
   margin-top: 4px;
   font-size: 13px;
   line-height: 1.6;
-  color: #77746e;
+  color: #646962;
 }
 .scene :global(.auth-form footer a) {
-  color: #292824;
+  color: #272c2a;
   text-underline-offset: 3px;
 }
 .scene :global(.auth-form footer a:hover) {
@@ -223,7 +228,7 @@
 .scene:global(.auth-scene) :global(.auth-form .auth-legal-note) {
   font-size: 11px;
   line-height: 1.6;
-  color: #77746e;
+  color: #646962;
 }
 @media (max-width: 1000px) {
   .scene:global(.auth-scene) {
@@ -266,8 +271,11 @@
     padding: 24px max(24px, env(safe-area-inset-right))
       max(24px, env(safe-area-inset-bottom))
       max(24px, env(safe-area-inset-left));
-    background: #f7f6f2;
-    border-radius: 24px 24px 0 0;
+    background: #f4f5f2;
+    border-radius: 30px 30px 0 0;
+    box-shadow:
+      0 -12px 32px #15151124,
+      inset 0 1px #fff;
     margin-top: -24px;
   }
   .scene :global(.auth-form.auth-form-card) {
@@ -298,4 +306,12 @@
 
 .paper :global(.auth-heading h1:focus) {
   outline: none;
+}
+
+.scene :global(.auth-form .forgot-link),
+.scene :global(.auth-form footer a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -10px;
 }

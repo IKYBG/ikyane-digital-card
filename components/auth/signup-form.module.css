@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   width: 100%;
   border: 0;
   background: none;
@@ -196,11 +196,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: #2e2d28;
+  background: var(--auth-ink);
   color: #fff;
-  border: 1px solid #2e2d28;
-  border-radius: 14px;
-  box-shadow: 0 5px 10px #2e2d2818;
+  border: 1px solid var(--auth-ink);
+  border-radius: 999px;
+  box-shadow: var(--auth-relief);
   font: inherit;
   font-size: 15px;
   line-height: 1.4;
@@ -212,9 +212,6 @@
 }
 .primary:hover {
   background: #44423b;
-}
-.primary:active {
-  transform: translateY(1px);
 }
 .primary svg {
   width: 20px;
@@ -277,14 +274,24 @@
 }
 @media (max-width: 1000px) {
   .form:global(.auth-form.auth-form-card) {
-    min-height: max(490px, calc(100svh - 74px - 56.28vw - 48px));
-    gap: 24px;
+    min-height: 0;
+    gap: 16px;
+  }
+  .stage {
+    min-height: 0;
+  }
+  .feedback:empty {
+    min-height: 0;
+    padding: 0;
+  }
+  .actions {
+    gap: 14px;
   }
   .form .stage h1 {
     font-size: clamp(26px, 7.7vw, 34px);
   }
   .stage :global(.auth-heading) {
-    min-height: 102px;
+    min-height: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

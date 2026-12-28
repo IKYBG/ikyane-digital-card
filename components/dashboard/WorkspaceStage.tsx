@@ -159,8 +159,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       animations.current = [
         node.animate(
           [
-            { transform: `translate3d(${offset}px, 0, 0)` },
-            { transform: 'translate3d(0, 0, 0)' },
+            { opacity: 0.78, transform: `translate3d(${offset}px, 0, 0)` },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
           ],
           {
             duration: qardMotion.page * 1000,

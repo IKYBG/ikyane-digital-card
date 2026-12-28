@@ -241,22 +241,9 @@
   color: var(--q-personal-card-ink, #303638);
   border-radius: 14px;
 }
-.dialog {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  max-height: calc(
-    100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
-  );
-  overflow: auto;
-  width: min(420px, calc(100vw - 32px));
-  padding: 0;
-  border: 0;
-  border-radius: 30px;
-  background: #f5f6f3;
-  color: #303638;
-}
 .scan {
+  background: var(--q-surface-depth);
+  color: #303638;
   position: relative;
   padding: 56px 24px 26px;
   text-align: center;
@@ -298,9 +285,6 @@
   opacity: 0.5;
   cursor: default;
 }
-.workspace button:active:not(:disabled) {
-  transform: scale(0.97);
-}
 .workspace :is(button, a, input):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
@@ -337,9 +321,6 @@
   }
 }
 
-.dialog:modal::backdrop {
-  background: #151b20a8;
-}
 .linkSection output {
   display: block;
   font-size: 13px;

@@ -85,7 +85,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       });
       if (authError) throw authError;
     } catch (caught) {
-      setError(authErrorMessage(caught));
+      setError(authErrorMessage(caught, mode));
     } finally {
       busy.current = false;
       setLoading(false);
@@ -155,11 +155,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
         );
         if (authError) throw authError;
         setSuccess(
-          'Si un compte correspond à cet e-mail, tu recevras un lien de réinitialisation.',
+          'Si un compte correspond à cet e-mail, vous recevrez un lien de réinitialisation.',
         );
       }
     } catch (caught) {
-      setError(authErrorMessage(caught));
+      setError(authErrorMessage(caught, mode));
     } finally {
       busy.current = false;
       setLoading(false);

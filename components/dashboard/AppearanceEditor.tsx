@@ -3,10 +3,6 @@ import { haptic } from '@/lib/qard/haptics';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, useId, useEffect } from 'react';
 import { HeightMotion } from './HeightMotion';
-import { Collapse } from './Collapse';
-import * as motion from 'motion/react-m';
-import { LazyMotion, domMax, useReducedMotion } from 'motion/react';
-import { qardMotion } from '@/lib/qard/motion';
 import { LiveCardPreview } from './LiveCardPreview';
 import { Check, ChevronDown, ChevronUp, Palette, Layers2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -26,7 +22,6 @@ const styleSections = ['motif', 'theme'] as const;
 
 export function AppearanceEditor({ data }: { data: QardData }) {
   const router = useRouter();
-  const reduced = useReducedMotion();
   const [appearance, setAppearance] = useState(
     () => appearanceDrafts.get(data.profile.id) ?? data.appearance,
   );
@@ -130,11 +125,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           return;
         if (error || !saved) {
           haptic('error');
-          setStatus(
-            error?.message
-              ? 'Erreur : enregistrement impossible. Réessayez.'
-              : 'Erreur d’enregistrement',
-          );
+          setStatus('Erreur d’enregistrement. Votre essai est conservé ici.');
           return;
         }
         appearanceRef.current = saved as Appearance;
@@ -148,7 +139,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           sequence === saveSequence.current &&
           choiceAtSave === choiceSequence.current
         )
-          setStatus('Erreur d’enregistrement. Réessayez.');
+          setStatus('Erreur d’enregistrement. Votre essai est conservé ici.');
       });
     await saveQueue.current;
     saving.current = false;
@@ -175,89 +166,94 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                 <QardPreviewDialog data={preview} label="Aperçu" />
               </div>
             )}
-            <output
-              aria-live="polite"
-              className={status.startsWith('Erreur') ? 'is-error' : ''}
-            >
-              {status}
-            </output>
-            <Collapse open={dirty}>
-              <div className="q-style-save-actions">
-                <button
-                  type="button"
-                  className="button"
-                  disabled={status === 'Enregistrement…'}
-                  onClick={() => void save(appearanceRef.current)}
-                >
-                  {status === 'Enregistrement…'
-                    ? 'Enregistrement…'
-                    : status.startsWith('Erreur')
-                      ? 'Réessayer'
-                      : 'Appliquer ce style'}
-                </button>
-                <button
-                  type="button"
-                  disabled={status === 'Enregistrement…'}
-                  onClick={discard}
-                >
-                  Annuler l’essai
-                </button>
-              </div>
-            </Collapse>
-          </header>
-          <LazyMotion features={domMax}>
-            <div
-              className="qstyle-tabs q-segmented-tabs"
-              role="tablist"
-              aria-label="Style de la carte"
-            >
-              {styleSections.map((id, i) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  id={`${uid}-${id}`}
-                  aria-selected={section === id}
-                  aria-controls={`${uid}-panel`}
-                  tabIndex={section === id ? 0 : -1}
-                  className={section === id ? 'active' : ''}
-                  onClick={() => { if (section !== id) haptic('selection'); setSection(id); }}
-                  onKeyDown={(event) => {
-                    if (
-                      ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-                        event.key,
-                      )
-                    ) {
-                      event.preventDefault();
-                      const next =
-                        event.key === 'Home'
-                          ? styleSections[0]
-                          : event.key === 'End'
-                            ? styleSections[styleSections.length - 1]
-                            : styleSections[(i + 1) % styleSections.length];
-                      if (section !== next) haptic('selection');
-                      setSection(next);
-                      document.getElementById(`${uid}-${next}`)?.focus();
-                    }
-                  }}
-                >
-                  {section === id && (
-                    <motion.span
-                      className="qstyle-selection q-segmented-selection"
-                      layoutId={`${uid}-style-selection`}
-                      transition={reduced ? { duration: 0 } : qardMotion.spring}
-                    />
-                  )}
-                  {id === 'theme' ? (
-                    <Palette size={18} />
-                  ) : (
-                    <Layers2 size={18} strokeWidth={1.7} />
-                  )}
-                  <span>{id === 'theme' ? 'Thème' : 'Motif'}</span>
-                </button>
-              ))}
+            <div className="style-commit" data-dirty={dirty}>
+              <output
+                aria-live="polite"
+                className={status.startsWith('Erreur') ? 'is-error' : ''}
+              >
+                {status}
+              </output>
+              {dirty && (
+                <div className="q-style-save-actions">
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={status === 'Enregistrement…'}
+                    onClick={() => void save(appearanceRef.current)}
+                  >
+                    {status === 'Enregistrement…'
+                      ? 'Enregistrement…'
+                      : status.startsWith('Erreur')
+                        ? 'Réessayer'
+                        : 'Appliquer ce style'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={status === 'Enregistrement…'}
+                    onClick={discard}
+                  >
+                    Annuler l’essai
+                  </button>
+                </div>
+              )}
             </div>
-          </LazyMotion>
+          </header>
+
+          <div
+            className="qstyle-tabs q-segmented-tabs"
+            role="tablist"
+            aria-label="Style de la carte"
+          >
+            <span
+              aria-hidden="true"
+              className="qstyle-selection q-segmented-selection"
+              data-second={section === 'theme'}
+            />
+            {styleSections.map((id, i) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`${uid}-${id}`}
+                aria-selected={section === id}
+                aria-controls={`${uid}-panel`}
+                tabIndex={section === id ? 0 : -1}
+                className={section === id ? 'active' : ''}
+                onClick={() => {
+                  if (section !== id) haptic('selection');
+                  setSection(id);
+                }}
+                onKeyDown={(event) => {
+                  if (
+                    ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                      event.key,
+                    )
+                  ) {
+                    event.preventDefault();
+                    const next =
+                      event.key === 'Home'
+                        ? styleSections[0]
+                        : event.key === 'End'
+                          ? styleSections[styleSections.length - 1]
+                          : styleSections[(i + 1) % styleSections.length];
+                    if (section !== next) haptic('selection');
+                    setSection(next);
+                    document
+                      .getElementById(`${uid}-${next}`)
+                      ?.focus({ preventScroll: true });
+                  }
+                }}
+              >
+                {id === 'theme' ? (
+                  <Palette size={18} />
+                ) : (
+                  <Layers2 size={18} strokeWidth={1.7} />
+                )}
+                <span>{id === 'theme' ? 'Thème' : 'Motif'}</span>
+              </button>
+            ))}
+          </div>
+
           <HeightMotion>
             <div
               key={section}

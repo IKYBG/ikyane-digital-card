@@ -31,7 +31,8 @@ export function QardDialog({
   className?: string;
   onClose: () => void;
   modal?: boolean;
-  surfaceMotion?: boolean;
+  // Plain panels share the veil and motion, without card rasterization.
+  surfaceMotion?: boolean | 'panel';
   compositorMotion?: boolean;
   surfaceReady?: boolean;
   prepareBeforeReveal?: boolean;
@@ -43,7 +44,7 @@ export function QardDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
   const present = useIsPresent();
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(surfaceMotion === 'panel');
   const [settled, setSettled] = useState(false);
   const waitingForSurface = surfaceMotion && prepareBeforeReveal && !shown;
   const close = useRef(onClose);
@@ -65,7 +66,7 @@ export function QardDialog({
     // preview stays hidden until its final relief is ready, including on reopen.
     let frame = 0;
     const preparation = new AbortController();
-    if (surfaceMotion)
+    if (surfaceMotion === true)
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           if (!dialog) return;
@@ -112,7 +113,7 @@ export function QardDialog({
   useEffect(() => {
     if (
       prepareBeforeReveal ||
-      !surfaceMotion ||
+      surfaceMotion !== true ||
       !surfaceReady ||
       (!settled && !reduced) ||
       !ref.current

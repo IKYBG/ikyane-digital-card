@@ -131,6 +131,7 @@ export function MediaUploader({
     try {
       const path = objectPath(value);
       await onChange(null);
+      setConfirmRemoval(false);
       if (path) {
         const { error: removeError } = await createClient()
           .storage.from(bucket)
@@ -194,7 +195,11 @@ export function MediaUploader({
         type="button"
         disabled={loading}
         aria-label={`Modifier ${label}`}
-        onClick={() => (value ? setEditingImage(true) : input.current?.click())}
+        onClick={() => {
+          setError('');
+          if (value) setEditingImage(true);
+          else input.current?.click();
+        }}
       >
         {loading ? (
           <Loader2 className="spin" size={17} />
@@ -214,12 +219,15 @@ export function MediaUploader({
           type="button"
           aria-label={`Supprimer ${label}`}
           disabled={loading}
-          onClick={() => setConfirmRemoval(true)}
+          onClick={() => {
+            setError('');
+            setConfirmRemoval(true);
+          }}
         >
           {variant ? <X size={17} /> : <Trash2 size={17} />}
         </button>
       )}
-      {error && !selection && (
+      {error && !selection && !editingImage && !confirmRemoval && (
         <small className="field-error" role="alert">
           {error}
         </small>
@@ -229,12 +237,28 @@ export function MediaUploader({
           <QardDialog
             label={`Modifier ${label}`}
             className="q-preview-dialog media-remove-dialog"
-            surfaceMotion
+            dismissOnBackdrop
+            surfaceMotion="panel"
             onClose={() => {
-              if (!loading) setEditingImage(false);
+              if (!loading) {
+                setError('');
+                setEditingImage(false);
+              }
             }}
           >
             <section>
+              <button
+                type="button"
+                className="media-dialog-close"
+                aria-label="Fermer"
+                disabled={loading}
+                onClick={() => {
+                  setError('');
+                  setEditingImage(false);
+                }}
+              >
+                <X size={20} />
+              </button>
               <h2>{label}</h2>
               <p>
                 Ajustez le cadrage de l’image actuelle ou choisissez un autre
@@ -270,9 +294,13 @@ export function MediaUploader({
             label={`Supprimer ${label} ?`}
             className="q-preview-dialog media-remove-dialog"
             onClose={() => {
-              if (!loading) setConfirmRemoval(false);
+              if (!loading) {
+                setError('');
+                setConfirmRemoval(false);
+              }
             }}
-            surfaceMotion
+            dismissOnBackdrop
+            surfaceMotion="panel"
           >
             <section>
               <h2>Supprimer {label.toLowerCase()} ?</h2>
@@ -280,12 +308,16 @@ export function MediaUploader({
                 Votre carte utilisera son visuel par défaut. Vous pourrez
                 ajouter une autre image ensuite.
               </p>
+              {error && <p role="alert">{error}</p>}
               <footer>
                 <button
                   type="button"
                   className="button button-ghost"
                   disabled={loading}
-                  onClick={() => setConfirmRemoval(false)}
+                  onClick={() => {
+                    setError('');
+                    setConfirmRemoval(false);
+                  }}
                 >
                   Garder l’image
                 </button>
@@ -294,7 +326,7 @@ export function MediaUploader({
                   className="button"
                   disabled={loading}
                   onClick={() => {
-                    void remove().then(() => setConfirmRemoval(false));
+                    void remove();
                   }}
                 >
                   {loading ? 'Suppression…' : 'Supprimer l’image'}
