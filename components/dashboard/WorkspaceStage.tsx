@@ -45,6 +45,45 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   const requestedPath = useRef(path);
   const readyPath = useRef<string | null>(null);
   const shownPath = useRef<string | null>(null);
+  const scrollRequested = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const remember = (event: MouseEvent) => {
+      if (
+        event.button ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest('a[href]')
+          : null;
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.target ||
+        link.hasAttribute('download')
+      )
+        return;
+      const next = new URL(link.href);
+      if (
+        next.origin === location.origin &&
+        next.pathname.startsWith('/dashboard')
+      )
+        scrollRequested.current = next.pathname;
+    };
+    const preserveHistory = () => {
+      scrollRequested.current = null;
+    };
+    document.addEventListener('click', remember, true);
+    window.addEventListener('popstate', preserveHistory);
+    return () => {
+      document.removeEventListener('click', remember, true);
+      window.removeEventListener('popstate', preserveHistory);
+    };
+  }, []);
 
   const cancel = useCallback(() => {
     revision.current += 1;
@@ -79,8 +118,12 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       const offset = (from < 0 || to < 0 ? 0 : Math.sign(to - from)) * 24;
       // The dock changes sections, not anchors within a section. Next's default
       // scroll-to-first-page-node can move the persistent header under the notch.
-      if (shownPath.current && typeof window !== 'undefined')
+      if (
+        scrollRequested.current === requestedPath.current &&
+        typeof window !== 'undefined'
+      )
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      scrollRequested.current = null;
       shownPath.current = requestedPath.current;
       if (reduced) return;
       if (fromLogin) {

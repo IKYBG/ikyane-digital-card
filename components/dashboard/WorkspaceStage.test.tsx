@@ -33,6 +33,7 @@ function setup(
   reduced = false,
   previousPath = '/dashboard/appearance',
   blockCount = 0,
+  fromHistory = false,
 ) {
   const frames = new Map<number, () => void>();
   let frameId = 0;
@@ -60,6 +61,9 @@ function setup(
     '/dashboard/appearance',
     null,
     previousPath === '/dashboard/appearance' ? null : previousPath,
+    fromHistory || previousPath === '/dashboard/appearance'
+      ? null
+      : '/dashboard/appearance',
   ];
   hooks.reduced = reduced;
   const view = WorkspaceStage({ children: null });
@@ -249,4 +253,15 @@ it('resets the section scroll before sliding and releases ambient motion on canc
   expect(dataset.workspaceMoving).toBe('true');
   s.cleanup();
   expect(dataset.workspaceMoving).toBeUndefined();
+});
+
+it('preserves the browser history scroll position on a return navigation', () => {
+  const scrollTo = vi.fn();
+  vi.stubGlobal('window', { scrollTo });
+  vi.stubGlobal('document', { documentElement: { dataset: {} } });
+  const s = setup(false, '/dashboard/menu', 0, true);
+  s.paint();
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(s.content.animate).toHaveBeenCalledOnce();
+  s.cleanup();
 });
