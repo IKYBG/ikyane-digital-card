@@ -51,7 +51,7 @@ export function BannerScene({
   );
   useEffect(() => {
     let active = true;
-    if (banner)
+    if (banner && palette?.banner !== banner)
       void sampleBanner(banner)
         .then((colour) => {
           if (active) setPalette({ banner, colour });
@@ -60,7 +60,7 @@ export function BannerScene({
     return () => {
       active = false;
     };
-  }, [banner]);
+  }, [banner, palette?.banner]);
   const colour = palette?.banner === banner ? palette.colour : null;
   return (
     <div

@@ -103,3 +103,34 @@ it('cancels when the finger returns above the release threshold and cleans liste
   touch('touchmove', 0, 200);
   expect(move).not.toHaveBeenCalled();
 });
+
+it('does not measure ancestor layout on taps, horizontal swipes or upward scrolls', () => {
+  const measure = vi.fn(() => 100);
+  Object.defineProperty(target, 'scrollHeight', { get: measure });
+  touch('touchstart', 0, 0);
+  touch('touchend', 0, 0, 0);
+  touch('touchstart', 0, 0);
+  touch('touchmove', 50, 2);
+  touch('touchstart', 0, 0);
+  touch('touchmove', 0, -50);
+  expect(measure).not.toHaveBeenCalled();
+  touch('touchstart', 0, 0);
+  touch('touchmove', 0, 50);
+  touch('touchmove', 0, 90);
+  expect(measure).toHaveBeenCalledOnce();
+});
+
+it('removes the non-passive listener below the top and restores it on return', () => {
+  const add = vi.spyOn(root, 'addEventListener');
+  const remove = vi.spyOn(root, 'removeEventListener');
+  window.scrollY = 35;
+  root.dispatchEvent(new Event('scroll'));
+  expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
+  window.scrollY = 0;
+  root.dispatchEvent(new Event('scroll'));
+  expect(add).toHaveBeenCalledWith('touchmove', expect.any(Function), {
+    passive: false,
+  });
+  touch('touchstart', 0, 0);
+  expect(touch('touchmove', 0, 150).defaultPrevented).toBe(true);
+});

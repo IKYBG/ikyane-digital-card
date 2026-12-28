@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { QardDialog } from './QardDialog';
 import { BannerScene } from './BannerScene';
 import type { BannerColour } from '@/lib/qard/banner-palette';
+import { warmImage, bannerSizes, avatarSizes } from '@/lib/qard/preview-images';
+import { warmRelief } from '@/lib/qard/ornament-relief';
 import { sampleBanner } from '@/lib/qard/banner-sample';
 import { loadTrace } from '@/lib/qard/ornament-traces';
 import { preparePreviewAssets } from '@/lib/qard/preview-assets';
@@ -14,11 +16,45 @@ import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
 // Keep the resolved component, not a second lazy wrapper that can suspend on
 // its first mount even after the underlying import has been warmed.
-let readyPreview: typeof import('./QardPreview').QardPreview | undefined;
-const loadPreview = () =>
-  readyPreview
-    ? Promise.resolve(readyPreview)
-    : import('./QardPreview').then((m) => (readyPreview = m.QardPreview));
+type PreviewComponent = typeof import('./QardPreview').QardPreview;
+let readyPreview: PreviewComponent | undefined;
+let loading: Promise<PreviewComponent> | undefined;
+function loadPreview() {
+  return (loading ??= import('./QardPreview')
+    .then((m) => (readyPreview = m.QardPreview))
+    .catch((error) => {
+      loading = undefined;
+      throw error;
+    }));
+}
+// The dashboard has multiple triggers for the same card. Share the in-flight
+// work from hover/focus/touch without retaining a failed or stale palette.
+let active:
+  | {
+      motif: string;
+      banner: string | null;
+      request: ReturnType<typeof preparePreviewAssets<PreviewComponent>>;
+    }
+  | undefined;
+function requestCard(
+  motif: ReturnType<typeof ornamentId>,
+  banner: string | null,
+) {
+  if (active?.motif === motif && active.banner === banner)
+    return active.request;
+  void warmRelief(motif);
+  const request = preparePreviewAssets(
+    loadPreview(),
+    motif === 'none' ? Promise.resolve() : loadTrace(motif),
+    banner ? sampleBanner(banner).catch(() => null) : Promise.resolve(null),
+  );
+  active = { motif, banner, request };
+  const clear = () => {
+    if (active?.request === request) active = undefined;
+  };
+  void request.then(clear, clear);
+  return request;
+}
 export function QardPreviewDialog({
   data,
   label = 'Aperçu',
@@ -50,22 +86,20 @@ export function QardPreviewDialog({
   const [Preview, setPreview] = useState<typeof readyPreview>(
     () => readyPreview,
   );
-  const warmPreview = useCallback(() => {
-    return preparePreviewAssets(
-      loadPreview(),
-      motif === 'none' ? Promise.resolve() : loadTrace(motif),
-      data.profile.banner_url
-        ? sampleBanner(data.profile.banner_url).catch(() => null)
-        : Promise.resolve(null),
-    );
-  }, [motif, data.profile.banner_url]);
+  const banner = data.profile.banner_url;
+  const avatar = data.profile.avatar_url;
+  const showBanner = data.appearance.show_banner;
   const prepare = useCallback(() => {
-    void warmPreview().catch(() => {});
-  }, [warmPreview]);
+    void requestCard(motif, banner).catch(() => {});
+    if (showBanner) warmImage(banner, bannerSizes);
+    warmImage(avatar, avatarSizes);
+  }, [motif, banner, showBanner, avatar]);
   useEffect(() => {
     mounted.current = true;
     // Fetch the split preview before interaction, without mounting its SVG.
-    const timer = setTimeout(prepare, 600);
+    const timer = setTimeout(() => {
+      if (trigger.current?.getClientRects().length) prepare();
+    }, 180);
     return () => {
       mounted.current = false;
       invalidateOpening();
@@ -79,7 +113,7 @@ export function QardPreviewDialog({
     setPreparing(true);
     setFailed(false);
     try {
-      const { Component, initialColour } = await warmPreview();
+      const { Component, initialColour } = await requestCard(motif, banner);
       if (mounted.current && current === attempt.current) {
         setPreview(() => Component);
         setInitialColour(initialColour);

@@ -4,6 +4,7 @@ import { publicContacts } from '@/lib/qard/contacts';
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
 import Image from 'next/image';
+import { bannerSizes, avatarSizes } from '@/lib/qard/preview-images';
 import {
   memo,
   useRef,
@@ -311,7 +312,7 @@ export const QardPreview = memo(function QardPreview({
                     alt={`Bannière de ${fullName}`}
                     fill
                     priority
-                    sizes="(max-width: 640px) 90vw, 430px"
+                    sizes={bannerSizes}
                   />
                 ) : (
                   <div className={styles.bannerPlaceholder} />
@@ -326,7 +327,7 @@ export const QardPreview = memo(function QardPreview({
                         alt=""
                         fill
                         priority
-                        sizes="120px"
+                        sizes={avatarSizes}
                       />
                     ) : (
                       <span>{fullName.slice(0, 1).toUpperCase()}</span>
@@ -381,12 +382,7 @@ export const QardPreview = memo(function QardPreview({
             >
               <div className={styles.banner}>
                 {visual ? (
-                  <Image
-                    src={visual}
-                    alt=""
-                    fill
-                    sizes="(max-width: 640px) 90vw, 430px"
-                  />
+                  <Image src={visual} alt="" fill sizes={bannerSizes} />
                 ) : (
                   <div className={styles.bannerPlaceholder} />
                 )}
@@ -395,7 +391,12 @@ export const QardPreview = memo(function QardPreview({
                 <div className={styles.identity}>
                   <div className={styles.avatar}>
                     {avatarVisual ? (
-                      <Image src={avatarVisual} alt="" fill sizes="120px" />
+                      <Image
+                        src={avatarVisual}
+                        alt=""
+                        fill
+                        sizes={avatarSizes}
+                      />
                     ) : (
                       <span>{fullName.slice(0, 1).toUpperCase()}</span>
                     )}

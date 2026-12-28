@@ -40,11 +40,23 @@ export function usePreviewTexture(
     });
     // Trace chunks can arrive after the card. Ignore our own canvas insertion
     // and style writes, otherwise preparing the surface would prepare it again.
+    const rootStyle = document.documentElement.style;
+    const tokens = () =>
+      [
+        rootStyle?.getPropertyValue('--q-personal-ornament-colour'),
+        rootStyle?.getPropertyValue('--q-personal-ornament-shade'),
+      ].join('|');
+    let palette = tokens();
     const traces = new MutationObserver((records) => {
+      // Native safe-area and keyboard updates also write to :root.
+      // Keep the prepared canvas attached when its colours have not changed.
+      const current = tokens();
+      const changed = current !== palette;
+      palette = current;
       if (
+        changed ||
         records.some(
           (record) =>
-            record.target === document.documentElement ||
             record.target instanceof SVGElement ||
             [...record.addedNodes].some(
               (node) =>

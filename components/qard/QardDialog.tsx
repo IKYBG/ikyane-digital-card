@@ -61,24 +61,21 @@ export function QardDialog({
       dialog?.showModal();
       dialog?.focus({ preventScroll: true });
     } else dialog?.show();
-    // showModal changes display/top-layer membership. Let the fully mounted
-    // card lay out before preparing its material (especially WebKit). The full
-    // preview stays hidden until its final relief is ready, including on reopen.
+    // showModal has already put the card in the top layer. Measuring the
+    // SVG on the next frame resolves its layout. Avoid two more frame queues.
     let frame = 0;
     const preparation = new AbortController();
     if (surfaceMotion === true)
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          if (!dialog) return;
-          void preparePreviewSurface(dialog, preparation.signal, {
-            cacheOnly: !prepareBeforeReveal,
-          })
-            .catch(() => {})
-            .then(() => {
-              if (!preparation.signal.aborted)
-                frame = requestAnimationFrame(() => setShown(true));
-            });
-        });
+        if (!dialog) return;
+        void preparePreviewSurface(dialog, preparation.signal, {
+          cacheOnly: !prepareBeforeReveal,
+        })
+          .catch(() => {})
+          .then(() => {
+            if (!preparation.signal.aborted && !dialog.dataset?.closing)
+              setShown(true);
+          });
       });
     const dismiss = (event: PointerEvent) => {
       const target = event.target;

@@ -13,7 +13,7 @@ export function bindPullRefresh({
   move: (distance: number) => void;
   release: (armed: boolean) => void;
 }) {
-  let start: { x: number; y: number } | null = null;
+  let start: { x: number; y: number; target: Element } | null = null;
   let distance = 0;
   let captured = false;
   const reset = (complete: boolean) => {
@@ -22,7 +22,10 @@ export function bindPullRefresh({
     captured = false;
     const armed = complete && distance >= PULL_THRESHOLD;
     distance = 0;
-    if (hadGesture) release(armed);
+    if (hadGesture) {
+      syncListener();
+      release(armed);
+    }
   };
   const begin = (event: TouchEvent) => {
     reset(false);
@@ -36,18 +39,12 @@ export function bindPullRefresh({
       )
     )
       return;
-    for (
-      let node: Element | null = target;
-      node && node !== document.body;
-      node = node.parentElement
-    ) {
-      if (
-        node.scrollHeight > node.clientHeight + 1 &&
-        /auto|scroll/.test(getComputedStyle(node).overflowY)
-      )
-        return;
-    }
-    start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    syncListener();
+    start = {
+      target,
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+    };
   };
   const update = (event: TouchEvent) => {
     if (!start) return;
@@ -69,6 +66,22 @@ export function bindPullRefresh({
       reset(false);
       return;
     }
+    // Avoid synchronous layout reads on taps, swipes and ordinary scrolls.
+    if (!captured) {
+      for (
+        let node: Element | null = start.target;
+        node && node !== document.body;
+        node = node.parentElement
+      ) {
+        if (
+          node.scrollHeight > node.clientHeight + 1 &&
+          /auto|scroll/.test(getComputedStyle(node).overflowY)
+        ) {
+          reset(false);
+          return;
+        }
+      }
+    }
     event.preventDefault();
     captured = true;
     distance = pullDistance(dy);
@@ -77,10 +90,23 @@ export function bindPullRefresh({
   const end = () => reset(true);
   const cancel = () => reset(false);
   document.addEventListener('touchstart', begin, { passive: true });
-  document.addEventListener('touchmove', update, { passive: false });
+  // Keep the blocking listener ready *before* a pull starts on WebKit,
+  // but leave the rest of the page on the browser's async scroll path.
+  let listening = false;
+  function syncListener() {
+    const needed = window.scrollY <= 1 || captured;
+    if (listening === needed) return;
+    listening = needed;
+    if (needed)
+      document.addEventListener('touchmove', update, { passive: false });
+    else document.removeEventListener('touchmove', update);
+  }
+  syncListener();
+  document.addEventListener('scroll', syncListener, { passive: true });
   document.addEventListener('touchend', end, { passive: true });
   document.addEventListener('touchcancel', cancel, { passive: true });
   return () => {
+    document.removeEventListener('scroll', syncListener);
     document.removeEventListener('touchstart', begin);
     document.removeEventListener('touchmove', update);
     document.removeEventListener('touchend', end);

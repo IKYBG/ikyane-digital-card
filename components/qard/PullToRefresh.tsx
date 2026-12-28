@@ -31,8 +31,9 @@ export function PullToRefresh() {
       setPhase(next);
     };
     const paint = () => {
-      cancelAnimationFrame(frame);
+      if (frame) return;
       frame = requestAnimationFrame(() => {
+        frame = 0;
         indicator.current?.style.setProperty('--pull', `${distance}px`);
         indicator.current?.style.setProperty(
           '--progress',

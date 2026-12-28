@@ -28,6 +28,15 @@ const nextConfig: NextConfig = {
     ].join('; ');
     return [
       {
+        source: '/relief/v1/:file*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
         source: '/(.*)',
         headers: [
           { key: 'Content-Security-Policy', value: csp },

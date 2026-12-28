@@ -1,3 +1,5 @@
+import { reliefPalette, renderRelief } from './ornament-relief';
+
 /** Budget the *decoded* texture, not just its compressed download size. */
 export function ornamentTextureSize(
   width: number,
@@ -155,7 +157,15 @@ export async function preparePreviewSurface(
           height,
           window.devicePixelRatio || 1,
         );
-        const key = serializeOrnament(svg, size.width, size.height);
+        const palette = reliefPalette(svg);
+        const key = palette
+          ? JSON.stringify([
+              svg.dataset.ornament,
+              size.width,
+              size.height,
+              ...palette,
+            ])
+          : serializeOrnament(svg, size.width, size.height);
         const attach = (canvas: HTMLCanvasElement) => {
           canvas.className = svg.getAttribute('class') || '';
           canvas.style.cssText = svg.style.cssText;
@@ -189,8 +199,26 @@ export async function preparePreviewSurface(
         // A different size or palette cannot reuse the detached texture.
         // Release it before allocating the new surface on small devices.
         releaseCache();
+        if (palette) {
+          const surface = await renderRelief(
+            svg,
+            palette,
+            size.width,
+            size.height,
+            signal,
+          ).catch(() => undefined);
+          if (signal.aborted || root.dataset?.closing || !svg.isConnected)
+            return;
+          if (surface) {
+            attach(surface);
+            return;
+          }
+        }
+        const markup = palette
+          ? serializeOrnament(svg, size.width, size.height)
+          : key;
         const url = URL.createObjectURL(
-          new Blob([key], { type: 'image/svg+xml' }),
+          new Blob([markup], { type: 'image/svg+xml' }),
         );
         const image = new Image();
         let timer: ReturnType<typeof setTimeout> | undefined;

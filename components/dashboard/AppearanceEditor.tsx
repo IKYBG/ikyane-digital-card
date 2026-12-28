@@ -12,6 +12,7 @@ import { CardOrnament } from '@/components/qard/CardOrnament';
 import { BannerScene } from '@/components/qard/BannerScene';
 import { LivingWave } from '@/components/qard/LivingWave';
 import { cardTheme } from '@/lib/qard/appearance';
+import { warmRelief } from '@/lib/qard/ornament-relief';
 import { ornaments, ornamentId } from '@/lib/qard/ornaments';
 import { appearanceSchema } from '@/lib/qard/validation';
 import type { Appearance, QardData } from '@/types/database';
@@ -50,6 +51,8 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     if (saving.current) return;
     if (JSON.stringify(next) === JSON.stringify(appearanceRef.current)) return;
     haptic('selection');
+    // Warm just the chosen motif during the existing cross-fade.
+    void warmRelief(ornamentId(next.ornament));
     appearanceRef.current = next;
     appearanceDrafts.set(data.profile.id, next);
     const choice = ++choiceSequence.current;

@@ -268,7 +268,6 @@ it('reveals the real preview only after its complete material is prepared', asyn
   const s = setup({ prepareBeforeReveal: true });
   expect(s.props.animate).toMatchObject({ opacity: 0 });
   s.paint();
-  s.paint();
   expect(hooks.prepare).toHaveBeenCalledWith(
     s.dialog,
     expect.any(AbortSignal),
@@ -278,7 +277,7 @@ it('reveals the real preview only after its complete material is prepared', asyn
   finish(() => {});
   await Promise.resolve();
   await Promise.resolve();
-  s.paint();
+  expect(s.frames.size).toBe(0);
   expect(s.setShown).toHaveBeenCalledWith(true);
   // No second lighting pass can change the material after the entrance.
   expect(hooks.effects[2]()).toBeUndefined();
