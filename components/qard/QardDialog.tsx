@@ -6,6 +6,7 @@ import { useReducedMotion, useIsPresent } from 'motion/react';
 import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 import { qardMotion } from '@/lib/qard/motion';
 import { Loader2, X } from 'lucide-react';
+import { PreviewTransition } from './PreviewTransition';
 
 /** A native modal retains focus, Escape and background inertness. */
 export function QardDialog({
@@ -16,6 +17,7 @@ export function QardDialog({
   onClose,
   modal = true,
   surfaceMotion = false,
+  compositorMotion = false,
   surfaceReady = true,
   prepareBeforeReveal = false,
   sheetMotion = false,
@@ -30,6 +32,7 @@ export function QardDialog({
   onClose: () => void;
   modal?: boolean;
   surfaceMotion?: boolean;
+  compositorMotion?: boolean;
   surfaceReady?: boolean;
   prepareBeforeReveal?: boolean;
   sheetMotion?: boolean | 'full';
@@ -182,78 +185,89 @@ export function QardDialog({
       >
         {surfaceMotion ? (
           <>
-            <motion.div
-              className="q-preview-veil"
-              aria-hidden="true"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduced ? 0 : 0.2 }}
-            />
-            <motion.div
-              className="q-dialog-content"
-              inert={waitingForSurface}
-              initial={
-                waitingForSurface
-                  ? {
-                      opacity: 0,
-                      transform: reduced
-                        ? 'none'
-                        : 'translate3d(0, 12px, 0)',
-                    }
-                  : surfaceMotion && !reduced
-                    ? {
-                        opacity: 0.01,
-                        transform: 'translate3d(0, 12px, 0)',
-                      }
-                    : { opacity: reduced ? 1 : 0 }
-              }
-              animate={
-                waitingForSurface
-                  ? {
-                      opacity: 0,
-                      transform: reduced
-                        ? 'none'
-                        : 'translate3d(0, 12px, 0)',
-                    }
-                  : surfaceMotion && !reduced && !shown
-                    ? {
-                        opacity: 0.01,
-                        transform: 'translate3d(0, 12px, 0)',
-                      }
-                    : surfaceMotion && !reduced
+            {compositorMotion ? (
+              <PreviewTransition
+                revealed={shown && surfaceReady}
+                onSettled={() => setSettled(true)}
+              >
+                {children}
+              </PreviewTransition>
+            ) : (
+              <>
+                <motion.div
+                  className="q-preview-veil"
+                  aria-hidden="true"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.2 }}
+                />
+                <motion.div
+                  className="q-dialog-content"
+                  inert={waitingForSurface}
+                  initial={
+                    waitingForSurface
                       ? {
-                          opacity: 1,
-                          transform: 'translate3d(0, 0, 0)',
+                          opacity: 0,
+                          transform: reduced
+                            ? 'none'
+                            : 'translate3d(0, 12px, 0)',
                         }
-                      : { opacity: 1 }
-              }
-              exit={
-                surfaceMotion && !reduced
-                  ? {
-                      opacity: 0,
-                      transform: 'translate3d(0, 8px, 0)',
-                      transition: { duration: 0.2, ease: qardMotion.ease },
-                    }
-                  : { opacity: 0 }
-              }
-              transition={{
-                duration: reduced ? 0 : surfaceMotion ? 0.28 : 0.14,
-                ease: qardMotion.ease,
-              }}
-              onAnimationComplete={(definition) => {
-                if (
-                  shown &&
-                  present &&
-                  typeof definition === 'object' &&
-                  'opacity' in definition &&
-                  definition.opacity === 1
-                )
-                  setSettled(true);
-              }}
-            >
-              {children}
-            </motion.div>
+                      : surfaceMotion && !reduced
+                        ? {
+                            opacity: 0.01,
+                            transform: 'translate3d(0, 12px, 0)',
+                          }
+                        : { opacity: reduced ? 1 : 0 }
+                  }
+                  animate={
+                    waitingForSurface
+                      ? {
+                          opacity: 0,
+                          transform: reduced
+                            ? 'none'
+                            : 'translate3d(0, 12px, 0)',
+                        }
+                      : surfaceMotion && !reduced && !shown
+                        ? {
+                            opacity: 0.01,
+                            transform: 'translate3d(0, 12px, 0)',
+                          }
+                        : surfaceMotion && !reduced
+                          ? {
+                              opacity: 1,
+                              transform: 'translate3d(0, 0, 0)',
+                            }
+                          : { opacity: 1 }
+                  }
+                  exit={
+                    surfaceMotion && !reduced
+                      ? {
+                          opacity: 0,
+                          transform: 'translate3d(0, 8px, 0)',
+                          transition: { duration: 0.2, ease: qardMotion.ease },
+                        }
+                      : { opacity: 0 }
+                  }
+                  transition={{
+                    duration: reduced ? 0 : surfaceMotion ? 0.28 : 0.14,
+                    ease: qardMotion.ease,
+                  }}
+                  onAnimationComplete={(definition) => {
+                    if (
+                      shown &&
+                      present &&
+                      typeof definition === 'object' &&
+                      'opacity' in definition &&
+                      definition.opacity === 1
+                    )
+                      setSettled(true);
+                  }}
+                >
+                  {children}
+                </motion.div>
+              </>
+            )}
             {waitingForSurface && (
               <div className="q-preview-preparing">
                 <output>

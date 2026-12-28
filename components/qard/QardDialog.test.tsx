@@ -94,9 +94,11 @@ function setup({
   const surfaceElement = surface
     ? (
         host.props as unknown as {
-          children: ReactElement<{ children: ReactElement<DialogView>[] }>;
+          children: ReactElement<{
+            children: ReactElement<{ children: ReactElement<DialogView>[] }>[];
+          }>;
         }
-      ).children.props.children[1]
+      ).children.props.children[0].props.children[1]
     : host;
   return {
     dialog,

@@ -239,3 +239,48 @@ html:has(dialog:modal) .qard-scene *::after {
     opacity: 1;
   }
 }
+
+/* Keep preview transitions on stable layers, including interrupted closes.
+   Both layers start only once the final card material is ready. */
+.q-preview-compositor-veil {
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 320ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.q-preview-dialog[data-surface-motion] > .q-preview-compositor-content {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  will-change: transform, opacity;
+  transition:
+    opacity 320ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 320ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.q-preview-compositor-veil[data-revealed],
+.q-preview-dialog[data-surface-motion]
+  > .q-preview-compositor-content[data-revealed] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.q-preview-dialog[data-closing] > .q-preview-compositor-veil,
+.q-preview-dialog[data-surface-motion][data-closing]
+  > .q-preview-compositor-content {
+  opacity: 0;
+  transition-duration: 260ms;
+  transition-timing-function: ease-in-out;
+}
+.q-preview-dialog[data-surface-motion][data-closing]
+  > .q-preview-compositor-content {
+  transform: translate3d(0, 6px, 0);
+}
+html:has(.q-preview-dialog[open]) .dashboard-shell *,
+html:has(.q-preview-dialog[open]) .dashboard-shell *::before,
+html:has(.q-preview-dialog[open]) .dashboard-shell *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-preview-compositor-veil,
+  .q-preview-dialog[data-surface-motion] > .q-preview-compositor-content {
+    transition: none;
+    transform: none;
+  }
+}

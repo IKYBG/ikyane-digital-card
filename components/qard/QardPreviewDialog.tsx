@@ -41,6 +41,7 @@ export function QardPreviewDialog({
   const mounted = useRef(true);
   const attempt = useRef(0);
   const opening = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const invalidateOpening = useCallback(() => {
     attempt.current++;
     opening.current = false;
@@ -95,6 +96,7 @@ export function QardPreviewDialog({
   return (
     <>
       <button
+        ref={trigger}
         type="button"
         className={triggerClassName ?? 'overview-preview-button'}
         onClick={showPreview}
@@ -117,12 +119,19 @@ export function QardPreviewDialog({
         )}
       </button>
       {failed && <p role="alert">L’aperçu n’a pas pu se charger. Réessayez.</p>}
-      <AnimatePresence>
+      <AnimatePresence
+        onExitComplete={() =>
+          requestAnimationFrame(() =>
+            trigger.current?.focus({ preventScroll: true }),
+          )
+        }
+      >
         {open && Preview && (
           <QardDialog
             label="Aperçu de ma Qard"
             className="q-preview-dialog"
             surfaceMotion
+            compositorMotion
             prepareBeforeReveal
             onClose={() => setOpen(false)}
           >
