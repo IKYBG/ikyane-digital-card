@@ -1,3 +1,4 @@
+import { WorkspacePaper } from '@/components/dashboard/WorkspacePaper';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { SettingsForm } from '@/components/dashboard/SettingsForm';
@@ -9,11 +10,14 @@ export default async function SettingsPage() {
     <>
       <WorkspaceReady route="/dashboard/settings" />
       <DashboardHeader
+        back
         eyebrow="Compte"
         title="Paramètres"
-        description="Votre profil, vos accès et vos données."
+        description="Votre adresse, vos accès et vos données."
       />
-      <SettingsForm profile={profile} accountEmail={email ?? ''} />
+      <WorkspacePaper>
+        <SettingsForm profile={profile} accountEmail={email ?? ''} />
+      </WorkspacePaper>
     </>
   );
 }

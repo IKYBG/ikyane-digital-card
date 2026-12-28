@@ -1,3 +1,4 @@
+import { WorkspacePaper } from '@/components/dashboard/WorkspacePaper';
 import { ActivityChart } from '@/components/dashboard/ActivityChart';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import Link from 'next/link';
@@ -85,6 +86,7 @@ export default async function AnalyticsPage({
     <>
       <WorkspaceReady route="/dashboard/analytics" />
       <DashboardHeader
+        back
         eyebrow="Activité"
         title="Vos statistiques"
         description="Les vues et les actions sur votre carte."
@@ -94,6 +96,8 @@ export default async function AnalyticsPage({
               <Link
                 className={days === period ? 'active' : ''}
                 href={`/dashboard/analytics?period=${days}`}
+                aria-current={days === period ? 'page' : undefined}
+                scroll={false}
                 key={days}
               >
                 {days} j
@@ -102,73 +106,80 @@ export default async function AnalyticsPage({
           </div>
         }
       />
-      <div className="stat-grid">
-        <article>
-          <Eye />
-          <span>Vues</span>
-          <strong>{views}</strong>
-        </article>
-        <article>
-          <MousePointerClick />
-          <span>Clics</span>
-          <strong>{clicks}</strong>
-        </article>
-        <article>
-          <Download />
-          <span>QR téléchargés</span>
-          <strong>{qrDownloads}</strong>
-        </article>
-        <article>
-          <TrendingUp />
-          <span>Taux de clic</span>
-          <strong>{views ? Math.round((clicks / views) * 100) : 0}%</strong>
-        </article>
-      </div>
-      <p className="analytics-definition">
-        Taux de clic : nombre de clics ÷ nombre de vues ; une visite peut
-        produire plusieurs clics.
-      </p>
-      <section className="panel chart-panel">
-        <div className="panel-title">
-          <div>
-            <h2>Activité</h2>
-            <p>Vues et clics sur {period} jours</p>
-          </div>
-          <BarChart3 />
+      <WorkspacePaper>
+        <div className="stat-grid">
+          <article>
+            <Eye />
+            <span>Vues</span>
+            <strong>{views}</strong>
+          </article>
+          <article>
+            <MousePointerClick />
+            <span>Clics</span>
+            <strong>{clicks}</strong>
+          </article>
+          <article>
+            <Download />
+            <span>QR téléchargés</span>
+            <strong>{qrDownloads}</strong>
+          </article>
+          <article>
+            <TrendingUp />
+            <span>Taux de clic</span>
+            <strong>{views ? Math.round((clicks / views) * 100) : 0}%</strong>
+          </article>
         </div>
-        {events.length ? (
-          <ActivityChart days={days} />
-        ) : (
-          <div className="empty-chart">
-            <BarChart3 />
-            <h3>Vos statistiques apparaîtront après les premières visites.</h3>
-            <p>Partagez votre Qard pour mesurer les interactions.</p>
-          </div>
-        )}
-      </section>
-      <section className="panel popular-panel">
-        <h2>Liens populaires</h2>
-        {popular.length ? (
-          popular.map((link) => (
-            <div key={link.id}>
-              <span>{platformLabels[link.platform] ?? link.label}</span>
-              <strong>
-                {link.clicks} clic{link.clicks === 1 ? '' : 's'}
-              </strong>
+        <p className="analytics-definition">
+          Taux de clic : nombre de clics ÷ nombre de vues ; une visite peut
+          produire plusieurs clics.
+        </p>
+        <section className="panel chart-panel">
+          <div className="panel-title">
+            <div>
+              <h2>Activité</h2>
+              <p>Vues et clics sur {period} jours</p>
             </div>
-          ))
-        ) : (
-          <div className="analytics-empty-links">
-            <p>
-              Ajoutez un contact puis partagez votre Qard pour voir les clics
-              ici.
-            </p>
-            <Link className="button button-ghost" href="/dashboard/links">
-              Ajouter un contact
-            </Link>
+            <BarChart3 />
           </div>
-        )}
-      </section>
+          {events.length ? (
+            <ActivityChart days={days} />
+          ) : (
+            <div className="empty-chart">
+              <BarChart3 />
+              <h3>
+                Vos statistiques apparaîtront après les premières visites.
+              </h3>
+              <p>Partagez votre Qard pour mesurer les interactions.</p>
+              <Link className="button button-ghost" href="/dashboard/qr">
+                Afficher mon QR code
+              </Link>
+            </div>
+          )}
+        </section>
+        <section className="panel popular-panel">
+          <h2>Liens populaires</h2>
+          {popular.length ? (
+            popular.map((link) => (
+              <div key={link.id}>
+                <span>{platformLabels[link.platform] ?? link.label}</span>
+                <strong>
+                  {link.clicks} clic{link.clicks === 1 ? '' : 's'}
+                </strong>
+              </div>
+            ))
+          ) : (
+            <div className="analytics-empty-links">
+              <p>
+                Ajoutez un contact puis partagez votre Qard pour voir les clics
+                ici.
+              </p>
+              <Link className="button button-ghost" href="/dashboard/links">
+                Ajouter un contact
+              </Link>
+            </div>
+          )}
+        </section>
+      </WorkspacePaper>
     </>
   );
 }

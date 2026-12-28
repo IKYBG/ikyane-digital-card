@@ -8,7 +8,7 @@ export default async function QRPage() {
   return (
     <>
       <WorkspaceReady route="/dashboard/qr" />
-      <DashboardHeader eyebrow="Partage" title="Votre QR code" />
+      <DashboardHeader back eyebrow="Partage" title="Mon QR code" />
       <QRManager profile={profile} url={getPublicProfileUrl(profile.slug)} />
     </>
   );

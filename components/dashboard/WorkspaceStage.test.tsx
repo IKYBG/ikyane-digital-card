@@ -144,7 +144,7 @@ describe('workspace loading handoff', () => {
 
 describe('stable dock navigation', () => {
   it.each(['/dashboard', '/dashboard/editor', '/dashboard/settings'])(
-    'never slides Style when arriving from %s, including through Suspense',
+    'slides once toward Style from %s, including through Suspense',
     (previous) => {
       const s = setup(false, previous);
       const loaded = s.load();
@@ -155,7 +155,16 @@ describe('stable dock navigation', () => {
       again();
       s.ready();
       s.paint();
-      expect(s.content.animate).not.toHaveBeenCalled();
+      expect(s.content.animate).toHaveBeenCalledTimes(1);
+      expect(s.content.animate).toHaveBeenCalledWith(
+        [
+          {
+            transform: `translate3d(${previous === '/dashboard/settings' ? -24 : 24}px, 0, 0)`,
+          },
+          { transform: 'translate3d(0, 0, 0)' },
+        ],
+        expect.objectContaining({ duration: 280 }),
+      );
       expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
         'aria-busy',
         'false',

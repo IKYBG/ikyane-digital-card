@@ -54,6 +54,7 @@ export function NativeViewport() {
     };
     document.addEventListener('click', rememberReturn, true);
     const dark =
+      path === '/pricing' ||
       path.startsWith('/dashboard') ||
       path.startsWith('/u/') ||
       [

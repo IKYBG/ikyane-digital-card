@@ -1,5 +1,5 @@
-import { DashboardHeader } from './DashboardHeader';
 import { LivingWave } from '@/components/qard/LivingWave';
+import qrStyles from './QRManager.module.css';
 import styles from '@/app/dashboard/dashboard.module.css';
 
 const Bar = ({ wide = false }: { wide?: boolean }) => (
@@ -123,14 +123,17 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
   if (kind === 'qr')
     return (
       <div className="sk-screen" aria-hidden="true">
-        <Header title="Votre QR code" />
-        <div className="sk-qr-layout">
-          <section className="sk-panel">
-            <i className="sk-qr-large" />
+        <Header title="Mon QR code" />
+        <div className={qrStyles.workspace}>
+          <section className={qrStyles.card}>
             <Bar />
-            <i className="sk-pill" />
-          </section>
-          <section className="sk-panel">
+            <div className="sk-qr-centered">
+              <i className="sk-qr-large" />
+            </div>
+            <div className="sk-style-tabs">
+              <i className="sk-pill" />
+              <i className="sk-pill" />
+            </div>
             <Fields />
           </section>
         </div>
@@ -138,55 +141,26 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
     );
   if (kind === 'appearance')
     return (
-      <div className="sk-screen" aria-hidden="true">
-        <DashboardHeader
-          title="Votre style"
-          description="Composez une carte qui vous ressemble."
-        />
-        <div className="qstyle-layout">
-          <section className="qstyle-studio">
-            <header className="qstyle-studio-head">
-              <div>
-                <span>Apparence de votre Qard</span>
-                <h2>Palette & matière</h2>
-                <p>Choisissez une palette, puis ajustez ses finitions.</p>
-              </div>
-              <div className="qstyle-mobile-preview">
-                <i className="sk-pill" />
-              </div>
-            </header>
-            <div className="sk-style-tabs">
-              {[0, 1, 2].map((n) => (
-                <Bar key={n} />
-              ))}
-            </div>
-            <div className="qstyle-stage-heading">
-              <h3>Une palette qui vous ressemble</h3>
-              <p>Des couleurs accordées, du fond jusqu’aux boutons.</p>
-            </div>
-            <div className="sk-style-signature">
-              <Bar wide />
-            </div>
-            <div className="sk-style-families">
-              {[0, 1, 2].map((n) => (
-                <i className="sk-pill" key={n} />
-              ))}
-            </div>
-            <div className="qstyle-theme-grid sk-style-themes">
-              {[0, 1, 2, 3].map((n) => (
-                <div key={n}>
-                  <i />
-                  <Bar wide />
-                  <Bar />
-                </div>
-              ))}
-            </div>
-          </section>
-          <aside className="sk-preview sk-style-preview">
-            <div className="sk-banner" />
-            <Fields />
-          </aside>
+      <div className="sk-screen sk-style-current" aria-hidden="true">
+        <div className="sk-preview">
+          <div className="sk-banner" />
+          <Fields />
+          <i className="sk-pill" />
         </div>
+        <section className="sk-panel">
+          <div className="sk-style-tabs">
+            <Bar wide />
+            <Bar wide />
+          </div>
+          <div className="sk-motif-row">
+            {[0, 1, 2, 3].map((n) => (
+              <div key={n}>
+                <i className="sk-motif" />
+                <Bar />
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     );
   if (kind === 'analytics')
@@ -194,7 +168,7 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
       <div className="sk-screen" aria-hidden="true">
         <Header title="Vos statistiques" />
         <div className="sk-metrics">
-          {[0, 1, 2, 3, 4].map((n) => (
+          {[0, 1, 2, 3].map((n) => (
             <section className="sk-panel" key={n}>
               <Bar />
               <Bar wide />

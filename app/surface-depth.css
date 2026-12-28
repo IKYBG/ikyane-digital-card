@@ -143,3 +143,99 @@
     width: 14px;
   }
 }
+
+/* Secondary destinations keep the same hierarchy and paper material as Menu. */
+.dashboard-shell .q-secondary-header {
+  margin-bottom: 22px;
+}
+.dashboard-shell .q-secondary-header h1 {
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 550;
+  letter-spacing: -0.035em;
+}
+.dashboard-shell .q-section-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0 0 6px -9px;
+  padding: 8px 9px;
+  border-radius: 99px;
+  font-size: 13px;
+  color: inherit;
+  opacity: 0.85;
+  text-decoration: none;
+}
+.dashboard-shell .q-section-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.dashboard-shell .q-section-back:active {
+  background: #ffffff18;
+}
+.dashboard-shell
+  :is(.settings-stack, .chart-panel, .popular-panel, .stat-grid article) {
+  box-shadow: var(--q-panel-relief);
+}
+.dashboard-shell :is(.chart-panel, .popular-panel, .stat-grid article) {
+  background: var(--q-surface-depth);
+  border: 1px solid #ffffffa6;
+  border-radius: 26px;
+}
+.sk-qr-centered {
+  width: min(240px, 100%);
+  margin: 24px auto;
+}
+.sk-style-current {
+  display: grid;
+  gap: 24px;
+  width: min(100%, 520px);
+  margin: auto;
+}
+.sk-style-current > .sk-preview {
+  width: 100%;
+  min-height: 410px;
+  position: static;
+}
+.sk-style-current .sk-style-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.sk-motif-row {
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+  padding-top: 24px;
+}
+.sk-motif-row > div {
+  flex: 0 0 26%;
+}
+.sk-motif {
+  display: block;
+  height: 95px;
+  background: #d2d7d0;
+  border-radius: 18px;
+  margin-bottom: 12px;
+}
+.dashboard-shell .period-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 44px;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+.dashboard-shell .period-tabs a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.dashboard-shell .empty-chart .button {
+  margin-top: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell .period-tabs a {
+    transition: none;
+  }
+}

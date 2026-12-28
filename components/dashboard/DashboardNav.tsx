@@ -156,10 +156,10 @@ export function DashboardNav({
           </Link>
           <QardPreviewDialog
             data={data}
-            label="Voir ma Qard"
+            label="Aperçu"
             triggerClassName="sidebar-preview"
           >
-            <Eye size={17} /> Voir ma Qard
+            <Eye size={17} /> Aperçu
           </QardPreviewDialog>
           <button onClick={() => void signOut()} disabled={signingOut}>
             <LogOut size={17} />

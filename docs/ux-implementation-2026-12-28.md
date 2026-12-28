@@ -2,6 +2,8 @@
 
 Suite à l’audit UX/UI du 28 décembre (référence c0e6b58) et à la demande d’implémentation du fondateur. La palette issue de la bannière, la photographie d’accueil, les motifs et le dock existants sont conservés.
 
+> Mise à jour : le fondateur a ensuite demandé le retour des slides. La seconde passe est documentée dans [Tarifs, QR et navigation](ux-tarifs-qr-2026-12-28.md). Les lignes ci-dessous décrivent la première livraison.
+
 ## Décisions et couverture
 
 | Audit | Changement |
