@@ -199,12 +199,12 @@ export function QardDialog({
                       opacity: 0,
                       transform: reduced
                         ? 'none'
-                        : 'translate3d(0, 12px, 0) scale(0.96)',
+                        : 'translate3d(0, 12px, 0)',
                     }
                   : surfaceMotion && !reduced
                     ? {
                         opacity: 0.01,
-                        transform: 'translate3d(0, 12px, 0) scale(0.96)',
+                        transform: 'translate3d(0, 12px, 0)',
                       }
                     : { opacity: reduced ? 1 : 0 }
               }
@@ -214,17 +214,17 @@ export function QardDialog({
                       opacity: 0,
                       transform: reduced
                         ? 'none'
-                        : 'translate3d(0, 12px, 0) scale(0.96)',
+                        : 'translate3d(0, 12px, 0)',
                     }
                   : surfaceMotion && !reduced && !shown
                     ? {
                         opacity: 0.01,
-                        transform: 'translate3d(0, 12px, 0) scale(0.96)',
+                        transform: 'translate3d(0, 12px, 0)',
                       }
                     : surfaceMotion && !reduced
                       ? {
                           opacity: 1,
-                          transform: 'translate3d(0, 0, 0) scale(1)',
+                          transform: 'translate3d(0, 0, 0)',
                         }
                       : { opacity: 1 }
               }
@@ -232,7 +232,7 @@ export function QardDialog({
                 surfaceMotion && !reduced
                   ? {
                       opacity: 0,
-                      transform: 'translate3d(0, 8px, 0) scale(0.97)',
+                      transform: 'translate3d(0, 8px, 0)',
                       transition: { duration: 0.2, ease: qardMotion.ease },
                     }
                   : { opacity: 0 }

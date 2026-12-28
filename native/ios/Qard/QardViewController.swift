@@ -21,6 +21,10 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
     private var recovery: WKWebView!
     private var lastRequest: URLRequest?
     private var sharing = false
+    private var chromeStyle: UIStatusBarStyle = .default
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        recovery?.isHidden == false ? .darkContent : chromeStyle
+    }
     private var hasLoadedPage = false
     private var recoveryState = "loading"
     private var pendingNotices: [(String, String)] = []
@@ -36,7 +40,7 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.websiteDataStore = .default()
         config.defaultWebpagePreferences.preferredContentMode = .mobile
         config.allowsInlineMediaPlayback = true
-        config.applicationNameForUserAgent = "Qard-iOS/0.1"
+        config.applicationNameForUserAgent = "Qard-iOS/0.2"
         let controller = WKUserContentController()
         controller.addScriptMessageHandler(WeakBridgeHandler(self), contentWorld: .page, name: "qard")
         if let sourceURL = Bundle.main.url(forResource: "bridge", withExtension: "js"),
@@ -82,10 +86,12 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         child.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(child)
         NSLayoutConstraint.activate([
-            child.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            child.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            child.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            child.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor)
+            // WebKit exposes the physical safe areas through CSS env(). Only
+            // controls need insets; the page background fills the entire screen.
+            child.topAnchor.constraint(equalTo: view.topAnchor),
+            child.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            child.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            child.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
     }
 
@@ -108,6 +114,7 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         if processLost { hasLoadedPage = false }
         recoveryState = processLost ? "interrupted" : "error"
         recovery.isHidden = false
+        setNeedsStatusBarAppearanceUpdate()
         view.bringSubviewToFront(recovery)
         updateRecovery()
         UIAccessibility.post(notification: .screenChanged, argument: recovery)
@@ -156,7 +163,10 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
             }
             if url.scheme == "qard-dismiss" {
                 decisionHandler(.cancel)
-                if hasLoadedPage { recovery.isHidden = true }
+                if hasLoadedPage {
+                    recovery.isHidden = true
+                    setNeedsStatusBarAppearanceUpdate()
+                }
                 return
             }
             decisionHandler(url.isFileURL ? .allow : .cancel)
@@ -216,7 +226,11 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if webView === self.webView { hasLoadedPage = true; recovery.isHidden = true }
+        if webView === self.webView {
+            hasLoadedPage = true
+            recovery.isHidden = true
+            setNeedsStatusBarAppearanceUpdate()
+        }
         else if webView === recovery { updateRecovery() }
     }
 
@@ -256,8 +270,17 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         guard message.frameInfo.isMainFrame,
               let source = message.frameInfo.request.url, configuration.owns(source),
               let current = webView.url, configuration.owns(current),
-              let body = message.body as? [String: Any], body["action"] as? String == "share" else {
+              let body = message.body as? [String: Any] else {
             replyHandler(nil, "Origine ou action non autorisée."); return
+        }
+        if body["action"] as? String == "chrome", let light = body["light"] as? Bool {
+            chromeStyle = light ? .lightContent : .darkContent
+            setNeedsStatusBarAppearanceUpdate()
+            replyHandler(["status": "updated"], nil)
+            return
+        }
+        guard body["action"] as? String == "share" else {
+            replyHandler(nil, "Action non autorisée."); return
         }
         guard !sharing, presentedViewController == nil else {
             replyHandler(nil, "Un panneau est déjà ouvert."); return

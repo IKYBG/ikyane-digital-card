@@ -8,6 +8,10 @@ final class QardUITests: XCTestCase {
         app.launch()
         let login = app.webViews.links["Connexion"].firstMatch
         XCTAssertTrue(login.waitForExistence(timeout: 30))
+        let screen = app.windows.firstMatch.frame
+        let web = app.webViews.firstMatch.frame
+        XCTAssertEqual(web.minY, screen.minY, accuracy: 1, "Web background must extend behind the status bar")
+        XCTAssertEqual(web.maxY, screen.maxY, accuracy: 1, "Web background must extend behind the home indicator")
         login.tap()
         let email = app.webViews.textFields.firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 15))
