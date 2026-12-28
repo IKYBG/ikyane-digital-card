@@ -33,7 +33,7 @@ Le workflow `.github/workflows/ios-verify.yml` prépare ce même parcours sur Gi
 
 ## iPhone physique
 
-Une app de simulateur ne s’installe pas sur un iPhone. Un export signé exige un identifiant d’app enregistré, le vrai Team ID, un certificat et son profil. Ne mettre aucune clé ni aucun profil dans le dépôt ou le chat. `ios-signed-preview` prépare un IPA destiné aux tests internes TestFlight, avec les identités déjà enregistrées dans Codemagic. Ce workflow manuel ne crée aucun certificat et ne publie rien. Le profil App Store Qard manque encore : ne pas lancer avant sa configuration. L’envoi TestFlight reste soumis à accord explicite.
+Une app de simulateur ne s’installe pas sur un iPhone. Un export signé exige un identifiant d’app enregistré, le vrai Team ID, un certificat et son profil. Ne mettre aucune clé ni aucun profil dans le dépôt ou le chat. `ios-signed-preview` prépare un IPA destiné aux tests internes TestFlight, avec les identités déjà enregistrées dans Codemagic. Ce workflow manuel ne crée aucun certificat et ne publie rien. Le profil App Store Qard et un premier export signé ont été vérifiés. Après accord pour poursuivre vers TestFlight, `ios-testflight-internal` reconstruit le paquet (build 2) et l’envoie à Apple avec l’intégration existante. Il ne soumet ni à la bêta externe ni à la publication App Store ; les testeurs internes sont configurés dans App Store Connect. Incrémenter le numéro avant un nouvel envoi.
 
 ## Captures
 
