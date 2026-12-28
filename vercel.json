@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "codex/qard-ios-migration": false
+    }
+  },
   "crons": [
     { "path": "/api/cron/retention", "schedule": "17 3 * * *" }
   ]
