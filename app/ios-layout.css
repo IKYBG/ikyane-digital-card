@@ -2,16 +2,9 @@
 html[data-native-ios] {
   background: var(--q-personal-backdrop, #202328);
 }
-html[data-native-ios]::before {
-  content: '';
-  position: fixed;
-  inset: 0 0 auto;
-  height: env(safe-area-inset-top);
-  background: var(--q-personal-backdrop, #202328);
-  pointer-events: none;
-  z-index: 10000;
-}
-html[data-native-chrome='light']::before {
+/* Leave the status area transparent to the page's full-screen scene.
+   A fixed safe-area overlay hides its gradient and creates a separate band. */
+html[data-native-ios][data-native-chrome='light'] {
   background: #fafafa;
 }
 html[data-native-ios] .dashboard-mobile-topbar {
