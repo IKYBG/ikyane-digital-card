@@ -5,16 +5,16 @@ import assert from 'node:assert/strict';
 
 const source = (await readFile(new URL('../../native/ios/Resources/bridge.js', import.meta.url), 'utf8'))
   .replace('__QARD_ORIGIN_JSON__', JSON.stringify('https://qard.test'));
-function install({ origin = 'https://qard.test', child = false, active = true, reply = async () => ({ status: 'shared' }) } = {}) {
+function install({ origin = 'https://qard.test', child = false, active = true, visible = true, reply = async () => ({ status: 'shared' }) } = {}) {
   const calls = [];
   const window = { webkit: { messageHandlers: { qard: { postMessage: (body) => { calls.push(body); return reply(body); } } } } };
   window.top = child ? {} : window;
-  const navigator = { userActivation: { isActive: active } };
+  const navigator = { userActivation: { isActive: active, hasBeenActive: active } };
   class FileReader {
     async readAsDataURL(blob) { this.result = `data:${blob.type};base64,${Buffer.from(await blob.arrayBuffer()).toString('base64')}`; this.onload(); }
   }
-  vm.runInNewContext(source, { window, navigator, location: { origin }, URL, Blob, FileReader, DOMException });
-  return { navigator, calls };
+  vm.runInNewContext(source, { window, navigator, location: { origin }, URL, Blob, FileReader, DOMException, document: { visibilityState: visible ? 'visible' : 'hidden' }, performance });
+  return { navigator, calls, window };
 }
 test('native bridge stays absent on another origin and in subframes', () => {
   assert.equal(install({ origin: 'https://qard.test.evil.example' }).navigator.share, undefined);
@@ -53,4 +53,26 @@ test('QR files preserve their data and sharing is bounded', async () => {
   assert.equal(navigator.canShare({ files: [new Blob(['html'], { type: 'text/html' })] }), false);
   assert.equal(navigator.canShare({ files: [new Blob([new Uint8Array(8 * 1024 * 1024 + 1)], { type: 'image/png' })] }), false);
   assert.equal(navigator.canShare({ files: [file, file, file, file] }), false);
+});
+
+test('haptics are bounded, quiet before interaction and absent outside the app origin', () => {
+  assert.equal(install({ child: true }).window.qardHaptics, undefined);
+  assert.equal(install({ origin: 'https://other.test' }).window.qardHaptics, undefined);
+  for (const options of [{ active: false }, { visible: false }]) {
+    const env = install(options);
+    env.window.qardHaptics('soft');
+    assert.equal(env.calls.length, 0);
+  }
+  const env = install();
+  env.window.qardHaptics('heavy');
+  assert.equal(env.calls.length, 0);
+  env.window.qardHaptics('selection');
+  env.window.qardHaptics('soft');
+  assert.equal(env.calls.length, 1);
+  assert.equal(env.calls[0].kind, 'selection');
+});
+test('a rejected native haptic does not reject the user action', async () => {
+  const env = install({ reply: async () => { throw new Error('unavailable'); } });
+  assert.doesNotThrow(() => env.window.qardHaptics('success'));
+  await new Promise(resolve => setImmediate(resolve));
 });

@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, useId, useEffect } from 'react';
 import { HeightMotion } from './HeightMotion';
@@ -52,6 +53,8 @@ export function AppearanceEditor({ data }: { data: QardData }) {
   );
   async function choose(next: Appearance) {
     if (saving.current) return;
+    if (JSON.stringify(next) === JSON.stringify(appearanceRef.current)) return;
+    haptic('selection');
     appearanceRef.current = next;
     appearanceDrafts.set(data.profile.id, next);
     const choice = ++choiceSequence.current;
@@ -126,6 +129,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         )
           return;
         if (error || !saved) {
+          haptic('error');
           setStatus(
             error?.message
               ? 'Erreur : enregistrement impossible. Réessayez.'
@@ -137,6 +141,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         setAppearance(saved as Appearance);
         setSavedAppearance(saved as Appearance);
         setStatus('Enregistré');
+        haptic('success');
       })
       .catch(() => {
         if (
@@ -216,7 +221,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                   aria-controls={`${uid}-panel`}
                   tabIndex={section === id ? 0 : -1}
                   className={section === id ? 'active' : ''}
-                  onClick={() => setSection(id)}
+                  onClick={() => { if (section !== id) haptic('selection'); setSection(id); }}
                   onKeyDown={(event) => {
                     if (
                       ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
@@ -230,6 +235,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                           : event.key === 'End'
                             ? styleSections[styleSections.length - 1]
                             : styleSections[(i + 1) % styleSections.length];
+                      if (section !== next) haptic('selection');
                       setSection(next);
                       document.getElementById(`${uid}-${next}`)?.focus();
                     }

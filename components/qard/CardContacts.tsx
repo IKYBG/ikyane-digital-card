@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import {
   useEffect,
   useRef,
@@ -166,6 +167,7 @@ export function CardContacts({
                   );
                 }
                 setOpen(true);
+                haptic('soft');
               }}
               aria-haspopup="dialog"
             >

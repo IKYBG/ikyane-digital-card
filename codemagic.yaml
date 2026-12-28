@@ -52,7 +52,7 @@ workflows:
       vars:
         QARD_HOST: myqard.vercel.app
         QARD_TEAM_ID: 3S7Y9WUM42
-        QARD_BUILD_NUMBER: "4"
+        QARD_BUILD_NUMBER: "5"
     scripts:
       - name: Archiver et vérifier le paquet destiné aux tests internes
         script: bash scripts/ios/build-signed-on-codemagic.sh

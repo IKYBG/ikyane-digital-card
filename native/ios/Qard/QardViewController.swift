@@ -20,6 +20,11 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
     private var webView: WKWebView!
     private var recovery: WKWebView!
     private var lastRequest: URLRequest?
+    private let selectionFeedback = UISelectionFeedbackGenerator()
+    private let softFeedback = UIImpactFeedbackGenerator(style: .soft)
+    private let lightFeedback = UIImpactFeedbackGenerator(style: .light)
+    private let notificationFeedback = UINotificationFeedbackGenerator()
+    private var lastHaptic: TimeInterval = -1
     private var sharing = false
     private var chromeStyle: UIStatusBarStyle = .default
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -279,6 +284,29 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
             replyHandler(["status": "updated"], nil)
             return
         }
+        if body["action"] as? String == "haptic" {
+            guard let kind = body["kind"] as? String,
+                  ["selection", "soft", "light", "success", "warning", "error"].contains(kind) else {
+                replyHandler(nil, "Retour haptique invalide."); return
+            }
+            let now = ProcessInfo.processInfo.systemUptime
+            guard view.window != nil, UIApplication.shared.applicationState == .active,
+                  now - lastHaptic >= 0.18 else {
+                replyHandler(["status": "ignored"], nil); return
+            }
+            lastHaptic = now
+            switch kind {
+            case "selection": selectionFeedback.selectionChanged()
+            case "soft": softFeedback.impactOccurred(intensity: 0.45)
+            case "light": lightFeedback.impactOccurred(intensity: 0.5)
+            case "success": notificationFeedback.notificationOccurred(.success)
+            case "warning": notificationFeedback.notificationOccurred(.warning)
+            case "error": notificationFeedback.notificationOccurred(.error)
+            default: break
+            }
+            replyHandler(["status": "played"], nil)
+            return
+        }
         guard body["action"] as? String == "share" else {
             replyHandler(nil, "Action non autorisée."); return
         }
@@ -298,7 +326,7 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
                 prepared.cleanUp()
                 replyHandler(["status": error != nil ? "error" : completed ? "shared" : "cancelled"], nil)
             }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            softFeedback.impactOccurred(intensity: 0.45)
             present(sheet, animated: true)
         } catch { replyHandler(nil, "Contenu de partage invalide ou trop volumineux.") }
     }

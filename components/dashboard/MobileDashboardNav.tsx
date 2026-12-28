@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -61,7 +62,10 @@ export function MobileDashboardNav({
           tabIndex={disabled ? -1 : undefined}
           onClick={(event) => {
             if (disabled) event.preventDefault();
-            else onNavigate?.();
+            else {
+              if (i !== index && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) haptic('selection');
+              onNavigate?.();
+            }
           }}
         >
           <span className="mobile-nav-icon">

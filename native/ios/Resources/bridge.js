@@ -6,6 +6,17 @@
   if (location.origin !== origin || window.top !== window) return;
   const handler = window.webkit?.messageHandlers?.qard;
   if (!handler) return;
+  const hapticKinds = new Set(['selection', 'soft', 'light', 'success', 'warning', 'error']);
+  let lastHaptic = -Infinity;
+  Object.defineProperty(window, 'qardHaptics', { value: (kind) => {
+    // Async confirmations are allowed after interaction, never on a passive load.
+    if (!hapticKinds.has(kind) || document.visibilityState !== 'visible' ||
+        !navigator.userActivation?.hasBeenActive) return;
+    const now = performance.now();
+    if (now - lastHaptic < 180) return;
+    lastHaptic = now;
+    Promise.resolve(handler.postMessage({ action: 'haptic', kind })).catch(() => {});
+  }});
   const maxBytes = 8 * 1024 * 1024;
   const types = new Set(['image/png', 'image/jpeg', 'application/pdf', 'application/json', 'text/vcard']);
   let sharing = false;

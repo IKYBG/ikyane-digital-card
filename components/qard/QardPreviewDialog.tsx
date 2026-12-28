@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Eye, X, Loader2 } from 'lucide-react';
@@ -83,6 +84,7 @@ export function QardPreviewDialog({
         setPreview(() => Component);
         setInitialColour(initialColour);
         setOpen(true);
+        haptic('soft');
       }
     } catch {
       if (mounted.current && current === attempt.current) setFailed(true);

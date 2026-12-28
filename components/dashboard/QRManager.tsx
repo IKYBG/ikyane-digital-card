@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -125,6 +126,7 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
       await navigator.clipboard.writeText(url);
       setCopyFailed(false);
       announce('Lien copié');
+      haptic('light');
     } catch {
       setCopyFailed(true);
       linkField.current?.focus();

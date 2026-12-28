@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { publicContacts } from '@/lib/qard/contacts';
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
@@ -138,9 +139,10 @@ export const QardPreview = memo(function QardPreview({
     '--text-primary': presentation.text,
   } as React.CSSProperties;
 
-  const flip = (direction?: 'left' | 'right') => {
+  const flip = (direction?: 'left' | 'right', userInitiated = true) => {
     const element = flipRef.current;
     if (turningRef.current || !element) return turnPromise.current;
+    if (userInitiated) haptic('soft');
     turningRef.current = true;
     tilt.reset(true);
     focusAfterFlip.current = Boolean(
@@ -164,7 +166,7 @@ export const QardPreview = memo(function QardPreview({
   useImperativeHandle(controllerRef, () => ({
     async showFront() {
       await turnPromise.current;
-      if (sideRef.current === 'back') await flip();
+      if (sideRef.current === 'back') await flip(undefined, false);
     },
   }));
   const handleCardKey = (event: KeyboardEvent<HTMLDivElement>) => {

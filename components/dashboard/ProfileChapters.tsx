@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 
 import Link from 'next/link';
 import { HeightMotion } from './HeightMotion';
@@ -18,6 +19,7 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const panels = Children.toArray(children);
   function select(index: number, focus = false) {
+    if (index !== active) haptic('selection');
     setActive(index);
     if (focus) tabs.current[index]?.focus({ preventScroll: true });
   }
