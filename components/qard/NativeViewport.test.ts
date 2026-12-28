@@ -4,9 +4,17 @@ const hooks = vi.hoisted(() => ({
   path: '/dashboard',
 }));
 vi.mock('react', () => ({
+  useSyncExternalStore: (
+    _subscribe: unknown,
+    _get: unknown,
+    server: () => null,
+  ) => server(),
   useEffect: (fn: () => void | (() => void)) => hooks.effects.push(fn),
 }));
-vi.mock('next/navigation', () => ({ usePathname: () => hooks.path }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => hooks.path,
+  useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
+}));
 import { NativeViewport } from './NativeViewport';
 afterEach(() => {
   hooks.effects.length = 0;

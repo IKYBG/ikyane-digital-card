@@ -1,7 +1,6 @@
 'use client';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { AuthButtonContent } from './AuthButtonContent';
@@ -13,7 +12,7 @@ export function ResetPasswordForm({
 }: {
   authorized?: boolean;
 }) {
-  const router = useRouter();
+  const [success, setSuccess] = useState(false);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -44,25 +43,37 @@ export function ResetPasswordForm({
         input.focus({ preventScroll: true });
       return;
     }
+    const form = event.currentTarget;
     busy.current = true;
     setLoading(true);
     try {
       const { error } = await createClient().auth.updateUser({ password });
       if (error) throw error;
-      router.push('/dashboard/settings');
-      router.refresh();
+      form.reset();
+      setShowPassword(false);
+      setSuccess(true);
     } catch (error) {
       const text = error instanceof Error ? error.message.toLowerCase() : '';
       setMessage(
         text.includes('password should be')
-          ? 'Choisis un mot de passe d’au moins 8 caractères.'
-          : 'Impossible de modifier le mot de passe. Demande un nouveau lien.',
+          ? 'Choisissez un mot de passe d’au moins 8 caractères.'
+          : 'Impossible de modifier le mot de passe. Demandez un nouveau lien.',
       );
     } finally {
       busy.current = false;
       setLoading(false);
     }
   }
+  if (success)
+    return (
+      <section className="auth-form auth-form-card">
+        <h1>Mot de passe modifié</h1>
+        <p>Votre nouveau mot de passe est enregistré.</p>
+        <Link href="/dashboard/settings" className="button">
+          Continuer vers les paramètres
+        </Link>
+      </section>
+    );
   if (!authorized)
     return (
       <section className="auth-form auth-form-card">
@@ -88,7 +99,7 @@ export function ResetPasswordForm({
       <div>
         <span className="eyebrow">Qard</span>
         <h1>Nouveau mot de passe.</h1>
-        <p>Choisis un mot de passe unique d’au moins huit caractères.</p>
+        <p>Choisissez un mot de passe unique d’au moins huit caractères.</p>
       </div>
       <label>
         Mot de passe

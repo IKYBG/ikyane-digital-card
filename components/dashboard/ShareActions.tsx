@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
+import { ShareFallback } from './ShareFallback';
 import { useFeedback } from '@/components/qard/useFeedback';
 import * as motion from 'motion/react-m';
 import { AnimatePresence } from 'motion/react';
@@ -11,6 +13,7 @@ export function ShareActions({
   url: string;
   published?: boolean;
 }) {
+  const [fallback, setFallback] = useState(false);
   const [feedback, flash] = useFeedback();
   async function share() {
     if (!published) return;
@@ -21,18 +24,22 @@ export function ShareActions({
       } else {
         await navigator.clipboard.writeText(url);
         flash('Lien copié');
+        setFallback(false);
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       flash('Partage impossible');
+      setFallback(true);
     }
   }
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
       flash('Lien copié');
+      setFallback(false);
     } catch {
       flash('Copie impossible');
+      setFallback(true);
     }
   }
   if (!published)
@@ -67,6 +74,7 @@ export function ShareActions({
       <button onClick={() => void share()}>
         <Share2 size={16} /> Partager
       </button>
+      {fallback && <ShareFallback url={url} />}
       <AnimatePresence>
         {feedback && (
           <motion.output

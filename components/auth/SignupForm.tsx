@@ -2,14 +2,19 @@
 
 import {
   useLayoutEffect,
+  useEffect,
   useRef,
   useState,
   useTransition,
   type SyntheticEvent,
 } from 'react';
 import Link from 'next/link';
+import { AnimatePresence } from 'motion/react';
+import { QardDialog } from '@/components/qard/QardDialog';
+import { TermsContent } from './TermsContent';
+import { PrivacyContent } from './PrivacyContent';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail } from 'lucide-react';
+import { ArrowLeft, Check, Eye, EyeOff, Mail } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth/errors';
 import {
@@ -36,6 +41,10 @@ const names = ['email', 'password', 'confirmation'] as const;
 const labels = ['Adresse e-mail', 'Mot de passe', 'Confirmer le mot de passe'];
 
 export function SignupForm() {
+  const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null);
+  const resendDeadline = useRef(0);
+  const [resendWait, setResendWait] = useState(0);
+  const [resendMessage, setResendMessage] = useState('');
   const [step, setStep] = useState<SignupStep>(0);
   const [fields, setFields] = useState<SignupFields>({
     email: '',
@@ -80,7 +89,7 @@ export function SignupForm() {
         { opacity: 0.65, transform: `translate3d(${direction * 14}px, 0, 0)` },
         { opacity: 1, transform: 'translate3d(0, 0, 0)' },
       ],
-      { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+      { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' },
     );
     return () => animation?.cancel();
   }, [stage]);
@@ -94,7 +103,7 @@ export function SignupForm() {
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || entering || redirecting || result) return;
-    const message = signupError(step, fields);
+    const message = signupError(step === 0 ? 0 : 2, fields);
     if (message) {
       setError(message);
       panel.current
@@ -144,10 +153,6 @@ export function SignupForm() {
       }
       return;
     }
-    if (step < 2) {
-      move((step + 1) as SignupStep);
-      return;
-    }
     busy.current = true;
     setLoading(true);
     setError('');
@@ -163,6 +168,8 @@ export function SignupForm() {
       if (!data.user && !data.session) throw new Error('Missing signup result');
       // Confirmation-required projects must never promise authenticated access.
       setResult(data.session ? 'session' : 'email');
+      resendDeadline.current = Date.now() + 60000;
+      setResendWait(60);
       setFields((current) => ({ ...current, password: '', confirmation: '' }));
     } catch (caught) {
       setError(authErrorMessage(caught));
@@ -199,250 +206,351 @@ export function SignupForm() {
     arrival?.begin();
     startEntering(() => router.replace('/onboarding'));
   }
+  useEffect(() => {
+    if (!resendWait) return;
+    const timer = setTimeout(
+      () =>
+        setResendWait(
+          Math.max(0, Math.ceil((resendDeadline.current - Date.now()) / 1000)),
+        ),
+      1000,
+    );
+    return () => clearTimeout(timer);
+  }, [resendWait]);
+  async function resend() {
+    if (busy.current || resendWait) return;
+    busy.current = true;
+    setLoading(true);
+    setResendMessage('Envoi…');
+    try {
+      const { error: failure } = await createClient().auth.resend({
+        type: 'signup',
+        email: fields.email.trim(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+        },
+      });
+      if (failure) throw failure;
+      setResendMessage(
+        'Un nouveau lien a été envoyé. Consultez aussi les indésirables.',
+      );
+      resendDeadline.current = Date.now() + 60000;
+      setResendWait(60);
+    } catch (caught) {
+      setResendMessage(authErrorMessage(caught));
+      resendDeadline.current = Date.now() + 60000;
+      setResendWait(60);
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  }
   const validPassword = fields.password.length >= 8;
   const matches =
     !!fields.confirmation && fields.password === fields.confirmation;
   const pending = loading || entering || redirecting;
   return (
-    <form
-      className={`auth-form auth-form-card ${styles.form}`}
-      onSubmit={submit}
-      noValidate
-      aria-busy={pending}
-      data-handoff={entering || undefined}
-    >
-      <div className={styles.topline}>
-        <span className="auth-kicker">VOTRE ESPACE QARD</span>
-        <span className={styles.stepCount} aria-live="polite">
-          {result ? 'Terminé' : `Étape ${step + 1} sur 3`}
-        </span>
-      </div>
-      <div
-        className={styles.progress}
-        aria-label={result ? 'Inscription terminée' : `Étape ${step + 1} sur 3`}
+    <>
+      <AnimatePresence>
+        {legal && (
+          <QardDialog
+            label={
+              legal === 'terms' ? 'Conditions d’utilisation' : 'Confidentialité'
+            }
+            className="q-preview-dialog q-legal-dialog"
+            surfaceMotion
+            onClose={() => setLegal(null)}
+          >
+            <section className="q-legal-paper">
+              <button
+                className="button"
+                type="button"
+                onClick={() => setLegal(null)}
+              >
+                Retour à mon inscription
+              </button>
+              {legal === 'terms' ? <TermsContent /> : <PrivacyContent />}
+            </section>
+          </QardDialog>
+        )}
+      </AnimatePresence>
+      <form
+        className={`auth-form auth-form-card ${styles.form}`}
+        onSubmit={submit}
+        noValidate
+        aria-busy={pending}
+        data-handoff={entering || undefined}
       >
-        <ol>
-          {[0, 1, 2].map((index) => (
-            <li
-              key={index}
-              data-state={
-                stage > index ? 'done' : stage === index ? 'current' : 'next'
-              }
-            >
+        <div className={styles.topline}>
+          <span className="auth-kicker">VOTRE ESPACE QARD</span>
+          <span className={styles.stepCount} aria-live="polite">
+            {result ? 'Terminé' : `Étape ${step + 1} sur 2`}
+          </span>
+        </div>
+        <div
+          className={styles.progress}
+          aria-label={
+            result ? 'Inscription terminée' : `Étape ${step + 1} sur 2`
+          }
+        >
+          <ol>
+            {[0, 1].map((index) => (
+              <li
+                key={index}
+                data-state={
+                  stage > index ? 'done' : stage === index ? 'current' : 'next'
+                }
+              >
+                <button
+                  type="button"
+                  disabled={pending || !!result || index >= step}
+                  aria-current={stage === index ? 'step' : undefined}
+                  aria-label={`${index < step ? 'Revenir à l’étape' : 'Étape'} ${index + 1} : ${labels[index]}`}
+                  onClick={() => move(index as SignupStep)}
+                >
+                  <span className={styles.stepNumber} aria-hidden="true">
+                    {stage > index ? <Check size={12} /> : index + 1}
+                  </span>
+                  <span>
+                    {['E-mail', 'Mot de passe', 'Confirmation'][index]}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div ref={panel} className={styles.stage}>
+          <div className="auth-heading">
+            <h1 ref={heading} tabIndex={-1}>
+              {result
+                ? result === 'session'
+                  ? 'Votre compte est créé'
+                  : 'Confirmez votre e-mail'
+                : headings[step]}
+            </h1>
+            <p>
+              {result
+                ? result === 'session'
+                  ? 'Votre compte est prêt. Personnalisez votre carte, puis retrouvez votre tableau de bord.'
+                  : 'Un lien vous attend dans votre boîte mail pour activer votre compte.'
+                : descriptions[step]}
+            </p>
+          </div>
+          {result ? (
+            <output className={styles.success}>
+              <span className={styles.successMark}>
+                {result === 'session' ? <Check /> : <Mail />}
+              </span>
+              {result === 'email' && (
+                <p>
+                  Envoyé à <strong>{fields.email}</strong>. Consultez votre
+                  messagerie, y compris les courriers indésirables.
+                </p>
+              )}
+            </output>
+          ) : (
+            <div className={styles.fields}>
+              {/* Keep field values mounted for autofill; only the current field is interactive. */}
+              {names.map((name, index) => (
+                <label
+                  key={name}
+                  hidden={step !== Math.min(index, 1)}
+                  htmlFor={`signup-${name}`}
+                >
+                  {labels[index]}
+                  <span className="password-field">
+                    <input
+                      id={`signup-${name}`}
+                      name={name}
+                      type={
+                        index === 0
+                          ? 'email'
+                          : step === Math.min(index, 1) && visible
+                            ? 'text'
+                            : 'password'
+                      }
+                      autoComplete={index === 0 ? 'email' : 'new-password'}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      required
+                      disabled={pending || step !== Math.min(index, 1)}
+                      value={fields[name]}
+                      minLength={index ? 8 : undefined}
+                      placeholder={
+                        index === 0
+                          ? 'vous@exemple.fr'
+                          : index === 1
+                            ? '8 caractères minimum'
+                            : 'Répétez votre mot de passe'
+                      }
+                      aria-invalid={step === Math.min(index, 1) && !!error}
+                      aria-describedby={
+                        step === Math.min(index, 1)
+                          ? error
+                            ? 'signup-error'
+                            : index
+                              ? 'signup-hint'
+                              : undefined
+                          : undefined
+                      }
+                      onChange={(event) => {
+                        setFields((current) => ({
+                          ...current,
+                          [name]: event.target.value,
+                        }));
+                        setError('');
+                      }}
+                      onBlur={(event) => {
+                        if (
+                          event.currentTarget.value &&
+                          step === Math.min(index, 1)
+                        )
+                          setError(signupError(step, fields));
+                      }}
+                    />
+                    {index > 0 && (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => setVisible((value) => !value)}
+                        aria-label={
+                          visible
+                            ? 'Masquer le mot de passe'
+                            : 'Afficher le mot de passe'
+                        }
+                        aria-pressed={visible}
+                      >
+                        {visible ? <EyeOff /> : <Eye />}
+                      </button>
+                    )}
+                  </span>
+                </label>
+              ))}
+              <div className={styles.feedback} aria-live="polite">
+                {error ? (
+                  <p id="signup-error" role="alert" className={styles.error}>
+                    {error}
+                  </p>
+                ) : (
+                  step > 0 && (
+                    <p id="signup-hint" data-valid={validPassword && matches}>
+                      {validPassword && matches && <Check size={14} />}
+                      {matches
+                        ? 'Les mots de passe correspondent.'
+                        : '8 caractères minimum · confirmez votre mot de passe.'}
+                    </p>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className={styles.actions}>
+          {!result && step === 1 && (
+            <p className="auth-legal-note">
+              En créant votre compte, vous acceptez les{' '}
               <button
                 type="button"
-                disabled={pending || !!result || index >= step}
-                aria-current={stage === index ? 'step' : undefined}
-                aria-label={`${index < step ? 'Revenir à l’étape' : 'Étape'} ${index + 1} : ${labels[index]}`}
-                onClick={() => move(index as SignupStep)}
+                className="q-text-link"
+                onClick={() => setLegal('terms')}
               >
-                <span className={styles.stepNumber} aria-hidden="true">
-                  {stage > index ? <Check size={12} /> : index + 1}
-                </span>
-                <span>{['E-mail', 'Mot de passe', 'Confirmation'][index]}</span>
+                conditions d’utilisation
+              </button>{' '}
+              et la{' '}
+              <button
+                type="button"
+                className="q-text-link"
+                onClick={() => setLegal('privacy')}
+              >
+                politique de confidentialité
               </button>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div ref={panel} className={styles.stage}>
-        <div className="auth-heading">
-          <h1 ref={heading} tabIndex={-1}>
-            {result
-              ? result === 'session'
-                ? 'Votre compte est créé'
-                : 'Confirmez votre e-mail'
-              : headings[step]}
-          </h1>
-          <p>
-            {result
-              ? result === 'session'
-                ? 'Votre compte est prêt. Personnalisez votre carte, puis retrouvez votre tableau de bord.'
-                : 'Un lien vous attend dans votre boîte mail pour activer votre compte.'
-              : descriptions[step]}
-          </p>
-        </div>
-        {result ? (
-          <output className={styles.success}>
-            <span className={styles.successMark}>
-              {result === 'session' ? <Check /> : <Mail />}
-            </span>
-            {result === 'email' && (
-              <p>
-                Consultez votre messagerie, y compris les courriers
-                indésirables.
-              </p>
-            )}
-          </output>
-        ) : (
-          <div className={styles.fields}>
-            {/* Keep field values mounted for autofill; only the current field is interactive. */}
-            {names.map((name, index) => (
-              <label
-                key={name}
-                hidden={step !== index}
-                htmlFor={`signup-${name}`}
-              >
-                {labels[index]}
-                <span className="password-field">
-                  <input
-                    id={`signup-${name}`}
-                    name={name}
-                    type={
-                      index === 0
-                        ? 'email'
-                        : step === index && visible
-                          ? 'text'
-                          : 'password'
-                    }
-                    autoComplete={index === 0 ? 'email' : 'new-password'}
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    required
-                    disabled={pending || step !== index}
-                    value={fields[name]}
-                    minLength={index ? 8 : undefined}
-                    placeholder={
-                      index === 0
-                        ? 'vous@exemple.fr'
-                        : index === 1
-                          ? '8 caractères minimum'
-                          : 'Répétez votre mot de passe'
-                    }
-                    aria-invalid={step === index && !!error}
-                    aria-describedby={
-                      step === index
-                        ? error
-                          ? 'signup-error'
-                          : index
-                            ? 'signup-hint'
-                            : undefined
-                        : undefined
-                    }
-                    onChange={(event) => {
-                      setFields((current) => ({
-                        ...current,
-                        [name]: event.target.value,
-                      }));
-                      setError('');
-                    }}
-                    onBlur={(event) => {
-                      if (event.currentTarget.value && step === index)
-                        setError(signupError(step, fields));
-                    }}
-                  />
-                  {index > 0 && (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => setVisible((value) => !value)}
-                      aria-label={
-                        visible
-                          ? 'Masquer le mot de passe'
-                          : 'Afficher le mot de passe'
-                      }
-                      aria-pressed={visible}
-                    >
-                      {visible ? <EyeOff /> : <Eye />}
-                    </button>
-                  )}
-                </span>
-              </label>
-            ))}
-            <div className={styles.feedback} aria-live="polite">
-              {error ? (
-                <p id="signup-error" role="alert" className={styles.error}>
-                  {error}
-                </p>
-              ) : (
-                step > 0 && (
-                  <p
-                    id="signup-hint"
-                    data-valid={step === 1 ? validPassword : matches}
-                  >
-                    {(step === 1 ? validPassword : matches) && (
-                      <Check size={14} />
-                    )}
-                    {step === 1
-                      ? '8 caractères minimum'
-                      : matches
-                        ? 'Les mots de passe correspondent.'
-                        : 'Saisissez à nouveau votre mot de passe.'}
-                  </p>
-                )
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-      <div className={styles.actions}>
-        {!result && step === 2 && (
-          <p className="auth-legal-note">
-            En créant votre compte, vous acceptez les{' '}
-            <Link href="/terms">conditions d’utilisation</Link> et la{' '}
-            <Link href="/privacy">politique de confidentialité</Link>.
-          </p>
-        )}
-        {result === 'email' ? (
-          <Link href="/login" className={styles.primary}>
-            Retour à la connexion <ArrowRight />
-          </Link>
-        ) : (
-          <button
-            type={result ? 'button' : 'submit'}
-            onClick={result ? enter : undefined}
-            className={styles.primary}
-            disabled={pending}
-          >
-            <AuthButtonContent
-              pending={pending}
-              label={
-                result
-                  ? 'Personnaliser ma Qard'
-                  : step === 2
-                    ? 'Créer mon compte'
-                    : 'Continuer'
-              }
-              busyLabel={
-                redirecting
-                  ? 'Vers la connexion…'
-                  : entering
-                    ? 'Préparation de votre carte…'
-                    : step === 0
-                      ? 'Vérification…'
-                      : 'Création en cours…'
-              }
-            />
-          </button>
-        )}
-        {!result &&
-          step === 0 &&
-          process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
-            <button
-              type="button"
-              disabled={pending}
-              className={styles.google}
-              onClick={googleSignIn}
-            >
-              Continuer avec Google
-            </button>
+              .
+            </p>
           )}
-        {!result &&
-          (step === 0 ? (
-            <footer>
-              Déjà un compte ? <Link href="/login">Se connecter</Link>
-            </footer>
+          {result === 'email' ? (
+            <>
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={pending || resendWait > 0}
+                onClick={() => void resend()}
+              >
+                {resendWait
+                  ? `Renvoyer dans ${resendWait} s`
+                  : 'Renvoyer le lien'}
+              </button>
+              <output aria-live="polite">{resendMessage}</output>
+              <button
+                type="button"
+                className={styles.back}
+                disabled={pending}
+                onClick={() => {
+                  setResult(null);
+                  setStep(0);
+                  setError('');
+                }}
+              >
+                Utiliser une autre adresse
+              </button>
+              <Link href="/login">Retour à la connexion</Link>
+            </>
           ) : (
             <button
-              type="button"
+              type={result ? 'button' : 'submit'}
+              onClick={result ? enter : undefined}
+              className={styles.primary}
               disabled={pending}
-              className={styles.back}
-              onClick={() => move((step - 1) as SignupStep)}
             >
-              <ArrowLeft size={18} /> Retour
+              <AuthButtonContent
+                pending={pending}
+                label={
+                  result
+                    ? 'Personnaliser ma Qard'
+                    : step === 1
+                      ? 'Créer mon compte'
+                      : 'Continuer'
+                }
+                busyLabel={
+                  redirecting
+                    ? 'Vers la connexion…'
+                    : entering
+                      ? 'Préparation de votre carte…'
+                      : step === 0
+                        ? 'Vérification…'
+                        : 'Création en cours…'
+                }
+              />
             </button>
-          ))}
-      </div>
-    </form>
+          )}
+          {!result &&
+            step === 0 &&
+            process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
+              <button
+                type="button"
+                disabled={pending}
+                className={styles.google}
+                onClick={googleSignIn}
+              >
+                Continuer avec Google
+              </button>
+            )}
+          {!result &&
+            (step === 0 ? (
+              <footer>
+                Déjà un compte ? <Link href="/login">Se connecter</Link>
+              </footer>
+            ) : (
+              <button
+                type="button"
+                disabled={pending}
+                className={styles.back}
+                onClick={() => move((step - 1) as SignupStep)}
+              >
+                <ArrowLeft size={18} /> Retour
+              </button>
+            ))}
+        </div>
+      </form>
+    </>
   );
 }

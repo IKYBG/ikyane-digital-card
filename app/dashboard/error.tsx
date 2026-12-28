@@ -8,10 +8,10 @@ export default function DashboardError({
   return (
     <div className="dashboard-error">
       <b>Qard</b>
-      <h1>Impossible de charger ton espace.</h1>
+      <h1>Impossible de charger votre espace.</h1>
       <p>
-        La connexion a été interrompue. Vos données sont conservées ; réessayez
-        dans quelques instants.
+        Ce contenu n’a pas pu être chargé. Réessayez dans quelques instants.
+        Vous pouvez aussi rejoindre une autre rubrique.
       </p>
       <button className="button" onClick={reset}>
         Réessayer

@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, useId, useEffect } from 'react';
 import { HeightMotion } from './HeightMotion';
+import { Collapse } from './Collapse';
 import * as motion from 'motion/react-m';
 import { LazyMotion, domMax, useReducedMotion } from 'motion/react';
 import { qardMotion } from '@/lib/qard/motion';
@@ -19,18 +20,28 @@ import { appearanceSchema } from '@/lib/qard/validation';
 import type { Appearance, QardData } from '@/types/database';
 import type { CardPreviewController } from '@/components/qard/QardPreview';
 
+const appearanceDrafts = new Map<string, Appearance>();
 const styleSections = ['motif', 'theme'] as const;
 
 export function AppearanceEditor({ data }: { data: QardData }) {
   const router = useRouter();
   const reduced = useReducedMotion();
-  const [appearance, setAppearance] = useState(data.appearance);
-  const [status, setStatus] = useState('');
+  const [appearance, setAppearance] = useState(
+    () => appearanceDrafts.get(data.profile.id) ?? data.appearance,
+  );
+  const [status, setStatus] = useState(() =>
+    appearanceDrafts.has(data.profile.id)
+      ? 'Aperçu non enregistré'
+      : 'Choisissez un style pour l’essayer',
+  );
+  const [savedAppearance, setSavedAppearance] = useState(data.appearance);
+  const saving = useRef(false);
+  const dirty = JSON.stringify(appearance) !== JSON.stringify(savedAppearance);
   const [section, setSection] = useState<'theme' | 'motif'>('motif');
   const isMobile = useCompactViewport();
   const [allMotifs, setAllMotifs] = useState(false);
   const uid = useId();
-  const appearanceRef = useRef(data.appearance);
+  const appearanceRef = useRef(appearance);
   const cardController = useRef<CardPreviewController>(null);
   const choiceSequence = useRef(0);
   useEffect(
@@ -40,17 +51,37 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     [],
   );
   async function choose(next: Appearance) {
+    if (saving.current) return;
     appearanceRef.current = next;
+    appearanceDrafts.set(data.profile.id, next);
     const choice = ++choiceSequence.current;
     await cardController.current?.showFront();
     if (choice !== choiceSequence.current) return;
-    await save(next);
+    setAppearance(next);
+    setStatus('Aperçu non enregistré');
   }
+  function discard() {
+    if (saving.current) return;
+    ++choiceSequence.current;
+    appearanceDrafts.delete(data.profile.id);
+    appearanceRef.current = savedAppearance;
+    setAppearance(savedAppearance);
+    setStatus('Style enregistré rétabli');
+  }
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (dirty) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   const saveSequence = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const preview = useMemo(() => ({ ...data, appearance }), [data, appearance]);
   const theme = cardTheme(appearance);
   async function save(next: Appearance) {
+    if (saving.current) return;
+    saving.current = true;
     appearanceRef.current = next;
     setAppearance(next);
     setStatus('Enregistrement…');
@@ -62,6 +93,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     void updated_at;
     const parsed = appearanceSchema.safeParse(payload);
     if (!parsed.success) {
+      saving.current = false;
       setStatus('Erreur : réglage invalide');
       return;
     }
@@ -80,6 +112,14 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           .eq('profile_id', data.profile.id)
           .select()
           .single();
+        if (!error && saved) {
+          if (
+            JSON.stringify(appearanceDrafts.get(data.profile.id)) ===
+            JSON.stringify(next)
+          )
+            appearanceDrafts.delete(data.profile.id);
+          router.refresh();
+        }
         if (
           sequence !== saveSequence.current ||
           choiceAtSave !== choiceSequence.current
@@ -95,8 +135,8 @@ export function AppearanceEditor({ data }: { data: QardData }) {
         }
         appearanceRef.current = saved as Appearance;
         setAppearance(saved as Appearance);
+        setSavedAppearance(saved as Appearance);
         setStatus('Enregistré');
-        router.refresh();
       })
       .catch(() => {
         if (
@@ -106,6 +146,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
           setStatus('Erreur d’enregistrement. Réessayez.');
       });
     await saveQueue.current;
+    saving.current = false;
   }
 
   return (
@@ -135,14 +176,29 @@ export function AppearanceEditor({ data }: { data: QardData }) {
             >
               {status}
             </output>
-            {status.startsWith('Erreur') && (
-              <button
-                type="button"
-                onClick={() => void save(appearanceRef.current)}
-              >
-                Réessayer
-              </button>
-            )}
+            <Collapse open={dirty}>
+              <div className="q-style-save-actions">
+                <button
+                  type="button"
+                  className="button"
+                  disabled={status === 'Enregistrement…'}
+                  onClick={() => void save(appearanceRef.current)}
+                >
+                  {status === 'Enregistrement…'
+                    ? 'Enregistrement…'
+                    : status.startsWith('Erreur')
+                      ? 'Réessayer'
+                      : 'Appliquer ce style'}
+                </button>
+                <button
+                  type="button"
+                  disabled={status === 'Enregistrement…'}
+                  onClick={discard}
+                >
+                  Annuler l’essai
+                </button>
+              </div>
+            </Collapse>
           </header>
           <LazyMotion features={domMax}>
             <div
@@ -216,6 +272,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                         key={id}
                         type="button"
                         className="qstyle-choice"
+                        disabled={status === 'Enregistrement…'}
                         aria-pressed={theme === id}
                         onClick={() =>
                           void choose({
@@ -297,6 +354,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                         type="button"
                         key={motif.id}
                         className="qstyle-choice"
+                        disabled={status === 'Enregistrement…'}
                         aria-pressed={
                           ornamentId(appearance.ornament) === motif.id
                         }

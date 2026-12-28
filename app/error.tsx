@@ -6,9 +6,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
       <QardLogo linked={false} />
       <span>Erreur</span>
       <h1>Qard a rencontré un obstacle.</h1>
-      <p>
-        Réessaie dans un instant. Tes données déjà enregistrées sont intactes.
-      </p>
+      <p>Ce contenu n’a pas pu être chargé. Réessayez dans un instant.</p>
       <button className="button" onClick={reset}>
         Réessayer
       </button>

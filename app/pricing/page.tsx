@@ -33,7 +33,7 @@ const plans = [
   {
     name: 'Pro',
     price: '4,99 €',
-    eyebrow: 'Pour marquer les esprits',
+    eyebrow: 'Pro · à venir',
     description:
       'Pour celles et ceux qui veulent une carte à leur image et savoir ce qui intéresse leurs contacts.',
     features: [
@@ -61,7 +61,7 @@ export default function PricingPage() {
         <span>
           <Sparkles size={13} /> Simple, même dans le prix
         </span>
-        <h1>Partagez vos coordonnées une fois. Plus jamais dix fois.</h1>
+        <h1>Une Qard pour chaque rencontre.</h1>
         <p>
           Votre Qard regroupe ce que les autres cherchent vraiment : comment
           vous appeler, vous écrire et vous retrouver. Vous la mettez à jour,
@@ -96,7 +96,7 @@ export default function PricingPage() {
             </div>
             <p>{plan.description}</p>
             <small>
-              {plan.pro ? 'Ce que Pro vous apportera' : 'Inclus gratuitement'}
+              {plan.pro ? 'Fonctionnalités prévues' : 'Inclus gratuitement'}
             </small>
             <ul>
               {plan.features.map((feature) => (
@@ -139,8 +139,8 @@ export default function PricingPage() {
         </article>
       </section>
       <p className="pricing-note">
-        <Clock3 size={14} /> Commencez maintenant, choisissez Pro uniquement
-        quand il vous apportera quelque chose.
+        <Clock3 size={14} /> Le plan Gratuit est disponible. L’abonnement Pro
+        n’est pas encore ouvert.
       </p>
       <footer className="marketing-footer qard-container">
         <QardLogo />

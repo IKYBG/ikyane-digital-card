@@ -66,7 +66,7 @@ export function Landing() {
             Qard<span aria-hidden="true">*</span>
           </h1>
           <p>
-            Quelques secondes pour se rencontrer.
+            Vos coordonnées et réseaux sur une seule carte.
             <br />
             Un scan pour se retrouver.
           </p>

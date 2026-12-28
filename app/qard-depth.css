@@ -284,3 +284,159 @@ html:has(.q-preview-dialog[open]) .dashboard-shell *::after {
     transform: none;
   }
 }
+
+/* Shared flow mechanics: retained content during collapse, no disappearing rows. */
+.q-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 280ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s 280ms;
+}
+.q-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.q-collapse > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.profile-chapter-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.q-style-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.q-style-save-actions > button {
+  min-height: 44px;
+}
+.q-style-save-actions > button:not(.button) {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.dashboard-shell .qstyle-studio-head {
+  flex-wrap: wrap;
+}
+.q-share-fallback {
+  width: 100%;
+  padding: 18px;
+  border-radius: 22px;
+  background: #f5f5f3;
+  color: #303030;
+  display: grid;
+  gap: 12px;
+}
+.q-share-fallback label {
+  display: grid;
+  gap: 8px;
+}
+.q-share-fallback input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #d5d5d3;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 16px;
+}
+.q-share-fallback button {
+  min-height: 44px;
+}
+.q-legal-dialog {
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 20px;
+  overflow-y: auto;
+  background: #f6f6f4;
+  color: #303030;
+  border-radius: 28px;
+}
+.q-legal-dialog .legal-copy {
+  max-width: none;
+  margin: 0;
+  padding: 24px 4px;
+}
+.q-legal-dialog .legal-copy h1 {
+  font-size: clamp(24px, 5vw, 36px);
+}
+.q-text-link {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.q-onboarding-summary {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #ffffff26;
+  border-radius: 20px;
+  text-align: left;
+}
+.q-onboarding-summary p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pricing-page .pricing-hero h1 {
+  font-size: clamp(32px, 5vw, 56px);
+  letter-spacing: -0.035em;
+}
+.pricing-page .pricing-grid article {
+  border-radius: 28px;
+  box-shadow:
+    0 10px 28px #0000000c,
+    0 2px 6px #00000006;
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-collapse {
+    transition: none;
+  }
+}
+
+.q-context-return {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 16px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #ffffff50;
+  border-radius: 99px;
+  background: #f5f5f3;
+  color: #303030;
+  box-shadow: 0 4px 16px #00000014;
+}
+
+.q-legal-dialog[data-surface-motion] > .q-dialog-content {
+  width: min(680px, calc(100vw - 24px));
+  background: #f6f6f4;
+  color: #303030;
+}
+.q-legal-paper {
+  padding: 22px;
+}
+.q-legal-paper > button {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.q-legal-paper .legal-copy p {
+  color: #555;
+}

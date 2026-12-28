@@ -33,7 +33,8 @@ export const metadata: Metadata = {
     default: 'Qard — Une nouvelle façon de se présenter',
     template: '%s | Qard',
   },
-  description: 'Crée ta carte de contact numérique et partage-la en un scan.',
+  description:
+    'Créez votre carte de contact numérique et partagez-la en un scan.',
 };
 
 export default function RootLayout({

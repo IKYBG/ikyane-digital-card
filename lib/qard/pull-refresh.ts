@@ -1,4 +1,4 @@
-export const PULL_THRESHOLD = 72;
+export const PULL_THRESHOLD = 56;
 export const pullDistance = (distance: number) =>
   Math.min(96, Math.max(0, distance) * 0.48);
 
@@ -32,7 +32,7 @@ export function bindPullRefresh({
       !(target instanceof Element) ||
       document.querySelector('dialog[open]') ||
       target.closest(
-        'a,button,input,textarea,select,form,[contenteditable="true"],[data-no-pull-refresh],[data-turning="true"]',
+        'input,textarea,select,[role="slider"],[contenteditable="true"],[data-no-pull-refresh],[data-turning="true"]',
       )
     )
       return;

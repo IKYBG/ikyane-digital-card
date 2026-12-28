@@ -1,4 +1,6 @@
 'use client';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { ShareFallback } from './ShareFallback';
 import { LivingWave } from '@/components/qard/LivingWave';
 import { useRef, useState } from 'react';
 import Image from 'next/image';
@@ -13,23 +15,28 @@ import {
   LogOut,
   QrCode,
   Settings,
+  RefreshCw,
 } from 'lucide-react';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { getPublicProfileUrl } from '@/lib/qard/url';
 import type { QardData } from '@/types/database';
 export function DashboardMenu({ data }: { data: QardData }) {
   const { profile } = data;
-  const [copied, setCopied] = useState(false);
+  const [feedback, flash] = useFeedback();
+  const copied = feedback === 'Lien copié';
+  const [copyFailed, setCopyFailed] = useState(false);
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const leaving = useRef(false);
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(getPublicProfileUrl(profile.slug));
-      setCopied(true);
+      flash('Lien copié');
+      setCopyFailed(false);
       setError('');
     } catch {
-      setError('La copie est indisponible. Réessayez depuis votre navigateur.');
+      setCopyFailed(true);
+      setError('Sélectionnez votre lien ci-dessous pour le copier.');
     }
   }
   async function signOut() {
@@ -90,11 +97,11 @@ export function DashboardMenu({ data }: { data: QardData }) {
           </Link>
           <QardPreviewDialog
             data={data}
-            label="Voir ma Qard"
+            label="Aperçu"
             triggerClassName="q-menu-preview"
           >
             <Eye size={25} />
-            <span>Voir ma Qard</span>
+            <span>Aperçu</span>
             <ArrowRight size={22} />
           </QardPreviewDialog>
           <button type="button" onClick={() => void copyLink()}>
@@ -109,7 +116,18 @@ export function DashboardMenu({ data }: { data: QardData }) {
             <span>Paramètres</span>
             <ArrowRight size={22} />
           </Link>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('qard:refresh'))}
+          >
+            <RefreshCw size={25} />
+            <span>Actualiser</span>
+            <ArrowRight size={22} />
+          </button>
         </nav>
+        {copyFailed && (
+          <ShareFallback url={getPublicProfileUrl(profile.slug)} />
+        )}
         <button
           className="q-menu-signout"
           type="button"

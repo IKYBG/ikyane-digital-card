@@ -27,7 +27,7 @@ afterEach(() => {
 });
 const rect = { left: 0, top: 0, width: 300, height: 500 } as DOMRect;
 
-function setup(fine: boolean, reduced = false) {
+function TiltHarness(fine: boolean, reduced = false) {
   const media = {
     matches: fine,
     addEventListener: vi.fn(),
@@ -43,7 +43,7 @@ function setup(fine: boolean, reduced = false) {
   return { tilt, media, cleanup };
 }
 it('keeps touch scrolling flat, including after releasing the gesture', () => {
-  const { tilt, cleanup } = setup(false);
+  const { tilt, cleanup } = TiltHarness(false);
   tilt.follow(270, 420, rect, true);
   tilt.reset();
   expect(tilt.style.rotateX.get()).toBe(0);
@@ -52,7 +52,7 @@ it('keeps touch scrolling flat, including after releasing the gesture', () => {
   cleanup();
 });
 it('retains mouse hover but returns to a flat resting position', () => {
-  const { tilt, media, cleanup } = setup(true);
+  const { tilt, media, cleanup } = TiltHarness(true);
   tilt.follow(270, 420, rect, false);
   expect(tilt.style.rotateX.get()).not.toBe(0);
   tilt.reset();
@@ -63,7 +63,7 @@ it('retains mouse hover but returns to a flat resting position', () => {
   expect(media.removeEventListener).toHaveBeenCalled();
 });
 it('honours reduced motion even with a mouse', () => {
-  const { tilt, cleanup } = setup(true, true);
+  const { tilt, cleanup } = TiltHarness(true, true);
   tilt.follow(270, 420, rect, false);
   expect(tilt.style.rotateX.get()).toBe(0);
   expect(tilt.style.scale.get()).toBe(1);

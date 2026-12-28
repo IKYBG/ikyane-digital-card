@@ -26,11 +26,11 @@ export const slugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(3, 'Choisis au moins 3 caractères.')
-  .max(30, 'Utilise au maximum 30 caractères.')
+  .min(3, 'Choisissez au moins 3 caractères.')
+  .max(30, 'Utilisez au maximum 30 caractères.')
   .regex(
     /^[a-z0-9][a-z0-9_-]*$/,
-    'Utilise uniquement des lettres minuscules, chiffres, tirets ou underscores.',
+    'Utilisez uniquement des lettres minuscules, chiffres, tirets ou underscores.',
   )
   .refine((value) => !reservedSlugs.has(value), 'Cet identifiant est réservé.');
 
@@ -44,10 +44,12 @@ const optionalText = (max: number) =>
 const optionalUrl = z
   .union([
     z.literal(''),
-    z.url('Entre une URL complète, par exemple https://…').refine((value) => {
-      const protocol = new URL(value).protocol;
-      return protocol === 'https:' || protocol === 'http:';
-    }, 'Utilise une adresse http:// ou https://.'),
+    z
+      .url('Saisissez une URL complète, par exemple https://…')
+      .refine((value) => {
+        const protocol = new URL(value).protocol;
+        return protocol === 'https:' || protocol === 'http:';
+      }, 'Utilisez une adresse http:// ou https://.'),
   ])
   .optional();
 
@@ -60,7 +62,9 @@ export const profileSchema = z.object({
   company: optionalText(100),
   job_title: optionalText(100),
   location: optionalText(100),
-  email_public: z.union([z.literal(''), z.email('Email invalide.')]).optional(),
+  email_public: z
+    .union([z.literal(''), z.email('E-mail invalide.')])
+    .optional(),
   phone_public: optionalText(30).refine(
     (value) => !value || Boolean(normalizePhone(value)),
     'Ajoutez l’indicatif du pays, par exemple +33…',

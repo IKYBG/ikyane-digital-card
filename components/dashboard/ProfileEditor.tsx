@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { ProfileChapters } from './ProfileChapters';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { SurfaceLight } from '@/components/qard/SurfaceLight';
@@ -22,18 +21,13 @@ import {
   GraduationCap,
   Pencil,
   Check,
-  ChevronRight,
-  Eye,
-  EyeOff,
   Globe2,
   Save,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { BannerScene } from '@/components/qard/BannerScene';
 import { createClient } from '@/lib/supabase/client';
 import { profileSchema } from '@/lib/qard/validation';
 import type { QardData } from '@/types/database';
-import { publicContacts } from '@/lib/qard/contacts';
 import { MediaUploader } from './MediaUploader';
 import { z } from 'zod';
 
@@ -51,6 +45,8 @@ const QardPreview = dynamic(
 );
 
 type Values = z.infer<typeof profileSchema>;
+// Per-profile, in-memory drafts survive navigation without persisting personal data on disk.
+const profileDrafts = new Map<string, Values>();
 function subscribeToMobileViewport(onChange: () => void) {
   const query = window.matchMedia('(max-width: 1000px)');
   query.addEventListener('change', onChange);
@@ -68,23 +64,21 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const router = useRouter();
   const [status, setStatus] = useState<
     'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'invalid'
-  >('idle');
+  >(() => (profileDrafts.has(data.profile.id) ? 'error' : 'idle'));
   const links = data.links;
   const isMobile = useSyncExternalStore(
     subscribeToMobileViewport,
     getMobileViewport,
     () => true,
   );
-  const [previewPreference, setPreviewPreference] = useState<boolean | null>(
-    null,
-  );
-  const previewVisible = previewPreference ?? !isMobile;
+  const previewVisible = !isMobile;
   const hasEdited = useRef(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const saveRevision = useRef(0);
   const lastQueuedProfile = useRef('');
   const {
     register,
+    reset,
     control,
     getValues,
     setValue,
@@ -114,6 +108,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
       website: data.profile.website ?? '',
       published: data.profile.published,
       show_branding: data.profile.show_branding,
+      ...profileDrafts.get(data.profile.id),
     },
   });
   // `watch()` returns a new object during unrelated renders. That was restarting
@@ -122,9 +117,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const values = useWatch({ control }) as Values;
   const deferredValues = useDeferredValue(values);
   const deferredLinks = useDeferredValue(links);
-  const hasConfiguredQard = publicContacts(data.profile, data.links).length > 0;
   const persistProfileValues = useCallback(
     async (nextValues: Values) => {
+      profileDrafts.set(data.profile.id, nextValues);
       const parsed = profileSchema
         .omit({ email_public: true, phone_public: true, website: true })
         .safeParse(nextValues);
@@ -160,7 +155,14 @@ export function ProfileEditor({ data }: { data: QardData }) {
           const bioWasSaved =
             payload.bio === undefined || saved?.bio === payload.bio;
           const failed = Boolean(error || !saved || !bioWasSaved);
-          if (!failed) router.refresh();
+          if (!failed) {
+            if (
+              JSON.stringify(profileDrafts.get(data.profile.id)) ===
+              JSON.stringify(nextValues)
+            )
+              profileDrafts.delete(data.profile.id);
+            router.refresh();
+          }
           if (failed && lastQueuedProfile.current === signature)
             lastQueuedProfile.current = '';
           if (revision === saveRevision.current)
@@ -177,11 +179,20 @@ export function ProfileEditor({ data }: { data: QardData }) {
   );
   useEffect(() => {
     if (!hasEdited.current) return;
+    profileDrafts.set(data.profile.id, values);
     const timer = window.setTimeout(() => {
       void persistProfileValues(values);
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [values, persistProfileValues, isDirty]);
+  }, [values, persistProfileValues, isDirty, data.profile.id]);
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!profileDrafts.has(data.profile.id)) return;
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [data.profile.id]);
   const preview = useMemo<QardData>(
     () => ({
       ...data,
@@ -223,7 +234,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
 
     if (profileError || !savedProfile) {
       setValue(previousValue);
-      setStatus('error');
+      setStatus(profileDrafts.has(data.profile.id) ? 'error' : 'idle');
       throw new Error('L’image n’a pas pu être enregistrée. Réessayez.');
     }
 
@@ -233,7 +244,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
         .update({ show_banner: true })
         .eq('profile_id', data.profile.id);
       if (appearanceError) {
-        setStatus('error');
+        setStatus(profileDrafts.has(data.profile.id) ? 'error' : 'idle');
         throw new Error(
           'La bannière est enregistrée mais ne peut pas être affichée.',
         );
@@ -242,11 +253,13 @@ export function ProfileEditor({ data }: { data: QardData }) {
     }
 
     setStatus(
-      profileSchema
-        .omit({ email_public: true, phone_public: true, website: true })
-        .safeParse(getValues()).success
-        ? 'saved'
-        : 'invalid',
+      profileDrafts.has(data.profile.id)
+        ? 'error'
+        : profileSchema
+              .omit({ email_public: true, phone_public: true, website: true })
+              .safeParse(getValues()).success
+          ? 'saved'
+          : 'invalid',
     );
     router.refresh();
   }
@@ -254,26 +267,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
   return (
     <div className="q-editor-layout">
       <section className="q-editor-column">
-        <div
-          className={`mobile-card-controls${hasConfiguredQard ? ' configured' : ''}`}
-        >
-          {!hasConfiguredQard && (
-            <Link
-              href="/dashboard/links"
-              className="button mobile-configure-button"
-            >
-              <SlidersHorizontal size={17} /> Ajouter mes contacts
-            </Link>
-          )}
-          <button
-            type="button"
-            className="mobile-preview-visibility"
-            onClick={() => setPreviewPreference(!previewVisible)}
-          >
-            {previewVisible ? <EyeOff size={16} /> : <Eye size={16} />}
-            {previewVisible ? 'Masquer l’aperçu' : 'Afficher l’aperçu'}
-          </button>
-        </div>
         <form
           className="editor-form q-identity-form"
           onSubmit={(e) => e.preventDefault()}
@@ -311,13 +304,36 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 'À corriger · saisie conservée'
               ) : status === 'error' ? (
                 <>
-                  Erreur d’enregistrement
-                  <button
-                    type="button"
-                    onClick={() => void persistProfileValues(getValues())}
-                  >
-                    Réessayer
-                  </button>
+                  <span>Non enregistré · brouillon conservé</span>
+                  <div className="q-draft-actions">
+                    <button
+                      type="button"
+                      onClick={() => void persistProfileValues(getValues())}
+                    >
+                      Réessayer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        profileDrafts.delete(data.profile.id);
+                        hasEdited.current = false;
+                        lastQueuedProfile.current = '';
+                        reset({
+                          ...getValues(),
+                          ...Object.fromEntries(
+                            Object.keys(getValues()).map((key) => [
+                              key,
+                              data.profile[key as keyof typeof data.profile] ??
+                                '',
+                            ]),
+                          ),
+                        } as Values);
+                        setStatus('idle');
+                      }}
+                    >
+                      Abandonner le brouillon
+                    </button>
+                  </div>
                 </>
               ) : (
                 'Enregistré'
@@ -331,7 +347,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
             <div className="q-edit-card">
               <QardPreviewDialog
                 data={preview}
-                label="Ouvrir l’aperçu de ma Qard"
+                label="Aperçu"
                 triggerClassName="q-edit-card-preview-trigger"
               />
               <SurfaceLight />
@@ -527,18 +543,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   )}
                 </label>
               </>
-              <>
-                <div className="identity-contact-guide">
-                  <h3>Vos contacts, au même endroit</h3>
-                  <p>
-                    Ajoutez, modifiez ou masquez vos coordonnées et réseaux dans
-                    Liens. Ils apparaissent directement sur votre carte.
-                  </p>
-                  <Link href="/dashboard/links" className="button">
-                    Gérer mes contacts <ChevronRight size={17} />
-                  </Link>
-                </div>
-              </>
             </ProfileChapters>
             <details className="editor-section profile-form-section publication-section">
               <summary>
@@ -584,9 +588,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </section>
         </form>
       </section>
-      <aside
-        className={`editor-preview editor-live-card${previewVisible ? ' mobile-preview-open' : ''}`}
-      >
+      <aside className="editor-preview editor-live-card">
         <BannerScene
           banner={preview.profile.banner_url}
           className="phone-frame q-editor-card-scene"

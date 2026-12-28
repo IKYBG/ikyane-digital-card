@@ -73,6 +73,7 @@ export function ContactRow({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className="sortable-link contact-line"
       data-dragging={isDragging || undefined}
+      data-no-pull-refresh={organizing || undefined}
     >
       <div className="contact-line-main">
         <span className="contact-line-platform" aria-hidden="true">

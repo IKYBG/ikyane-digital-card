@@ -142,74 +142,33 @@ describe('workspace loading handoff', () => {
   });
 });
 
-describe('sidebar slide direction', () => {
-  it('waits for the actual destination rather than consuming the slide on old content', () => {
-    const s = setup(false, '/dashboard');
-    s.ready('/dashboard');
-    s.paint();
-    expect(s.content.animate).not.toHaveBeenCalled();
-    s.ready();
-    s.paint();
-    expect(s.content.animate).toHaveBeenCalledOnce();
-    s.ready();
-    s.paint();
-    expect(s.content.animate).toHaveBeenCalledOnce();
-    expect(
-      s.content.animate.mock.results[0].value.cancel,
-    ).not.toHaveBeenCalled();
-    s.cleanup();
-  });
-  it('reports the resolved page route from the page marker', () => {
+describe('stable dock navigation', () => {
+  it.each(['/dashboard', '/dashboard/editor', '/dashboard/settings'])(
+    'never slides Style when arriving from %s, including through Suspense',
+    (previous) => {
+      const s = setup(false, previous);
+      const loaded = s.load();
+      s.paint();
+      loaded();
+      s.paint();
+      const again = s.load();
+      again();
+      s.ready();
+      s.paint();
+      expect(s.content.animate).not.toHaveBeenCalled();
+      expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
+        'aria-busy',
+        'false',
+      );
+      s.cleanup();
+    },
+  );
+  it('reports the resolved page route', () => {
     const report = vi.fn();
     hooks.report = report;
     WorkspaceReady({ route: '/dashboard/appearance' });
     hooks.effect!();
     expect(report).toHaveBeenCalledWith('/dashboard/appearance');
-  });
-  it.each([
-    ['/dashboard/editor', 'translate3d(24px, 0, 0)'],
-    ['/dashboard/settings', 'translate3d(-24px, 0, 0)'],
-  ])(
-    'slides from the correct side when arriving from %s',
-    (previous, transform) => {
-      const s = setup(false, previous);
-      // The direction must survive a loading boundary before the page is ready.
-      const loaded = s.load();
-      s.paint();
-      expect(s.content.animate).not.toHaveBeenCalled();
-      loaded();
-      s.paint();
-      expect(s.content.animate).toHaveBeenLastCalledWith(
-        [{ transform }, { transform: 'translate3d(0, 0, 0)' }],
-        expect.objectContaining({
-          duration: 460,
-          easing: 'cubic-bezier(.22, .75, .2, 1)',
-        }),
-      );
-      // A same-page refresh should not repeat the previous navigation direction.
-      const refreshed = s.load();
-      refreshed();
-      s.paint();
-      expect(s.content.animate).toHaveBeenCalledTimes(1);
-      s.cleanup();
-    },
-  );
-  it('coalesces repeated loading commits before paint without an rAF or a second slide', () => {
-    const s = setup(false, '/dashboard');
-    const loaded = s.load();
-    loaded();
-    const loadedAgain = s.load();
-    loadedAgain();
-    s.paint();
-    expect(s.content.animate).toHaveBeenCalledOnce();
-    expect(requestAnimationFrame).not.toHaveBeenCalled();
-    s.cleanup();
-  });
-  it('respects reduced motion for a sidebar navigation too', () => {
-    const s = setup(true, '/dashboard/editor');
-    s.paint();
-    expect(s.content.animate).not.toHaveBeenCalled();
-    s.cleanup();
   });
 });
 
@@ -229,13 +188,13 @@ describe('first dashboard arrival', () => {
         [
           {
             opacity: 0,
-            transform: `translate3d(0, ${index === 0 ? 8 : 18}px, 0)`,
+            transform: `translate3d(0, ${6}px, 0)`,
           },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
         {
-          duration: index === 0 ? 700 : 860,
-          delay: index * 120,
+          duration: 280,
+          delay: index * 30,
           easing: 'cubic-bezier(.22, .65, .25, 1)',
           fill: 'backwards',
         },

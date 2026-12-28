@@ -23,6 +23,8 @@ vi.mock('react', async (original) => ({
       },
     ];
   },
+  useEffect: () => {},
+  useCallback: (fn: unknown) => fn,
   useRef: (initial: unknown) => (h.refs[h.r++] ??= { current: initial }),
 }));
 import { DashboardMenu } from './DashboardMenu';
@@ -79,7 +81,7 @@ it('announces a clipboard failure without claiming success', async () => {
   await settle();
   expect(
     nodes(render()).find((n) => n.props.role === 'alert')!.props.children,
-  ).toContain('copie est indisponible');
+  ).toContain('Sélectionnez votre lien');
   expect(
     nodes(render()).find((n) => n.props['aria-live'] === 'polite')!.props
       .children,

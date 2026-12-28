@@ -45,7 +45,6 @@ export default async function AnalyticsPage({
       .reduce((total, item) => total + Number(item.event_count), 0);
   const views = count('profile_view');
   const clicks = count('link_click');
-  const downloads = count('contact_download');
   const qrDownloads = count('qr_download');
   const days = Array.from({ length: period }, (_, index) => {
     const date = new Date(since.getTime() + (index + 1) * 86400000);
@@ -116,11 +115,6 @@ export default async function AnalyticsPage({
         </article>
         <article>
           <Download />
-          <span>Contacts enregistrés</span>
-          <strong>{downloads}</strong>
-        </article>
-        <article>
-          <Download />
           <span>QR téléchargés</span>
           <strong>{qrDownloads}</strong>
         </article>
@@ -131,9 +125,8 @@ export default async function AnalyticsPage({
         </article>
       </div>
       <p className="analytics-definition">
-        Contacts enregistrés : téléchargements de la fiche de contact. Taux de
-        clic : nombre de clics ÷ nombre de vues ; une visite peut produire
-        plusieurs clics.
+        Taux de clic : nombre de clics ÷ nombre de vues ; une visite peut
+        produire plusieurs clics.
       </p>
       <section className="panel chart-panel">
         <div className="panel-title">

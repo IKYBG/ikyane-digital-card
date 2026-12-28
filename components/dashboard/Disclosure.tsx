@@ -1,7 +1,7 @@
 'use client';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { HeightMotion } from './HeightMotion';
+import { Collapse } from './Collapse';
 export function Disclosure({
   title,
   description,
@@ -32,11 +32,9 @@ export function Disclosure({
         </span>
         <ChevronDown size={18} />
       </button>
-      <HeightMotion>
-        <div id={id} hidden={!open}>
-          {children}
-        </div>
-      </HeightMotion>
+      <Collapse id={id} open={open}>
+        {children}
+      </Collapse>
     </section>
   );
 }

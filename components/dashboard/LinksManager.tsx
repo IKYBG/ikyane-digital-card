@@ -1,6 +1,6 @@
 'use client';
 import { LivingWave } from '@/components/qard/LivingWave';
-import { HeightMotion } from './HeightMotion';
+import { Collapse } from './Collapse';
 import {
   managedContacts,
   publicContacts,
@@ -93,7 +93,6 @@ export function LinksManager({
   } | null>(null);
   const reduced = useReducedMotion();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [platformsExpanded, setPlatformsExpanded] = useState(false);
   const [allLinks, setAllLinks] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState('');
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -501,10 +500,14 @@ export function LinksManager({
   }, []);
   const data = { profile: legacyProfile, appearance, links };
   const visibleCount = publicContacts(legacyProfile, links).length;
+  const hiddenCount = links.filter((link) => !link.enabled).length;
+  const invalidCount = links.filter(
+    (link) => link.enabled && !isSafePublicUrl(link.platform, link.url),
+  ).length;
   const displayed = overviewLinks(
     links,
     organizing ? null : highlightedId,
-    allLinks || organizing,
+    true,
   );
   const searchResults = findEditorPlatforms(catalogQuery);
   const suggestions = catalogQuery.trim()
@@ -557,8 +560,11 @@ export function LinksManager({
           <h1>Mes liens</h1>
           <p aria-live="polite">
             <i aria-hidden="true" />
-            {visibleCount} {visibleCount === 1 ? 'lien' : 'liens'} sur votre
-            Qard
+            {visibleCount}{' '}
+            {visibleCount === 1 ? 'lien visible' : 'liens visibles'}
+            {hiddenCount > 0 &&
+              ` · ${hiddenCount} masqué${hiddenCount > 1 ? 's' : ''}`}
+            {invalidCount > 0 && ` · ${invalidCount} à corriger`}
           </p>
         </header>
         <button
@@ -635,40 +641,33 @@ export function LinksManager({
                 items={links.map((item) => item.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <HeightMotion>
-                  <div className="links-ledger">
-                    {displayed.map((link) => (
-                      <motion.div
-                        key={link.id}
-                        layout={organizing ? false : 'position'}
-                        initial={organizing ? false : { opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          duration: reduced ? 0 : 0.28,
-                          ease: qardMotion.ease,
+                <div className="links-ledger">
+                  {displayed.map((link, index) => (
+                    <Collapse
+                      key={link.id}
+                      open={allLinks || organizing || index < 4}
+                      unclip={organizing}
+                    >
+                      <ContactRow
+                        link={link}
+                        onDelete={remove}
+                        onToggle={toggle}
+                        onEdit={edit}
+                        onCancelDelete={() => setPendingDeleteId(null)}
+                        confirmingDelete={pendingDeleteId === link.id}
+                        organizing={organizing}
+                        expanded={expandedContactId === link.id}
+                        isNew={highlightedId === link.id}
+                        onExpand={() => {
+                          setExpandedContactId((current) =>
+                            current === link.id ? null : link.id,
+                          );
+                          setPendingDeleteId(null);
                         }}
-                      >
-                        <ContactRow
-                          link={link}
-                          onDelete={remove}
-                          onToggle={toggle}
-                          onEdit={edit}
-                          onCancelDelete={() => setPendingDeleteId(null)}
-                          confirmingDelete={pendingDeleteId === link.id}
-                          organizing={organizing}
-                          expanded={expandedContactId === link.id}
-                          isNew={highlightedId === link.id}
-                          onExpand={() => {
-                            setExpandedContactId((current) =>
-                              current === link.id ? null : link.id,
-                            );
-                            setPendingDeleteId(null);
-                          }}
-                        />
-                      </motion.div>
-                    ))}
-                  </div>
-                </HeightMotion>
+                      />
+                    </Collapse>
+                  ))}
+                </div>
               </SortableContext>
             </DndContext>
           ) : (
@@ -698,7 +697,7 @@ export function LinksManager({
               <span>
                 {allLinks
                   ? 'Réduire la liste'
-                  : `Voir les ${links.length} liens`}
+                  : `Voir les ${links.length} liens enregistrés`}
               </span>
               <ArrowRight size={21} />
             </button>
@@ -738,59 +737,27 @@ export function LinksManager({
                   onChoose={choose}
                 />
               ))}
-              {(otherPlatforms.length > 0 || platformsExpanded) && (
+              {otherPlatforms.length > 0 && (
                 <button
                   type="button"
                   className="link-platform-tile links-platform-toggle"
-                  aria-expanded={platformsExpanded}
-                  aria-controls={`${dndId}-platforms`}
-                  onClick={() => setPlatformsExpanded((current) => !current)}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setChoosing(true);
+                    setSheetOpen(true);
+                  }}
                 >
                   <span className="link-platform-icon" aria-hidden="true">
                     <LayoutGrid size={24} />
                   </span>
                   <span>
-                    <strong>
-                      {platformsExpanded ? 'Réduire' : 'Tout voir'}
-                    </strong>
+                    <strong>Tout voir</strong>
                   </span>
                   <ChevronDown size={17} />
                 </button>
               )}
             </div>
-            <AnimatePresence initial={false}>
-              {platformsExpanded && otherPlatforms.length > 0 && (
-                <motion.div
-                  id={`${dndId}-platforms`}
-                  key="other-platforms"
-                  initial={{
-                    height: reduced ? 'auto' : 0,
-                    opacity: reduced ? 1 : 0,
-                  }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: reduced ? 'auto' : 0, opacity: 0 }}
-                  transition={{
-                    duration: reduced ? 0 : 0.34,
-                    ease: qardMotion.ease,
-                  }}
-                  style={{ overflow: 'hidden' }}
-                >
-                  <div className="links-platform-expansion">
-                    <h3>Toutes les plateformes</h3>
-                    <div className="link-platform-grid">
-                      {otherPlatforms.map((item) => (
-                        <PlatformTile
-                          key={item}
-                          platform={item}
-                          added={links.some((link) => link.platform === item)}
-                          onChoose={choose}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+
             {catalogQuery.trim() && !searchResults.length && (
               <p className="links-no-result">
                 Aucune plateforme trouvée.{' '}

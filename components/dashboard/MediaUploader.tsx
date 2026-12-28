@@ -28,6 +28,7 @@ export function MediaUploader({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
+  const [editingImage, setEditingImage] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -63,6 +64,30 @@ export function MediaUploader({
     if (selection) URL.revokeObjectURL(selection.preview);
     setSelection(null);
     if (input.current) input.current.value = '';
+  }
+  async function recrop() {
+    if (!value || loading) return;
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch(value, {
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error('image');
+      const blob = await response.blob();
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) {
+        setError(
+          'Cette animation doit être remplacée pour changer son cadrage.',
+        );
+        return;
+      }
+      select(new File([blob], 'image-actuelle', { type: blob.type }));
+      setEditingImage(false);
+    } catch {
+      setError('Image indisponible. Réessayez ou choisissez une autre photo.');
+    } finally {
+      setLoading(false);
+    }
   }
   async function upload() {
     if (!selection) return;
@@ -169,7 +194,7 @@ export function MediaUploader({
         type="button"
         disabled={loading}
         aria-label={`Modifier ${label}`}
-        onClick={() => input.current?.click()}
+        onClick={() => (value ? setEditingImage(true) : input.current?.click())}
       >
         {loading ? (
           <Loader2 className="spin" size={17} />
@@ -200,6 +225,46 @@ export function MediaUploader({
         </small>
       )}
       <AnimatePresence>
+        {editingImage && (
+          <QardDialog
+            label={`Modifier ${label}`}
+            className="q-preview-dialog media-remove-dialog"
+            surfaceMotion
+            onClose={() => {
+              if (!loading) setEditingImage(false);
+            }}
+          >
+            <section>
+              <h2>{label}</h2>
+              <p>
+                Ajustez le cadrage de l’image actuelle ou choisissez un autre
+                fichier.
+              </p>
+              <footer>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={loading}
+                  onClick={() => void recrop()}
+                >
+                  {loading ? 'Chargement…' : 'Recadrer'}
+                </button>
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  disabled={loading}
+                  onClick={() => {
+                    setEditingImage(false);
+                    input.current?.click();
+                  }}
+                >
+                  Remplacer
+                </button>
+              </footer>
+              {error && <p role="alert">{error}</p>}
+            </section>
+          </QardDialog>
+        )}
         {confirmRemoval && (
           <QardDialog
             label={`Supprimer ${label} ?`}

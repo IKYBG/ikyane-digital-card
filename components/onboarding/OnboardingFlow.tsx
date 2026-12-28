@@ -202,6 +202,8 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
       setStatus('Indiquez le nom à afficher sur votre carte.');
       return;
     }
+    const submitter = (event.nativeEvent as SubmitEvent | undefined)?.submitter;
+    const publish = submitter?.getAttribute('value') !== 'draft';
     locked.current = true;
     setBusy(true);
     try {
@@ -264,7 +266,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
           last_name: lastName.trim(),
           avatar_url: avatarUrl,
           onboarding_completed: true,
-          published: true,
+          published: publish,
         })
         .eq('id', profile.id);
       if (error) throw error;
@@ -525,6 +527,24 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         </output>
       </div>
       <div className={styles.actions}>
+        {step === 3 && (
+          <section
+            className="q-onboarding-summary"
+            aria-label="Résumé avant publication"
+          >
+            <strong>{name}</strong>
+            <span>/u/{slug}</span>
+            <p>
+              {contact.trim()
+                ? `Contact visible : ${contact}`
+                : 'Aucune coordonnée ajoutée pour le moment.'}
+            </p>
+            <small>
+              Votre nom, votre photo et ce contact seront accessibles avec votre
+              lien. Vous pourrez masquer votre Qard dans Mon identité.
+            </small>
+          </section>
+        )}
         <button type="submit" className={styles.primary} disabled={pending}>
           <span>
             {leaving
@@ -532,7 +552,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
               : busy
                 ? 'Un instant…'
                 : step === 3
-                  ? 'Découvrir mon tableau de bord'
+                  ? 'Publier ma Qard'
                   : step === 2 && !avatarUrl
                     ? 'Continuer sans photo'
                     : 'Continuer'}
@@ -543,6 +563,16 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
             <ArrowRight size={20} aria-hidden="true" />
           )}
         </button>
+        {step === 3 && (
+          <button
+            type="submit"
+            value="draft"
+            className={styles.back}
+            disabled={pending}
+          >
+            Continuer en brouillon
+          </button>
+        )}
         {step > 0 ? (
           <button
             type="button"

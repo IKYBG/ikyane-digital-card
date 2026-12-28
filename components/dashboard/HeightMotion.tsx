@@ -29,7 +29,7 @@ export function HeightMotion({
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
         animation = outer.animate(
           [{ height: `${from}px` }, { height: `${next}px` }],
-          { duration: 360, easing: 'cubic-bezier(.22,.61,.36,1)' },
+          { duration: 280, easing: 'cubic-bezier(.22,.61,.36,1)' },
         );
     });
     observer.observe(inner);

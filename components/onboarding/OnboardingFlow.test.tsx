@@ -164,11 +164,23 @@ describe('guided onboarding', () => {
     expect(h.update).toHaveBeenCalledWith(
       expect.objectContaining({
         onboarding_completed: true,
+        published: true,
         display_name: 'Camille',
       }),
     );
     expect(h.eq).toHaveBeenCalledWith('id', 'profile-1');
     expect(h.begin).toHaveBeenCalledOnce();
+    expect(h.replace).toHaveBeenCalledWith('/dashboard');
+  });
+  it('keeps the card private when continuing as a draft', async () => {
+    await finalStep();
+    await render().props.onSubmit({
+      preventDefault() {},
+      nativeEvent: { submitter: { getAttribute: () => 'draft' } },
+    });
+    expect(h.update).toHaveBeenCalledWith(
+      expect.objectContaining({ onboarding_completed: true, published: false }),
+    );
     expect(h.replace).toHaveBeenCalledWith('/dashboard');
   });
   it('does not complete onboarding when saving a contact fails', async () => {

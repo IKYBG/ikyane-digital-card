@@ -44,6 +44,23 @@ export function PullToRefresh() {
     indicator.current?.style.setProperty('--pull', '0px');
     const root = document.documentElement;
     root.classList.add(styles.enabled);
+    const refresh = () => {
+      if (
+        phaseRef.current === 'refreshing' ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      distance = 88;
+      paint();
+      if (!navigator.onLine) {
+        change('error');
+        return;
+      }
+      observedPending.current = false;
+      change('refreshing');
+      startTransition(() => router.refresh());
+    };
+    window.addEventListener('qard:refresh', refresh);
     const cleanup = bindPullRefresh({
       canStart: () => ['idle', 'pulling', 'ready'].includes(phaseRef.current),
       move: (next) => {
@@ -52,26 +69,17 @@ export function PullToRefresh() {
         paint();
       },
       release: (armed) => {
-        if (!armed) {
+        if (armed) refresh();
+        else {
           distance = 0;
           change('idle');
           paint();
-          return;
         }
-        distance = 88;
-        paint();
-        if (!navigator.onLine) {
-          change('error');
-          return;
-        }
-        observedPending.current = false;
-        change('refreshing');
-        // Refresh server data while retaining client drafts and navigation state.
-        startTransition(() => router.refresh());
       },
     });
     return () => {
       cleanup();
+      window.removeEventListener('qard:refresh', refresh);
       cancelAnimationFrame(frame);
       root.classList.remove(styles.enabled);
     };

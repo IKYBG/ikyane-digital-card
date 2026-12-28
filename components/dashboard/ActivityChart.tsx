@@ -3,9 +3,13 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 type Day = { key: string; label: string; views: number; clicks: number };
 export function ActivityChart({ days }: { days: Day[] }) {
-  const [selected, setSelected] = useState(days.length - 1);
+  const [selectedKey, setSelectedKey] = useState(days.at(-1)?.key);
+  const found = days.findIndex((day) => day.key === selectedKey);
+  const selected = found < 0 ? days.length - 1 : found;
+  const setSelected = (index: number) => setSelectedKey(days[index]?.key);
   const max = Math.max(1, ...days.flatMap((day) => [day.views, day.clicks]));
   const day = days[selected];
+  if (!day) return <p>Aucune activité pour cette période.</p>;
   return (
     <div className="activity-chart">
       <div className="activity-legend">
@@ -17,7 +21,7 @@ export function ActivityChart({ days }: { days: Day[] }) {
           type="button"
           aria-label="Jour précédent"
           disabled={selected === 0}
-          onClick={() => setSelected((value) => Math.max(0, value - 1))}
+          onClick={() => setSelected(Math.max(0, selected - 1))}
         >
           <ChevronLeft size={18} />
         </button>
@@ -28,9 +32,7 @@ export function ActivityChart({ days }: { days: Day[] }) {
           type="button"
           aria-label="Jour suivant"
           disabled={selected === days.length - 1}
-          onClick={() =>
-            setSelected((value) => Math.min(days.length - 1, value + 1))
-          }
+          onClick={() => setSelected(Math.min(days.length - 1, selected + 1))}
         >
           <ChevronRight size={18} />
         </button>

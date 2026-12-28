@@ -28,6 +28,7 @@ vi.mock('react', async (original) => ({
     return (h.refs[i] ??= { current: initial });
   },
   useLayoutEffect: () => {},
+  useEffect: () => {},
   useTransition: () => [false, (fn: () => void) => fn()],
 }));
 vi.mock('next/navigation', () => ({
@@ -70,13 +71,16 @@ function field(name: string, value: string) {
   input.props.onChange!({ target: { value } });
 }
 function submit() {
-  return render().props.onSubmit({ preventDefault() {} });
+  return (
+    nodes(render()).find((n) => n.type === 'form') as ReactElement<{
+      onSubmit: (e: unknown) => Promise<void>;
+    }>
+  ).props.onSubmit({ preventDefault() {} });
 }
 async function advance() {
   field('email', 'test@example.com');
   await submit();
   field('password', 'sample-password');
-  await submit();
   field('confirmation', 'sample-password');
 }
 function visibleHeading() {
@@ -100,7 +104,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-describe('three-step signup flow', () => {
+describe('two-step signup flow', () => {
   it('keeps entered values when going back and never submits the early steps', async () => {
     await advance();
     expect(h.signUp).not.toHaveBeenCalled();
@@ -112,7 +116,7 @@ describe('three-step signup flow', () => {
     );
     expect(back).toBeDefined();
     back!.props.onClick!();
-    expect(visibleHeading()).toBe('Votre mot de passe');
+    expect(visibleHeading()).toBe('Créer un compte');
     expect(
       nodes(render()).find(
         (n) => n.type === 'input' && n.props.name === 'password',

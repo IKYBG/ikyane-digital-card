@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { QardDialog } from '@/components/qard/QardDialog';
@@ -21,7 +22,6 @@ export function SettingsForm({
   const router = useRouter();
   const [leavingHref, setLeavingHref] = useState<string | null>(null);
   const discarding = useRef(false);
-  const [name, setName] = useState(profile.display_name);
   const [slug, setSlug] = useState(profile.slug);
   const [email, setEmail] = useState(accountEmail);
   const [password, setPassword] = useState('');
@@ -39,11 +39,10 @@ export function SettingsForm({
   const [deleteText, setDeleteText] = useState('');
   const slugRequest = useRef(0);
   const [savedProfile, setSavedProfile] = useState({
-    name: profile.display_name,
     slug: profile.slug,
   });
   const [savedEmail, setSavedEmail] = useState(accountEmail);
-  const profileDirty = name !== savedProfile.name || slug !== savedProfile.slug;
+  const profileDirty = slug !== savedProfile.slug;
   const accountDirty = email !== savedEmail || Boolean(password);
   const changedSlug = slug !== savedProfile.slug;
   useEffect(() => {
@@ -88,12 +87,13 @@ export function SettingsForm({
     const timer = setTimeout(async () => {
       const parsed = slugSchema.safeParse(slug);
       if (!parsed.success) return setSlugState(parsed.error.issues[0].message);
-      if (parsed.data === profile.slug) return setSlugState('Disponible');
+      if (parsed.data === savedProfile.slug) return setSlugState('Disponible');
       try {
         const response = await fetch(
           `/api/slugs/${encodeURIComponent(parsed.data)}`,
           { signal: controller.signal },
         );
+        if (!response.ok) throw new Error('slug-check');
         const result = await response.json();
         if (request === slugRequest.current)
           setSlugState(
@@ -113,14 +113,10 @@ export function SettingsForm({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [slug, profile.slug]);
+  }, [slug, savedProfile.slug]);
   async function saveProfile() {
     if (busy) return;
     setStatusScope('profile');
-    if (!name.trim()) {
-      setStatusTone('error');
-      return setStatus('Ajoute un nom affiché.');
-    }
     const parsed = slugSchema.safeParse(slug);
     if (!parsed.success || slugState !== 'Disponible') {
       setStatusTone('error');
@@ -132,7 +128,7 @@ export function SettingsForm({
     try {
       setStatusTone('loading');
       setStatus('Enregistrement…');
-      if (parsed.data !== profile.slug) {
+      if (parsed.data !== savedProfile.slug) {
         const response = await fetch('/api/profile/slug', {
           method: 'PATCH',
           headers: { 'content-type': 'application/json' },
@@ -144,22 +140,16 @@ export function SettingsForm({
           return setStatus((await response.json()).error);
         }
       }
-      const { error } = await createClient()
-        .from('qard_profiles')
-        .update({ display_name: name.trim() })
-        .eq('id', profile.id);
-      setStatusTone(error ? 'error' : 'success');
-      setStatus(
-        error
-          ? 'Enregistrement impossible. Votre saisie est conservée ; réessayez.'
-          : 'Profil enregistré',
-      );
-      if (!error) setSavedProfile({ name: name.trim(), slug: parsed.data });
+      setStatusTone('success');
+      setStatus('Adresse enregistrée');
+      setSavedProfile({ slug: parsed.data });
       setBusy(null);
       router.refresh();
     } catch {
       setStatusTone('error');
-      setStatus('Connexion interrompue. Réessayez.');
+      setStatus(
+        'Enregistrement impossible. Votre saisie est conservée. Réessayez.',
+      );
     } finally {
       setBusy(null);
     }
@@ -174,7 +164,7 @@ export function SettingsForm({
     }
     if (!email.trim()) {
       setStatusTone('error');
-      return setStatus('Ajoute une adresse email valide.');
+      return setStatus('Indiquez une adresse e-mail valide.');
     }
     setBusy('account');
     try {
@@ -189,7 +179,7 @@ export function SettingsForm({
         error
           ? authErrorMessage(error)
           : changes.email
-            ? 'Vérifie le nouvel email pour confirmer.'
+            ? 'Consultez votre nouvel e-mail pour confirmer le changement.'
             : 'Compte mis à jour',
       );
       if (!error) {
@@ -198,7 +188,9 @@ export function SettingsForm({
       }
     } catch {
       setStatusTone('error');
-      setStatus('Connexion interrompue. Réessayez.');
+      setStatus(
+        'Enregistrement impossible. Votre saisie est conservée. Réessayez.',
+      );
     } finally {
       setBusy(null);
     }
@@ -219,7 +211,7 @@ export function SettingsForm({
         setBusy(null);
         setStatusTone('error');
         return setStatus(
-          'Suppression impossible. Reconnecte-toi puis réessaie.',
+          'Suppression impossible. Reconnectez-vous puis réessayez.',
         );
       }
       router.push('/');
@@ -292,23 +284,12 @@ export function SettingsForm({
         aria-busy={busy === 'profile'}
       >
         <header>
-          <h2>Votre profil public</h2>
+          <h2>Adresse de votre Qard</h2>
           <p>
-            Le même nom que dans Mon identité. Ici, les changements sont
-            enregistrés avec le bouton ci-dessous.
+            Pour votre nom et vos informations,{' '}
+            <Link href="/dashboard/editor">modifier mon identité</Link>.
           </p>
         </header>
-        <label>
-          Nom affiché
-          <input
-            value={name}
-            autoComplete="name"
-            maxLength={80}
-            onChange={(e) => setName(e.target.value)}
-            disabled={busy !== null}
-            required
-          />
-        </label>
         <label>
           Adresse de votre carte
           <div className="qsettings-address">
@@ -319,7 +300,11 @@ export function SettingsForm({
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              onChange={(e) => setSlug(e.target.value.toLowerCase())}
+              onChange={(e) => {
+                ++slugRequest.current;
+                setSlugState('Vérification…');
+                setSlug(e.target.value.toLowerCase());
+              }}
               disabled={busy !== null}
               required
             />
@@ -338,7 +323,9 @@ export function SettingsForm({
         <button
           type="submit"
           className="button qsettings-save"
-          disabled={busy !== null}
+          disabled={
+            busy !== null || !profileDirty || slugState !== 'Disponible'
+          }
         >
           {busy === 'profile' && <Loader2 className="spin" size={17} />}{' '}
           Enregistrer les changements

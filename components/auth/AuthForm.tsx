@@ -36,7 +36,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(() => {
     if (search.get('error') === 'callback')
-      return 'La connexion n’a pas pu être finalisée. Réessaie.';
+      return 'La connexion n’a pas pu être finalisée. Réessayez.';
     if (search.get('error') === 'auth-service')
       return 'Le service de connexion est temporairement indisponible.';
     return '';
@@ -128,7 +128,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           });
         } else
           setSuccess(
-            'Vérifie ton email pour confirmer ton compte, puis reviens sur Qard.',
+            'Consultez votre e-mail pour confirmer votre compte, puis revenez sur Qard.',
           );
       } else if (mode === 'login') {
         const { data, error: authError } =
@@ -138,7 +138,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           });
         if (authError) throw authError;
         if (!data.session)
-          throw new Error('La session n’a pas pu être créée. Réessaie.');
+          throw new Error('La session n’a pas pu être créée. Réessayez.');
         handoff.setEmail('');
         const requested = search.get('next');
         const destination = safeRedirectPath(requested);
@@ -155,7 +155,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         );
         if (authError) throw authError;
         setSuccess(
-          'Si un compte correspond à cet email, tu recevras un lien de réinitialisation.',
+          'Si un compte correspond à cet e-mail, tu recevras un lien de réinitialisation.',
         );
       }
     } catch (caught) {

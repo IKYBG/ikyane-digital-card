@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { HeightMotion } from './HeightMotion';
 import { Children, useId, useRef, useState, type ReactNode } from 'react';
 import * as motion from 'motion/react-m';
@@ -7,11 +8,7 @@ import { useReducedMotion, LazyMotion, domMax } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { qardMotion } from '@/lib/qard/motion';
 
-const chapters = [
-  { label: 'Vous' },
-  { label: 'Votre univers' },
-  { label: 'Contact' },
-];
+const chapters = [{ label: 'Vous' }, { label: 'Votre univers' }];
 
 /** Short, freely accessible chapters. Inputs stay mounted so drafts are retained. */
 export function ProfileChapters({ children }: { children: ReactNode }) {
@@ -106,6 +103,9 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
             </motion.div>
           ))}
         </HeightMotion>
+        <Link href="/dashboard/links" className="profile-chapter-next">
+          Gérer mes liens et coordonnées <ArrowRight size={17} />
+        </Link>
       </section>
     </LazyMotion>
   );

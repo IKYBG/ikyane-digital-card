@@ -20,7 +20,7 @@ const loadPreview = () =>
     : import('./QardPreview').then((m) => (readyPreview = m.QardPreview));
 export function QardPreviewDialog({
   data,
-  label = 'Voir ma Qard',
+  label = 'Aperçu',
   triggerClassName,
   initialSide = 'front',
   focusLinkId,

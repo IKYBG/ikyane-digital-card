@@ -2,7 +2,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import type { Profile, Appearance, SocialLink } from '@/types/database';
-import { editorPlatforms } from '@/lib/qard/link-editor';
 const h = vi.hoisted(() => ({
   states: [] as unknown[],
   refs: [] as { current: unknown }[],
@@ -214,77 +213,18 @@ it('keeps delete confirmation in the contact row and allows cancellation', async
   expect(h.refresh).not.toHaveBeenCalled();
 });
 
-it('reveals every platform inline and keeps the catalogue toggle distinct from add actions', () => {
-  const platforms = () =>
-    nodes(render()).filter((n) => n.props.platform && n.props.onChoose);
-  const toggle = () =>
-    nodes(render()).find((n) =>
-      n.props.className?.includes('links-platform-toggle'),
-    )!;
-  expect(platforms().map((n) => n.props.platform)).toEqual([
-    'email',
-    'youtube',
-    'whatsapp',
-  ]);
-  expect(toggle().props['aria-expanded']).toBe(false);
-  toggle().props.onClick();
-  expect(toggle().props['aria-expanded']).toBe(true);
-  expect(platforms()).toHaveLength(18);
-  expect(new Set(platforms().map((n) => n.props.platform)).size).toBe(18);
-  expect(
-    platforms().find((n) => n.props.platform === 'instagram')!.props.added,
-  ).toBe(true);
-  expect(platforms().some((n) => n.props.platform === 'website')).toBe(true);
-  expect(nodes(render()).some((n) => n.props.title === 'Ajouter un lien')).toBe(
-    false,
-  );
-  platforms()
-    .find((n) => n.props.platform === 'website')!
-    .props.onChoose('website');
-  expect(
-    nodes(render()).some((n) => n.props.title === 'Ajouter Site web'),
-  ).toBe(true);
-  toggle().props.onClick();
-  expect(platforms()).toHaveLength(3);
-});
-
-it('filters expanded platforms without repeating tiles or losing the inline state', () => {
-  nodes(render())
-    .find((n) => n.props.className?.includes('links-platform-toggle'))!
-    .props.onClick();
-  const search = nodes(render()).find(
-    (n) => n.type === 'input' && n.props.type === 'search',
-  )!;
-  search.props.onChange({ target: { value: 'youtube' } });
-  const tiles = nodes(render()).filter(
-    (n) => n.props.platform && n.props.onChoose,
-  );
-  expect(tiles.map((n) => n.props.platform)).toEqual(['youtube']);
-  search.props.onChange({ target: { value: '' } });
-  expect(
-    nodes(render()).filter((n) => n.props.platform && n.props.onChoose),
-  ).toHaveLength(18);
-});
-
-it('keeps Site web available through Tout voir when it is the only unused platform', () => {
-  const links = editorPlatforms
-    .filter((platform) => platform !== 'website')
-    .map((platform, i) => ({
-      ...originalLink,
-      id: String(i),
-      platform,
-    }));
-  const tree = nodes(render(links));
-  expect(tree.some((n) => n.props.className === 'links-no-result')).toBe(false);
+it('opens one shared catalogue from Tout voir while keeping quick suggestions', () => {
+  const tree = nodes(render());
   const toggle = tree.find((n) =>
     n.props.className?.includes('links-platform-toggle'),
   )!;
+  expect(toggle.props['aria-haspopup']).toBe('dialog');
   toggle.props.onClick();
-  expect(
-    nodes(render(links)).some(
-      (n) => n.props.platform === 'website' && n.props.onChoose,
-    ),
-  ).toBe(true);
+  const opened = nodes(render());
+  expect(opened.some((n) => n.props.title === 'Ajouter un lien')).toBe(true);
+  expect(opened.some((n) => n.props.query === '' && n.props.onChoose)).toBe(
+    true,
+  );
 });
 
 it('retains a per-platform draft when the editor closes and opens again', () => {

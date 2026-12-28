@@ -381,3 +381,51 @@
   opacity: 0.35;
   cursor: default;
 }
+
+/* Action feedback retains comfortable touch targets, including the error path. */
+.q-identity-head .save-state.error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.q-identity-head .save-state.error > span {
+  flex: 1;
+}
+.q-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.q-identity-head .save-state .q-draft-actions button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #ffffff50;
+  border-radius: 22px;
+  background: #ffffff14;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.links-workspace .links-ledger > .q-collapse[data-open='false'] {
+  border-top: 0;
+}
+.links-page-heading p {
+  flex-wrap: wrap;
+}
+
+.links-ledger .q-collapse[data-unclip] > div {
+  overflow: visible;
+}
+.links-ledger .q-collapse:has([data-dragging]) {
+  position: relative;
+  z-index: 5;
+}
+
+.qstyle-studio-head > .q-collapse {
+  width: 100%;
+}
+.q-style-save-actions {
+  padding-top: 6px;
+}

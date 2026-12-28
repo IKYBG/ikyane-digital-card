@@ -13,7 +13,8 @@ vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   useState: (initial: any) => {
     const i = h.i++;
-    if (!(i in h.states)) h.states[i] = initial;
+    if (!(i in h.states))
+      h.states[i] = typeof initial === 'function' ? initial() : initial;
     return [
       h.states[i],
       (v: any) => {
@@ -78,7 +79,7 @@ const data = {
 const nodes = (v: any): any[] =>
   Array.isArray(v)
     ? v.flatMap(nodes)
-    : v?.props
+    : v?.props && v.props.open !== false
       ? [v, ...nodes(v.props.children)]
       : [];
 function render() {
@@ -89,7 +90,9 @@ function render() {
 const tick = async () => {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 };
+let testId = 0;
 beforeEach(() => {
+  data.profile.id = `profile-${testId++}`;
   h.states = [];
   h.refs = [];
   vi.clearAllMocks();
@@ -98,104 +101,75 @@ beforeEach(() => {
     error: null,
   }));
 });
-it('waits for the card to finish returning to its front before applying or saving the style', async () => {
-  let finish!: () => void;
-  const ready = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
-  let tree = render();
-  tree.find((n) => n.props.controllerRef)!.props.controllerRef.current = {
-    showFront: () => ready,
-  };
-  tree
-    .find((n) => n.props.role === 'tab' && n.props.id === 'style-theme')!
-    .props.onClick();
-  tree = render();
-  tree
+const chooseMotif = (index: number) =>
+  render()
+    .filter((n) => n.props.className === 'qstyle-choice')
+    [index].props.onClick();
+const apply = () =>
+  render()
     .find(
-      (n) =>
-        n.props.className === 'qstyle-choice' &&
-        n.props['aria-pressed'] === false,
+      (n) => n.type === 'button' && n.props.children === 'Appliquer ce style',
     )!
     .props.onClick();
-  await tick();
-  expect(
-    render().find((n) => n.props.controllerRef)!.props.data.appearance.theme,
-  ).toBe('qard-light');
-  expect(h.single).not.toHaveBeenCalled();
-  finish();
-  await tick();
-  expect(
-    render().find((n) => n.props.controllerRef)!.props.data.appearance.theme,
-  ).toBe('qard-dark');
-  expect(h.single).toHaveBeenCalledTimes(1);
-});
-it('keeps only the latest rapid choice while the return animation is in progress', async () => {
-  let finish!: () => void;
-  const ready = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
-  const tree = render();
-  tree.find((n) => n.props.controllerRef)!.props.controllerRef.current = {
-    showFront: () => ready,
-  };
-  const choices = tree.filter((n) => n.props.className === 'qstyle-choice');
-  choices[1].props.onClick();
+const cancel = () =>
   render()
-    .filter((n) => n.props.className === 'qstyle-choice')[2]
+    .find((n) => n.type === 'button' && n.props.children === 'Annuler l’essai')!
     .props.onClick();
-  finish();
-  await tick();
-  expect(h.single).toHaveBeenCalledTimes(1);
+it('previews rapid choices without publishing and saves only the applied choice', async () => {
+  await chooseMotif(1);
+  await chooseMotif(2);
+  expect(h.single).not.toHaveBeenCalled();
   expect(
     render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
-  ).toBe(h.single.mock.calls[0][0].ornament);
-  expect(h.single.mock.calls[0][0].ornament).toBe('aster');
+  ).toBe('aster');
+  apply();
+  await tick();
+  expect(h.single).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ ornament: 'aster' }),
+  );
+  expect(render().some((n) => n.props.children === 'Appliquer ce style')).toBe(
+    false,
+  );
 });
-
-it('preserves pending choices when an earlier network response arrives during a return', async () => {
-  let finishSave!: (value: unknown) => void;
+it('cancel restores the saved appearance without a request', async () => {
+  await chooseMotif(1);
+  cancel();
+  expect(
+    render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
+  ).toBe('none');
+  expect(h.single).not.toHaveBeenCalled();
+});
+it('keeps a failed draft across remount and retries explicitly', async () => {
+  h.single.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+  await chooseMotif(1);
+  apply();
+  await tick();
+  expect(render().some((n) => n.props.children === 'Réessayer')).toBe(true);
+  h.states = [];
+  h.refs = [];
+  expect(
+    render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
+  ).toBe('flame');
+  apply();
+  await tick();
+  expect(h.single).toHaveBeenCalledTimes(2);
+});
+it('does not let a new choice race a pending publication', async () => {
+  let finish!: (value: unknown) => void;
   h.single.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
-        finishSave = resolve;
+        finish = resolve;
       }),
   );
-  const tree = render();
-  const controller = tree.find((n) => n.props.controllerRef)!.props
-    .controllerRef;
-  controller.current = { showFront: () => Promise.resolve() };
-  tree.filter((n) => n.props.className === 'qstyle-choice')[1].props.onClick();
+  await chooseMotif(1);
+  apply();
+  await tick();
+  await chooseMotif(2);
+  expect(
+    render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
+  ).toBe('flame');
+  finish({ data: { ...appearance, ornament: 'flame' }, error: null });
   await tick();
   expect(h.single).toHaveBeenCalledTimes(1);
-  let finishTurn!: () => void;
-  const returning = new Promise<void>((resolve) => {
-    finishTurn = resolve;
-  });
-  controller.current = { showFront: () => returning };
-  render()
-    .find((n) => n.props.id === 'style-theme')!
-    .props.onClick();
-  render()
-    .find(
-      (n) =>
-        n.props.className === 'qstyle-choice' &&
-        n.props['aria-pressed'] === false,
-    )!
-    .props.onClick();
-  finishSave({ data: { ...appearance, ornament: 'flame' }, error: null });
-  await tick();
-  render()
-    .find((n) => n.props.id === 'style-motif')!
-    .props.onClick();
-  render()
-    .filter((n) => n.props.className === 'qstyle-choice')[2]
-    .props.onClick();
-  finishTurn();
-  await tick();
-  expect(h.single).toHaveBeenCalledTimes(2);
-  expect(h.single.mock.calls[1][0]).toMatchObject({
-    theme: 'qard-dark',
-    ornament: 'aster',
-  });
 });

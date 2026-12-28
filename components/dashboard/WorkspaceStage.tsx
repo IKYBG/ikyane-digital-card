@@ -11,24 +11,6 @@ import { useReducedMotion } from 'motion/react';
 import { WorkspaceSkeleton } from './WorkspaceSkeleton';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 
-// Match the sidebar order, including its secondary destinations.
-const routeOrder = [
-  '/dashboard',
-  '/dashboard/editor',
-  '/dashboard/links',
-  '/dashboard/appearance',
-  '/dashboard/menu',
-  '/dashboard/analytics',
-  '/dashboard/qr',
-  '/dashboard/settings',
-];
-const routeIndex = (path: string) =>
-  routeOrder.findIndex(
-    (route) =>
-      path === route ||
-      (route !== '/dashboard' && path.startsWith(`${route}/`)),
-  );
-
 const LoadingContext = createContext<((loading: boolean) => void) | null>(null);
 const ReadyContext = createContext<((route: string) => void) | null>(null);
 
@@ -72,9 +54,6 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       const fromLogin =
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
-      const from = routeIndex(shownPath.current ?? requestedPath.current);
-      const to = routeIndex(requestedPath.current);
-      const offset = (from < 0 || to < 0 ? 0 : Math.sign(to - from)) * 24;
       shownPath.current = requestedPath.current;
       if (reduced) return;
       if (fromLogin) {
@@ -90,13 +69,13 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
               [
                 {
                   opacity: 0,
-                  transform: `translate3d(0, ${index === 0 ? 8 : 18}px, 0)`,
+                  transform: `translate3d(0, ${6}px, 0)`,
                 },
                 { opacity: 1, transform: 'translate3d(0, 0, 0)' },
               ],
               {
-                duration: index === 0 ? 700 : 860,
-                delay: index * 120,
+                duration: 280,
+                delay: index * 30,
                 easing: 'cubic-bezier(.22, .65, .25, 1)',
                 fill: 'backwards',
               },
@@ -104,18 +83,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
         );
         return;
       }
-      if (!offset) return;
-      // Sidebar navigation stays opaque: fading the entire page exposed the
-      // dark backdrop on every click, perceived as a black flash.
-      animations.current = [
-        node.animate(
-          [
-            { transform: `translate3d(${offset}px, 0, 0)` },
-            { transform: 'translate3d(0, 0, 0)' },
-          ],
-          { duration: 460, easing: 'cubic-bezier(.22, .75, .2, 1)' },
-        ),
-      ];
+      // Dock destinations replace content in place: no lateral slide.
     });
   }, [authArrival, cancel, reduced]);
   const reportLoading = useCallback(
