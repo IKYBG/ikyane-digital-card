@@ -1,6 +1,16 @@
 # Continuer depuis Linux, sans Mac personnel
 
-État au 28 décembre 2026 : configuration écrite et contrôlée localement, **aucun runner distant démarré**.
+État au 28 décembre 2026 : **premier build Codemagic demandé, en attente d’un Mac M2 gratuit lors du dernier contrôle**. Aucun résultat de compilation Apple disponible à ce stade.
+
+## Parcours Codemagic activé
+
+Le propriétaire a connecté son compte personnel et ajouté le dépôt Qard. La page Billing a confirmé 0/250 minutes M2 utilisées et la facturation payante désactivée. Le fichier racine `codemagic.yaml` utilise le quota M2, une limite de 25 minutes, aucun déclencheur automatique, aucun secret et aucune publication. Il lance le même script de vérification du simulateur avec le test UI public activé.
+
+La branche `codex/qard-ios-migration` a été poussée au commit `670a28c`. `vercel.json` désactive les déploiements Git uniquement pour cette branche afin de préserver la production. Source : [configuration Git Vercel](https://vercel.com/docs/project-configuration/git-configuration).
+
+Build demandé : [Codemagic 6b325e102ec2fb6a1d46912d](https://codemagic.io/app/6b325ccd8462d672cc3b7dbd/build/6b325e102ec2fb6a1d46912d). Le service affiche « Waiting for an available Mac mini M2 » et précise que la file d’attente ne consomme aucune minute. Ne pas confondre demande acceptée et compilation réussie ; consulter ce build avant d’en relancer un.
+
+Apple Developer et App Store Connect sont connectés. L’abonnement individuel actif et le véritable Team ID ont été observés dans la page Membership ; l’ancienne valeur fournie a été corrigée dans `Local.xcconfig`, ignoré par Git. Aucune app n’existe encore dans App Store Connect, et aucune clé, signature ou distribution n’a été créée.
 
 ## Choix pour le prototype existant
 
@@ -20,13 +30,13 @@ Le fichier `.github/workflows/ios-verify.yml` est prêt pour une revue :
 
 **À vérifier avant lancement :** disponibilité du runner pour le dépôt, quota/facturation du propriétaire, dépenses supplémentaires bloquées conformément à sa demande. Un plafond de temps n’est pas un plafond financier. Aucun quota gratuit n’a été vérifié ici. [Facturation GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
-Le workflow doit être présent sur la branche par défaut avant son premier déclenchement manuel. Il est actuellement uniquement préparé dans la branche locale `codex/qard-ios-migration`. L’activation exige donc une revue et un transfert GitHub explicite ; ne pas fusionner automatiquement, notamment si un push déclenche Vercel. [Déclenchement manuel](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+Le workflow doit être présent sur la branche par défaut avant son premier déclenchement manuel. Il est présent sur la branche distante `codex/qard-ios-migration`, mais pas activé sur la branche par défaut. L’activation exige donc une revue et un transfert GitHub explicite ; ne pas fusionner automatiquement, notamment si un push déclenche Vercel. [Déclenchement manuel](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 
 Après autorisation et activation : choisir Actions → « Qard iOS — vérification manuelle », sélectionner la révision revue, renseigner l’hôte Qard vérifié, puis lancer. Une erreur de compilation doit être corrigée avant toute demande de signature. Un job vert ne signifie ni fidélité pixel perfect ni validation des comptes.
 
 ## Deuxième étape : installation sur l’iPhone
 
-Le propriétaire déclare posséder un compte Apple Developer. Un Team ID de 10 caractères a été fourni et placé dans la configuration locale ignorée par Git ; son appartenance Apple reste à vérifier. Il manque le bundle enregistré, les éléments de signature et le mode de distribution choisi. Les éléments sensibles seront configurés directement dans le gestionnaire de secrets, jamais collés dans le chat.
+Le propriétaire déclare posséder un compte Apple Developer. Le véritable Team ID a été vérifié sur la page Apple Developer et placé dans la configuration locale ignorée par Git. Il manque le bundle enregistré, les éléments de signature et le mode de distribution choisi. Les éléments sensibles seront configurés directement dans le gestionnaire de secrets, jamais collés dans le chat.
 
 Deux parcours possibles, **non activés** :
 

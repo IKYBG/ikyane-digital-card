@@ -29,7 +29,7 @@ QARD_SIMULATOR_ID=<identifiant-réel> bash scripts/ios/build-simulator.sh
 
 Sur un runner Mac propre, `bash scripts/ios/verify-on-mac.sh` choisit un iPhone disponible, vérifie le projet, compile et exécute XCTest. `QARD_RUN_UI=true` ajoute le parcours public accueil → connexion et une capture réelle dans le `.xcresult`. Ce parcours ne crée aucun compte. `QARD_HOST` désigne le serveur HTTPS Qard ; choisir un déploiement immuable dont le commit a été vérifié pour la comparaison. Le défaut `myqard.vercel.app` est mutable : il ne prouve pas l’identité de version.
 
-Le workflow `.github/workflows/ios-verify.yml` prépare ce même parcours sur GitHub Actions. Il ne se lance ni au push ni sur un calendrier. Aucun certificat ni secret Apple n’est nécessaire pour le simulateur. Son exécution distante n’a pas été autorisée/lancée ; son coût doit être vérifié avant activation.
+Le workflow `.github/workflows/ios-verify.yml` prépare ce même parcours sur GitHub Actions. Il ne se lance ni au push ni sur un calendrier. Aucun certificat ni secret Apple n’est nécessaire pour le simulateur. Ce workflow GitHub reste non activé. Le parcours Codemagic alternatif a été connecté et un premier build gratuit est en file d’attente ; voir `CLOUD-BUILD.md` avant de lancer un doublon.
 
 ## iPhone physique
 

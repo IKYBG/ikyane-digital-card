@@ -1,10 +1,10 @@
 # Validation de la migration iOS
 
-État au 28 décembre 2026 : **prototype implémenté, migration non validée**. Aucun build Apple, aucune installation iPhone, aucune paire de captures Web/iOS réelle. Rien n’a été publié ; aucun runner distant lancé.
+État au 28 décembre 2026 : **prototype implémenté, migration non validée**. Aucun build Apple, aucune installation iPhone, aucune paire de captures Web/iOS réelle. Aucune app publiée. Un build Codemagic a été demandé et attend une machine gratuite au dernier contrôle ; voir `CLOUD-BUILD.md`.
 
 ## Référence préservée
 
-Le Web de référence est `932df8fbcf48843add1df0b277e48362f3b2adc3`, également observé sur `origin/main` pendant cette séance. Travail isolé dans `codex/qard-ios-migration`. Les 362 fichiers recensés dans `web-baseline.json` restent identiques. Les ajouts sont limités à `native/ios`, `scripts/ios`, `docs/ios` et au workflow manuel.
+Le Web de référence est `932df8fbcf48843add1df0b277e48362f3b2adc3`, également observé sur `origin/main` pendant cette séance. Travail isolé dans `codex/qard-ios-migration`. Les 362 fichiers recensés dans `web-baseline.json` restent identiques. Les ajouts iOS sont dans `native/ios`, `scripts/ios`, `docs/ios` et les workflows manuels. `vercel.json` exclut uniquement la branche iOS des déploiements Git ; `codemagic.yaml` configure le premier test distant.
 
 ## Contrôles effectués sur Linux
 
@@ -44,11 +44,11 @@ Les métadonnées sont déclaratives, pas une attestation automatique de provena
 ## Reste à valider
 
 - Compiler Swift sur macOS/Xcode, exécuter XCTest puis le parcours UI réel. Le contrôle structurel Linux ne garantit pas la compilation.
-- Configurer signature et bundle enregistrés, vérifier auprès d’Apple le Team ID fourni, puis installer sur l’iPhone. Le Team ID seul ne permet pas l’installation.
+- Configurer signature et bundle enregistrés, utiliser le Team ID désormais vérifié dans Apple, puis installer sur l’iPhone. Le Team ID seul ne permet pas l’installation.
 - Finaliser Google OAuth et son retour de session ; le prototype bloque actuellement ce parcours avec une explication. Valider connexion classique, expiration, déconnexion et récupération.
 - Activer les Universal Links après association vérifiée du domaine et de l’app ; aucune association serveur n’a été publiée.
 - Tester photos, partages, fichiers, interruptions, réseau lent/hors ligne, clavier et accessibilité sur iOS.
 - Comparer les 127 cas, les animations, couleurs de bannières, motifs et états secondaires avec des captures Apple réelles ; mesurer performances et mémoire.
 - Traiter les points App Store de `APPLE-READINESS.md`, dont fonctionnalité minimale, confidentialité, connexion, suppression de compte et éventuels achats.
 
-Le workflow de compilation distante est préparé, mais son activation et son quota nécessitent vérification avant toute exécution : voir `CLOUD-BUILD.md`. Aucun coût supplémentaire ni envoi TestFlight n’est autorisé par cette préparation.
+Le quota gratuit Codemagic est vérifié et le premier build est en file d’attente : voir `CLOUD-BUILD.md`. Le workflow GitHub alternatif reste non activé. Aucun coût supplémentaire ni envoi TestFlight n’est autorisé par cette préparation.
