@@ -17,6 +17,7 @@ export function QardLogo({
   return linked ? (
     <Link
       href={href}
+      scroll={href.startsWith('/dashboard') ? false : undefined}
       aria-label={href === '/dashboard' ? 'Qard, mon espace' : 'Qard, accueil'}
     >
       {wordmark}

@@ -50,6 +50,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
     revision.current += 1;
     animations.current.forEach((animation) => animation.cancel());
     animations.current = [];
+    if (typeof document !== 'undefined')
+      delete document.documentElement.dataset.workspaceMoving;
   }, []);
   const reveal = useCallback(() => {
     // Repeated ready signals must not interrupt a slide already in progress.
@@ -75,6 +77,10 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
       const from = routeIndex(shownPath.current ?? requestedPath.current);
       const to = routeIndex(requestedPath.current);
       const offset = (from < 0 || to < 0 ? 0 : Math.sign(to - from)) * 24;
+      // The dock changes sections, not anchors within a section. Next's default
+      // scroll-to-first-page-node can move the persistent header under the notch.
+      if (shownPath.current && typeof window !== 'undefined')
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       shownPath.current = requestedPath.current;
       if (reduced) return;
       if (fromLogin) {
@@ -105,6 +111,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
         return;
       }
       if (!offset) return;
+      if (typeof document !== 'undefined')
+        document.documentElement.dataset.workspaceMoving = 'true';
       animations.current = [
         node.animate(
           [
@@ -117,6 +125,12 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
           },
         ),
       ];
+      void Promise.allSettled(
+        animations.current.map((animation) => animation.finished),
+      ).then(() => {
+        if (scheduled === revision.current && typeof document !== 'undefined')
+          delete document.documentElement.dataset.workspaceMoving;
+      });
     });
   }, [authArrival, cancel, reduced]);
   const reportLoading = useCallback(

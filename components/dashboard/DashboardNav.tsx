@@ -131,6 +131,7 @@ export function DashboardNav({
           )}
           {items.map(({ href, label, icon: Icon }) => (
             <Link
+              scroll={false}
               key={href}
               href={href}
               prefetch={true}
@@ -145,13 +146,13 @@ export function DashboardNav({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <Link href="/dashboard">
+          <Link scroll={false} href="/dashboard">
             <Home size={17} /> Mon espace
           </Link>
-          <Link href="/dashboard/qr" prefetch={true}>
+          <Link scroll={false} href="/dashboard/qr" prefetch={true}>
             <QrCode size={17} /> Mon QR code
           </Link>
-          <Link href="/dashboard/settings" prefetch={true}>
+          <Link scroll={false} href="/dashboard/settings" prefetch={true}>
             <Settings size={17} /> Réglages
           </Link>
           <QardPreviewDialog

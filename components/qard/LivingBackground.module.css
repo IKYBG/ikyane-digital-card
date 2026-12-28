@@ -7,6 +7,9 @@
   contain: strict;
   background: color-mix(in srgb, var(--q-personal-backdrop, #272b2c) 80%, #000);
 }
+:global(html[data-workspace-moving='true']) .background span {
+  animation-play-state: paused;
+}
 
 /* Diffusion lives in the gradient itself, with no photograph, blur or RAF loop. */
 .background span {

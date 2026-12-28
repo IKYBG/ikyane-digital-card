@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -26,7 +26,7 @@ export function NativeViewport() {
     },
     () => null,
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!/Qard-iOS\/0\.2\b/.test(navigator.userAgent)) return;
     const root = document.documentElement;
     root.dataset.nativeIos = 'true';
@@ -105,8 +105,8 @@ export function NativeViewport() {
       document.removeEventListener('focusin', updateKeyboard);
       document.removeEventListener('focusout', updateKeyboard);
       delete root.dataset.nativeKeyboard;
-      delete root.dataset.nativeIos;
-      delete root.dataset.nativeChrome;
+      // These describe the host, not a route. Removing them between routes
+      // briefly changes safe-area geometry while Next resolves scroll targets.
     };
   }, [path, secondary]);
   return returnTo ? (

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { AnimatePresence } from 'motion/react';
 import {
   Check,
@@ -142,20 +143,32 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
   ) : null;
   return (
     <div className={styles.workspace}>
-      <div className={styles.paper} aria-hidden="true">
-        <LivingWave className={styles.wave} />
-      </div>
       <section
         className={styles.card}
         aria-label="Partager ma Qard"
         data-workspace-arrival
       >
         <header className={styles.identity}>
-          <strong>{profile.display_name}</strong>
-          <span data-published={profile.published}>
-            <i />
-            {profile.published ? 'Qard en ligne' : 'Qard masquée'}
-          </span>
+          {profile.avatar_url ? (
+            <Image
+              className={styles.avatar}
+              src={profile.avatar_url}
+              alt=""
+              width={64}
+              height={64}
+            />
+          ) : (
+            <span className={styles.avatar} aria-hidden="true">
+              {profile.display_name.charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div>
+            <strong>{profile.display_name}</strong>
+            <span data-published={profile.published}>
+              <i />
+              {profile.published ? 'Qard en ligne' : 'Qard masquée'}
+            </span>
+          </div>
         </header>
         <div className={styles.code} aria-busy={!ready && !failed}>
           {ready ? (
@@ -197,7 +210,11 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
             : 'Votre carte est masquée : ce QR ne permet pas encore de la consulter.'}
         </p>
         {!profile.published && (
-          <Link className={styles.primary} href="/dashboard/editor">
+          <Link
+            scroll={false}
+            className={styles.primary}
+            href="/dashboard/editor"
+          >
             Gérer la visibilité de ma Qard <ArrowUpRight size={18} />
           </Link>
         )}
@@ -222,8 +239,13 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
           </button>
         </div>
         <output className={styles.feedback} aria-live="polite">
-          {message}
+          {message === 'Lien copié' ? '' : message}
         </output>
+      </section>
+      <div className={styles.linkArea}>
+        <div className={styles.paper} aria-hidden="true">
+          <LivingWave className={styles.wave} />
+        </div>
         <section className={styles.linkSection} aria-label="Partager par lien">
           <h2>Ou envoyez votre lien</h2>
           <div className={styles.copyField}>
@@ -252,9 +274,13 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
               le copier.
             </output>
           )}
-          <p>Votre QR reste utilisable quand vous modifiez vos informations.</p>
+          <p aria-live="polite">
+            {message === 'Lien copié'
+              ? 'Lien copié. Prêt à envoyer.'
+              : 'Votre QR reste utilisable quand vous modifiez vos informations.'}
+          </p>
         </section>
-      </section>
+      </div>
       <AnimatePresence>
         {expanded && (
           <QardDialog

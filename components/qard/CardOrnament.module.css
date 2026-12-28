@@ -24,6 +24,13 @@
   animation-play-state: running;
   will-change: transform;
 }
+:global(html[data-workspace-moving='true']) .frame {
+  animation-play-state: paused;
+}
+:global(html[data-motion-paused='true']) .frame,
+:global([data-preview-offscreen='true']) .frame {
+  animation-play-state: paused;
+}
 @keyframes metal-drift {
   from {
     transform: translate(0, 0) rotate(-0.035deg);

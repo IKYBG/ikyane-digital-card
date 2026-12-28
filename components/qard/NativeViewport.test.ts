@@ -9,7 +9,7 @@ vi.mock('react', () => ({
     _get: unknown,
     server: () => null,
   ) => server(),
-  useEffect: (fn: () => void | (() => void)) => hooks.effects.push(fn),
+  useLayoutEffect: (fn: () => void | (() => void)) => hooks.effects.push(fn),
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => hooks.path,
@@ -69,6 +69,8 @@ it('keeps the dock with hardware keyboards, hides it for the software keyboard a
   listeners.get('resize')?.();
   expect(dataset.nativeKeyboard).toBe('false');
   if (typeof cleanup === 'function') cleanup();
-  expect(dataset.nativeIos).toBeUndefined();
+  expect(dataset.nativeIos).toBe('true');
+  expect(dataset.nativeChrome).toBe('dark');
+  expect(dataset.nativeKeyboard).toBeUndefined();
   expect(viewport.removeEventListener).toHaveBeenCalled();
 });

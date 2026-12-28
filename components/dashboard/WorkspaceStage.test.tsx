@@ -230,3 +230,23 @@ describe('first dashboard arrival', () => {
     s.cleanup();
   });
 });
+
+it('resets the section scroll before sliding and releases ambient motion on cancellation', () => {
+  const scrollTo = vi.fn();
+  const dataset: Record<string, string> = {};
+  vi.stubGlobal('window', { scrollTo });
+  vi.stubGlobal('document', { documentElement: { dataset } });
+  const s = setup(false, '/dashboard/links');
+  s.paint();
+  expect(scrollTo).toHaveBeenCalledWith({
+    top: 0,
+    left: 0,
+    behavior: 'instant',
+  });
+  expect(scrollTo.mock.invocationCallOrder[0]).toBeLessThan(
+    s.content.animate.mock.invocationCallOrder[0],
+  );
+  expect(dataset.workspaceMoving).toBe('true');
+  s.cleanup();
+  expect(dataset.workspaceMoving).toBeUndefined();
+});

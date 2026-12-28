@@ -1,3 +1,8 @@
+// Establish the host geometry before React hydrates or restores a route scroll.
+if (/Qard-iOS\/0\.2\b/.test(navigator.userAgent)) {
+  document.documentElement.dataset.nativeIos = 'true';
+}
+
 /** Opt-in local QA only. No telemetry leaves the browser. Enable for a QA build with
  * NEXT_PUBLIC_QARD_PERF=1; disabled and eliminated from normal builds. */
 if (process.env.NEXT_PUBLIC_QARD_PERF === '1') {

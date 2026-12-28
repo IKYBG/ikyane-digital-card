@@ -1,0 +1,104 @@
+import { afterEach, expect, it, vi } from 'vitest';
+const h = vi.hoisted(() => ({
+  effect: null as null | (() => () => void),
+  prepare: vi.fn(async (_root: HTMLElement, _signal: AbortSignal) => () => {}),
+}));
+vi.mock('react', () => ({
+  useEffect: (fn: () => () => void) => {
+    h.effect = fn;
+  },
+}));
+vi.mock('@/lib/qard/preview-surface', () => ({
+  preparePreviewSurface: h.prepare,
+}));
+import { usePreviewTexture } from './usePreviewTexture';
+function TextureFixture() {
+  vi.useFakeTimers();
+  let resize: (entries: unknown[]) => void = () => {};
+  let mutate: (records: unknown[]) => void = () => {};
+  class ElementStub {
+    matches() {
+      return false;
+    }
+    querySelector() {
+      return null;
+    }
+  }
+  class SvgStub extends ElementStub {}
+  vi.stubGlobal('Element', ElementStub);
+  vi.stubGlobal('SVGElement', SvgStub);
+  vi.stubGlobal('document', { documentElement: new ElementStub() });
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(fn: typeof resize) {
+        resize = fn;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal(
+    'MutationObserver',
+    class {
+      constructor(fn: typeof mutate) {
+        mutate = fn;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  usePreviewTexture({ current: { dataset: {} } as HTMLElement }, {});
+  const cleanup = h.effect!();
+  return {
+    cleanup,
+    resize: (width: number) =>
+      resize([{ contentRect: { width, height: 500 } }]),
+    trace: () => mutate([{ target: new SvgStub(), addedNodes: [] }]),
+    canvas: () =>
+      mutate([{ target: new ElementStub(), addedNodes: [new ElementStub()] }]),
+  };
+}
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  h.prepare.mockClear();
+});
+it('leaves navigation time to finish and ignores its own canvas insertion', () => {
+  const s = TextureFixture();
+  vi.advanceTimersByTime(280);
+  expect(h.prepare).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(170);
+  expect(h.prepare).toHaveBeenCalledOnce();
+  s.canvas();
+  vi.advanceTimersByTime(1000);
+  expect(h.prepare).toHaveBeenCalledOnce();
+  s.cleanup();
+});
+it('aborts stale textures on size/trace changes and on unmount', () => {
+  const s = TextureFixture();
+  s.resize(320);
+  vi.advanceTimersByTime(450);
+  const signal = h.prepare.mock.calls[0][1] as AbortSignal;
+  s.resize(320);
+  expect(signal.aborted).toBe(false);
+  s.trace();
+  expect(signal.aborted).toBe(true);
+  vi.advanceTimersByTime(450);
+  const next = h.prepare.mock.calls[1][1] as AbortSignal;
+  s.cleanup();
+  expect(next.aborted).toBe(true);
+});
+it('does not prepare a card removed during its entrance', () => {
+  const s = TextureFixture();
+  s.cleanup();
+  vi.advanceTimersByTime(1000);
+  expect(h.prepare).not.toHaveBeenCalled();
+});

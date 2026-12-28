@@ -58,6 +58,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
     <div className="q-menu-page">
       <h1 data-workspace-arrival>Menu</h1>
       <Link
+        scroll={false}
         href="/dashboard/editor"
         className="q-menu-profile"
         data-workspace-arrival
@@ -85,12 +86,12 @@ export function DashboardMenu({ data }: { data: QardData }) {
           aria-label="Mon espace"
           data-workspace-arrival
         >
-          <Link href="/dashboard/analytics">
+          <Link scroll={false} href="/dashboard/analytics">
             <BarChart3 size={25} />
             <span>Statistiques</span>
             <ArrowRight size={22} />
           </Link>
-          <Link href="/dashboard/qr">
+          <Link scroll={false} href="/dashboard/qr">
             <QrCode size={25} />
             <span>Mon QR code</span>
             <ArrowRight size={22} />
@@ -111,7 +112,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
             </span>
             <ArrowRight size={22} />
           </button>
-          <Link href="/dashboard/settings">
+          <Link scroll={false} href="/dashboard/settings">
             <Settings size={25} />
             <span>Paramètres</span>
             <ArrowRight size={22} />

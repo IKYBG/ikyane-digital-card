@@ -50,6 +50,7 @@ export function MobileDashboardNav({
       <NavBubble index={index} />
       {destinations.map(({ href, label, short, icon: Icon }, i) => (
         <Link
+          scroll={false}
           key={href}
           href={href}
           prefetch

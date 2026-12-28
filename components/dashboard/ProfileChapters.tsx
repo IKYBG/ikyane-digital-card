@@ -103,7 +103,11 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
             </motion.div>
           ))}
         </HeightMotion>
-        <Link href="/dashboard/links" className="profile-chapter-next">
+        <Link
+          scroll={false}
+          href="/dashboard/links"
+          className="profile-chapter-next"
+        >
           Gérer mes liens et coordonnées <ArrowRight size={17} />
         </Link>
       </section>

@@ -166,7 +166,10 @@ export async function preparePreviewSurface(
           });
           canvas.setAttribute('aria-hidden', 'true');
           canvas.dataset.ornament = svg.dataset.ornament;
-          canvas.dataset.motion = 'living';
+          canvas.dataset.motion =
+            svg.dataset.animationEnabled === 'true'
+              ? 'living'
+              : (svg.dataset.motion ?? 'still');
           canvas.dataset.ornamentTexture = 'ready';
           const display = svg.style.display;
           svg.after(canvas);

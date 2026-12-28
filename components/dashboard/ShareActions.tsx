@@ -46,7 +46,9 @@ export function ShareActions({
     return (
       <div className="share-disabled">
         <span>Votre Qard est masquée.</span>
-        <Link href="/dashboard/editor">La publier</Link>
+        <Link scroll={false} href="/dashboard/editor">
+          La publier
+        </Link>
       </div>
     );
   return (

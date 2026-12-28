@@ -1,12 +1,9 @@
 'use client';
-import dynamic from 'next/dynamic';
-import { useState, type Ref } from 'react';
+import { useRef, useState, type Ref } from 'react';
+import { QardPreview } from '@/components/qard/QardPreview';
+import { usePreviewTexture } from '@/components/qard/usePreviewTexture';
 import type { CardPreviewController } from '@/components/qard/QardPreview';
 import type { QardData } from '@/types/database';
-const Preview = dynamic(
-  () => import('@/components/qard/QardPreview').then((m) => m.QardPreview),
-  { ssr: false, loading: () => <span>Préparation de votre carte…</span> },
-);
 
 /** A stable, native-width canvas shared by the motif and theme controls. */
 export function LiveCardPreview({
@@ -17,14 +14,16 @@ export function LiveCardPreview({
   controllerRef?: Ref<CardPreviewController>;
 }) {
   const [side, setSide] = useState<'front' | 'back'>('front');
+  const surface = useRef<HTMLDivElement>(null);
+  usePreviewTexture(surface, data);
   return (
     <div
       className="live-card-full"
       data-side={side}
       aria-label="Aperçu de votre carte"
     >
-      <div className="live-card-readable">
-        <Preview
+      <div className="live-card-readable" ref={surface}>
+        <QardPreview
           data={data}
           compact
           publicView

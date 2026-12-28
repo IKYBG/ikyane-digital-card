@@ -150,7 +150,11 @@ export default async function AnalyticsPage({
                 Vos statistiques apparaîtront après les premières visites.
               </h3>
               <p>Partagez votre Qard pour mesurer les interactions.</p>
-              <Link className="button button-ghost" href="/dashboard/qr">
+              <Link
+                scroll={false}
+                className="button button-ghost"
+                href="/dashboard/qr"
+              >
                 Afficher mon QR code
               </Link>
             </div>
@@ -173,7 +177,11 @@ export default async function AnalyticsPage({
                 Ajoutez un contact puis partagez votre Qard pour voir les clics
                 ici.
               </p>
-              <Link className="button button-ghost" href="/dashboard/links">
+              <Link
+                scroll={false}
+                className="button button-ghost"
+                href="/dashboard/links"
+              >
                 Ajouter un contact
               </Link>
             </div>

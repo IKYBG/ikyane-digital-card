@@ -1,0 +1,72 @@
+'use client';
+import { useEffect, type RefObject } from 'react';
+import { preparePreviewSurface } from '@/lib/qard/preview-surface';
+
+/** Bake the existing metal lighting once, outside the route/choice transition.
+ * Keep the vector visible until decoding succeeds; cancel stale colours/sizes.
+ */
+export function usePreviewTexture(
+  ref: RefObject<HTMLElement | null>,
+  revision: unknown,
+) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let task: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    let size = '';
+    const visibility = new IntersectionObserver(([entry]) => {
+      root.dataset.previewOffscreen = String(!entry.isIntersecting);
+    });
+    visibility.observe(root);
+    const prepare = () => {
+      clearTimeout(timer);
+      task?.abort();
+      timer = setTimeout(() => {
+        task = new AbortController();
+        void preparePreviewSurface(root, task.signal);
+      }, 450);
+    };
+    const resize = new ResizeObserver(([entry]) => {
+      const next = `${Math.round(entry.contentRect.width)}:${Math.round(entry.contentRect.height)}`;
+      if (next === size) return;
+      size = next;
+      prepare();
+    });
+    // Trace chunks can arrive after the card. Ignore our own canvas insertion
+    // and style writes, otherwise preparing the surface would prepare it again.
+    const traces = new MutationObserver((records) => {
+      if (
+        records.some(
+          (record) =>
+            record.target === document.documentElement ||
+            record.target instanceof SVGElement ||
+            [...record.addedNodes].some(
+              (node) =>
+                node instanceof Element &&
+                (node.matches('svg[data-ornament]') ||
+                  node.querySelector('svg[data-ornament]')),
+            ),
+        )
+      )
+        prepare();
+    });
+    resize.observe(root);
+    traces.observe(root, { childList: true, subtree: true });
+    // Banner sampling writes inherited colour tokens to the document root.
+    // A slow image must not leave the first neutral palette baked into metal.
+    traces.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+    prepare();
+    return () => {
+      clearTimeout(timer);
+      resize.disconnect();
+      traces.disconnect();
+      visibility.disconnect();
+      delete root.dataset.previewOffscreen;
+      task?.abort();
+    };
+  }, [ref, revision]);
+}

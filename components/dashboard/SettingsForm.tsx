@@ -287,7 +287,10 @@ export function SettingsForm({
           <h2>Adresse de votre Qard</h2>
           <p>
             Pour votre nom et vos informations,{' '}
-            <Link href="/dashboard/editor">modifier mon identité</Link>.
+            <Link scroll={false} href="/dashboard/editor">
+              modifier mon identité
+            </Link>
+            .
           </p>
         </header>
         <label>

@@ -20,7 +20,11 @@ export function DashboardHeader({
     >
       <div>
         {back && (
-          <Link className="q-section-back" href="/dashboard/menu">
+          <Link
+            scroll={false}
+            className="q-section-back"
+            href="/dashboard/menu"
+          >
             <ArrowLeft size={17} /> Menu
           </Link>
         )}

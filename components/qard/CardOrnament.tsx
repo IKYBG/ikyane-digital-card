@@ -144,6 +144,7 @@ export const CardOrnament = memo(function CardOrnament({
       focusable="false"
       data-ornament={kind}
       data-motion={moving ? 'living' : 'still'}
+      data-animation-enabled={!still && !reduced && !thumbnail}
       data-thumbnail={thumbnail || undefined}
     >
       <defs>

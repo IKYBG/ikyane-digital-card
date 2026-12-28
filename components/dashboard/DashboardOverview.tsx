@@ -29,6 +29,7 @@ export function DashboardOverview({
       <div className={styles.grid}>
         <div className={styles.main}>
           <Link
+            scroll={false}
             className={styles.card}
             data-workspace-arrival
             href="/dashboard/editor"
@@ -61,6 +62,7 @@ export function DashboardOverview({
             </div>
           </Link>
           <Link
+            scroll={false}
             className={styles.ticket}
             data-workspace-arrival
             href="/dashboard/qr"
@@ -76,7 +78,7 @@ export function DashboardOverview({
             </span>
           </Link>
           <div className={styles.actions} data-workspace-arrival>
-            <Link href="/dashboard/editor">
+            <Link scroll={false} href="/dashboard/editor">
               <Pencil size={20} /> Modifier
             </Link>
             <QardPreviewDialog data={data} />

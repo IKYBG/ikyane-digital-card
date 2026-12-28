@@ -126,16 +126,28 @@ export function WorkspaceSkeleton({ path }: { path: string }) {
         <Header title="Mon QR code" />
         <div className={qrStyles.workspace}>
           <section className={qrStyles.card}>
-            <Bar />
-            <div className="sk-qr-centered">
-              <i className="sk-qr-large" />
+            <header className={qrStyles.identity}>
+              <i className={qrStyles.avatar} />
+              <Bar />
+            </header>
+            <div className={qrStyles.code}>
+              <div className={qrStyles.placeholder} />
             </div>
-            <div className="sk-style-tabs">
+            <p className={qrStyles.instruction}>
+              Un scan ouvre votre carte. Aucun compte nécessaire.
+            </p>
+            <div className={qrStyles.actions}>
               <i className="sk-pill" />
               <i className="sk-pill" />
             </div>
-            <Fields />
           </section>
+          <div className={qrStyles.linkArea}>
+            <div className={qrStyles.paper} />
+            <section className={qrStyles.linkSection}>
+              <Bar />
+              <Fields />
+            </section>
+          </div>
         </div>
       </div>
     );
