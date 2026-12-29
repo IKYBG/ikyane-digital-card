@@ -1,5 +1,5 @@
 'use client';
-import { revealFrames, revealTiming } from '@/lib/qard/motion';
+import { questionFrames, questionTiming } from '@/lib/qard/motion';
 import { ConfirmationMark } from '@/components/qard/ConfirmationMark';
 import { haptic } from '@/lib/qard/haptics';
 import {
@@ -101,7 +101,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
       panel.current.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = panel.current?.animate(revealFrames, revealTiming);
+    const animation = panel.current?.animate(questionFrames, questionTiming);
     return () => animation?.cancel();
   }, [step]);
 
@@ -266,8 +266,9 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
       haptic('success');
       setLeaving(true);
       arrival?.begin();
+      // The authenticated layout loads after this write. A second refresh
+      // would discard that navigation and fetch the same profile again.
       router.replace('/dashboard');
-      router.refresh();
     } catch (error) {
       setStatus(
         error instanceof ZodError

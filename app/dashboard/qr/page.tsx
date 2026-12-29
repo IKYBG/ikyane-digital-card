@@ -1,10 +1,13 @@
+'use client';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { QRManager } from '@/components/dashboard/QRManager';
-import { getCurrentQard } from '@/lib/qard/data';
+import { useWorkspaceData } from '@/components/dashboard/WorkspaceData';
 import { getPublicProfileUrl } from '@/lib/qard/url';
-export default async function QRPage() {
-  const { profile } = await getCurrentQard();
+export default function QRPage() {
+  const {
+    data: { profile },
+  } = useWorkspaceData();
   return (
     <>
       <WorkspaceReady route="/dashboard/qr" />

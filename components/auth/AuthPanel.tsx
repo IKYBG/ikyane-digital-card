@@ -1,5 +1,9 @@
 'use client';
-import { revealFrames, revealTiming, resizeTiming } from '@/lib/qard/motion';
+import {
+  questionFrames,
+  questionTiming,
+  resizeTiming,
+} from '@/lib/qard/motion';
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
@@ -55,7 +59,7 @@ export function AuthPanel({ children }: { children: ReactNode }) {
       ?.querySelector<HTMLHeadingElement>('h1')
       ?.focus({ preventScroll: true });
     if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = node.animate(revealFrames, revealTiming);
+    const animation = node.animate(questionFrames, questionTiming);
     return () => animation.cancel();
   }, [path]);
 

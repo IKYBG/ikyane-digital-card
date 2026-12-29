@@ -1,5 +1,5 @@
 'use client';
-import { revealFrames, revealTiming } from '@/lib/qard/motion';
+import { questionFrames, questionTiming } from '@/lib/qard/motion';
 import { haptic } from '@/lib/qard/haptics';
 
 import {
@@ -91,7 +91,7 @@ export function SignupForm() {
     if (reduced) return;
     // The confirmation draws its own mark, without a second panel slide.
     if (stage === 3) return;
-    const animation = panel.current?.animate(revealFrames, revealTiming);
+    const animation = panel.current?.animate(questionFrames, questionTiming);
     return () => animation?.cancel();
   }, [stage]);
 

@@ -88,7 +88,7 @@ export function WorkspaceStage({
       delete document.documentElement.dataset.workspaceMoving;
   }, []);
   const reveal = useCallback(() => {
-    // Repeated ready signals must not interrupt a slide already in progress.
+    // Repeated ready signals must not interrupt an opening already in progress.
     if (
       shownPath.current === requestedPath.current &&
       fallback.current?.dataset.loadingPath !== requestedPath.current
@@ -113,6 +113,7 @@ export function WorkspaceStage({
       const fromLogin =
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
+      const previous = shownPath.current;
       const changed =
         shownPath.current !== null &&
         shownPath.current !== requestedPath.current;
@@ -165,10 +166,9 @@ export function WorkspaceStage({
           const entry = block.animate(
             [
               {
-                opacity: 0,
-                transform: `translate3d(0, ${welcome ? 22 : 8}px, 0)`,
+                transform: `translate3d(0, ${welcome ? 32 : 12}px, 0) scale(.96)`,
               },
-              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+              { transform: 'translate3d(0, 0, 0) scale(1)' },
             ],
             {
               duration: welcome ? 540 : 350,
@@ -185,7 +185,7 @@ export function WorkspaceStage({
       if (typeof document !== 'undefined')
         document.documentElement.dataset.workspaceMoving = 'true';
       animations.current = [
-        playAfterLayout(revealWorkspace(node, requestedPath.current)),
+        playAfterLayout(revealWorkspace(node, requestedPath.current, previous)),
       ];
       void Promise.allSettled(
         animations.current.map((animation) => animation.finished),
@@ -246,7 +246,9 @@ export function WorkspaceStage({
     const stage = content.current?.parentElement;
     if (streamed?.dataset.loadingPath === path && stage && !reduced) {
       if (shownPath.current && shownPath.current !== path)
-        streamingReveal = playAfterLayout(revealWorkspace(stage, path));
+        streamingReveal = playAfterLayout(
+          revealWorkspace(stage, path, shownPath.current),
+        );
     }
     // A streamed swap precedes hydration by one or more paints. Observe just
     // this boundary until removal, never mutations inside the live screen.
@@ -315,7 +317,7 @@ export function WorkspaceLoading() {
         inert
         aria-hidden="true"
       >
-        <WorkspaceSkeleton path={path} {...layout} />
+        <WorkspaceSkeleton {...layout} />
       </div>
       <output className="sr-only">Chargement de votre Qard…</output>
     </>

@@ -72,6 +72,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
   return (
     <div className="account-page">
       <Link
+        prefetch={true}
         onNavigate={() => haptic('selection')}
         scroll={false}
         href="/dashboard/editor"
@@ -88,6 +89,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
           data-workspace-arrival
         >
           <Link
+            prefetch={true}
             onNavigate={() => haptic('selection')}
             scroll={false}
             href="/dashboard/editor"
@@ -97,6 +99,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
             <ChevronRight />
           </Link>
           <Link
+            prefetch={true}
             onNavigate={() => haptic('selection')}
             scroll={false}
             href="/dashboard/links"
@@ -106,6 +109,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
             <ChevronRight />
           </Link>
           <Link
+            prefetch={true}
             onNavigate={() => haptic('selection')}
             scroll={false}
             href="/dashboard/appearance"
@@ -115,6 +119,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
             <ChevronRight />
           </Link>
           <Link
+            prefetch={true}
             onNavigate={() => haptic('selection')}
             scroll={false}
             href="/dashboard/analytics"
@@ -124,6 +129,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
             <ChevronRight size={17} />
           </Link>
           <Link
+            prefetch={true}
             onNavigate={() => haptic('selection')}
             scroll={false}
             href="/dashboard/qr"
@@ -176,6 +182,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
             <ChevronRight size={17} />
           </Link>
           <Link
+            prefetch={true}
             onNavigate={() => haptic('selection')}
             scroll={false}
             href="/dashboard/settings"

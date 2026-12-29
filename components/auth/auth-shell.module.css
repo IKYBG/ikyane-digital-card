@@ -367,47 +367,186 @@
   min-height: 44px;
   margin-block: -10px;
 }
+
+.scene:global(.auth-scene) {
+  --auth-ink: #fff9ff;
+  --q-ink: #fff9ff;
+  --q-muted: #e1d3e2;
+  --entry-line: #ffffff2b;
+  --auth-relief: 0 5px 16px #10071929;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 73% 10%, #77396d, transparent 57%), #27142e;
+}
+.scene .paper {
+  color: var(--auth-ink);
+  background: linear-gradient(132deg, #ffffff13, #ffffff03 74%), #28182761;
+  box-shadow:
+    inset 0 1px 0 #ffffff35,
+    inset 0 0 0 1px #ffffff18,
+    0 18px 54px #12071826;
+  border-radius: 30px;
+}
+.scene .back {
+  background: #ffffff12;
+  border-color: var(--entry-line);
+  min-height: 44px;
+}
+.scene .paper :global(.auth-form) {
+  background: transparent;
+  color: var(--auth-ink);
+}
+.scene .paper :global(.auth-form h1) {
+  color: inherit;
+  font-weight: 550;
+}
+.scene
+  .paper
+  :global(.auth-form)
+  :is(label, footer a, button:not([type='submit']), strong) {
+  color: var(--auth-ink);
+}
+.scene
+  .paper
+  :global(.auth-form)
+  :is(
+    p,
+    small,
+    footer,
+    :global(.auth-kicker),
+    :global(.forgot-link),
+    :global(.auth-legal-note)
+  ) {
+  color: var(--q-muted);
+}
+.scene .paper :global(.auth-form .auth-heading p) {
+  color: var(--q-muted);
+}
+.scene .paper :global(.auth-form) :is(input:not([type='file']), select) {
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+  background: #190e213f !important;
+  border: 1px solid var(--entry-line) !important;
+  box-shadow: inset 0 1px 4px #0e05101a !important;
+  border-radius: 16px !important;
+}
+.scene .paper :global(.auth-form) input::placeholder {
+  color: #c6b6c8;
+}
+.scene .paper :global(.auth-form) :is(input, select):focus {
+  border-color: #f8e2ff !important;
+  outline: none;
+  box-shadow: 0 0 0 3px #f4cbff24 !important;
+}
+.scene .paper :global(.auth-form) :is(input, select)[aria-invalid='true'] {
+  border-color: #ffb6b9 !important;
+}
+.scene .paper :global(.auth-form) :is([role='alert'], [data-success='false']) {
+  color: #ffbfc1;
+}
+.scene
+  .paper
+  :global(.auth-form)
+  :is([data-valid='true'], [data-success='true']) {
+  color: #9df2c7;
+}
+.scene .paper :global(.auth-form) [data-valid='true'] svg {
+  background: transparent;
+}
+.scene
+  .paper
+  :global(.auth-form)
+  :global(.auth-actions)
+  > :is(button:first-child, a:global(.button)) {
+  background: #fcf7fd !important;
+  color: #351f39 !important;
+  border: 0;
+  box-shadow: var(--auth-relief);
+}
+.scene .paper :global(.auth-actions) button[value='draft'] {
+  color: var(--auth-ink);
+  background: transparent;
+}
+.scene .paper :global(.auth-form .button-ghost),
+.scene .paper label:has(input[type='file']) {
+  background: #ffffff0e;
+  border: 1px solid var(--entry-line);
+}
+.scene .paper :global(.auth-form) :is(button, a):focus-visible {
+  outline-color: #fff;
+}
+.scene .paper :global(.auth-form) > div:first-child > span {
+  color: var(--q-muted);
+}
+.scene .paper :global(.auth-form) ol li,
+.scene .paper :global(.auth-form) ol li button {
+  color: #d2c3d6;
+}
+.scene .paper :global(.auth-form) ol li::before {
+  background: var(--entry-line);
+}
+.scene .paper :global(.auth-form) ol li::after {
+  background: #f4d7f6;
+}
+.scene
+  .paper
+  :global(.auth-form)
+  ol
+  li:is(
+    [aria-current],
+    [data-state='current'],
+    [data-done='true'],
+    [data-state='done']
+  ),
+.scene
+  .paper
+  :global(.auth-form)
+  ol
+  li:is([data-state='current'], [data-state='done'])
+  button {
+  color: white;
+}
+.scene
+  .paper
+  :global(.auth-form)
+  ol
+  li:is(
+    [aria-current],
+    [data-state='current'],
+    [data-done='true'],
+    [data-state='done']
+  )
+  span:first-child {
+  color: #351f39;
+  background: #fff3ff;
+  border-color: transparent;
+}
+@media (min-width: 1001px) {
+  .scene:global(.auth-scene) {
+    grid-template-columns: 55fr 45fr;
+    gap: 16px;
+  }
+}
 @media (max-width: 1000px) {
   .scene:global(.auth-scene) {
-    --auth-ink: #211b24;
-    --q-ink: #211b24;
-    --auth-photo-height: max(calc(78px + env(safe-area-inset-top)), 15svh);
-    background:
-      radial-gradient(ellipse at 73% 10%, #77396d, transparent 57%), #27142e;
-  }
-  .scene:global(.auth-scene)[data-scene='login'] {
-    --auth-photo-height: clamp(
-      calc(env(safe-area-inset-top) + 84px),
-      100svh - 505px,
-      42svh
+    --auth-photo-height: max(calc(80px + env(safe-area-inset-top)), 15svh);
+    --auth-inset: max(12px, env(safe-area-inset-bottom));
+    --auth-form-height: calc(
+      100svh - var(--auth-photo-height) - var(--auth-inset) - 46px
     );
+    padding: var(--auth-photo-height) 12px var(--auth-inset);
+    overflow: clip;
   }
   .scene .photograph {
-    visibility: hidden;
+    display: none;
   }
-  .paper {
-    margin: 0;
-    background: #faf8fa;
-    box-shadow: 0 -16px 54px #12071826;
+  .scene .paper {
+    margin: 0 auto;
+    max-width: 540px;
+    padding: 26px clamp(16px, 5vw, 24px) 20px;
   }
-  .scene:global(.auth-scene) :global(.auth-form .button[type='submit']) {
-    background: #48214b;
-    color: white;
-    border: 0;
-  }
-  .scene:global(.auth-scene) :global(.auth-form input:focus) {
-    border-color: #6e3775;
-    box-shadow: 0 0 0 3px #64246d14;
-  }
-  .scene[data-scene='login'] .paper:before {
-    content: '';
-    position: absolute;
-    top: 10px;
-    left: calc(50% - 20px);
-    width: 40px;
-    height: 5px;
-    border-radius: 6px;
-    background: #c2bdc5;
+  .scene .paper :global(.auth-form h1) {
+    font-size: clamp(25px, 6.8vw, 33px);
   }
   .scene[data-scene='login'] :global(.auth-heading) {
     text-align: center;
@@ -415,7 +554,56 @@
   .scene[data-scene='login'] :global(.auth-heading .auth-kicker) {
     display: none;
   }
-  .scene[data-scene='login'] :global(.auth-heading h1) {
-    font-size: 26px;
+  .scene[data-scene='login'] :global(.auth-form > .auth-heading) {
+    margin-top: auto;
+  }
+  .scene[data-scene='login'] :global(.auth-form > label:first-of-type) {
+    margin-top: 16px;
+  }
+  .scene[data-scene='login'] :global(.auth-form .auth-actions) {
+    margin-top: auto;
+  }
+}
+@media (max-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  :global([data-auth-arrival='open']) .paper {
+    animation: open-entry 480ms linear both;
+  }
+}
+/* 6E300, 13.55–14.03. Positions relative to the sheet's own travel. */
+@keyframes open-entry {
+  from {
+    transform: translate3d(0, calc(100% + var(--auth-inset)), 0);
+  }
+  10% {
+    transform: translate3d(0, 63%, 0);
+  }
+  20% {
+    transform: translate3d(0, 34%, 0);
+  }
+  30% {
+    transform: translate3d(0, 20%, 0);
+  }
+  42% {
+    transform: translate3d(0, 10%, 0);
+  }
+  58% {
+    transform: translate3d(0, 4%, 0);
+  }
+  78% {
+    transform: translate3d(0, 1%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 1000px) and (max-height: 600px) {
+  .scene:global(.auth-scene) {
+    --auth-form-height: calc(
+      100svh - var(--auth-photo-height) - var(--auth-inset) - 26px
+    );
+  }
+  .scene .paper {
+    padding-block: 16px 10px;
   }
 }

@@ -1,9 +1,10 @@
+'use client';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { DashboardOverview } from '@/components/dashboard/DashboardOverview';
-import { getCurrentQard } from '@/lib/qard/data';
+import { useWorkspaceData } from '@/components/dashboard/WorkspaceData';
 import { getPublicProfileUrl } from '@/lib/qard/url';
-export default async function DashboardPage() {
-  const data = await getCurrentQard();
+export default function DashboardPage() {
+  const { data } = useWorkspaceData();
   return (
     <>
       <WorkspaceReady route="/dashboard" />

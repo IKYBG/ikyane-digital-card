@@ -112,6 +112,7 @@ export function DashboardNav({
       {path !== '/dashboard' && (
         <div className="card-topbar">
           <Link
+            prefetch={true}
             scroll={false}
             className="card-round"
             aria-label={
@@ -164,10 +165,10 @@ export function DashboardNav({
           )}
           {items.map(({ href, label, icon: Icon }) => (
             <Link
+              prefetch={true}
               scroll={false}
               key={href}
               href={href}
-              prefetch={true}
               aria-current={isActive(path, href) ? 'page' : undefined}
               className={isActive(path, href) ? 'active' : ''}
             >
@@ -179,13 +180,13 @@ export function DashboardNav({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <Link scroll={false} href="/dashboard">
+          <Link prefetch={true} scroll={false} href="/dashboard">
             <Home size={17} /> Mon espace
           </Link>
-          <Link scroll={false} href="/dashboard/qr" prefetch={true}>
+          <Link prefetch={true} scroll={false} href="/dashboard/qr">
             <QrCode size={17} /> Mon QR code
           </Link>
-          <Link scroll={false} href="/dashboard/settings" prefetch={true}>
+          <Link prefetch={true} scroll={false} href="/dashboard/settings">
             <Settings size={17} /> Réglages
           </Link>
           <QardPreviewDialog

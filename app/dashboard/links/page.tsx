@@ -1,8 +1,9 @@
+'use client';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { LinksManager } from '@/components/dashboard/LinksManager';
-import { getCurrentQard } from '@/lib/qard/data';
-export default async function LinksPage() {
-  const data = await getCurrentQard();
+import { useWorkspaceData } from '@/components/dashboard/WorkspaceData';
+export default function LinksPage() {
+  const { data } = useWorkspaceData();
   return (
     <div className="links-page">
       <WorkspaceReady route="/dashboard/links" />

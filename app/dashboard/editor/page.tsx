@@ -1,9 +1,10 @@
+'use client';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { ProfileEditor } from '@/components/dashboard/ProfileEditor';
-import { getCurrentQard } from '@/lib/qard/data';
-export default async function EditorPage() {
-  const data = await getCurrentQard();
+import { useWorkspaceData } from '@/components/dashboard/WorkspaceData';
+export default function EditorPage() {
+  const { data } = useWorkspaceData();
   return (
     <div className="identity-workspace">
       <WorkspaceReady route="/dashboard/editor" />

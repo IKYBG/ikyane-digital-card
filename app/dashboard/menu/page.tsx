@@ -1,8 +1,9 @@
+'use client';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { DashboardMenu } from '@/components/dashboard/DashboardMenu';
-import { getCurrentQard } from '@/lib/qard/data';
-export default async function MenuPage() {
-  const data = await getCurrentQard();
+import { useWorkspaceData } from '@/components/dashboard/WorkspaceData';
+export default function MenuPage() {
+  const { data } = useWorkspaceData();
   return (
     <>
       <WorkspaceReady route="/dashboard/menu" />

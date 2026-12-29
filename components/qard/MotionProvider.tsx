@@ -1,5 +1,4 @@
 'use client';
-import * as motion from 'motion/react-m';
 import {
   MotionConfig,
   LazyMotion,
@@ -143,57 +142,15 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             ref={progress}
             aria-hidden="true"
           />
-          <motion.div
+          <div
             key={scene(path)}
             className="qard-scene"
-            initial={
-              ['workspace', 'card'].includes(scene(path))
-                ? false
-                : (entrance ?? { opacity: 0.56 })
-            }
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: reduced
-                ? 0
-                : scene(path) === 'auth'
-                  ? 0.48
-                  : entrance
-                    ? qardMotion.page
-                    : qardMotion.surface,
-              ease: scene(path) === 'auth' ? qardMotion.sheet : qardMotion.ease,
-            }}
+            data-auth-arrival={entrance ?? undefined}
           >
             {children}
-          </motion.div>
+          </div>
         </MotionConfig>
       </LazyMotion>
     </AuthArrivalContext.Provider>
-  );
-}
-/** Animate live content so every control remains usable during navigation. */
-export function RouteStage({
-  children,
-  guided = false,
-}: {
-  children: React.ReactNode;
-  guided?: boolean;
-}) {
-  const path = usePathname();
-  const reduced = useReducedMotion();
-  return (
-    <motion.div
-      key={path}
-      className="route-stage"
-      initial={
-        reduced ? false : guided ? { opacity: 0.3, y: 6 } : { opacity: 0 }
-      }
-      animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: reduced ? 0 : guided ? qardMotion.page : qardMotion.surface,
-        ease: qardMotion.ease,
-      }}
-    >
-      {children}
-    </motion.div>
   );
 }

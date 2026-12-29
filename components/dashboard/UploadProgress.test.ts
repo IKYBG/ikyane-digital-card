@@ -58,6 +58,8 @@ it('varies the opening and preserves real image dimensions and palette details',
   );
   expect(new Set(sequences.map((sequence) => sequence[0])).size).toBe(3);
   for (const sequence of sequences) {
+    expect(sequence[0]).toMatch(/couleurs|teintes|palette/);
+
     expect(sequence.join(' ')).toContain('783 × 540 px');
     expect(sequence.join(' ')).toContain('teinte dominante');
     expect(sequence.join(' ')).not.toContain('Image reçue');

@@ -5,7 +5,13 @@ export function AccountProfile({ profile }: { profile: Profile }) {
   return (
     <>
       {profile.avatar_url ? (
-        <Image src={profile.avatar_url} alt="" width={72} height={72} />
+        <Image
+          src={profile.avatar_url}
+          alt=""
+          loading="eager"
+          width={72}
+          height={72}
+        />
       ) : (
         <span className="q-menu-avatar-fallback">
           {profile.display_name.charAt(0).toUpperCase()}

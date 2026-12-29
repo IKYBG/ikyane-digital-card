@@ -884,11 +884,9 @@ export function LinksManager({
           >
             <motion.div
               key={choosing ? 'catalog' : `${platform}-${editingId ?? 'new'}`}
-              initial={{
-                opacity: reduced ? 1 : 0.55,
-                y: reduced ? 0 : 6,
-              }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={reduced ? false : { scale: 0.96, y: 16 }}
+              style={{ transformOrigin: '50% 0' }}
+              animate={{ scale: 1, y: 0 }}
               transition={{
                 duration: reduced ? 0 : qardMotion.page,
                 ease: qardMotion.ease,

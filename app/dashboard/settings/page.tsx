@@ -1,11 +1,14 @@
+'use client';
 import { WorkspacePaper } from '@/components/dashboard/WorkspacePaper';
 import { WorkspaceReady } from '@/components/dashboard/WorkspaceStage';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { SettingsForm } from '@/components/dashboard/SettingsForm';
-import { getCurrentQard, requireUser } from '@/lib/qard/data';
-export default async function SettingsPage() {
-  const { profile } = await getCurrentQard();
-  const { email } = await requireUser();
+import { useWorkspaceData } from '@/components/dashboard/WorkspaceData';
+export default function SettingsPage() {
+  const {
+    data: { profile },
+    email,
+  } = useWorkspaceData();
   return (
     <>
       <WorkspaceReady route="/dashboard/settings" />
@@ -16,7 +19,7 @@ export default async function SettingsPage() {
         description="Votre adresse, vos accès et vos données."
       />
       <WorkspacePaper>
-        <SettingsForm profile={profile} accountEmail={email ?? ''} />
+        <SettingsForm profile={profile} accountEmail={email} />
       </WorkspacePaper>
     </>
   );

@@ -85,11 +85,11 @@
   padding-left: 6px;
 }
 .palette i {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   margin-left: -6px;
   border-radius: 50%;
-  border: 2px solid var(--q-paper, #fff);
+  border: 2px solid #ffffffb3;
   box-shadow: 0 2px 6px #0001;
 }
 @media (prefers-reduced-motion: no-preference) {

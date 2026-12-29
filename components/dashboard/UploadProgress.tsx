@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as motion from 'motion/react-m';
 import { AnimatePresence, useReducedMotion } from 'motion/react';
 import styles from './MediaUploader.module.css';
@@ -46,16 +46,19 @@ export function uploadMessages(
       ]
     : banner
       ? [
-          'Qard prépare la partie de l’image que vous avez choisie.',
-          'Votre cadrage sera conservé sur la carte.',
-          'Qard prépare l’image pour votre carte.',
+          'Qard analyse les couleurs de votre bannière.',
+          'Qard adapte le fond aux teintes de votre image.',
+          'Qard recalcule la palette de votre carte.',
         ]
       : [
           'Votre photo sera affichée dans le cercle.',
           'Qard prépare votre photo de profil.',
           'Votre cadrage sera repris sur la carte.',
         ];
-  const first = opening[variant];
+  const first =
+    banner && !animated && phase !== 'prepare' && !swatches
+      ? 'Qard conserve votre cadrage.'
+      : opening[variant];
   if (phase === 'prepare') return [first, 'Préparation de l’image en cours…'];
   const details = animated
     ? ['Le GIF s’adapte au cadre de votre carte.']
@@ -91,17 +94,13 @@ export function UploadProgress({
 }) {
   const reduced = useReducedMotion();
   const messages = uploadMessages(step, animated, banner);
-  const [message, setMessage] = useState(messages[0]);
-  // Read the latest completed work at each tick. A fast upload can finish
-  // immediately without flashing through intermediate captions or waiting.
-  const advance = useEffectEvent((index: number) => {
-    setMessage(messages[Math.min(index, messages.length - 1)]);
-  });
+  const [index, setIndex] = useState(0);
+  const message = messages[Math.min(index, messages.length - 1)];
   useEffect(() => {
-    let index = 0;
-    const timer = setInterval(() => advance(++index), 3400);
-    return () => clearInterval(timer);
-  }, []);
+    if (index >= messages.length - 1) return;
+    const timer = setTimeout(() => setIndex((current) => current + 1), 3400);
+    return () => clearTimeout(timer);
+  }, [index, messages.length]);
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.span

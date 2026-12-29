@@ -72,8 +72,11 @@ export function usePressFeedback(reduced: boolean | null) {
         control.matches(
           '.card-round, .card-camera, .card-pencil, [role="tab"], .contact-line-tool, .qstyle-choice, .link-platform-tile, button[aria-label]:not(.button)',
         );
-      const scale = row ? 1 : compact ? 0.925 : 0.972;
-      const opacity = row ? 0.79 : compact ? 0.76 : 0.87;
+      const avatar = control.matches(
+        '.card-home header .card-round:first-child',
+      );
+      const scale = avatar ? 1.12 : row ? 0.988 : compact ? 0.925 : 0.972;
+      const opacity = avatar || row ? 1 : compact ? 0.86 : 0.93;
       // Retarget a second press from the painted pose, not from rest.
       const last = running.get(node);
       const from = last ? getComputedStyle(node) : undefined;

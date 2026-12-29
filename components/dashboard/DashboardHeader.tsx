@@ -21,6 +21,7 @@ export function DashboardHeader({
       <div>
         {back && (
           <Link
+            prefetch={true}
             scroll={false}
             className="q-section-back"
             href="/dashboard/menu"

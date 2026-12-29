@@ -21,7 +21,7 @@ import { createClient } from '@/lib/supabase/client';
 import type { Profile } from '@/types/database';
 import styles from './QRManager.module.css';
 
-type QRAsset = { url: string; image: string; file: File };
+import { cachedQR, prepareQR, type QRAsset } from '@/lib/qard/qr-asset';
 export function QRManager({
   profile,
   url,
@@ -31,7 +31,7 @@ export function QRManager({
   url: string;
   compact?: boolean;
 }) {
-  const [asset, setAsset] = useState<QRAsset | null>(null);
+  const [asset, setAsset] = useState<QRAsset | null>(cachedQR(url));
   const [failedUrl, setFailedUrl] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -44,27 +44,8 @@ export function QRManager({
   const failed = failedUrl === url;
   useEffect(() => {
     let active = true;
-    // Build off screen: a stale generation cannot overwrite the visible QR.
-    void import('qrcode')
-      .then(async ({ default: QRCode }) => {
-        const target = document.createElement('canvas');
-        await QRCode.toCanvas(target, url, {
-          width: 680,
-          margin: 4,
-          errorCorrectionLevel: 'H',
-          color: { dark: '#252a28', light: '#ffffff' },
-        });
-        const blob = await new Promise<Blob | null>((resolve) =>
-          target.toBlob(resolve, 'image/png'),
-        );
-        if (!blob) throw new Error('QR export unavailable');
-        const next = {
-          url,
-          image: target.toDataURL('image/png'),
-          file: new File([blob], `qard-${profile.slug}-qr.png`, {
-            type: 'image/png',
-          }),
-        };
+    void prepareQR(url, profile.slug)
+      .then((next) => {
         if (active) setAsset(next);
       })
       .catch(() => {

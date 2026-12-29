@@ -800,14 +800,12 @@ dialog.card-actions-sheet {
 }
 @keyframes ticket-arrival {
   from {
-    opacity: 0;
-    transform: translateY(24px) rotate(4deg) scale(0.96);
+    transform: translateY(24px) rotate(4deg) scale(0.91);
   }
 }
 @keyframes welcome-rise {
   from {
-    opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(14px) scale(0.97);
   }
 }
 @media (max-width: 1000px) {
@@ -1314,4 +1312,16 @@ dialog.card-actions-sheet {
   > button:not(.button) {
   color: white;
   background: var(--account-control);
+}
+
+/* The press belongs to the row, not just its text or chevron. */
+.account-actions > :is(a, button):active,
+.card-menu-list a:active {
+  background: #ffffff22;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .account-actions > :is(a, button),
+  .card-menu-list a {
+    transition: background-color 155ms var(--q-ease);
+  }
 }

@@ -14,25 +14,69 @@ export const pushEase = `cubic-bezier(${qardMotion.ease.join(',')})`;
 export const sheetEase = `cubic-bezier(${qardMotion.sheet.join(',')})`;
 
 export const resizeTiming = { duration: 300, easing: pushEase };
-export const revealTiming = {
-  duration: qardMotion.surface * 1000,
-  easing: pushEase,
-};
-export const revealFrames = [
-  { opacity: 0.18, transform: 'translateY(6px)' },
-  { opacity: 1, transform: 'translateY(0px)' },
+// A582, 02.31–02.66. The content keeps its width as the rounded opening
+// expands vertically. Bound the travel on long lists and leave room for
+// focus rings and the outer shadow when the mask is released.
+export const revealTiming = { duration: 350, easing: 'linear' };
+export const revealFrames: Keyframe[] = [
+  {
+    offset: 0,
+    clipPath: 'inset(min(24%, 18svh) 4% round 36px)',
+    transform: 'translate3d(0, 12svh, 0)',
+  },
+  {
+    offset: 1 / 7,
+    clipPath: 'inset(min(6%, 5svh) 1.5% round 28px)',
+    transform: 'translate3d(0, 10svh, 0)',
+  },
+  {
+    offset: 2 / 7,
+    clipPath: 'inset(0% 0% round 18px)',
+    transform: 'translate3d(0, 6svh, 0)',
+  },
+  {
+    offset: 3 / 7,
+    clipPath: 'inset(-12px -12px round 12px)',
+    transform: 'translate3d(0, 2svh, 0)',
+  },
+  {
+    offset: 4 / 7,
+    clipPath: 'inset(-32px -32px round 8px)',
+    transform: 'translate3d(0, .6svh, 0)',
+  },
+  {
+    offset: 5 / 7,
+    clipPath: 'inset(-48px -48px round 4px)',
+    transform: 'translate3d(0, .2svh, 0)',
+  },
+  {
+    offset: 1,
+    clipPath: 'inset(-64px -64px round 0px)',
+    transform: 'translate3d(0, 0, 0)',
+  },
 ];
 
-// The account opens from its avatar. A small scale avoids moving the
-// opposite corner too far on a tall screen. Other pages settle in place.
-export function revealWorkspace(node: HTMLElement, path: string) {
-  if (path === '/dashboard/menu')
+// Only the changing question moves. Keep the stepper and action row still.
+export const questionFrames = [
+  { transform: 'translateY(16px) scale(.96)', transformOrigin: '50% 0' },
+  { transform: 'translateY(0px) scale(1)', transformOrigin: '50% 0' },
+];
+export const questionTiming = { duration: 350, easing: pushEase };
+
+export function revealWorkspace(
+  node: HTMLElement,
+  path: string,
+  from?: string | null,
+) {
+  // A582, 17.37–17.67. Open from the account icon only when it was
+  // actually available. A back action must not replay the avatar zoom.
+  if (path === '/dashboard/menu' && from === '/dashboard')
     return node.animate(
       [
-        { opacity: 0.2, transform: 'scale(0.96)', transformOrigin: '8% 0%' },
-        { opacity: 1, transform: 'scale(1)', transformOrigin: '8% 0%' },
+        { transform: 'scale(0.42)', transformOrigin: '6% 0%' },
+        { transform: 'scale(1)', transformOrigin: '6% 0%' },
       ],
-      { duration: qardMotion.page * 1000, easing: sheetEase },
+      { duration: 350, easing: sheetEase },
     );
   return node.animate(revealFrames, revealTiming);
 }

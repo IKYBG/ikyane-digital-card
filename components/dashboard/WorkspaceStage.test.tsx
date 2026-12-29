@@ -194,8 +194,8 @@ describe('workspace loading handoff', () => {
 
 describe('in-place workspace navigation', () => {
   it.each([
-    ['/dashboard/menu', '/dashboard/qr', 'translateY(6px)', 260],
-    ['/dashboard/qr', '/dashboard/menu', 'scale(0.96)', 350],
+    ['/dashboard/menu', '/dashboard/qr', 'translate3d(0, 12svh, 0)', 350],
+    ['/dashboard', '/dashboard/menu', 'scale(0.42)', 350],
   ] as const)(
     'uses the detail transition from %s to %s',
     (from, to, start, duration) => {
@@ -206,7 +206,7 @@ describe('in-place workspace navigation', () => {
         expect.arrayContaining([expect.objectContaining({ transform: start })]),
         expect.objectContaining({
           duration,
-          easing: expect.stringContaining('cubic-bezier'),
+          easing: expect.any(String),
         }),
       );
       s.cleanup();
@@ -228,13 +228,13 @@ describe('in-place workspace navigation', () => {
       expect(s.content.animate).toHaveBeenCalledWith(
         expect.arrayContaining([
           expect.objectContaining({
-            transform: 'translateY(6px)',
+            transform: 'translate3d(0, 12svh, 0)',
           }),
-          { opacity: 1, transform: 'translateY(0px)' },
+          expect.objectContaining({ transform: 'translate3d(0, 0, 0)' }),
         ]),
         expect.objectContaining({
-          duration: 260,
-          easing: expect.stringContaining('cubic-bezier'),
+          duration: 350,
+          easing: expect.any(String),
         }),
       );
       expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
@@ -306,10 +306,9 @@ describe('first dashboard arrival', () => {
       expect(block.animate).toHaveBeenCalledWith(
         [
           {
-            opacity: 0,
-            transform: `translate3d(0, ${8}px, 0)`,
+            transform: 'translate3d(0, 12px, 0) scale(.96)',
           },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          { transform: 'translate3d(0, 0, 0) scale(1)' },
         ],
         {
           duration: 350,

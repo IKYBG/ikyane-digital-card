@@ -79,6 +79,7 @@ export function DashboardOverview({
     <div className="card-home">
       <header data-workspace-arrival>
         <Link
+          prefetch={true}
           onNavigate={() => haptic('selection')}
           className="card-round"
           href="/dashboard/menu"
@@ -99,6 +100,7 @@ export function DashboardOverview({
         </Link>
         <QardLogo linked={false} />
         <Link
+          prefetch={true}
           onNavigate={() => haptic('selection')}
           className="card-round"
           href="/dashboard/analytics"
@@ -138,6 +140,7 @@ export function DashboardOverview({
             <nav className="card-menu-list" aria-label="Modifier ma carte">
               {entries.map(({ icon: Icon, href, title, detail }) => (
                 <Link
+                  prefetch={true}
                   onNavigate={() => haptic('selection')}
                   key={href}
                   href={href}

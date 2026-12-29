@@ -49,35 +49,17 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
 type Scene = 'signup' | 'login';
 const landscapeSizes = 'max(55vw, 178vh)';
-const photos = Object.fromEntries(
-  (['signup', 'login'] as const).map((scene) => [
-    scene,
-    {
-      landscape: getImageProps({
-        alt: '',
-        loading: 'eager',
-        sizes: landscapeSizes,
-        src: `/design/qard-shadows-${scene}-landscape.webp`,
-        width: 2400,
-        height: 1350,
-      }).props,
-      mobile: getImageProps({
-        alt: '',
-        loading: 'eager',
-        sizes: '100vw',
-        src: `/design/qard-shadows-${scene}-extended.webp`,
-        width: 1920,
-        height: 1440,
-      }).props,
-    },
-  ]),
-) as Record<
-  Scene,
-  {
-    landscape: ReturnType<typeof getImageProps>['props'];
-    mobile: ReturnType<typeof getImageProps>['props'];
-  }
->;
+function desktopPhoto(scene: Scene) {
+  return getImageProps({
+    alt: '',
+    loading: 'lazy',
+    sizes: landscapeSizes,
+    src: `/design/qard-shadows-${scene}-landscape.webp`,
+    width: 2400,
+    height: 1350,
+  }).props;
+}
+const photos = { signup: desktopPhoto('signup'), login: desktopPhoto('login') };
 
 function AuthPhotograph({ scene }: { scene: Scene }) {
   const [displayed, setDisplayed] = useState(scene);
@@ -121,28 +103,23 @@ function AuthPhotograph({ scene }: { scene: Scene }) {
         }}
       >
         <ParticleImage>
-          <picture>
-            <source
-              media="(min-width: 1001px)"
-              srcSet={photos[item].landscape.srcSet}
-              sizes={landscapeSizes}
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              {...photos[item].mobile}
-              alt=""
-              fetchPriority={item === displayed ? 'high' : 'auto'}
-              onLoad={async (event) => {
-                const image = event.currentTarget;
-                try {
-                  await image.decode();
-                } catch {
-                  if (!image.naturalWidth) return;
-                }
-                setReady((current) => ({ ...current, [item]: image }));
-              }}
-            />
-          </picture>
+          {/* The mobile layout hides the entire photo surface. Native lazy
+              loading skips the desktop download without a viewport listener. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            {...photos[item]}
+            alt=""
+            fetchPriority={item === displayed ? 'high' : 'auto'}
+            onLoad={async (event) => {
+              const image = event.currentTarget;
+              try {
+                await image.decode();
+              } catch {
+                if (!image.naturalWidth) return;
+              }
+              setReady((current) => ({ ...current, [item]: image }));
+            }}
+          />
         </ParticleImage>
       </div>
     ));
