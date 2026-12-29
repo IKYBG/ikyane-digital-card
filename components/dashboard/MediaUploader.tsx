@@ -17,6 +17,8 @@ import {
   readBannerColour,
   rememberBannerColour,
 } from '@/lib/qard/banner-sample';
+import { bannerTokens } from '@/lib/qard/banner-palette';
+import { UploadProgress, type UploadStep } from './UploadProgress';
 import { bannerSaved } from './BannerPalette';
 import styles from './MediaUploader.module.css';
 
@@ -45,8 +47,8 @@ export function MediaUploader({
   const [editingImage, setEditingImage] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [phase, setPhase] = useState<'prepare' | 'send' | 'save' | null>(null);
-  const [slow, setSlow] = useState(false);
+  const [step, setStep] = useState<UploadStep | null>(null);
+  const lastVariant = useRef(-1);
   const [confirmed, setConfirmed] = useState(false);
   const [local, setLocal] = useState<{ url: string; preview: string } | null>(
     null,
@@ -57,11 +59,6 @@ export function MediaUploader({
     const timeout = setTimeout(() => setConfirmed(false), 1800);
     return () => clearTimeout(timeout);
   }, [confirmed]);
-  useEffect(() => {
-    if (!phase) return;
-    const timeout = setTimeout(() => setSlow(true), 4000);
-    return () => clearTimeout(timeout);
-  }, [phase]);
   useEffect(() => {
     if (!local) return;
     return () => URL.revokeObjectURL(local.preview);
@@ -131,20 +128,33 @@ export function MediaUploader({
     if (!selection || uploading.current) return;
     uploading.current = true;
     setConfirmed(false);
-    setSlow(false);
-    setPhase('prepare');
+    const variant =
+      lastVariant.current < 0
+        ? Math.floor(Math.random() * 3)
+        : (lastVariant.current + 1 + Math.floor(Math.random() * 2)) % 3;
+    lastVariant.current = variant;
+    setStep({ phase: 'prepare', variant });
     setLoading(true);
     setError('');
     setSessionExpired(false);
     try {
       const animated = selection.file.type === 'image/gif';
-      const { blob, colour } = animated
-        ? { blob: selection.file, colour: undefined }
+      const { blob, colour, dimensions } = animated
+        ? { blob: selection.file, colour: undefined, dimensions: undefined }
         : await prepareImage(selection.file, bucket, crop);
-      setPhase('send');
+      const palette = colour && bannerTokens(colour);
+      const swatches = palette
+        ? [
+            palette['--q-personal-ambient-glow'],
+            palette['--q-personal-ambient-secondary'],
+            palette['--q-personal-accent'],
+            palette['--q-personal-card-ink'],
+          ]
+        : undefined;
+      setStep({ phase: 'send', variant, swatches, dimensions });
       const supabase = createClient();
       const { path, url: nextUrl } = await uploadProfileImage(bucket, blob);
-      setPhase('save');
+      setStep({ phase: 'save', variant, swatches, dimensions });
       if (colour !== undefined) rememberBannerColour(nextUrl, colour);
       warmImage(nextUrl, bucket === 'banners' ? bannerSizes : avatarSizes);
       const previousPath = value ? objectPath(value) : null;
@@ -182,7 +192,7 @@ export function MediaUploader({
       );
     } finally {
       uploading.current = false;
-      setPhase(null);
+      setStep(null);
       setLoading(false);
     }
   }
@@ -428,24 +438,32 @@ export function MediaUploader({
               if (!loading) closeCropper();
             }}
           >
-            <section>
+            <section className={step ? styles.processing : undefined}>
               <header>
                 <div>
                   <span>
-                    {selection.file.type === 'image/gif'
-                      ? 'Votre animation'
-                      : 'Ajuster l’image'}
+                    {step
+                      ? bucket === 'banners'
+                        ? 'Votre bannière'
+                        : 'Votre photo'
+                      : selection.file.type === 'image/gif'
+                        ? 'Votre animation'
+                        : 'Ajuster l’image'}
                   </span>
-                  <small className={styles.hint} aria-live="polite">
-                    {phase ? (
-                      <span key={phase} className={styles.stage}>
-                        {phase === 'prepare'
-                          ? 'Préparation du cadrage…'
-                          : phase === 'save'
-                            ? 'Mise à jour de votre Qard…'
-                            : slow
-                              ? 'Envoi en cours. Votre cadrage est conservé.'
-                              : 'Envoi de votre image…'}
+                  <small
+                    className={styles.hint}
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {step ? (
+                      <UploadProgress
+                        step={step}
+                        animated={selection.file.type === 'image/gif'}
+                        banner={bucket === 'banners'}
+                      />
+                    ) : error && !sessionExpired ? (
+                      <span role="alert" className={styles.failure}>
+                        {error}
                       </span>
                     ) : selection.file.type === 'image/gif' ? (
                       'Animation conservée. Le GIF est ajusté au cadre sans recadrage.'
@@ -465,28 +483,44 @@ export function MediaUploader({
                   <X size={18} />
                 </button>
               </header>
-              <TouchCropper
-                src={selection.preview}
-                bucket={bucket}
-                crop={crop}
-                onChange={setCrop}
-                disabled={loading}
-                animated={selection.file.type === 'image/gif'}
-              />
-              {error && (
+              <div className={styles.frame}>
+                <TouchCropper
+                  src={selection.preview}
+                  bucket={bucket}
+                  crop={crop}
+                  onChange={setCrop}
+                  disabled={loading}
+                  animated={selection.file.type === 'image/gif'}
+                />
+                {step && selection.file.type !== 'image/gif' && (
+                  <div className={styles.result}>
+                    {step.swatches ? (
+                      <>
+                        <span>Palette de votre carte</span>
+                        <span className={styles.palette} aria-hidden="true">
+                          {step.swatches.map((background, index) => (
+                            <i key={index} style={{ background }} />
+                          ))}
+                        </span>
+                      </>
+                    ) : step.dimensions ? (
+                      <span>{step.dimensions}</span>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+              {error && sessionExpired && (
                 <div className="media-upload-error" role="alert">
                   <p>{error}</p>
-                  {sessionExpired && (
-                    <Link
-                      href={`/login?next=${encodeURIComponent(pathname)}`}
-                      className="button button-ghost"
-                    >
-                      Me reconnecter
-                    </Link>
-                  )}
+                  <Link
+                    href={`/login?next=${encodeURIComponent(pathname)}`}
+                    className="button button-ghost"
+                  >
+                    Me reconnecter
+                  </Link>
                 </div>
               )}
-              <footer>
+              <footer className={styles.actions}>
                 <button
                   type="button"
                   className="button button-ghost"
@@ -508,14 +542,10 @@ export function MediaUploader({
                     <Check size={17} />
                   )}
                   {loading
-                    ? phase === 'prepare'
-                      ? 'Préparation…'
-                      : phase === 'save'
-                        ? 'Sauvegarde…'
-                        : 'Envoi…'
+                    ? 'Enregistrement…'
                     : selection.file.type === 'image/gif'
                       ? 'Utiliser ce GIF'
-                      : 'Utiliser ce cadrage'}
+                      : 'Appliquer'}
                 </button>
               </footer>
             </section>
@@ -588,5 +618,5 @@ async function prepareImage(
     canvas.toBlob(resolve, 'image/webp', 0.88),
   );
   if (!blob) throw new Error('Redimensionnement impossible');
-  return { blob, colour };
+  return { blob, colour, dimensions: `${canvas.width} × ${canvas.height} px` };
 }

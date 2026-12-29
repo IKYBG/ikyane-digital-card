@@ -64,23 +64,28 @@ export function ContactRow({
     disabled: !sortable,
     transition: reduced
       ? null
-      : { duration: 245, easing: 'cubic-bezier(.22,.85,.32,1.08)' },
+      : { duration: 260, easing: 'cubic-bezier(.24,.76,.28,1.13)' },
   });
   const face = useRef<HTMLDivElement>(null);
   const held = useRef(false);
   const lift = useRef<{ top: number; delta: number } | null>(null);
+  const landing = useRef<Animation | null>(null);
   const travel = transform?.y ?? 0;
   useLayoutEffect(() => {
     if (isDragging) held.current = true;
     const node = face.current;
     const row = node?.parentElement;
     if (!node || !row || reduced) {
+      landing.current?.cancel();
       lift.current = null;
       return;
     }
     if (isDragging) {
       // Only measure layout at pickup and release, never while following a finger.
-      if (!lift.current) lift.current = { top: row.offsetTop, delta: 0 };
+      if (!lift.current) {
+        landing.current?.cancel();
+        lift.current = { top: row.offsetTop, delta: 0 };
+      }
       lift.current.delta = travel;
       return;
     }
@@ -100,23 +105,29 @@ export function ContactRow({
           animation.transitionProperty === 'transform',
       );
     const distance = returning ? 0 : remaining;
-    const rebound = Math.max(-3, Math.min(3, -distance * 0.12));
-    const settle = node.animate(
+    // Even an exact drop has a little weight. A short compression and a
+    // smaller return keep the landing visible without moving the hit target.
+    const impact = Math.min(4.5, 2.8 + Math.abs(distance) * 0.08);
+    const direction = distance > 1 ? -1 : 1;
+    const frame = (y: number, scale: number, offset: number) => ({
+      transform: `translateY(${y}px) scale(${scale})`,
+      offset,
+      easing: 'cubic-bezier(.34,0,.26,1)',
+    });
+    landing.current = node.animate(
       [
         {
-          transform: `translateY(${distance}px) scale(1.025)`,
-          easing: 'cubic-bezier(.2,.65,.3,1)',
+          ...frame(distance - 1.5, 1.035, 0),
+          easing: 'cubic-bezier(.2,.52,.28,1)',
         },
-        {
-          transform: `translateY(${rebound}px) scale(.993)`,
-          offset: 0.52,
-          easing: 'ease-in-out',
-        },
-        { transform: 'translateY(0) scale(1)' },
+        frame(direction * impact, 0.985, 0.36),
+        frame(-direction * 1.45, 1.007, 0.65),
+        frame(0, 1, 1),
       ],
-      { duration: 310 },
+      { duration: 440 },
     );
-    return () => settle.cancel();
+    // dnd-kit clears the transform in a later render. Only another pickup
+    // should interrupt this animation, not that bookkeeping render.
   }, [isDragging, reduced, travel]);
   const uid = useId();
   const options = useRef<HTMLButtonElement>(null);

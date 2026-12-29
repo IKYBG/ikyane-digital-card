@@ -3,6 +3,7 @@
   line-height: 1.5;
 }
 .hint .stage {
+  display: block;
   color: #4b5353;
   font: inherit;
 }
@@ -28,7 +29,7 @@
     );
     animation: sending 1.6s ease-in-out infinite;
   }
-  .stage,
+
   .local {
     animation: appear 230ms ease-out both;
   }
@@ -44,5 +45,118 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+
+.frame {
+  position: relative;
+}
+.processing :global(.cropper-gestures) {
+  visibility: hidden;
+}
+.processing :global(.cropper-stage)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 19%,
+    #fff2 46%,
+    #ffffff38 52%,
+    transparent 76%
+  );
+  transform: translateX(-105%);
+}
+.result {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #393939;
+}
+.palette {
+  display: flex;
+  padding-left: 6px;
+}
+.palette i {
+  width: 26px;
+  height: 26px;
+  margin-left: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--q-paper, #fff);
+  box-shadow: 0 2px 6px #0001;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .processing :global(.cropper-stage)::after {
+    animation: wash 3.4s ease-in-out infinite;
+  }
+  .palette i {
+    animation: sample 540ms cubic-bezier(0.22, 0.82, 0.22, 1.22) both;
+  }
+  .palette i:nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .palette i:nth-child(3) {
+    animation-delay: 160ms;
+  }
+  .palette i:nth-child(4) {
+    animation-delay: 240ms;
+  }
+}
+@keyframes wash {
+  0% {
+    transform: translateX(-105%);
+  }
+  72%,
+  100% {
+    transform: translateX(105%);
+  }
+}
+@keyframes sample {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.66);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hint .failure {
+  display: block;
+  font: inherit;
+  color: #962e2e;
+}
+:global(.image-cropper) .actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  gap: 10px;
+}
+:global(.image-cropper) .actions button {
+  padding: 10px 6px;
+  min-height: 48px;
+  font-size: 14px;
+}
+.actions .submit svg {
+  flex: none;
+}
+.actions .submit[aria-busy='true'] {
+  opacity: 1;
+  background: var(--q-personal-accent, #303638);
+}
+@media (max-width: 359px) {
+  :global(.image-cropper) .actions button {
+    font-size: 12px;
+  }
+  .palette i {
+    width: 21px;
+    height: 21px;
   }
 }

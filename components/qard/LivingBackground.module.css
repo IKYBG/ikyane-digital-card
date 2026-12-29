@@ -1,11 +1,18 @@
+.background,
+.icon {
+  background-color: color-mix(
+    in srgb,
+    var(--q-personal-backdrop, #272b2c) 80%,
+    #000
+  );
+  pointer-events: none;
+  contain: strict;
+}
 .background {
   position: fixed;
   inset: 0;
   z-index: -2;
   overflow: hidden;
-  pointer-events: none;
-  contain: strict;
-  background: color-mix(in srgb, var(--q-personal-backdrop, #272b2c) 80%, #000);
 }
 :global(html[data-workspace-moving='true']) .background span {
   animation-play-state: paused;
@@ -54,10 +61,14 @@
   top: 52%;
   background: radial-gradient(
     ellipse at center,
-    var(--q-personal-ambient-tertiary, #4a5458) 0% 24%,
+    color-mix(
+        in srgb,
+        var(--q-personal-ambient-tertiary, #4a5458) 95%,
+        transparent
+      )
+      0% 24%,
     transparent 72%
   );
-  opacity: 0.95;
   animation-duration: 23s;
   animation-delay: -14s;
   animation-direction: alternate-reverse;
@@ -104,8 +115,6 @@
   }
 }
 
-.background.icon[data-offscreen] span,
-:global(.links-workspace[data-covered]) .background.icon span,
 :global(html[data-motion-paused='true']) .background span {
   animation-play-state: paused;
 }
@@ -128,11 +137,12 @@
   right: -12%;
   top: -190%;
 }
-/* Preserve the dock's gradient proportions in a square instead of placing
-   both lights above the icon. The palette and motion are shared. */
-.background.dock.icon span {
-  aspect-ratio: auto;
-  height: 400%;
+.icon {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-repeat: no-repeat;
+  border-radius: inherit;
 }
 
 @media (prefers-reduced-motion: reduce), (update: slow) {

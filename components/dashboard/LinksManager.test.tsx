@@ -121,7 +121,7 @@ it('signals only a changed drop, once even while saving', async () => {
   expect(h.haptic).not.toHaveBeenCalled();
   const event = { active, over: { id: 'two' } };
   await Promise.all([drop(event), drop(event)]);
-  expect(h.haptic).toHaveBeenCalledExactlyOnceWith('soft');
+  expect(h.haptic).toHaveBeenCalledExactlyOnceWith('light');
   expect(h.refresh).toHaveBeenCalledOnce();
 });
 it('reveals every destination on direct pickup without opening Organiser or saving prematurely', async () => {
@@ -150,7 +150,7 @@ it('reveals every destination on direct pickup without opening Organiser or savi
     '5',
     '0',
   ]);
-  expect(h.haptic.mock.calls).toEqual([['selection'], ['soft']]);
+  expect(h.haptic.mock.calls).toEqual([['soft'], ['light']]);
 });
 it('keeps the latest distinct drop while an earlier save is in flight', async () => {
   const initial = ['one', 'two', 'three', 'four'].map((id, position) => ({

@@ -488,7 +488,7 @@ export function LinksManager({
     setHighlightedId(null);
     setLinks(reordered);
     // Tactile feedback marks the drop. Only the server confirms the save.
-    haptic('soft');
+    haptic('light');
     // Let the next gesture start immediately. Serialize writes and coalesce
     // intermediate drops so a slower request can't restore an older order.
     if (previous) return;
@@ -658,7 +658,7 @@ export function LinksManager({
   }
   return (
     <LazyMotion features={domMax}>
-      <div className="links-workspace" data-covered={sheetOpen || undefined}>
+      <div className="links-workspace">
         <header className="links-page-heading" data-workspace-arrival>
           <h1>Mes liens</h1>
           <p aria-live="polite">
@@ -749,7 +749,7 @@ export function LinksManager({
               }}
               onDragStart={() => {
                 if (links.length > 4) showList(true);
-                haptic('selection');
+                haptic('soft');
               }}
               onDragEnd={dragEnd}
             >

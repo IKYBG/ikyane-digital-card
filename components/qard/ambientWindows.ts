@@ -1,0 +1,87 @@
+// A logo shows the portion of the dashboard light directly behind it.
+// Share the actual painted gradient rectangles (including the current CSS
+// transforms), rather than running a second slowed or scaled animation per logo.
+const visible = new Set<HTMLElement>();
+let mounted = 0;
+let observer: IntersectionObserver | undefined;
+let frame = 0;
+let timer = 0;
+let followUntil = 0;
+
+function schedule() {
+  if (!frame && visible.size && !document.hidden)
+    frame = requestAnimationFrame(paint);
+}
+
+function paint(now: number) {
+  frame = 0;
+  clearTimeout(timer);
+  if (!visible.size || document.hidden) return;
+  const scene = document.querySelector<HTMLElement>(
+    '.dashboard-shell > [data-ambient-light]',
+  );
+  if (!scene) return;
+  const lights = Array.from(scene.children)
+    .reverse()
+    .map((layer) => ({
+      box: layer.getBoundingClientRect(),
+      image: getComputedStyle(layer).backgroundImage,
+    }))
+    .filter(({ box }) => box.width && box.height);
+  const images = lights.map(({ image }) => image).join(', ');
+  const sizes = lights
+    .map(({ box }) => `${box.width}px ${box.height}px`)
+    .join(', ');
+  const modal = document.querySelector('dialog[open]');
+  const icons = Array.from(visible)
+    .filter((icon) => !modal || modal.contains(icon))
+    .map((icon) => ({ icon, rect: icon.getBoundingClientRect() }));
+  if (document.querySelector('.links-ledger [data-dragging]'))
+    followUntil = now + 450;
+  for (const { icon, rect } of icons) {
+    if (icon.style.backgroundImage !== images)
+      icon.style.backgroundImage = images;
+    if (icon.style.backgroundSize !== sizes) icon.style.backgroundSize = sizes;
+    icon.style.backgroundPosition = lights
+      .map(({ box }) => `${box.left - rect.left}px ${box.top - rect.top}px`)
+      .join(', ');
+  }
+  // The lights drift over 12–23 s. Sample sparsely at rest, and follow
+  // native scrolling and the held row at display refresh during the gesture.
+  if (now < followUntil) schedule();
+  else timer = window.setTimeout(schedule, 160);
+}
+
+export function observeAmbientWindow(node: HTMLElement | null) {
+  if (!node || typeof IntersectionObserver === 'undefined') return;
+  mounted += 1;
+  if (mounted === 1) {
+    observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) visible.add(target as HTMLElement);
+        else visible.delete(target as HTMLElement);
+      }
+      schedule();
+    });
+    document.addEventListener('scroll', schedule, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('resize', schedule);
+  }
+  observer?.observe(node);
+  return () => {
+    observer?.unobserve(node);
+    visible.delete(node);
+    mounted -= 1;
+    if (mounted) return;
+    observer?.disconnect();
+    document.removeEventListener('scroll', schedule, true);
+    document.removeEventListener('visibilitychange', schedule);
+    window.removeEventListener('resize', schedule);
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    frame = 0;
+  };
+}
