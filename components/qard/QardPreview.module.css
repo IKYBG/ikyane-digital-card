@@ -71,8 +71,8 @@
 }
 /* Pause only the compositor animation: do not unmount/repaint the relief or
    remove its promoted layer on the frame where a touch starts the card turn. */
-.flip[data-turning='true'] > [data-ornament] {
-  animation-play-state: paused;
+.flip[data-turning='true'] :global([data-ornament]) {
+  animation-play-state: paused !important;
 }
 .contactButton,
 .backFlip {

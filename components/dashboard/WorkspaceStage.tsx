@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { usePathname } from 'next/navigation';
 import { useReducedMotion } from 'motion/react';
-import { WorkspaceSkeleton } from './WorkspaceSkeleton';
+import { WorkspaceSkeleton, type SkeletonLayout } from './WorkspaceSkeleton';
 import { playAfterLayout } from '@/lib/qard/paint-motion';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 
@@ -30,10 +30,17 @@ const routeIndex = (path: string) =>
   );
 
 const LoadingContext = createContext<((loading: boolean) => void) | null>(null);
+const LayoutContext = createContext<SkeletonLayout>({});
 const ReadyContext = createContext<((route: string) => void) | null>(null);
 
 /** Loading boundaries report their lifecycle; no observer scans animated DOM. */
-export function WorkspaceStage({ children }: { children: React.ReactNode }) {
+export function WorkspaceStage({
+  children,
+  skeleton = {},
+}: {
+  children: React.ReactNode;
+  skeleton?: SkeletonLayout;
+}) {
   const authArrival = useAuthArrival();
   const path = usePathname();
   const reduced = useReducedMotion();
@@ -47,6 +54,7 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
   const shownPath = useRef<string | null>(null);
   const scrollRequested = useRef<string | null>(null);
 
+  const fallback = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const remember = (event: MouseEvent) => {
       if (
@@ -89,12 +97,19 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
     revision.current += 1;
     animations.current.forEach((animation) => animation.cancel());
     animations.current = [];
+    content.current?.parentElement
+      ?.querySelector?.(':scope > .workspace-outgoing-skeleton')
+      ?.remove();
     if (typeof document !== 'undefined')
       delete document.documentElement.dataset.workspaceMoving;
   }, []);
   const reveal = useCallback(() => {
     // Repeated ready signals must not interrupt a slide already in progress.
-    if (shownPath.current === requestedPath.current) return;
+    if (
+      shownPath.current === requestedPath.current &&
+      fallback.current?.dataset.loadingPath !== requestedPath.current
+    )
+      return;
     cancel();
     // Coalesce the route commit and Suspense cleanup before the first paint.
     // Prepare the starting transform in this commit turn, rather than leaving
@@ -107,7 +122,8 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
         !node ||
         loading.current ||
         readyPath.current !== requestedPath.current ||
-        shownPath.current === requestedPath.current
+        (shownPath.current === requestedPath.current &&
+          fallback.current?.dataset.loadingPath !== requestedPath.current)
       )
         return;
       const fromLogin =
@@ -125,7 +141,32 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       scrollRequested.current = null;
       shownPath.current = requestedPath.current;
+      const placeholder = fallback.current;
+      fallback.current = null;
       if (reduced) return;
+      // The loading page is already at its destination. Dissolve in place,
+      // never replay the entry slide on top of it. Only keep an inert copy
+      // for this exact route, outside the layout and the focus order.
+      if (
+        placeholder?.dataset.loadingPath === requestedPath.current &&
+        node.parentElement
+      ) {
+        const layer = placeholder.cloneNode(true) as HTMLElement;
+        layer.className = 'workspace-outgoing-skeleton';
+        layer.removeAttribute('data-loading-path');
+        node.parentElement.append(layer);
+        const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 215,
+          easing: 'cubic-bezier(.25,.1,.25,1)',
+          fill: 'forwards',
+        });
+        animations.current = [fade];
+        void fade.finished.then(
+          () => layer.remove(),
+          () => layer.remove(),
+        );
+        return;
+      }
       if (fromLogin) {
         // Animate a few independent blocks once, after streamed content is ready.
         // The greeting anchors the arrival; identity, actions and sharing settle
@@ -185,8 +226,21 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
         'aria-busy',
         String(pending),
       );
-      if (pending) cancel();
-      else reveal();
+      if (pending) {
+        cancel();
+        const skeleton =
+          content.current?.querySelector?.<HTMLElement>(
+            '.workspace-loading-reserve',
+          ) ?? null;
+        fallback.current = skeleton;
+        if (
+          skeleton &&
+          scrollRequested.current === skeleton.dataset.loadingPath
+        ) {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          scrollRequested.current = null;
+        }
+      } else reveal();
     },
     [cancel, reveal],
   );
@@ -201,16 +255,48 @@ export function WorkspaceStage({ children }: { children: React.ReactNode }) {
 
   useLayoutEffect(() => {
     requestedPath.current = path;
+    // During streaming React may replace the server fallback without ever
+    // mounting its client effects. Retain the matching node from the layout.
+    const streamed = content.current?.querySelector?.<HTMLElement>(
+      '.workspace-loading-reserve',
+    );
+    if (streamed?.dataset.loadingPath === path) fallback.current = streamed;
+    else if (fallback.current?.dataset.loadingPath !== path)
+      fallback.current = null;
+    // A streamed swap precedes hydration by one or more paints. Observe just
+    // this boundary until removal, never mutations inside the live screen.
+    let boundary: MutationObserver | undefined;
+    if (
+      streamed?.parentElement &&
+      firstArrival.current &&
+      !loading.current &&
+      !reduced
+    ) {
+      boundary = new MutationObserver(() => {
+        if (streamed.isConnected) return;
+        boundary?.disconnect();
+        if (requestedPath.current === path && fallback.current === streamed) {
+          readyPath.current = path;
+          reveal();
+        }
+      });
+      boundary.observe(streamed.parentElement, { childList: true });
+    }
     if (!loading.current) reveal();
-    return cancel;
-  }, [path, reveal, cancel]);
+    return () => {
+      boundary?.disconnect();
+      cancel();
+    };
+  }, [path, reveal, cancel, reduced]);
 
   return (
     <LoadingContext.Provider value={reportLoading}>
       <ReadyContext.Provider value={reportReady}>
         <div className="workspace-stage" data-workspace-route={path}>
           <div className="workspace-content" ref={content}>
-            {children}
+            <LayoutContext.Provider value={skeleton}>
+              {children}
+            </LayoutContext.Provider>
           </div>
         </div>
       </ReadyContext.Provider>
@@ -230,17 +316,22 @@ export function WorkspaceReady({ route }: { route: string }) {
 export function WorkspaceLoading() {
   const path = usePathname();
   const reportLoading = useContext(LoadingContext);
+  const layout = useContext(LayoutContext);
   useLayoutEffect(() => {
     reportLoading?.(true);
     return () => reportLoading?.(false);
   }, [reportLoading]);
   return (
-    <output
-      className="workspace-loading-reserve"
-      aria-label="Chargement de votre Qard"
-    >
-      <WorkspaceSkeleton path={path} />
-      <span className="sr-only">Chargement…</span>
-    </output>
+    <>
+      <div
+        className="workspace-loading-reserve"
+        data-loading-path={path}
+        inert
+        aria-hidden="true"
+      >
+        <WorkspaceSkeleton path={path} {...layout} />
+      </div>
+      <output className="sr-only">Chargement de votre Qard…</output>
+    </>
   );
 }

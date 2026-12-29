@@ -2,8 +2,15 @@
 import { AnimatePresence, useReducedMotion } from 'motion/react';
 import * as motion from 'motion/react-m';
 import { CardOrnament } from './CardOrnament';
-import { useRef } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { usePreviewTexture } from './usePreviewTexture';
+
+// A preloaded trace can arrive while a streamed page is still hydrating.
+// Match its server markup on that pass. Client-only previews can use the
+// warm trace immediately, without a blank frame.
+const noSubscription = () => () => {};
+const client = () => true;
+const server = () => false;
 
 type DecorationProps = {
   motif?: string;
@@ -29,6 +36,8 @@ export function CardDecoration({
   liveMaterial,
 }: DecorationProps) {
   const reduced = useReducedMotion();
+  const hydrated = useSyncExternalStore(noSubscription, client, server);
+  const visibleMotif = hydrated ? motif : undefined;
   return (
     <div className="card-decoration" aria-hidden="true">
       <AnimatePresence initial={false}>
@@ -42,12 +51,12 @@ export function CardDecoration({
         >
           {liveMaterial && motif && motif !== 'none' ? (
             <LiveOrnament
-              motif={motif}
+              motif={visibleMotif}
               still={still}
               liveMaterial={liveMaterial}
             />
           ) : (
-            <CardOrnament motif={motif} still={still} />
+            <CardOrnament motif={visibleMotif} still={still} />
           )}
         </motion.div>
       </AnimatePresence>

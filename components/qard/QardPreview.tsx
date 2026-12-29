@@ -161,7 +161,7 @@ export const QardPreview = memo(function QardPreview({
     },
   }));
   const handleCardKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return;
+    if (event.repeat || event.target !== event.currentTarget) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       void flip();
@@ -169,6 +169,7 @@ export const QardPreview = memo(function QardPreview({
   };
   const handleGestureStart = (event: PointerEvent<HTMLDivElement>) => {
     if (
+      turningRef.current ||
       !event.isPrimary ||
       event.button !== 0 ||
       blocksCardGesture(event.target as Element, event.currentTarget)
@@ -254,15 +255,11 @@ export const QardPreview = memo(function QardPreview({
             blocksCardGesture(event.target as Element, event.currentTarget)
           )
             return;
-          if (event.pointerType !== 'mouse' && !gestureRef.current) return;
+          // Touch gestures never tilt the card. Avoid a forced layout on every
+          // swipe sample while the compositor is preparing the turn.
+          if (event.pointerType !== 'mouse') return;
           const rect = shellRef.current?.getBoundingClientRect();
-          if (rect)
-            tilt.follow(
-              event.clientX,
-              event.clientY,
-              rect,
-              event.pointerType !== 'mouse',
-            );
+          if (rect) tilt.follow(event.clientX, event.clientY, rect, false);
         }}
         onPointerLeave={() => tilt.reset(turningRef.current)}
         onPointerUp={(event) => {

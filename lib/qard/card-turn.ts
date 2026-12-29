@@ -1,6 +1,57 @@
-/** Drive geometry and the visible face from one painted-frame clock.
- * No independently composited effects or React updates run during the turn.
- */
+// Keep the relief and both faces on one rigid plane. A pair of coincident
+// edge keyframes reverses the perspective without ever mirroring the text.
+// All effects use one document time, including the two discrete opacity cuts.
+function projectTurn(
+  plane: HTMLElement,
+  outgoing: HTMLElement,
+  incoming: HTMLElement,
+  direction: number,
+  duration: number,
+  start: number,
+) {
+  const effects: Animation[] = [];
+  const timing: KeyframeAnimationOptions = {
+    duration,
+    fill: 'both',
+    easing: 'cubic-bezier(.33,.1,.67,.9)',
+  };
+  const poses = [
+    { offset: 0, angle: 0, back: false },
+    // Same offset: no interpolated face, even on an exact half-frame.
+    { offset: 0.5, angle: 89.5, back: false },
+    { offset: 0.5, angle: -89.5, back: true },
+    { offset: 1, angle: 0, back: true },
+  ];
+  try {
+    effects.push(
+      plane.animate(
+        poses.map(({ offset, angle }) => ({
+          offset,
+          transform: `perspective(1800px) rotateY(${direction * angle}deg)`,
+        })),
+        timing,
+      ),
+    );
+    for (const face of [outgoing, incoming]) {
+      effects.push(
+        face.animate(
+          poses.map(({ offset, back }) => ({
+            offset,
+            opacity: back === (face === incoming) ? 1 : 0,
+          })),
+          timing,
+        ),
+      );
+    }
+    for (const animation of effects) animation.startTime = start;
+    return effects;
+  } catch {
+    // Older engines may support animate() but reject a timeline or keyframe.
+    effects.forEach((animation) => animation.cancel());
+    return [];
+  }
+}
+
 export async function turnCard(
   element: HTMLElement,
   {
@@ -44,6 +95,7 @@ export async function turnCard(
     scale: number;
     gapMs: number;
   }[] = [];
+  let effects: Animation[] = [];
   let frame = 0;
   let elapsed = 0;
   let previousFrame: number | null = null;
@@ -66,7 +118,7 @@ export async function turnCard(
 
   await new Promise<void>((resolve) => {
     const settle = (
-      reason: 'complete' | 'background' | 'timeout' | 'abort',
+      reason: 'complete' | 'background' | 'timeout' | 'abort' | 'cancelled',
     ) => {
       if (settled) return;
       settled = true;
@@ -77,6 +129,7 @@ export async function turnCard(
       // Commit the destination before removing the temporary visual state.
       // React's caller commits synchronously; restoring CSS then changes no face.
       if (!signal.aborted) swap();
+      effects.forEach((animation) => animation.cancel());
       element.style.transform = previous.transform;
       outgoing.style.opacity = previous.outgoingOpacity;
       incoming.style.opacity = previous.incomingOpacity;
@@ -87,7 +140,9 @@ export async function turnCard(
           new CustomEvent('qard-motion-report', {
             bubbles: true,
             detail: {
-              version: 'projected-card-v6',
+              version: effects.length
+                ? 'projected-card-v7'
+                : 'projected-card-v6',
               userAgent: navigator.userAgent,
               reducedMotion,
               slowUpdate: matchMedia('(update: slow)').matches,
@@ -148,6 +203,46 @@ export async function turnCard(
       if (elapsed === duration) settle('complete');
       else frame = requestAnimationFrame(paint);
     };
-    frame = requestAnimationFrame(paint);
+    frame = requestAnimationFrame((now) => {
+      if (settled) return;
+      if (typeof element.animate === 'function') {
+        effects = projectTurn(
+          element,
+          outgoing,
+          incoming,
+          direction,
+          duration,
+          now,
+        );
+      }
+      if (!effects.length) {
+        paint(now);
+        return;
+      }
+      // No DOM writes or per-frame React work during playback. A cancelled
+      // effect must release the gesture lock too (unless the card unmounted).
+      void Promise.all(effects.map((effect) => effect.finished)).then(
+        () => settle('complete'),
+        () => settle('cancelled'),
+      );
+      if (diagnostic) {
+        const sample = (time: number) => {
+          if (settled) return;
+          const gap = time - (previousFrame ?? time);
+          previousFrame = time;
+          maxFrameGapMs = Math.max(gap, maxFrameGapMs);
+          const progress = effects[0].effect?.getComputedTiming().progress ?? 0;
+          samples.push({
+            t: Math.round(time - started),
+            progress,
+            face: progress < 0.5 ? 'outgoing' : 'incoming',
+            scale: Math.abs(Math.cos(Math.PI * progress)),
+            gapMs: Math.round(gap),
+          });
+          frame = requestAnimationFrame(sample);
+        };
+        sample(now);
+      }
+    });
   });
 }

@@ -49,7 +49,8 @@ function setup(
   }));
   const content = {
     querySelectorAll: vi.fn(() => blocks),
-    parentElement: { setAttribute: vi.fn() },
+    querySelector: vi.fn(),
+    parentElement: { setAttribute: vi.fn(), append: vi.fn() },
     animate: vi.fn(() => ({ cancel: vi.fn(), pause: vi.fn() })),
   };
   hooks.refs = [
@@ -64,6 +65,7 @@ function setup(
     fromHistory || previousPath === '/dashboard/appearance'
       ? null
       : '/dashboard/appearance',
+    null,
   ];
   hooks.reduced = reduced;
   const view = WorkspaceStage({ children: null });
@@ -116,6 +118,49 @@ describe('workspace loading handoff', () => {
     expect(s.content.animate).toHaveBeenCalledTimes(1);
     s.cleanup();
     expect(s.content.animate.mock.results[0].value.cancel).toHaveBeenCalled();
+  });
+  it.each(['/dashboard/links', '/dashboard/appearance'])(
+    'dissolves a visible placeholder in place after %s',
+    async (previous) => {
+      const s = setup(false, previous, 0, true);
+      const layer = {
+        className: '',
+        removeAttribute: vi.fn(),
+        remove: vi.fn(),
+        animate: vi.fn(() => ({
+          cancel: vi.fn(),
+          finished: Promise.resolve(),
+        })),
+      };
+      s.content.querySelector.mockReturnValue({
+        dataset: { loadingPath: '/dashboard/appearance' },
+        cloneNode: () => layer,
+      });
+      const leave = s.load();
+      leave();
+      s.paint();
+      expect(s.content.parentElement.append).toHaveBeenCalledWith(layer);
+      expect(s.content.animate).not.toHaveBeenCalled();
+      expect(layer.animate).toHaveBeenCalledWith(
+        [{ opacity: 1 }, { opacity: 0 }],
+        expect.objectContaining({ duration: 215 }),
+      );
+      await Promise.resolve();
+      expect(layer.remove).toHaveBeenCalledOnce();
+      s.cleanup();
+    },
+  );
+  it('never overlays placeholders from an interrupted navigation', () => {
+    const s = setup(false, '/dashboard/links', 0, true);
+    s.content.querySelector.mockReturnValue({
+      dataset: { loadingPath: '/dashboard/menu' },
+    });
+    const leave = s.load();
+    leave();
+    s.paint();
+    expect(s.content.parentElement.append).not.toHaveBeenCalled();
+    expect(s.content.animate).toHaveBeenCalledOnce();
+    s.cleanup();
   });
   it('does not watch style mutations or run an idle animation loop', () => {
     const s = setup();

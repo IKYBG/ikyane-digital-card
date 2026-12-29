@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { turnCard } from './card-turn';
 
 let element: HTMLElement;
@@ -282,4 +282,71 @@ it('cancels on unmount without changing React state or focusing detached content
   expect(frames.size).toBe(0);
   expect(element.style.transform).toBe('');
   expect(element.dataset.turning).toBeUndefined();
+});
+
+describe('composited card turn', () => {
+  function animatedTurn() {
+    const end = Promise.withResolvers<void>();
+    const effects = [element, outgoing, incoming].map((node) => {
+      const effect = {
+        finished: end.promise,
+        startTime: null as number | null,
+        cancel: vi.fn(),
+      };
+      const animate = vi.fn(() => effect);
+      Object.assign(node, { animate });
+      return { animate, effect };
+    });
+    const swap = vi.fn(),
+      finish = vi.fn(),
+      abort = new AbortController();
+    const completion = turnCard(element, {
+      signal: abort.signal,
+      swap,
+      finish,
+      direction: 'right',
+    });
+    advanceFrame(710);
+    return { completion, abort, effects, end, swap, finish };
+  }
+  it('starts on the first presented frame, synchronizes the edge and releases all effects', async () => {
+    const s = animatedTurn();
+    expect(frames.size).toBe(0);
+    for (const { effect } of s.effects) expect(effect.startTime).toBe(710);
+    const [plane, front, back] = s.effects.map(
+      ({ animate }) => (animate.mock.calls[0] as unknown as [Keyframe[]])[0],
+    );
+    expect(plane.map((k) => k.offset)).toEqual([0, 0.5, 0.5, 1]);
+    expect(plane.map((k) => k.offset)).toEqual(front.map((k) => k.offset));
+    expect(plane.map((k) => k.offset)).toEqual(back.map((k) => k.offset));
+    expect(plane[1].transform).toContain('-89.5deg');
+    expect(front.map((k) => k.opacity)).toEqual([1, 1, 0, 0]);
+    expect(back.map((k) => k.opacity)).toEqual([0, 0, 1, 1]);
+    expect(s.swap).not.toHaveBeenCalled();
+    s.end.resolve();
+    await s.completion;
+    expect(s.swap).toHaveBeenCalledOnce();
+    expect(s.finish).toHaveBeenCalledOnce();
+    for (const { effect } of s.effects)
+      expect(effect.cancel).toHaveBeenCalledOnce();
+    expect(element.dataset.turning).toBeUndefined();
+  });
+  it('never applies an outstanding turn after unmount', async () => {
+    const s = animatedTurn();
+    s.abort.abort();
+    s.end.reject(new Error('cancelled'));
+    await s.completion;
+    expect(s.swap).not.toHaveBeenCalled();
+    expect(s.finish).not.toHaveBeenCalled();
+    for (const { effect } of s.effects)
+      expect(effect.cancel).toHaveBeenCalledOnce();
+  });
+  it('releases the gesture on browser cancellation', async () => {
+    const s = animatedTurn();
+    s.end.reject(new Error('cancelled'));
+    await s.completion;
+    expect(s.swap).toHaveBeenCalledOnce();
+    expect(s.finish).toHaveBeenCalledOnce();
+    expect(element.dataset.turning).toBeUndefined();
+  });
 });

@@ -180,41 +180,6 @@
   border: 1px solid #ffffffa6;
   border-radius: 26px;
 }
-.sk-qr-centered {
-  width: min(240px, 100%);
-  margin: 24px auto;
-}
-.sk-style-current {
-  display: grid;
-  gap: 24px;
-  width: min(100%, 520px);
-  margin: auto;
-}
-.sk-style-current > .sk-preview {
-  width: 100%;
-  min-height: 410px;
-  position: static;
-}
-.sk-style-current .sk-style-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.sk-motif-row {
-  display: flex;
-  gap: 12px;
-  overflow: hidden;
-  padding-top: 24px;
-}
-.sk-motif-row > div {
-  flex: 0 0 26%;
-}
-.sk-motif {
-  display: block;
-  height: 95px;
-  background: #d2d7d0;
-  border-radius: 18px;
-  margin-bottom: 12px;
-}
 .dashboard-shell .period-tabs a {
   display: inline-flex;
   align-items: center;
