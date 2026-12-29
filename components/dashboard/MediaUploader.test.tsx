@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 const h = vi.hoisted(() => ({ click: vi.fn(), loading: false }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
+  useEffect: () => {},
   useRef: () => ({ current: { click: h.click } }),
   useState: (initial: unknown) => [
     initial === false ? h.loading : initial,

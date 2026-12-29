@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 
 const h = vi.hoisted(() => ({
+  haptic: vi.fn(),
   states: [] as unknown[],
   refs: [] as { current: unknown }[],
   i: 0,
@@ -102,7 +103,11 @@ beforeEach(() => {
       }
     },
   );
-  vi.stubGlobal('window', { location: { origin: 'https://qard.test' } });
+  h.haptic.mockReset();
+  vi.stubGlobal('window', {
+    qardHaptics: h.haptic,
+    location: { origin: 'https://qard.test' },
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -145,9 +150,11 @@ describe('authentication interactions', () => {
     expect(
       nodes(render()).find((n) => n.type === AuthButtonContent)?.props.pending,
     ).toBe(false);
+    expect(h.haptic).not.toHaveBeenCalled();
     h.signIn.mockResolvedValue({ data: { session: {} }, error: null });
     await submit(values);
     expect(h.signIn).toHaveBeenCalledTimes(2);
+    expect(h.haptic).toHaveBeenCalledExactlyOnceWith('light');
     expect(h.replace).toHaveBeenCalledWith('/dashboard');
   });
   it('validates recovery locally and sends only one request while waiting', async () => {

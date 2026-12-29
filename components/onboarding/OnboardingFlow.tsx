@@ -1,4 +1,6 @@
 'use client';
+import { ConfirmationMark } from '@/components/qard/ConfirmationMark';
+import { haptic } from '@/lib/qard/haptics';
 import {
   useCallback,
   useEffect,
@@ -270,6 +272,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         })
         .eq('id', profile.id);
       if (error) throw error;
+      haptic('success');
       setLeaving(true);
       arrival?.begin();
       router.replace('/dashboard');
@@ -557,7 +560,9 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                     ? 'Continuer sans photo'
                     : 'Continuer'}
           </span>
-          {pending ? (
+          {leaving ? (
+            <ConfirmationMark />
+          ) : pending ? (
             <Loader2 className="spin" size={19} aria-hidden="true" />
           ) : (
             <ArrowRight size={20} aria-hidden="true" />

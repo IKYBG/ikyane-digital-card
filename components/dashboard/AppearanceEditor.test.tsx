@@ -1,5 +1,5 @@
 /* oxlint-disable typescript/no-explicit-any -- test-only traversal of React elements */
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Appearance, QardData } from '@/types/database';
 const h = vi.hoisted(() => ({
   states: [] as any[],
@@ -25,6 +25,7 @@ vi.mock('react', async (original) => ({
   useRef: (v: any) => (h.refs[h.r++] ??= { current: v }),
   useMemo: (fn: () => any) => fn(),
   useEffect: () => {},
+  useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
   useId: () => 'style',
 }));
 vi.mock('next/navigation', () => ({
@@ -92,6 +93,7 @@ const tick = async () => {
 };
 let testId = 0;
 beforeEach(() => {
+  vi.useFakeTimers();
   data.profile.id = `profile-${testId++}`;
   h.states = [];
   h.refs = [];
@@ -105,71 +107,74 @@ const chooseMotif = (index: number) =>
   render()
     .filter((n) => n.props.className === 'qstyle-choice')
     [index].props.onClick();
-const apply = () =>
-  render()
-    .find(
-      (n) => n.type === 'button' && n.props.children === 'Appliquer ce style',
-    )!
-    .props.onClick();
-const cancel = () =>
-  render()
-    .find((n) => n.type === 'button' && n.props.children === 'Annuler l’essai')!
-    .props.onClick();
-it('previews rapid choices without publishing and saves only the applied choice', async () => {
+afterEach(() => vi.useRealTimers());
+const current = () =>
+  render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament;
+const button = (label: string) =>
+  render().find((n) => n.type === 'button' && n.props.children === label);
+const save = () => vi.advanceTimersByTimeAsync(240);
+it('shows rapid choices instantly and only writes the latest style', async () => {
   await chooseMotif(1);
   await chooseMotif(2);
+  expect(current()).toBe('aster');
+  expect(button('Appliquer ce style')).toBeUndefined();
   expect(h.single).not.toHaveBeenCalled();
-  expect(
-    render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
-  ).toBe('aster');
-  apply();
-  await tick();
+  await save();
   expect(h.single).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ ornament: 'aster' }),
   );
-  expect(render().some((n) => n.props.children === 'Appliquer ce style')).toBe(
-    false,
-  );
-});
-it('cancel restores the saved appearance without a request', async () => {
-  await chooseMotif(1);
-  cancel();
-  expect(
-    render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
-  ).toBe('none');
-  expect(h.single).not.toHaveBeenCalled();
+  expect(h.single.mock.calls[0][0]).not.toHaveProperty('show_banner');
+  expect(h.refresh).toHaveBeenCalledOnce();
 });
 it('keeps a failed draft across remount and retries explicitly', async () => {
   h.single.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
   await chooseMotif(1);
-  apply();
-  await tick();
-  expect(render().some((n) => n.props.children === 'Réessayer')).toBe(true);
+  await save();
   h.states = [];
   h.refs = [];
-  expect(
-    render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
-  ).toBe('flame');
-  apply();
-  await tick();
+  expect(current()).toBe('flame');
+  await button('Réessayer').props.onClick();
   expect(h.single).toHaveBeenCalledTimes(2);
+  expect(button('Réessayer')).toBeUndefined();
 });
-it('does not let a new choice race a pending publication', async () => {
-  let finish!: (value: unknown) => void;
-  h.single.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
+it('can discard a failed request without writing to the server again', async () => {
+  h.single.mockRejectedValueOnce(new Error('offline'));
   await chooseMotif(1);
-  apply();
-  await tick();
+  await save();
+  button('Annuler le changement').props.onClick();
+  expect(current()).toBe('none');
+  expect(h.single).toHaveBeenCalledOnce();
+});
+it('queues the last choice while a save is in flight, even across a remount', async () => {
+  const delayed = Promise.withResolvers<unknown>();
+  h.single.mockReturnValueOnce(delayed.promise);
+  await chooseMotif(1);
+  await save();
+  h.states = [];
+  h.refs = [];
   await chooseMotif(2);
-  expect(
-    render().find((n) => n.props.controllerRef)!.props.data.appearance.ornament,
-  ).toBe('flame');
-  finish({ data: { ...appearance, ornament: 'flame' }, error: null });
+  await save();
+  expect(current()).toBe('aster');
+  expect(h.single).toHaveBeenCalledOnce();
+  delayed.resolve({ data: { ...appearance, ornament: 'flame' }, error: null });
   await tick();
-  expect(h.single).toHaveBeenCalledTimes(1);
+  expect(current()).toBe('aster');
+  expect(h.single).toHaveBeenLastCalledWith(
+    expect.objectContaining({ ornament: 'aster' }),
+  );
+  expect(h.refresh).toHaveBeenCalledOnce();
+});
+
+it('combines a dark theme with the pending motif, without a second confirmation', async () => {
+  await chooseMotif(1);
+  render()
+    .filter((n) => n.props.role === 'tab')[1]
+    .props.onClick();
+  render()
+    .filter((n) => n.props.className === 'qstyle-choice')[1]
+    .props.onClick();
+  await save();
+  expect(h.single).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ ornament: 'flame', theme: 'qard-dark' }),
+  );
 });

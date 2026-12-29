@@ -1,15 +1,28 @@
 'use client';
 import Image from 'next/image';
-import { avatarSizes, bannerSizes } from '@/lib/qard/preview-images';
+import { warmImage, avatarSizes, bannerSizes } from '@/lib/qard/preview-images';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence } from 'motion/react';
 import { QardDialog } from '@/components/qard/QardDialog';
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Check, ImagePlus, Pencil, Loader2, Trash2, X } from 'lucide-react';
 import { ProfileUploadError, uploadProfileImage } from '@/lib/qard/upload';
 import { TouchCropper } from './TouchCropper';
 import { createClient } from '@/lib/supabase/client';
+
+import { ConfirmationMark } from '@/components/qard/ConfirmationMark';
+import { haptic } from '@/lib/qard/haptics';
+import {
+  readBannerColour,
+  rememberBannerColour,
+} from '@/lib/qard/banner-sample';
+import { bannerSaved } from './BannerPalette';
+import styles from './MediaUploader.module.css';
+
+// The image is already referenced by the profile. A failed visibility update
+// must not delete its file or claim that publication succeeded.
+export class BannerVisibilityError extends Error {}
 
 export function MediaUploader({
   bucket,
@@ -32,6 +45,27 @@ export function MediaUploader({
   const [editingImage, setEditingImage] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [phase, setPhase] = useState<'prepare' | 'send' | 'save' | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [local, setLocal] = useState<{ url: string; preview: string } | null>(
+    null,
+  );
+  const uploading = useRef(false);
+  useEffect(() => {
+    if (!confirmed) return;
+    const timeout = setTimeout(() => setConfirmed(false), 1800);
+    return () => clearTimeout(timeout);
+  }, [confirmed]);
+  useEffect(() => {
+    if (!phase) return;
+    const timeout = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timeout);
+  }, [phase]);
+  useEffect(() => {
+    if (!local) return;
+    return () => URL.revokeObjectURL(local.preview);
+  }, [local]);
   const [error, setError] = useState('');
   const [sessionExpired, setSessionExpired] = useState(false);
   const [selection, setSelection] = useState<{
@@ -39,6 +73,10 @@ export function MediaUploader({
     preview: string;
   } | null>(null);
   const [crop, setCrop] = useState({ zoom: 1, x: 0, y: 0 });
+  useEffect(() => {
+    if (!selection) return;
+    return () => URL.revokeObjectURL(selection.preview);
+  }, [selection]);
   function objectPath(url: string) {
     const marker = `/storage/v1/object/public/${bucket}/`;
     const index = url.indexOf(marker);
@@ -62,7 +100,6 @@ export function MediaUploader({
     setSelection({ file, preview: URL.createObjectURL(file) });
   }
   function closeCropper() {
-    if (selection) URL.revokeObjectURL(selection.preview);
     setSelection(null);
     if (input.current) input.current.value = '';
   }
@@ -91,37 +128,61 @@ export function MediaUploader({
     }
   }
   async function upload() {
-    if (!selection) return;
+    if (!selection || uploading.current) return;
+    uploading.current = true;
+    setConfirmed(false);
+    setSlow(false);
+    setPhase('prepare');
     setLoading(true);
     setError('');
     setSessionExpired(false);
     try {
       const animated = selection.file.type === 'image/gif';
-      const prepared = animated
-        ? selection.file
+      const { blob, colour } = animated
+        ? { blob: selection.file, colour: undefined }
         : await prepareImage(selection.file, bucket, crop);
+      setPhase('send');
       const supabase = createClient();
-      const { path, url: nextUrl } = await uploadProfileImage(bucket, prepared);
+      const { path, url: nextUrl } = await uploadProfileImage(bucket, blob);
+      setPhase('save');
+      if (colour !== undefined) rememberBannerColour(nextUrl, colour);
+      warmImage(nextUrl, bucket === 'banners' ? bannerSizes : avatarSizes);
       const previousPath = value ? objectPath(value) : null;
       try {
         await onChange(nextUrl);
       } catch (persistError) {
-        await supabase.storage.from(bucket).remove([path]);
+        if (!(persistError instanceof BannerVisibilityError))
+          void supabase.storage
+            .from(bucket)
+            .remove([path])
+            .catch(() => {});
         throw persistError;
       }
+      // The confirmed image stays visible until its optimized URL has decoded.
+      if (input.current)
+        setLocal({ url: nextUrl, preview: URL.createObjectURL(blob) });
+      if (bucket === 'banners') bannerSaved(nextUrl);
       closeCropper();
+      setConfirmed(true);
+      if (input.current) haptic('light');
       if (previousPath)
-        await supabase.storage.from(bucket).remove([previousPath]);
+        void supabase.storage
+          .from(bucket)
+          .remove([previousPath])
+          .catch(() => {});
     } catch (caught) {
       setSessionExpired(
         caught instanceof ProfileUploadError && caught.code === 'session',
       );
       setError(
-        caught instanceof ProfileUploadError
+        caught instanceof ProfileUploadError ||
+          caught instanceof BannerVisibilityError
           ? caught.message
-          : 'Impossible d’enregistrer cette image. Votre cadrage est conservé ; réessayez.',
+          : 'Impossible d’enregistrer cette image. Votre cadrage est conservé. Réessayez.',
       );
     } finally {
+      uploading.current = false;
+      setPhase(null);
       setLoading(false);
     }
   }
@@ -132,13 +193,15 @@ export function MediaUploader({
     try {
       const path = objectPath(value);
       await onChange(null);
+      setConfirmed(false);
+      setLocal(null);
+      if (bucket === 'banners') bannerSaved(null);
       setConfirmRemoval(false);
-      if (path) {
-        const { error: removeError } = await createClient()
+      if (path)
+        void createClient()
           .storage.from(bucket)
-          .remove([path]);
-        void removeError;
-      }
+          .remove([path])
+          .catch(() => {});
     } catch {
       setError('Suppression non confirmée. Réessayez dans un instant.');
     } finally {
@@ -158,7 +221,11 @@ export function MediaUploader({
       >
         {value ? (
           <Image
+            key={value}
             src={value}
+            onLoad={() =>
+              setLocal((current) => (current?.url === value ? null : current))
+            }
             alt={`Aperçu — ${label}`}
             fill
             sizes={bucket === 'banners' ? bannerSizes : avatarSizes}
@@ -167,6 +234,15 @@ export function MediaUploader({
           />
         ) : (
           <ImagePlus size={20} aria-hidden="true" />
+        )}
+        {local && value === local.url && (
+          <Image
+            unoptimized
+            fill
+            src={local.preview}
+            alt=""
+            className={styles.local}
+          />
         )}
         {variant === 'card' && (
           <button
@@ -205,12 +281,16 @@ export function MediaUploader({
       >
         {loading ? (
           <Loader2 className="spin" size={17} />
+        ) : confirmed ? (
+          <ConfirmationMark size={17} />
         ) : (
           <Pencil size={17} />
         )}
         {variant
           ? bucket === 'banners'
-            ? 'Bannière'
+            ? confirmed
+              ? 'Enregistrée'
+              : 'Bannière'
             : ''
           : value
             ? 'Remplacer'
@@ -229,6 +309,9 @@ export function MediaUploader({
           {variant ? <X size={17} /> : <Trash2 size={17} />}
         </button>
       )}
+      <output className="sr-only">
+        {confirmed ? label + ' enregistrée' : ''}
+      </output>
       {error && !selection && !editingImage && !confirmRemoval && (
         <small className="field-error" role="alert">
           {error}
@@ -353,12 +436,24 @@ export function MediaUploader({
                       ? 'Votre animation'
                       : 'Ajuster l’image'}
                   </span>
-                  <small>
-                    {selection.file.type === 'image/gif'
-                      ? 'Animation conservée. Le GIF est ajusté au cadre sans recadrage.'
-                      : bucket === 'avatars'
-                        ? 'Placez votre visage au centre du cercle.'
-                        : 'Tout ce cadre sera visible, jusque dans les coins arrondis.'}
+                  <small className={styles.hint} aria-live="polite">
+                    {phase ? (
+                      <span key={phase} className={styles.stage}>
+                        {phase === 'prepare'
+                          ? 'Préparation du cadrage…'
+                          : phase === 'save'
+                            ? 'Mise à jour de votre Qard…'
+                            : slow
+                              ? 'Envoi en cours. Votre cadrage est conservé.'
+                              : 'Envoi de votre image…'}
+                      </span>
+                    ) : selection.file.type === 'image/gif' ? (
+                      'Animation conservée. Le GIF est ajusté au cadre sans recadrage.'
+                    ) : bucket === 'avatars' ? (
+                      'Placez votre visage au centre du cercle.'
+                    ) : (
+                      'Tout ce cadre sera visible, jusque dans les coins arrondis.'
+                    )}
                   </small>
                 </div>
                 <button
@@ -402,8 +497,9 @@ export function MediaUploader({
                 </button>
                 <button
                   type="button"
-                  className="button"
                   onClick={() => void upload()}
+                  aria-busy={loading}
+                  className={`button ${styles.submit}`}
                   disabled={loading}
                 >
                   {loading ? (
@@ -412,7 +508,11 @@ export function MediaUploader({
                     <Check size={17} />
                   )}
                   {loading
-                    ? 'Envoi en cours…'
+                    ? phase === 'prepare'
+                      ? 'Préparation…'
+                      : phase === 'save'
+                        ? 'Sauvegarde…'
+                        : 'Envoi…'
                     : selection.file.type === 'image/gif'
                       ? 'Utiliser ce GIF'
                       : 'Utiliser ce cadrage'}
@@ -456,25 +556,37 @@ async function prepareImage(
   sourceX = (availableX * (crop.x / 100 + 1)) / 2;
   sourceY = (availableY * (crop.y / 100 + 1)) / 2;
   const canvas = document.createElement('canvas');
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
+  // Do not upload upscaled pixels for a small photo or a tight crop.
+  canvas.width = Math.max(1, Math.min(targetWidth, Math.round(sourceWidth)));
+  canvas.height = Math.max(1, Math.min(targetHeight, Math.round(sourceHeight)));
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Redimensionnement impossible');
-  context.drawImage(
-    bitmap,
-    sourceX,
-    sourceY,
-    sourceWidth,
-    sourceHeight,
-    0,
-    0,
-    targetWidth,
-    targetHeight,
-  );
-  bitmap.close();
+  try {
+    if (!context) throw new Error('Redimensionnement impossible');
+    context.drawImage(
+      bitmap,
+      sourceX,
+      sourceY,
+      sourceWidth,
+      sourceHeight,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+  } finally {
+    bitmap.close();
+  }
+  let colour;
+  if (bucket === 'banners') {
+    try {
+      colour = readBannerColour(canvas);
+    } catch {
+      /* Fall back to the remote sample. */
+    }
+  }
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/webp', 0.88),
   );
   if (!blob) throw new Error('Redimensionnement impossible');
-  return blob;
+  return { blob, colour };
 }

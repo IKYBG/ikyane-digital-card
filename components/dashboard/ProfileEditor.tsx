@@ -28,7 +28,7 @@ import { BannerScene } from '@/components/qard/BannerScene';
 import { createClient } from '@/lib/supabase/client';
 import { profileSchema } from '@/lib/qard/validation';
 import type { QardData } from '@/types/database';
-import { MediaUploader } from './MediaUploader';
+import { BannerVisibilityError, MediaUploader } from './MediaUploader';
 import { z } from 'zod';
 
 const QardPreview = dynamic(
@@ -215,9 +215,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
     field: 'avatar_url' | 'banner_url',
     nextValue: string | null,
   ) {
-    const previousValue = field === 'avatar_url' ? avatar : banner;
     const setValue = field === 'avatar_url' ? setAvatar : setBanner;
-    setValue(nextValue);
     setStatus('saving');
 
     const supabase = createClient();
@@ -233,11 +231,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
       .single();
 
     if (profileError || !savedProfile) {
-      setValue(previousValue);
       setStatus(profileDrafts.has(data.profile.id) ? 'error' : 'idle');
       throw new Error('L’image n’a pas pu être enregistrée. Réessayez.');
     }
 
+    setValue(nextValue);
     if (field === 'banner_url' && nextValue && !showBanner) {
       const { error: appearanceError } = await supabase
         .from('qard_appearance')
@@ -245,8 +243,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
         .eq('profile_id', data.profile.id);
       if (appearanceError) {
         setStatus(profileDrafts.has(data.profile.id) ? 'error' : 'idle');
-        throw new Error(
-          'La bannière est enregistrée mais ne peut pas être affichée.',
+        router.refresh();
+        throw new BannerVisibilityError(
+          'Bannière enregistrée mais masquée. Réessayez pour l’afficher.',
         );
       }
       setShowBanner(true);

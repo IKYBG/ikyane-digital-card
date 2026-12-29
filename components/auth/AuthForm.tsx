@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 
 import {
   useLayoutEffect,
@@ -122,6 +123,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         });
         if (authError) throw authError;
         if (data.session) {
+          haptic('success');
           authArrival?.begin();
           startEntering(() => {
             router.replace('/onboarding');
@@ -139,6 +141,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         if (authError) throw authError;
         if (!data.session)
           throw new Error('La session n’a pas pu être créée. Réessayez.');
+        haptic('light');
         handoff.setEmail('');
         const requested = search.get('next');
         const destination = safeRedirectPath(requested);
@@ -321,6 +324,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <button type="submit" className="button" disabled={loading || entering}>
         <AuthButtonContent
           pending={loading || entering}
+          confirmed={entering}
           label={
             mode === 'login'
               ? 'Se connecter'
@@ -330,7 +334,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
           }
           busyLabel={
             entering
-              ? 'Votre Qard arrive…'
+              ? mode === 'login'
+                ? 'Connexion réussie'
+                : 'Compte créé'
               : mode === 'forgot'
                 ? 'Envoi en cours…'
                 : 'Connexion en cours…'

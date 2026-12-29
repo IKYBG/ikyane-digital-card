@@ -372,8 +372,8 @@ html:has(.dashboard-shell) {
 }
 @keyframes q-auth-depart {
   to {
-    opacity: 0.35;
-    transform: translateY(-6px);
+    opacity: 0.84;
+    transform: translateY(-3px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

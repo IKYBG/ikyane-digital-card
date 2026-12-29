@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 const h = vi.hoisted(() => ({
+  haptic: vi.fn(),
   states: [] as unknown[],
   refs: [] as { current: unknown }[],
   i: 0,
@@ -98,7 +99,11 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ ok: true, json: async () => ({ exists: false }) });
   vi.stubGlobal('fetch', h.fetch);
-  vi.stubGlobal('window', { location: { origin: 'https://qard.test' } });
+  h.haptic.mockReset();
+  vi.stubGlobal('window', {
+    qardHaptics: h.haptic,
+    location: { origin: 'https://qard.test' },
+  });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -145,6 +150,9 @@ describe('two-step signup flow', () => {
         session ? 'Votre compte est créé' : 'Confirmez votre e-mail',
       );
       expect(h.replace).not.toHaveBeenCalled();
+      expect(h.haptic).toHaveBeenCalledExactlyOnceWith(
+        session ? 'success' : 'light',
+      );
       expect(h.signUp).toHaveBeenCalledOnce();
       // Passwords are removed from component state once the response is accepted.
       expect(JSON.stringify(h.states)).not.toContain('sample-password');
@@ -163,6 +171,7 @@ describe('two-step signup flow', () => {
     expect(h.signUp).toHaveBeenCalledOnce();
     finish({ data: {}, error: new Error('rate limit') });
     await pending;
+    expect(h.haptic).not.toHaveBeenCalled();
     expect(
       nodes(render()).find((n) => n.props.role === 'alert')!.props.children,
     ).toContain('Trop de tentatives');

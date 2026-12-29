@@ -1,11 +1,18 @@
 'use client';
 import { haptic } from '@/lib/qard/haptics';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState, useId, useEffect } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  useId,
+  useEffect,
+  useSyncExternalStore,
+} from 'react';
 import { HeightMotion } from './HeightMotion';
 import { LiveCardPreview } from './LiveCardPreview';
 import { Check, ChevronDown, ChevronUp, Palette, Layers2 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { styleSave } from './style-save';
 import { useCompactViewport } from '@/components/qard/useCompactViewport';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { CardOrnament } from '@/components/qard/CardOrnament';
@@ -14,139 +21,51 @@ import { LivingWave } from '@/components/qard/LivingWave';
 import { cardTheme } from '@/lib/qard/appearance';
 import { warmRelief } from '@/lib/qard/ornament-relief';
 import { ornaments, ornamentId } from '@/lib/qard/ornaments';
-import { appearanceSchema } from '@/lib/qard/validation';
 import type { Appearance, QardData } from '@/types/database';
 import type { CardPreviewController } from '@/components/qard/QardPreview';
 
-const appearanceDrafts = new Map<string, Appearance>();
 const styleSections = ['motif', 'theme'] as const;
 
 export function AppearanceEditor({ data }: { data: QardData }) {
   const router = useRouter();
-  const [appearance, setAppearance] = useState(
-    () => appearanceDrafts.get(data.profile.id) ?? data.appearance,
+  const [store] = useState(() =>
+    styleSave(data.profile.id, data.appearance, () => router.refresh()),
   );
-  const [status, setStatus] = useState(() =>
-    appearanceDrafts.has(data.profile.id)
-      ? 'Aperçu non enregistré'
-      : 'Choisissez un style pour l’essayer',
+  const { appearance, status } = useSyncExternalStore(
+    store.subscribe,
+    store.read,
+    store.read,
   );
-  const [savedAppearance, setSavedAppearance] = useState(data.appearance);
-  const saving = useRef(false);
-  const dirty = JSON.stringify(appearance) !== JSON.stringify(savedAppearance);
+  const unsaved =
+    status === 'pending' || status === 'saving' || status === 'error';
   const [section, setSection] = useState<'theme' | 'motif'>('motif');
   const isMobile = useCompactViewport();
   const [allMotifs, setAllMotifs] = useState(false);
   const uid = useId();
-  const appearanceRef = useRef(appearance);
   const cardController = useRef<CardPreviewController>(null);
-  const choiceSequence = useRef(0);
-  useEffect(
-    () => () => {
-      choiceSequence.current++;
-    },
-    [],
-  );
-  async function choose(next: Appearance) {
-    if (saving.current) return;
-    if (JSON.stringify(next) === JSON.stringify(appearanceRef.current)) return;
+  function choose(next: Appearance) {
+    const current = store.read().appearance;
+    if (
+      next.ornament === current.ornament &&
+      cardTheme(next) === cardTheme(current)
+    )
+      return;
     haptic('selection');
-    // Warm just the chosen motif during the existing cross-fade.
     void warmRelief(ornamentId(next.ornament));
-    appearanceRef.current = next;
-    appearanceDrafts.set(data.profile.id, next);
-    const choice = ++choiceSequence.current;
-    await cardController.current?.showFront();
-    if (choice !== choiceSequence.current) return;
-    setAppearance(next);
-    setStatus('Aperçu non enregistré');
-  }
-  function discard() {
-    if (saving.current) return;
-    ++choiceSequence.current;
-    appearanceDrafts.delete(data.profile.id);
-    appearanceRef.current = savedAppearance;
-    setAppearance(savedAppearance);
-    setStatus('Style enregistré rétabli');
+    void cardController.current?.showFront();
+    store.choose(next);
   }
   useEffect(() => {
+    if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => {
-      if (dirty) event.preventDefault();
+      if (store.read().status === 'saved') return;
+      event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-  const saveSequence = useRef(0);
-  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  }, [store, unsaved]);
   const preview = useMemo(() => ({ ...data, appearance }), [data, appearance]);
   const theme = cardTheme(appearance);
-  async function save(next: Appearance) {
-    if (saving.current) return;
-    saving.current = true;
-    appearanceRef.current = next;
-    setAppearance(next);
-    setStatus('Enregistrement…');
-    const sequence = ++saveSequence.current;
-    const choiceAtSave = choiceSequence.current;
-    const { id, profile_id, created_at, updated_at, ...payload } = next;
-    void profile_id;
-    void created_at;
-    void updated_at;
-    const parsed = appearanceSchema.safeParse(payload);
-    if (!parsed.success) {
-      saving.current = false;
-      setStatus('Erreur : réglage invalide');
-      return;
-    }
-    saveQueue.current = saveQueue.current
-      .catch(() => undefined)
-      .then(async () => {
-        if (
-          sequence !== saveSequence.current ||
-          choiceAtSave !== choiceSequence.current
-        )
-          return;
-        const { data: saved, error } = await createClient()
-          .from('qard_appearance')
-          .update(parsed.data)
-          .eq('id', id)
-          .eq('profile_id', data.profile.id)
-          .select()
-          .single();
-        if (!error && saved) {
-          if (
-            JSON.stringify(appearanceDrafts.get(data.profile.id)) ===
-            JSON.stringify(next)
-          )
-            appearanceDrafts.delete(data.profile.id);
-          router.refresh();
-        }
-        if (
-          sequence !== saveSequence.current ||
-          choiceAtSave !== choiceSequence.current
-        )
-          return;
-        if (error || !saved) {
-          haptic('error');
-          setStatus('Erreur d’enregistrement. Votre essai est conservé ici.');
-          return;
-        }
-        appearanceRef.current = saved as Appearance;
-        setAppearance(saved as Appearance);
-        setSavedAppearance(saved as Appearance);
-        setStatus('Enregistré');
-        haptic('success');
-      })
-      .catch(() => {
-        if (
-          sequence === saveSequence.current &&
-          choiceAtSave === choiceSequence.current
-        )
-          setStatus('Erreur d’enregistrement. Votre essai est conservé ici.');
-      });
-    await saveQueue.current;
-    saving.current = false;
-  }
 
   return (
     <div className={`qstyle-layout ${isMobile ? 'qstyle-canvas-layout' : ''}`}>
@@ -169,33 +88,39 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                 <QardPreviewDialog data={preview} label="Aperçu" />
               </div>
             )}
-            <div className="style-commit" data-dirty={dirty}>
+            <div className="style-commit" data-dirty={status === 'error'}>
               <output
                 aria-live="polite"
-                className={status.startsWith('Erreur') ? 'is-error' : ''}
+                className={status === 'error' ? 'is-error' : ''}
               >
-                {status}
+                <span
+                  key={status === 'pending' ? 'saving' : status}
+                  className="style-save-message"
+                >
+                  {status === 'error' ? (
+                    'Style non enregistré. Votre choix est conservé ici.'
+                  ) : status === 'saved' ? (
+                    <>
+                      <Check size={15} aria-hidden="true" /> Style enregistré
+                    </>
+                  ) : status === 'saving' || status === 'pending' ? (
+                    'Enregistrement…'
+                  ) : (
+                    'Enregistrement automatique'
+                  )}
+                </span>
               </output>
-              {dirty && (
+              {status === 'error' && (
                 <div className="q-style-save-actions">
                   <button
                     type="button"
                     className="button"
-                    disabled={status === 'Enregistrement…'}
-                    onClick={() => void save(appearanceRef.current)}
+                    onClick={store.flush}
                   >
-                    {status === 'Enregistrement…'
-                      ? 'Enregistrement…'
-                      : status.startsWith('Erreur')
-                        ? 'Réessayer'
-                        : 'Appliquer ce style'}
+                    Réessayer
                   </button>
-                  <button
-                    type="button"
-                    disabled={status === 'Enregistrement…'}
-                    onClick={discard}
-                  >
-                    Annuler l’essai
+                  <button type="button" onClick={store.discard}>
+                    Annuler le changement
                   </button>
                 </div>
               )}
@@ -277,11 +202,10 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                         key={id}
                         type="button"
                         className="qstyle-choice"
-                        disabled={status === 'Enregistrement…'}
                         aria-pressed={theme === id}
                         onClick={() =>
-                          void choose({
-                            ...appearanceRef.current,
+                          choose({
+                            ...store.read().appearance,
                             theme: id,
                             text_color:
                               id === 'qard-light' ? '#252728' : '#f7f9fc',
@@ -359,13 +283,12 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                         type="button"
                         key={motif.id}
                         className="qstyle-choice"
-                        disabled={status === 'Enregistrement…'}
                         aria-pressed={
                           ornamentId(appearance.ornament) === motif.id
                         }
                         onClick={() =>
-                          void choose({
-                            ...appearanceRef.current,
+                          choose({
+                            ...store.read().appearance,
                             ornament: motif.id,
                           })
                         }

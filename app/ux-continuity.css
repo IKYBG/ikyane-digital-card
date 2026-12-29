@@ -412,12 +412,14 @@
   margin-bottom: 10px;
   line-height: 1.45;
 }
-.style-commit[data-dirty='true'] output:not(.is-error) {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+.dashboard-shell .qstyle-studio-head .style-save-message {
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .dashboard-shell .style-commit .q-style-save-actions {
   gap: 6px;
@@ -439,7 +441,7 @@
     transition: transform 260ms cubic-bezier(0.22, 0.75, 0.22, 1);
   }
   .style-commit > .q-style-save-actions,
-  .style-commit[data-dirty='false'] output {
+  .style-save-message {
     animation: commit-appear 180ms ease-out;
   }
 }

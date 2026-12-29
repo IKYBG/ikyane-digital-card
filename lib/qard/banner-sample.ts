@@ -14,14 +14,8 @@ export function sampleBanner(banner: string): Promise<BannerColour | null> {
     image.decoding = 'async';
     image.onload = () => {
       try {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 32;
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (!context) throw new Error('Image sampling unavailable');
-        context.drawImage(image, 0, 0, 32, 32);
-        const colour = bannerColour(context.getImageData(0, 0, 32, 32).data);
-        if (colours.size >= 20) colours.clear();
-        colours.set(banner, colour);
+        const colour = readBannerColour(image);
+        rememberBannerColour(banner, colour);
         resolve(colour);
       } catch (error) {
         reject(error);
@@ -40,4 +34,25 @@ export function sampleBanner(banner: string): Promise<BannerColour | null> {
   samples.set(banner, result);
   void result.catch(() => samples.delete(banner));
   return result;
+}
+
+// A freshly cropped image is already decoded. Sample it before encoding so
+// the dashboard need not fetch the same upload back through the image CDN.
+export function readBannerColour(source: CanvasImageSource) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Image sampling unavailable');
+  context.drawImage(source, 0, 0, 32, 32);
+  return bannerColour(context.getImageData(0, 0, 32, 32).data);
+}
+
+export function rememberBannerColour(
+  banner: string,
+  colour: BannerColour | null,
+) {
+  if (colours.size >= 20) colours.clear();
+  colours.set(banner, colour);
+  if (samples.size >= 20) samples.clear();
+  samples.set(banner, Promise.resolve(colour));
 }

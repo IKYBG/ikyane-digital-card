@@ -1,0 +1,48 @@
+.hint {
+  min-height: 3em;
+  line-height: 1.5;
+}
+.hint .stage {
+  color: #4b5353;
+  font: inherit;
+}
+.local {
+  pointer-events: none;
+  object-fit: cover;
+}
+.submit {
+  position: relative;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .submit[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 10%,
+      #ffffff30,
+      transparent 90%
+    );
+    animation: sending 1.6s ease-in-out infinite;
+  }
+  .stage,
+  .local {
+    animation: appear 230ms ease-out both;
+  }
+}
+@keyframes sending {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

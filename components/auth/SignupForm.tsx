@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 
 import {
   useLayoutEffect,
@@ -25,6 +26,7 @@ import {
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 import styles from './signup-form.module.css';
 import { useAuthHandoff } from './AuthHandoff';
+import { ConfirmationMark } from '@/components/qard/ConfirmationMark';
 import { AuthButtonContent } from './AuthButtonContent';
 
 const headings = [
@@ -84,6 +86,8 @@ export function SignupForm() {
         behavior: reduced ? 'instant' : 'smooth',
       });
     if (reduced) return;
+    // The confirmation draws its own mark, without a second panel slide.
+    if (stage === 3) return;
     const animation = panel.current?.animate(
       [
         { opacity: 0.65, transform: `translate3d(${direction * 14}px, 0, 0)` },
@@ -167,6 +171,7 @@ export function SignupForm() {
       if (failure) throw failure;
       if (!data.user && !data.session) throw new Error('Missing signup result');
       // Confirmation-required projects must never promise authenticated access.
+      haptic(data.session ? 'success' : 'light');
       setResult(data.session ? 'session' : 'email');
       resendDeadline.current = Date.now() + 60000;
       setResendWait(60);
@@ -285,13 +290,21 @@ export function SignupForm() {
         <div className={styles.topline}>
           <span className="auth-kicker">VOTRE ESPACE QARD</span>
           <span className={styles.stepCount} aria-live="polite">
-            {result ? 'Terminé' : `Étape ${step + 1} sur 2`}
+            {result === 'email'
+              ? 'E-mail envoyé'
+              : result
+                ? 'Terminé'
+                : `Étape ${step + 1} sur 2`}
           </span>
         </div>
         <div
           className={styles.progress}
           aria-label={
-            result ? 'Inscription terminée' : `Étape ${step + 1} sur 2`
+            result === 'email'
+              ? 'Confirmation en attente'
+              : result
+                ? 'Inscription terminée'
+                : `Étape ${step + 1} sur 2`
           }
         >
           <ol>
@@ -320,7 +333,7 @@ export function SignupForm() {
             ))}
           </ol>
         </div>
-        <div ref={panel} className={styles.stage}>
+        <div ref={panel} className={styles.stage} data-confirmed={!!result}>
           <div className="auth-heading">
             <h1 ref={heading} tabIndex={-1}>
               {result
@@ -340,7 +353,16 @@ export function SignupForm() {
           {result ? (
             <output className={styles.success}>
               <span className={styles.successMark}>
-                {result === 'session' ? <Check /> : <Mail />}
+                {result === 'session' ? (
+                  <>
+                    <ConfirmationMark size={46} />
+                    <sup className={styles.signature} aria-hidden="true">
+                      *
+                    </sup>
+                  </>
+                ) : (
+                  <Mail aria-hidden="true" />
+                )}
               </span>
               {result === 'email' && (
                 <p>
