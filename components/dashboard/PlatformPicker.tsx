@@ -7,6 +7,7 @@ import {
 } from '@/lib/qard/link-editor';
 import { platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
+import { LivingBackground } from '@/components/qard/LivingBackground';
 export function PlatformTile({
   platform,
   added = false,
@@ -25,6 +26,7 @@ export function PlatformTile({
       aria-label={`${name}${added ? ' — Déjà ajouté' : ''}`}
     >
       <span className="link-platform-icon" aria-hidden="true">
+        <LivingBackground compact="icon" />
         <SocialIcon platform={platform} size={26} />
       </span>
       <span>

@@ -126,8 +126,11 @@
   right: -12%;
   top: -190%;
 }
-.background.dock .drift {
-  display: none;
+/* Preserve the dock's gradient proportions in a square instead of placing
+   both lights above the icon. The palette and motion are shared. */
+.background.dock.icon span {
+  aspect-ratio: auto;
+  height: 400%;
 }
 
 @media (prefers-reduced-motion: reduce), (update: slow) {

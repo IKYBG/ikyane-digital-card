@@ -1,5 +1,6 @@
 'use client';
 import { LivingWave } from '@/components/qard/LivingWave';
+import { LivingBackground } from '@/components/qard/LivingBackground';
 import { Collapse } from './Collapse';
 import {
   managedContacts,
@@ -29,6 +30,7 @@ import {
   DndContext,
   closestCenter,
   PointerSensor,
+  TouchSensor,
   KeyboardSensor,
   type Modifier,
   type DragEndEvent,
@@ -82,6 +84,11 @@ const followList: Modifier = ({
 const contactModifiers = [followList];
 const contactSensors = [
   { sensor: PointerSensor, options: { activationConstraint: { distance: 4 } } },
+  // TouchSensor defers preventDefault until activation, including on WebKit.
+  {
+    sensor: TouchSensor,
+    options: { activationConstraint: { delay: 250, tolerance: 8 } },
+  },
   {
     sensor: KeyboardSensor,
     options: { coordinateGetter: sortableKeyboardCoordinates },
@@ -691,7 +698,7 @@ export function LinksManager({
             <p className="links-organize-help" aria-live="polite">
               {savingOrder
                 ? 'Enregistrement de l’ordre…'
-                : toast || 'Glissez une poignée pour déplacer un lien.'}
+                : toast || 'Maintenez un lien, puis faites-le glisser.'}
               <span className="links-keyboard-help">
                 {' '}
                 Au clavier, utilisez Espace puis les flèches. Validez avec
@@ -724,6 +731,7 @@ export function LinksManager({
                   onDragCancel: () => 'Déplacement annulé.',
                 },
               }}
+              onDragStart={() => haptic('selection')}
               onDragEnd={dragEnd}
             >
               <SortableContext
@@ -833,6 +841,7 @@ export function LinksManager({
                   }}
                 >
                   <span className="link-platform-icon" aria-hidden="true">
+                    <LivingBackground compact="icon" />
                     <LayoutGrid size={24} />
                   </span>
                   <span>
@@ -894,6 +903,7 @@ export function LinksManager({
                 )}
                 {!choosing && (
                   <span className="link-sheet-platform">
+                    <LivingBackground compact="icon" />
                     <SocialIcon platform={platform} size={29} />
                   </span>
                 )}

@@ -107,8 +107,14 @@
   line-height: 1.6;
   margin: 8px 0;
 }
-/* The labels and SVGs are part of the gesture surface on iOS. Only the
-   grip takes over panning; the rest of the list still scrolls normally. */
+/* A quick swipe on the row belongs to native scrolling until a long press. */
+.links-ledger[data-organizing] {
+  position: relative;
+}
+.links-ledger[data-organizing] .contact-line {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
 .links-ledger[data-organizing],
 .links-ledger[data-organizing] * {
   -webkit-touch-callout: none;
@@ -245,6 +251,7 @@
   z-index: 3;
   border-color: transparent;
   will-change: transform;
+  cursor: grabbing;
 }
 /* Keep the sortable transform on the outer row. Lift only its contents. */
 .links-workspace .contact-line-main {
@@ -266,14 +273,15 @@
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .links-workspace .contact-line-main {
-    transition: transform 210ms cubic-bezier(0.22, 0.7, 0.25, 1);
-  }
   .links-workspace .contact-line-main::before {
-    transition: opacity 180ms ease-out;
+    transition: opacity 220ms ease-out;
   }
   .links-workspace [data-dragging] > .contact-line-main {
-    transform: scale(1.008);
+    transform: scale(1.025);
+    transition: transform 240ms cubic-bezier(0.24, 0.9, 0.32, 1.42);
+  }
+  .links-workspace [data-dragging] > .contact-line-main::before {
+    transition-duration: 125ms;
   }
 }
 .links-see-all {
