@@ -10,6 +10,29 @@ export type UploadStep = {
   dimensions?: string;
 };
 
+// Only the last swatch has the full stagger. The upload runs in parallel,
+// so a slow request or reduced motion needs no additional presentation time.
+export async function finishPalette(palette: HTMLElement | null) {
+  if (!palette || palette.ownerDocument.hidden) return;
+  // Backgrounding the app can pause CSS animations. Never strand a saved
+  // banner in the cropper, even if the device suspends or cancels the effect.
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const sample = palette.lastElementChild?.getAnimations?.()[0];
+    if (!sample || sample.playState !== 'running') return;
+    await Promise.race([
+      sample.finished,
+      new Promise<void>((resolve) => {
+        timeout = setTimeout(resolve, 900);
+      }),
+    ]);
+  } catch {
+    // A cancelled animation does not invalidate the successful save.
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function uploadMessages(
   { phase, variant, swatches, dimensions }: UploadStep,
   animated: boolean,

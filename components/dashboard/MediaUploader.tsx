@@ -18,7 +18,11 @@ import {
   rememberBannerColour,
 } from '@/lib/qard/banner-sample';
 import { bannerTokens } from '@/lib/qard/banner-palette';
-import { UploadProgress, type UploadStep } from './UploadProgress';
+import {
+  finishPalette,
+  UploadProgress,
+  type UploadStep,
+} from './UploadProgress';
 import { bannerSaved } from './BannerPalette';
 import styles from './MediaUploader.module.css';
 
@@ -43,6 +47,7 @@ export function MediaUploader({
   variant?: 'card';
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const paletteRef = useRef<HTMLSpanElement>(null);
   const pathname = usePathname();
   const [editingImage, setEditingImage] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
@@ -171,6 +176,7 @@ export function MediaUploader({
       // The confirmed image stays visible until its optimized URL has decoded.
       if (input.current)
         setLocal({ url: nextUrl, preview: URL.createObjectURL(blob) });
+      if (swatches) await finishPalette(paletteRef.current);
       if (bucket === 'banners') bannerSaved(nextUrl);
       closeCropper();
       setConfirmed(true);
@@ -497,7 +503,11 @@ export function MediaUploader({
                     {step.swatches ? (
                       <>
                         <span>Palette de votre carte</span>
-                        <span className={styles.palette} aria-hidden="true">
+                        <span
+                          ref={paletteRef}
+                          className={styles.palette}
+                          aria-hidden="true"
+                        >
                           {step.swatches.map((background, index) => (
                             <i key={index} style={{ background }} />
                           ))}

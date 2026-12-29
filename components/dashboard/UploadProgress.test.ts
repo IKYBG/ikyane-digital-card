@@ -1,5 +1,47 @@
-import { expect, it } from 'vitest';
-import { uploadMessages } from './UploadProgress';
+import { expect, it, vi } from 'vitest';
+import { finishPalette, uploadMessages } from './UploadProgress';
+
+function palette(animation?: Partial<Animation>) {
+  return {
+    ownerDocument: { hidden: false },
+    lastElementChild: { getAnimations: () => (animation ? [animation] : []) },
+  } as unknown as HTMLElement;
+}
+
+it('keeps the palette until the final sample settles on a fast save', async () => {
+  let settle!: () => void;
+  const finished = new Promise<Animation>((resolve) => {
+    settle = () => resolve({} as Animation);
+  });
+  const close = vi.fn();
+  const result = finishPalette(
+    palette({ playState: 'running', finished }),
+  ).then(close);
+  await Promise.resolve();
+  expect(close).not.toHaveBeenCalled();
+  settle();
+  await result;
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('skips completed or reduced motion and never blocks on a suspended swatch', async () => {
+  vi.useFakeTimers();
+  try {
+    await finishPalette(palette());
+    await finishPalette(palette({ playState: 'finished' }));
+    expect(vi.getTimerCount()).toBe(0);
+    const stalled = finishPalette(
+      palette({
+        playState: 'running',
+        finished: new Promise<Animation>(() => {}),
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(900);
+    await expect(stalled).resolves.toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('varies the opening and preserves real image dimensions and palette details', () => {
   const sequences = [0, 1, 2].map((variant) =>
