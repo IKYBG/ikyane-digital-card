@@ -36,7 +36,8 @@
     color-mix(in srgb, var(--haze) 6%, transparent) 83%,
     transparent
   );
-  animation: wander 14s cubic-bezier(0.45, 0, 0.55, 1) -5s infinite alternate;
+  animation: wander 14s cubic-bezier(0.45, 0, 0.55, 1)
+    calc(var(--q-clock, 0ms) - 5s) infinite alternate;
 }
 .background .glow {
   --tint: color-mix(
@@ -51,7 +52,7 @@
   top: 2%;
   animation-name: breathe;
   animation-duration: 19s;
-  animation-delay: -12s;
+  animation-delay: calc(var(--q-clock, 0ms) - 12s);
 }
 .background .drift {
   --tint: color-mix(
@@ -63,7 +64,7 @@
   left: 3%;
   top: 52%;
   animation-duration: 27s;
-  animation-delay: -14s;
+  animation-delay: calc(var(--q-clock, 0ms) - 14s);
   animation-direction: alternate-reverse;
 }
 @keyframes wander {

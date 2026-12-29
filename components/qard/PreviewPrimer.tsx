@@ -16,12 +16,14 @@ import metal from './CardOrnament.module.css';
 // An empty contour has no SVG path to decode or filter.
 export function PreviewPrimer({
   motif,
+  styleCard,
   material,
   accent,
   colour,
   done,
 }: {
   motif: string;
+  styleCard?: boolean;
   material: string;
   accent: string;
   colour: BannerColour | null;
@@ -33,18 +35,28 @@ export function PreviewPrimer({
     const svg = ref.current;
     if (!svg) return;
     const controller = new AbortController();
-    void primePreviewSurface(svg, controller.signal)
-      .catch(() => {})
-      .then(() => {
-        if (!controller.signal.aborted) done();
-      });
-    return () => controller.abort();
+    // ResizeObserver runs after layout. Hidden geometry must not force a
+    // synchronous style pass while another page is being pushed or popped.
+    const ready = new ResizeObserver(() => {
+      ready.disconnect();
+      void primePreviewSurface(svg, controller.signal)
+        .catch(() => {})
+        .then(() => {
+          if (!controller.signal.aborted) done();
+        });
+    });
+    ready.observe(svg);
+    return () => {
+      ready.disconnect();
+      controller.abort();
+    };
   }, [motif, material, accent, colour, done]);
   return createPortal(
     <div
       inert
       aria-hidden="true"
       className="q-preview-dialog"
+      data-style-probe={styleCard || undefined}
       data-surface-motion="true"
       style={{ visibility: 'hidden', pointerEvents: 'none', contain: 'strict' }}
     >
@@ -56,6 +68,7 @@ export function PreviewPrimer({
           >
             <div
               className={styles.root}
+              data-style-frame={styleCard || undefined}
               data-material={material}
               style={{ '--preview-accent': accent } as CSSProperties}
             >

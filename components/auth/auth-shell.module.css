@@ -566,34 +566,15 @@
 }
 @media (max-width: 1000px) and (prefers-reduced-motion: no-preference) {
   :global([data-auth-arrival='open']) .paper {
-    animation: open-entry 480ms linear both;
+    animation: open-entry 370ms var(--q-rise) both;
   }
 }
-/* 6E300, 13.55–14.03. Positions relative to the sheet's own travel. */
 @keyframes open-entry {
   from {
-    transform: translate3d(0, calc(100% + var(--auth-inset)), 0);
-  }
-  10% {
-    transform: translate3d(0, 63%, 0);
-  }
-  20% {
-    transform: translate3d(0, 34%, 0);
-  }
-  30% {
-    transform: translate3d(0, 20%, 0);
-  }
-  42% {
-    transform: translate3d(0, 10%, 0);
-  }
-  58% {
-    transform: translate3d(0, 4%, 0);
-  }
-  78% {
-    transform: translate3d(0, 1%, 0);
+    clip-path: inset(65% 0 0 round 28px);
   }
   to {
-    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0 round 28px);
   }
 }
 

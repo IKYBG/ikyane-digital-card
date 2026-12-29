@@ -12,16 +12,23 @@ import {
   type ReturnMotion,
 } from '@/lib/qard/route-motion';
 import { bindSwipe, completesSwipe, edgeTiming } from '@/lib/qard/swipe';
+import { playAfterLayout } from '@/lib/qard/paint-motion';
 import { syncAmbient } from './ambientWindows';
 import { copyOrnament, recoverHomeOrnament } from '@/lib/qard/preview-surface';
 import { haptic } from '@/lib/qard/haptics';
 import {
   animateSection,
   homeShortcut,
+  portraitGeometry,
   sectionPose,
   slideSection,
   type Box,
 } from '@/lib/qard/section-motion';
+
+const ShortcutReturn = createContext<(navigate: () => void) => boolean>(
+  () => false,
+);
+export const useShortcutReturn = () => useContext(ShortcutReturn);
 
 const SectionParent = createContext<string | undefined>(undefined);
 export const useSectionParent = () => useContext(SectionParent);
@@ -35,6 +42,7 @@ type Frame = {
   opening?: boolean;
   sheetScroll?: number;
   shortcut?: Box | null;
+  portrait?: ReturnType<typeof portraitGeometry>;
   kind: ReturnMotion;
   layer: HTMLDivElement;
   face: HTMLElement;
@@ -118,6 +126,13 @@ function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
     )
       svg.remove();
   });
+  // The actual portrait may be hidden beneath its moving counterpart when
+  // the user immediately navigates again. Never persist that temporary style.
+  copy
+    .querySelector<HTMLElement>(
+      'a.account-profile > :is(img,.q-menu-avatar-fallback)',
+    )
+    ?.style.removeProperty('visibility');
   isolateFrame(copy);
   copy
     .querySelectorAll<HTMLImageElement>('.account-profile img,.card-home img')
@@ -131,7 +146,7 @@ function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
   layer.setAttribute('aria-hidden', 'true');
   layer.inert = true;
   copy.style.position = 'relative';
-  copy.style.top = -window.scrollY + 'px';
+  copy.style.top = -Math.max(0, window.scrollY) + 'px';
   layer.append(copy);
   return { kind, layer, face: copy };
 }
@@ -182,6 +197,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     if (this.standby !== parent) this.standby?.remove();
     this.standby = parent;
     parent.className = 'q-standby';
+    delete parent.dataset.revealed;
     parent.style.transform = sectionPose(0, innerWidth).back;
     if (!parent.isConnected) {
       document.body.append(parent);
@@ -235,7 +251,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
         this.gesture ||
         document.querySelector('dialog[open]') ||
         target.closest(
-          '.sortable-link,[data-card-contacts],[data-no-pull-refresh], [role=tablist]',
+          '.sortable-link,[data-card-control],[data-card-contacts],[data-no-pull-refresh], [role=tablist]',
         )
       )
         return null;
@@ -246,7 +262,38 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     });
   }
 
-  private swipe(back: HTMLElement) {
+  // Only delay the router commit when the exact, read-only parent is
+  // already painted. Direct visits, forms and menu rows use normal navigation.
+  private returnToHome = (navigate: () => void) => {
+    if (this.gesture) return !this.gesture.waiting;
+    const { path, reduced, trail } = this.props;
+    const base = this.standby;
+    if (
+      (path !== '/dashboard/menu' && path !== '/dashboard/analytics') ||
+      trail.at(-2) !== '/dashboard' ||
+      !base?.isConnected ||
+      base !== this.parents.get('/dashboard') ||
+      this.release ||
+      reduced ||
+      innerWidth > 1000 ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.querySelector('dialog[open]')
+    )
+      return false;
+    const back = backControl(this.root.current!);
+    if (
+      !(back instanceof HTMLAnchorElement) ||
+      back.pathname !== '/dashboard' ||
+      !base.querySelector('.card-home header .card-round')
+    )
+      return false;
+    const interaction = this.swipe(back, navigate);
+    if (!interaction) return false;
+    interaction.end(innerWidth, 0, false);
+    return true;
+  };
+
+  private swipe(back: HTMLElement, tap?: () => void) {
     const root = this.root.current!;
     const source = root.querySelector<HTMLElement>(
       '.dashboard-shell, main[data-pro], .auth-scene, main',
@@ -275,6 +322,8 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     if (face) {
       this.release?.();
       if (live) {
+        if (tap) base.style.transform = 'none';
+        base.dataset.revealed = '';
         live.style.setProperty('--q-edge-scroll', window.scrollY + 'px');
         live.dataset.edgeTracking = 'true';
         if (!base.isConnected) {
@@ -309,6 +358,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
         delete live.dataset.edgeTracking;
       } else face?.remove();
       base.style.removeProperty('transform');
+      delete base.dataset.revealed;
       if (this.standby === base) this.standby = undefined;
       if (committed && live && path === '/dashboard' && this.coverBanner(base))
         return;
@@ -326,16 +376,39 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       const timing = edgeTiming(Math.abs(to - distance), velocity);
       motion?.cancel();
       background?.cancel();
-      const current = face.animate(
-        [{ transform: pose(distance) }, { transform: pose(to) }],
-        timing,
-      );
+      const button =
+        live &&
+        parent &&
+        to === width &&
+        path === '/dashboard' &&
+        (tap || this.props.path === '/dashboard/menu')
+          ? homeShortcut(parent, this.props.path)
+          : null;
+      // The parent is still offset by parallax. Aim at its resting centre.
+      const current = button
+        ? animateSection(
+            face,
+            {
+              ...button,
+              left: tap ? button.left : button.left - (distance - width) * 0.28,
+            },
+            true,
+            1,
+            distance,
+            tap ? undefined : timing,
+          )
+        : face.animate(
+            [{ transform: pose(distance) }, { transform: pose(to) }],
+            timing,
+          );
       motion = current;
-      if (parent)
+      if (parent && !tap) {
         background = base.animate(
           [{ transform: behind(distance) }, { transform: behind(to) }],
           timing,
         );
+        if (button) playAfterLayout(background);
+      }
       void current.finished.then(
         () => {
           if (this.gesture !== gesture || motion !== current) return;
@@ -364,6 +437,11 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       if (!canReturn()) return finish(false);
       // Use the real control, preserving validation, drafts and router history.
       gesture.waiting = true;
+      if (tap) {
+        timer = window.setTimeout(() => finish(false), 1200);
+        tap();
+        return;
+      }
       let reached = false;
       const activated = () => {
         reached = true;
@@ -422,7 +500,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       window.innerWidth <= 1000 &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!kind && this.props.trail.at(-2) === prev.path) {
-      this.offsets.set(prev.path, window.scrollY);
+      this.offsets.set(prev.path, Math.max(0, window.scrollY));
       const shell = scene?.querySelector<HTMLElement>(
         '.dashboard-shell, main[data-pro]',
       );
@@ -460,7 +538,9 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     if (!source || source.querySelector('.workspace-loading-reserve'))
       return null;
 
-    return freeze(source, kind);
+    const frame = freeze(source, kind);
+    if (path === '/dashboard') frame.portrait = portraitGeometry(source);
+    return frame;
   }
   componentDidUpdate(prev: Props, _state: object, frame: Frame | null) {
     if (
@@ -550,7 +630,15 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
         )
       : null;
     const motion = shortcut
-      ? animateSection(opening ? scene : target, shortcut, !opening, progress)
+      ? animateSection(
+          opening ? scene : target,
+          shortcut,
+          !opening,
+          progress,
+          0,
+          undefined,
+          frame.portrait,
+        )
       : (pair?.motion ?? closeSection(target, kind, anchor));
     if (opening) this.openingMotion = motion;
     const cleanup = (finished = false) => {
@@ -592,7 +680,9 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
         data-stack={this.props.trail.length > 1 || undefined}
       >
         <SectionParent.Provider value={this.props.trail.at(-2)}>
-          {this.props.children}
+          <ShortcutReturn.Provider value={this.returnToHome}>
+            {this.props.children}
+          </ShortcutReturn.Provider>
         </SectionParent.Provider>
       </div>
     );

@@ -21,6 +21,7 @@ export function QardDialog({
   surfaceMotion = false,
   compositorMotion = false,
   surfaceReady = true,
+  origin,
   prepareBeforeReveal = false,
   sheetMotion = false,
   pullToClose = false,
@@ -38,6 +39,7 @@ export function QardDialog({
   surfaceMotion?: boolean | 'panel';
   compositorMotion?: boolean;
   surfaceReady?: boolean;
+  origin?: DOMRect | null;
   prepareBeforeReveal?: boolean;
   pullToClose?: boolean;
   sheetMotion?: boolean | 'full';
@@ -61,8 +63,11 @@ export function QardDialog({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    if (compositorMotion && trigger && trigger !== document.body) {
-      const bounds = trigger.getBoundingClientRect?.();
+    if (
+      compositorMotion &&
+      (origin || (trigger && trigger !== document.body))
+    ) {
+      const bounds = origin ?? trigger?.getBoundingClientRect?.();
       if (bounds?.width && bounds.height)
         dialog?.style?.setProperty(
           '--q-preview-origin',
@@ -73,6 +78,35 @@ export function QardDialog({
       dialog?.showModal();
       dialog?.focus({ preventScroll: true });
     } else dialog?.show();
+    // Both QR views use the same PNG and quiet zone. Only the image moves.
+    const code =
+      origin && surfaceMotion === 'panel' && !reduced
+        ? dialog?.querySelector<HTMLImageElement>('.q-dialog-content img')
+        : null;
+    let zoom: Animation | undefined;
+    if (origin && code && typeof code.animate === 'function') {
+      const box = code.getBoundingClientRect();
+      if (box.width && origin.width) {
+        const x = origin.left + origin.width / 2 - box.left - box.width / 2;
+        const y = origin.top + origin.height / 2 - box.top - box.height / 2;
+        zoom = code.animate(
+          [
+            {
+              transform:
+                'translate3d(' +
+                x +
+                'px,' +
+                y +
+                'px,0) scale(' +
+                origin.width / box.width +
+                ')',
+            },
+            { transform: 'none' },
+          ],
+          { duration: 350, easing: 'cubic-bezier(.243,.584,.201,1)' },
+        );
+      }
+    }
     // showModal puts the card in the top layer. Capture the starting
     // style once before revealing it, even when the texture is cached.
     let frame = 0;
@@ -118,6 +152,7 @@ export function QardDialog({
     }
     return () => {
       cancelAnimationFrame(frame);
+      zoom?.cancel();
       preparation.abort();
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', escape);
@@ -136,6 +171,8 @@ export function QardDialog({
     surfaceMotion,
     prepareBeforeReveal,
     compositorMotion,
+    origin,
+    reduced,
     sheetMotion,
   ]);
   useEffect(() => {
@@ -398,8 +435,8 @@ export function QardDialog({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{
-                  duration: reduced ? 0 : present ? 0.3 : 0.23,
-                  ease: present ? qardMotion.ease : qardMotion.leave,
+                  duration: reduced ? 0 : present ? 0.48 : 0.23,
+                  ease: present ? qardMotion.sheet : qardMotion.leave,
                 }}
               />
             ) : (

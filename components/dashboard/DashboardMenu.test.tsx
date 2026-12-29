@@ -47,6 +47,13 @@ function render() {
     } as unknown as QardData,
   });
 }
+const choice = (text: string) =>
+  nodes(render()).find(
+    (n) =>
+      n.type === 'button' &&
+      n.props.children === text &&
+      n.props.className !== 'account-logout',
+  );
 const action = (className: string) =>
   nodes(render()).find((n) => n.props.className === className)!;
 const copy = () => {
@@ -116,8 +123,9 @@ it('deduplicates logout and navigates only after a successful response', async (
       finish = resolve;
     }),
   );
-  action('card-primary').props.onClick();
-  action('card-primary').props.onClick();
+  const confirm = choice('Se déconnecter')!;
+  confirm.props.onClick();
+  confirm.props.onClick();
   expect(h.fetch).toHaveBeenCalledTimes(1);
   expect(h.fetch).toHaveBeenCalledWith('/auth/signout', { method: 'POST' });
   expect(h.replace).not.toHaveBeenCalled();
@@ -128,22 +136,22 @@ it('deduplicates logout and navigates only after a successful response', async (
 it('allows retry after a failed logout', async () => {
   action('account-logout').props.onClick();
   h.fetch.mockResolvedValue({ ok: false });
-  action('card-primary').props.onClick();
+  choice('Se déconnecter')!.props.onClick();
   await settle();
   expect(h.replace).not.toHaveBeenCalled();
-  expect(action('card-primary').props.disabled).toBe(false);
+  expect(choice('Se déconnecter')!.props.disabled).toBe(false);
   expect(
     nodes(render()).find((n) => n.props.role === 'alert')!.props.children,
   ).toContain('Déconnexion impossible');
   h.fetch.mockResolvedValue({ ok: true });
-  action('card-primary').props.onClick();
+  choice('Se déconnecter')!.props.onClick();
   await settle();
   expect(h.replace).toHaveBeenCalledWith('/');
 });
 
 it('cancels logout without leaving the account', () => {
   action('account-logout').props.onClick();
-  action('card-cancel').props.onClick();
+  choice('Annuler')!.props.onClick();
   expect(h.fetch).not.toHaveBeenCalled();
-  expect(action('card-primary')).toBeUndefined();
+  expect(choice('Se déconnecter')).toBeUndefined();
 });

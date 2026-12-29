@@ -584,6 +584,12 @@ html:has(.dashboard-shell) {
     display: none;
   }
 }
+/* An iOS rubber-band reveals fixed siblings even when their z-index is 0.
+   The cached route participates in layout but never paints at rest. */
+.q-standby:not([data-revealed], [data-handoff]) {
+  visibility: hidden;
+  opacity: 0;
+}
 .q-standby[data-handoff] {
   z-index: 180;
 }

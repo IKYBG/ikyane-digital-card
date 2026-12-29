@@ -34,7 +34,7 @@ export function QRManager({
   const [asset, setAsset] = useState<QRAsset | null>(cachedQR(url));
   const [failedUrl, setFailedUrl] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState<DOMRect | null>(null);
   const [busy, setBusy] = useState<'share' | 'download' | null>(null);
   const pending = useRef(false);
   const [message, announce] = useFeedback(4000);
@@ -150,9 +150,14 @@ export function QRManager({
             <button
               type="button"
               className={styles.enlarge}
-              onClick={() => {
+              onClick={(event) => {
                 haptic('soft');
-                setExpanded(true);
+                setExpanded(
+                  (
+                    event.currentTarget.querySelector('img') ??
+                    event.currentTarget
+                  ).getBoundingClientRect(),
+                );
               }}
               aria-label="Agrandir mon QR code"
             >
@@ -276,9 +281,10 @@ export function QRManager({
       <AnimatePresence>
         {expanded && (
           <QardDialog
-            onClose={() => setExpanded(false)}
+            onClose={() => setExpanded(null)}
             label="Mon QR code agrandi"
-            className="q-preview-dialog"
+            className="q-preview-dialog q-qr-flight"
+            origin={expanded}
             pullToClose
             surfaceMotion="panel"
             dismissOnBackdrop
@@ -290,7 +296,7 @@ export function QRManager({
                 aria-label="Fermer le QR agrandi"
                 onClick={() => {
                   haptic('soft');
-                  setExpanded(false);
+                  setExpanded(null);
                 }}
               >
                 <X size={21} />

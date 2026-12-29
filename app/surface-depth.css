@@ -432,3 +432,63 @@
   letter-spacing: -0.035em;
   line-height: 1.12;
 }
+
+.dashboard-shell .period-tabs[data-period] {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(52px, 1fr));
+  padding: 4px;
+  gap: 0;
+}
+.dashboard-shell .period-tabs[data-period] a.active {
+  background: transparent !important;
+}
+.period-tabs[data-period]::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px)/3);
+  border-radius: 24px;
+  background: var(--q-paper);
+  box-shadow: 0 3px 9px #0001;
+  z-index: -1;
+}
+.period-tabs[data-period='30']::before {
+  transform: translateX(100%);
+}
+.period-tabs[data-period='90']::before {
+  transform: translateX(200%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .period-tabs[data-period]::before {
+    transition: transform 300ms var(--q-rise);
+  }
+}
+/* The moving highlight passes under both endpoints and the middle label.
+   Keep the label legible on either surface throughout the travel. */
+@supports (mix-blend-mode: difference) {
+  @media (forced-colors: none) {
+    .dashboard-shell .period-tabs[data-period] a {
+      mix-blend-mode: difference;
+      color: white !important;
+      transition: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qard-scene[data-section-opening='/dashboard/analytics']:not(
+      [data-section-sliding]
+    )
+    .chart-panel {
+    animation: q-chart-open 220ms var(--q-ease) 95ms both;
+  }
+}
+@keyframes q-chart-open {
+  from {
+    clip-path: inset(0 0 42% round 26px);
+  }
+  to {
+    clip-path: inset(0 round 26px);
+  }
+}

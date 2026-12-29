@@ -256,7 +256,7 @@
   box-shadow:
     0 12px 36px #16131d24,
     0 2px 6px #16131d10;
-  transform-origin: var(--transform-origin);
+  transform-origin: var(--transform-origin, right top);
 }
 .link-actions-anchor .contact-line-options > button + button {
   border-top: 1px solid #30363812;
@@ -269,14 +269,17 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .link-actions-anchor .contact-line-options {
+    clip-path: inset(0 round 20px);
     transition:
+      clip-path 260ms var(--q-rise),
       transform 260ms var(--q-rise),
       opacity 135ms ease-out;
   }
   .link-actions-anchor
     .contact-line-options:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
-    transform: scale(0.91);
+    clip-path: inset(0 0 58% 32% round 20px);
+    transform: scale(0.97);
   }
   .link-actions-anchor .contact-line-options[data-ending-style] {
     transition-duration: 165ms;

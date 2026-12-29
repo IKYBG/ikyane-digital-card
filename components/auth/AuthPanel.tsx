@@ -21,8 +21,7 @@ export function AuthPanel({ children }: { children: ReactNode }) {
     const outer = frame.current;
     const inner = content.current;
     if (!outer || !inner) return;
-    let height = inner.getBoundingClientRect().height;
-    let width = inner.getBoundingClientRect().width;
+    let { height, width } = inner.getBoundingClientRect();
     let animation: Animation | undefined;
     outer.style.height = `${height}px`;
     const observer = new ResizeObserver(() => {
@@ -65,7 +64,16 @@ export function AuthPanel({ children }: { children: ReactNode }) {
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
-    const animation = node.animate(questionFrames, questionTiming);
+    const animation =
+      from === '/login' && path === '/forgot-password'
+        ? node.animate(
+            [
+              { clipPath: 'inset(48% 0 34% round 20px)' },
+              { clipPath: 'inset(0% 0 0% round 0px)' },
+            ],
+            questionTiming,
+          )
+        : node.animate(questionFrames, questionTiming);
     return () => animation.cancel();
   }, [path]);
 

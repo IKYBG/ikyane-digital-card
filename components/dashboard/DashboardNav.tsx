@@ -1,13 +1,16 @@
 'use client';
 import { haptic } from '@/lib/qard/haptics';
 
-import { useSectionParent } from '@/components/qard/RouteReturn';
+import {
+  useSectionParent,
+  useShortcutReturn,
+} from '@/components/qard/RouteReturn';
 import { sectionParent } from '@/lib/qard/route-motion';
 import { useState } from 'react';
 import Link from 'next/link';
 import * as motion from 'motion/react-m';
 import { qardMotion } from '@/lib/qard/motion';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import {
   BarChart3,
   Eye,
@@ -85,6 +88,8 @@ export function DashboardNav({
   const [lastPeriod, setLastPeriod] = useState<string | null>(null);
   if (path === '/dashboard/analytics' && period !== lastPeriod)
     setLastPeriod(period);
+  const router = useRouter();
+  const returnToHome = useShortcutReturn();
   const back = useSectionParent() ?? sectionParent(null, path);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -119,6 +124,13 @@ export function DashboardNav({
             prefetch={true}
             scroll={false}
             className="card-round"
+            onNavigate={(event) => {
+              if (
+                back === '/dashboard' &&
+                returnToHome(() => router.push('/dashboard', { scroll: false }))
+              )
+                event.preventDefault();
+            }}
             aria-label={
               back === '/dashboard'
                 ? 'Retour à ma carte'

@@ -1,13 +1,15 @@
 // All instances share the document clock, including surfaces restored
 // from detached navigation layers. CSS owns the subsequent frames.
 export function syncAmbient(root: ParentNode) {
-  if (document.hidden) return;
-  for (const light of root.querySelectorAll('[data-ambient-light] > span')) {
-    for (const animation of light.getAnimations()) {
-      if (animation.playState === 'running' && animation.startTime !== 0)
-        animation.startTime = 0;
-    }
-  }
+  // Set a negative CSS delay on new surfaces before the first style pass.
+  // Never query getAnimations() during a route commit (synchronous layout).
+  if (document.hidden || root === document) return;
+  const now = Number(document.timeline.currentTime ?? performance.now());
+  const lights =
+    root instanceof HTMLElement && root.hasAttribute('data-ambient-light')
+      ? [root]
+      : root.querySelectorAll<HTMLElement>('[data-ambient-light]');
+  for (const light of lights) light.style.setProperty('--q-clock', -now + 'ms');
 }
 
 // A logo shows the portion of the dashboard light directly behind it.

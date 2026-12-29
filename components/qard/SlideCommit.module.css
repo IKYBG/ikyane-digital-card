@@ -150,3 +150,20 @@
 .track .fill {
   background: color-mix(in srgb, var(--preview-on-accent) 12%, transparent);
 }
+
+/* Keep the actual capture target stable when the finger lands on an icon. */
+.track .action {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.track .thumb {
+  touch-action: none;
+}
+.track .action > *,
+.track .thumb > * {
+  pointer-events: none;
+}
+.track {
+  -webkit-touch-callout: none;
+}

@@ -60,6 +60,7 @@ function requestCard(
 export function QardPreviewDialog({
   data,
   label = 'Aperçu',
+  primeStyle = false,
   triggerClassName,
   initialSide = 'front',
   focusLinkId,
@@ -67,12 +68,13 @@ export function QardPreviewDialog({
 }: {
   data: QardData;
   label?: string;
+  primeStyle?: boolean;
   triggerClassName?: string;
   initialSide?: 'front' | 'back';
   focusLinkId?: string;
   children?: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<{ origin: DOMRect | null } | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [failed, setFailed] = useState(false);
   const motif = ornamentId(data.appearance.ornament);
@@ -80,6 +82,7 @@ export function QardPreviewDialog({
   const mounted = useRef(true);
   const attempt = useRef(0);
   const opening = useRef(false);
+  const origin = useRef<DOMRect | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const invalidateOpening = useCallback(() => {
     attempt.current++;
@@ -107,16 +110,24 @@ export function QardPreviewDialog({
   }, [motif, banner, showBanner, avatar]);
   useEffect(() => {
     mounted.current = true;
+    let visible = typeof IntersectionObserver === 'undefined';
+    const observer =
+      !visible && trigger.current
+        ? new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+          })
+        : null;
+    if (trigger.current) observer?.observe(trigger.current);
     // Fetch the split preview before interaction, without mounting its SVG.
     const timer = setTimeout(() => {
-      if (trigger.current?.getClientRects().length) prepare();
+      if (visible) prepare();
     }, 180);
     const primeWhenIdle = () => {
       if (
         motif === 'none' ||
         document.hidden ||
         opening.current ||
-        !trigger.current?.getClientRects().length ||
+        !visible ||
         typeof Worker === 'undefined' ||
         typeof OffscreenCanvas === 'undefined' ||
         typeof createImageBitmap === 'undefined' ||
@@ -127,19 +138,23 @@ export function QardPreviewDialog({
       if (colour !== undefined) setPrime(colour);
     };
     let idle: number | undefined;
-    const delay = setTimeout(() => {
-      if (typeof window.requestIdleCallback === 'function')
-        idle = window.requestIdleCallback(primeWhenIdle, { timeout: 800 });
-      else primeWhenIdle();
-    }, 550);
+    const delay = setTimeout(
+      () => {
+        if (typeof window.requestIdleCallback === 'function')
+          idle = window.requestIdleCallback(primeWhenIdle, { timeout: 800 });
+        else primeWhenIdle();
+      },
+      primeStyle ? 320 : 550,
+    );
     return () => {
       if (idle !== undefined) window.cancelIdleCallback(idle);
+      observer?.disconnect();
       clearTimeout(delay);
       mounted.current = false;
       invalidateOpening();
       clearTimeout(timer);
     };
-  }, [prepare, invalidateOpening, motif, banner, material, accent]);
+  }, [prepare, invalidateOpening, motif, banner, material, accent, primeStyle]);
   const showPreview = async () => {
     if (opening.current) return;
     opening.current = true;
@@ -154,7 +169,7 @@ export function QardPreviewDialog({
     ) {
       setPreview(() => readyPreview);
       setInitialColour(colour);
-      setOpen(true);
+      setOpen({ origin: origin.current });
       opening.current = false;
       haptic('soft');
       return;
@@ -165,7 +180,7 @@ export function QardPreviewDialog({
       if (mounted.current && current === attempt.current) {
         setPreview(() => Component);
         setInitialColour(initialColour);
-        setOpen(true);
+        setOpen({ origin: origin.current });
         haptic('soft');
       }
     } catch {
@@ -183,11 +198,17 @@ export function QardPreviewDialog({
         ref={trigger}
         type="button"
         className={triggerClassName ?? 'overview-preview-button'}
-        onClick={showPreview}
+        onClick={(event) => {
+          if (!event.detail) origin.current = null;
+          void showPreview();
+        }}
         disabled={preparing}
         aria-busy={preparing}
         onPointerEnter={prepare}
-        onPointerDown={prepare}
+        onPointerDown={(event) => {
+          origin.current = event.currentTarget.getBoundingClientRect();
+          prepare();
+        }}
         onFocus={prepare}
         aria-haspopup="dialog"
       >
@@ -207,6 +228,7 @@ export function QardPreviewDialog({
           motif={motif}
           material={material}
           accent={accent}
+          styleCard={primeStyle}
           colour={prime}
           done={finishPrime}
         />
@@ -225,9 +247,10 @@ export function QardPreviewDialog({
             className="q-preview-dialog"
             pullToClose
             surfaceMotion
+            origin={open.origin}
             compositorMotion
             prepareBeforeReveal
-            onClose={() => setOpen(false)}
+            onClose={() => setOpen(null)}
           >
             <div className="q-preview-layout">
               <BannerScene
@@ -240,7 +263,7 @@ export function QardPreviewDialog({
                   type="button"
                   onClick={() => {
                     haptic('soft');
-                    setOpen(false);
+                    setOpen(null);
                   }}
                   aria-label="Fermer l’aperçu"
                 >

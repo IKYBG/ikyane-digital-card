@@ -67,78 +67,158 @@ export function homeShortcut(root: Element, path: string) {
   return link && bounds(link);
 }
 
-// A circle expands by scaling the entire screen, with a square crop only
-// at the very beginning. A row is already nearly full-width, so its sides
-// move less than its rounded top and bottom. Never stretch the typography.
-// Both directions use the same path. Progress is also used to retarget an
-// interrupted opening without jumping to a full-screen frame first.
-export function sectionFrames(
+// Reveal the actual page at its final type size. A separate portrait flies
+// between measured endpoints, so the final frame and the live image coincide.
+export function shortcutFrames(
   box: Box,
   view: Box,
   closing: boolean,
   progress = 1,
-): Keyframe[] {
-  const cx = box.left + box.width / 2,
-    cy = box.top + box.height / 2;
-  const scale = Math.max(box.width / view.width, box.height / view.height);
-  const xStart = Math.min(
-    Math.max(cx - box.width / (2 * scale), 0),
-    view.width - box.width / scale,
-  );
-  // Keep the heading inside the mask as a list row unfolds. For a small
-  // round button, take the centre of the surface as the starting crop.
-  const yStart =
-    box.width <= box.height * 1.35 ? (view.height - box.height / scale) / 2 : 0;
-  const radius = Math.min(
-    box.width / 2,
-    box.height / 2,
-    box.width <= box.height * 1.35 ? box.height / 2 : 20,
-  );
-  const frame = (p: number) => {
-    const remaining = 1 - p;
-    const zoom = scale + (1 - scale) * p;
-    const dx = (cx - (xStart + box.width / (2 * scale))) * scale * remaining;
-    const dy = (cy - (yStart + box.height / (2 * scale))) * scale * remaining;
-    const left = xStart * remaining - view.left;
-    const top = yStart * remaining - view.top;
-    const right = left + (box.width / scale) * remaining + view.width * p;
-    const bottom = top + (box.height / scale) * remaining + view.height * p;
-    const curve = radius * remaining + Math.sin(Math.PI * p) * 17;
+  drag = 0,
+) {
+  const x = box.left - view.left,
+    y = box.top - view.top;
+  const origin = x + box.width / 2 + 'px ' + (y + box.height / 2) + 'px';
+  const pose = (p: number) => {
+    const q = 1 - p;
     return {
-      clipPath: `inset(${top}px calc(100% - ${right}px) calc(100% - ${bottom}px) ${left}px round ${curve / zoom}px)`,
-      transformOrigin: `${cx - view.left}px ${cy - view.top}px`,
-      transform: `translate3d(${dx}px,${dy}px,0) scale(${zoom})`,
-      // Hide the last sliver of cropped text as the real control takes over.
-      opacity: Math.min(1, p / 0.085),
+      transformOrigin: origin,
+      transform: 'translate3d(' + drag * p + 'px,0,0)',
+      clipPath:
+        'inset(' +
+        y * q +
+        'px calc(' +
+        q * 100 +
+        '% - ' +
+        (x + box.width) * q +
+        'px) calc(' +
+        q * 100 +
+        '% - ' +
+        (y + box.height) * q +
+        'px) ' +
+        x * q +
+        'px round ' +
+        (q * box.height) / 2 +
+        'px)',
+      opacity: Math.min(1, p * 9),
     };
   };
-  const path = [0, 0.085, 0.23, 0.5, 0.75, 1].filter((p) => p < progress);
-  path.push(progress);
+  const path = [0, 0.11, progress].filter((v, i) => i !== 1 || progress > 0.11);
   return (closing ? path.reverse() : path).map((p) => ({
-    ...frame(p),
-    offset: closing ? 1 - p / progress : p,
+    ...pose(p),
+    offset: closing ? 1 - p / progress : p / progress,
   }));
 }
+
+const avatarSelector = 'a.account-profile > :is(img,.q-menu-avatar-fallback)';
+export function portraitGeometry(root: Element) {
+  const avatar = root.querySelector<HTMLElement>(avatarSelector);
+  const rect = avatar && bounds(avatar);
+  if (!rect || !avatar) return null;
+  const { objectPosition, backgroundColor, color, font, border } =
+    getComputedStyle(avatar);
+  return {
+    rect,
+    style: { objectPosition, backgroundColor, color, font, border },
+  };
+}
+
 export function animateSection(
   node: HTMLElement,
   box: Box,
   closing: boolean,
   progress = 1,
+  drag = 0,
+  settle?: KeyframeAnimationOptions,
+  frozen?: ReturnType<typeof portraitGeometry>,
 ) {
-  const { top, left } = node.getBoundingClientRect();
-  const frames = sectionFrames(
-    box,
-    { left, top, width: innerWidth, height: innerHeight },
-    closing,
-    Math.max(0.001, progress),
+  // An outgoing snapshot already covers the viewport. Measuring it again
+  // after insertion would make WebKit lay out two entire screens at once.
+  const rect =
+    frozen !== undefined
+      ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
+      : node.getBoundingClientRect();
+  const view = {
+    left: rect.left - drag,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+  };
+  const p = Math.max(0.001, progress);
+  const portrait = node.querySelector<HTMLElement>(avatarSelector);
+  const geometry = frozen === undefined ? portraitGeometry(node) : frozen;
+  const dest = geometry?.rect;
+  const timing: KeyframeAnimationOptions = settle ?? {
+    duration: closing ? 310 * Math.sqrt(p) : 365,
+    easing: closing
+      ? 'cubic-bezier(.3,.06,.24,1)'
+      : 'cubic-bezier(.2,.72,.2,1)',
+    fill: 'both',
+  };
+  const motion = playAfterLayout(
+    node.animate(shortcutFrames(box, view, closing, p, drag), timing),
   );
-  return playAfterLayout(
-    node.animate(frames, {
-      duration: closing ? 310 * Math.sqrt(progress) : 365,
-      easing: closing
-        ? 'cubic-bezier(.3,.06,.24,1)'
-        : 'cubic-bezier(.2,.72,.2,1)',
-      fill: 'both',
-    }),
-  );
+  if (portrait && geometry && dest && dest.width > 0) {
+    const ghost = portrait.cloneNode(true) as HTMLElement;
+    const style = geometry.style;
+    ghost.removeAttribute('id');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.dataset.qPortrait = '';
+    Object.assign(ghost.style, {
+      position: 'fixed',
+      pointerEvents: 'none',
+      zIndex: '190',
+      visibility: 'visible',
+      margin: '0',
+      left: dest.left + 'px',
+      top: dest.top + 'px',
+      width: dest.width + 'px',
+      height: dest.height + 'px',
+      borderRadius: '50%',
+      objectFit: 'cover',
+      objectPosition: style.objectPosition,
+      background: style.backgroundColor,
+      color: style.color,
+      font: style.font,
+      border: style.border,
+      boxSizing: 'border-box',
+      display: 'grid',
+      placeItems: 'center',
+      transformOrigin: 'center',
+    });
+    if (
+      ghost instanceof HTMLImageElement &&
+      portrait instanceof HTMLImageElement &&
+      portrait.currentSrc
+    ) {
+      ghost.removeAttribute('srcset');
+      ghost.src = portrait.currentSrc;
+    }
+    const dx = box.left + box.width / 2 - dest.left - dest.width / 2;
+    const dy = box.top + box.height / 2 - dest.top - dest.height / 2;
+    const point = (v: number) => ({
+      transform:
+        'translate3d(' +
+        dx * (1 - v) +
+        'px,' +
+        dy * (1 - v) +
+        'px,0) scale(' +
+        (v + ((1 - v) * box.width) / dest.width) +
+        ')',
+    });
+    const track = [point(0), point(p)];
+    document.body.append(ghost);
+    const flight = playAfterLayout(
+      ghost.animate(closing ? track.reverse() : track, timing),
+    );
+    const prior = portrait.style.visibility;
+    portrait.style.visibility = 'hidden';
+    const clean = () => {
+      portrait.style.visibility = prior;
+      flight.cancel();
+      ghost.remove();
+    };
+    void motion.finished.then(clean, clean);
+  }
+  return motion;
 }

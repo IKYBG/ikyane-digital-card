@@ -35,7 +35,7 @@ export function bindPullRefresh({
       !(target instanceof Element) ||
       document.querySelector('dialog[open]') ||
       target.closest(
-        'input,textarea,select,[role="slider"],[contenteditable="true"],[data-no-pull-refresh],[data-turning="true"]',
+        'input,textarea,select,[role="slider"],[data-card-control],[contenteditable="true"],[data-no-pull-refresh],[data-turning="true"]',
       )
     )
       return;

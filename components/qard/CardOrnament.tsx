@@ -44,6 +44,7 @@ export const CardOrnament = memo(function CardOrnament({
     if (kind === 'none') return;
     if (!thumbnail && cachedTrace(kind)) return;
     let active = true;
+    let waiting: number | undefined;
     const load = () => {
       void loadTrace(kind)
         .then((data) => {
@@ -64,13 +65,20 @@ export const CardOrnament = memo(function CardOrnament({
         ([entry]) => {
           if (!entry.isIntersecting) return;
           observer?.disconnect();
-          load();
+          // Off-screen samples must not compete with the main card during the push.
+          if (
+            frame.current?.closest?.('[data-section-sliding]') &&
+            entry.boundingClientRect.top > innerHeight
+          )
+            waiting = window.setTimeout(load, 360);
+          else load();
         },
         { rootMargin: '200px 0px' },
       );
       observer.observe(frame.current);
     } else load();
     return () => {
+      if (waiting !== undefined) window.clearTimeout(waiting);
       active = false;
       observer?.disconnect();
     };

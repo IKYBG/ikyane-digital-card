@@ -228,16 +228,19 @@
 }
 @keyframes style-panel-enter {
   from {
-    opacity: 0.65;
-    transform: translateY(4px);
+    opacity: 0.75;
+    transform: translateX(var(--style-in, 12px));
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
+.qstyle-tab-content[data-section='motif'] {
+  --style-in: -12px;
+}
 .qstyle-tab-content {
-  animation: style-panel-enter 350ms var(--q-ease);
+  animation: style-panel-enter 280ms var(--q-ease);
 }
 .dashboard-shell .q-links-layout .contact-ledger {
   display: block;

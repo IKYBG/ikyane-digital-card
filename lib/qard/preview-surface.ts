@@ -111,16 +111,21 @@ export function recoverHomeOrnament(frame: HTMLElement) {
 
 // A single detached surface, at most 3 MP, expires after one minute. Taking it
 // transfers ownership to the dialog; active and cached canvases never overlap.
-let cached: { key: string; canvas: HTMLCanvasElement } | undefined;
+let cached:
+  | { key: string; canvas: HTMLCanvasElement; primed: boolean }
+  | undefined;
 let expiry: ReturnType<typeof setTimeout> | undefined;
 function releaseCache() {
   clearTimeout(expiry);
   if (cached) cached.canvas.width = cached.canvas.height = 0;
   cached = undefined;
 }
-function retain(key: string, canvas: HTMLCanvasElement) {
+function retain(key: string, canvas: HTMLCanvasElement, primed = false) {
+  // The outgoing home card already has a copy in its navigation layer.
+  // Don't evict the destination texture during the very same commit.
+  if (!primed && cached?.primed && cached.key !== key) return;
   releaseCache();
-  cached = { key, canvas };
+  cached = { key, canvas, primed };
   expiry = setTimeout(releaseCache, 60_000);
 }
 function take(key: string) {
@@ -198,7 +203,8 @@ export async function primePreviewSurface(
   const previous = cached;
   const task = renderRelief(svg, palette, size.width, size.height, signal, true)
     .then((canvas) => {
-      if (canvas && !signal.aborted && cached === previous) retain(key, canvas);
+      if (canvas && !signal.aborted && cached === previous)
+        retain(key, canvas, true);
     })
     .catch(() => {});
   priming = { key, task };

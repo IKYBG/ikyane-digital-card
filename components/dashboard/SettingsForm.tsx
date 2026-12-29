@@ -3,7 +3,7 @@ import { haptic } from '@/lib/qard/haptics';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { QardDialog } from '@/components/qard/QardDialog';
+import { ActionSheet } from './ActionSheet';
 import { Disclosure } from './Disclosure';
 import { authErrorMessage } from '@/lib/auth/errors';
 import { Check, Download, Loader2 } from 'lucide-react';
@@ -244,41 +244,36 @@ export function SettingsForm({
     >
       <AnimatePresence>
         {leavingHref && (
-          <QardDialog
-            label="Changements non enregistrés"
-            className="q-preview-dialog media-remove-dialog"
-            surfaceMotion="panel"
+          <ActionSheet
+            title="Garder vos changements ?"
             onClose={() => setLeavingHref(null)}
           >
-            <section>
-              <h2>Garder vos changements ?</h2>
-              <p>
-                Votre saisie n’est pas encore enregistrée. Restez ici pour
-                l’enregistrer, ou quittez les paramètres sans la conserver.
-              </p>
-              <footer>
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => setLeavingHref(null)}
-                >
-                  Continuer mes réglages
-                </button>
-                <button
-                  type="button"
-                  className="button button-ghost"
-                  onClick={() => {
-                    discarding.current = true;
-                    const href = leavingHref;
-                    setLeavingHref(null);
-                    router.push(href);
-                  }}
-                >
-                  Quitter sans enregistrer
-                </button>
-              </footer>
-            </section>
-          </QardDialog>
+            <p>
+              Votre saisie n’est pas encore enregistrée. Restez ici pour
+              l’enregistrer, ou quittez les paramètres sans la conserver.
+            </p>
+            <div className="card-decision">
+              <button
+                type="button"
+                className="card-primary"
+                onClick={() => setLeavingHref(null)}
+              >
+                Continuer mes réglages
+              </button>
+              <button
+                type="button"
+                className="card-cancel"
+                onClick={() => {
+                  discarding.current = true;
+                  const href = leavingHref;
+                  setLeavingHref(null);
+                  router.push(href);
+                }}
+              >
+                Quitter sans enregistrer
+              </button>
+            </div>
+          </ActionSheet>
         )}
       </AnimatePresence>
       <form

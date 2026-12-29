@@ -157,6 +157,7 @@ export function DashboardOverview({
             </nav>
             <QardPreviewDialog
               data={data}
+              primeStyle
               label="Voir le résultat"
               triggerClassName="card-primary"
             >

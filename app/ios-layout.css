@@ -80,3 +80,8 @@ html[data-native-ios] .auth-topbar {
 html[data-native-ios] .legal-site .marketing-nav {
   margin-top: calc(12px + env(safe-area-inset-top));
 }
+
+html[data-native-ios][data-native-chrome='dark']
+  body:has(.q-route-root .dashboard-shell) {
+  background-color: var(--q-personal-backdrop, #282229);
+}

@@ -74,17 +74,19 @@ export function closeSection(
     );
   if (kind === 'sheet')
     return node.animate(
-      [{ transform: 'translateY(0)' }, { transform: 'translateY(105%)' }],
+      [
+        { clipPath: 'inset(0 0 0 round 28px)' },
+        { clipPath: 'inset(65% 0 0 round 28px)', offset: 0.8, opacity: 1 },
+        { clipPath: 'inset(100% 0 0 round 28px)', opacity: 0 },
+      ],
       timing,
     );
   if (kind === 'recovery')
     return node.animate(
       [
-        { transform: 'scale(1)' },
-        {
-          transform: 'translateY(16px) scale(.96)',
-          clipPath: 'inset(46% 0 round 24px)',
-        },
+        { clipPath: 'inset(0% 0 0% round 0px)' },
+        { clipPath: 'inset(48% 0 34% round 20px)', offset: 0.8, opacity: 1 },
+        { clipPath: 'inset(57% 0 43% round 20px)', opacity: 0 },
       ],
       timing,
     );

@@ -44,6 +44,7 @@ export function SlideCommit({
     start: number;
     peak: number;
     moved: boolean;
+    horizontal: boolean;
   } | null>(null);
   const blockClick = useRef(false);
   const busyRef = useRef(false);
@@ -75,7 +76,10 @@ export function SlideCommit({
   useEffect(() => {
     mounted.current = true;
     const node = track.current;
+    // The initial ResizeObserver delivery and iOS safe-area changes may
+    // arrive after pointerdown. The grip owns its measurements until release.
     const observer = new ResizeObserver(() => {
+      if (grip.current || busyRef.current) return;
       grip.current = null;
       animation.current?.stop();
       x.set(0);
@@ -109,8 +113,14 @@ export function SlideCommit({
     );
     return travel.current;
   };
-  const cancel = () => {
-    if (!grip.current) return;
+  const cancel = (event?: PointerEvent<HTMLElement>) => {
+    if (
+      !grip.current ||
+      (event &&
+        (event.pointerId !== grip.current.id ||
+          event.target !== event.currentTarget))
+    )
+      return;
     grip.current = null;
     blockClick.current = true;
     home();
@@ -148,9 +158,13 @@ export function SlideCommit({
       start: event.timeStamp,
       peak: 0,
       moved: false,
+      horizontal: false,
     };
-    event.currentTarget.focus({ preventScroll: true });
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.pointerType !== 'touch')
+      event.currentTarget.focus({ preventScroll: true });
+    // Safari can transfer implicit capture from an SVG child to the grip.
+    if (event.currentTarget.isConnected !== false)
+      event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent<HTMLElement>) => {
     event.stopPropagation();
@@ -159,7 +173,12 @@ export function SlideCommit({
     const distance = (event.clientX - active.x) * active.ratio;
     const vertical = Math.abs(event.clientY - active.y) * active.ratio;
     if (Math.abs(distance) > 7 || vertical > 7) active.moved = true;
-    if (vertical > 16 && vertical > Math.abs(distance) * 1.45) {
+    if (distance > 10 && distance > vertical * 1.2) active.horizontal = true;
+    if (
+      !active.horizontal &&
+      vertical > 16 &&
+      vertical > Math.abs(distance) * 1.45
+    ) {
       cancel();
       return;
     }
@@ -186,7 +205,7 @@ export function SlideCommit({
     const swift =
       event.timeStamp - active.start < 300 && value * active.reach >= 55;
     const reversed = active.peak - value > 0.16;
-    if (!reversed && (value >= 0.7 || (swift && value >= 0.4))) {
+    if (!reversed && (value >= 0.64 || (swift && value >= 0.36))) {
       animation.current = animate(x, active.travel, {
         duration: reduce ? 0 : qardMotion.fast,
         ease: qardMotion.ease,

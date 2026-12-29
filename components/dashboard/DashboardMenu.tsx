@@ -235,14 +235,14 @@ export function DashboardMenu({ data }: { data: QardData }) {
               </p>
               <div className="card-decision">
                 <button
-                  className="card-cancel"
+                  className="card-primary"
                   disabled={signingOut}
                   onClick={() => setConfirming(false)}
                 >
                   Annuler
                 </button>
                 <button
-                  className="card-primary"
+                  className="card-cancel"
                   disabled={signingOut}
                   onClick={() => void signOut()}
                 >

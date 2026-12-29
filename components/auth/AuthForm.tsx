@@ -208,7 +208,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
         Adresse e-mail
         <input
           name="email"
-          defaultValue={mode === 'login' ? handoff.email : ''}
+          defaultValue={
+            mode === 'signup' ? '' : handoff.email || handoff.draft || ''
+          }
           type="email"
           autoComplete="email"
           required
@@ -218,7 +220,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
           spellCheck={false}
           aria-invalid={!!fieldErrors.email}
           aria-describedby={fieldErrors.email ? 'auth-email-error' : undefined}
-          onChange={() => clearField('email')}
+          onChange={(event) => {
+            clearField('email');
+            if (event?.target && mode !== 'signup')
+              handoff.remember(event.target.value);
+          }}
         />
       </label>
       <AuthFeedback id="auth-email-error" message={fieldErrors.email} />

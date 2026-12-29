@@ -163,3 +163,34 @@ it('does not turn a cancelled drag over the label into a native click', () => {
   label.onClick({ detail: 0 });
   expect(s.confirm).toHaveBeenCalledExactlyOnceWith('button');
 });
+
+it('ignores a child losing implicit capture and a second finger during a slide', () => {
+  const s = setup();
+  const pointer = s.event();
+  const control = s.control as Thumb & {
+    onLostPointerCapture: (e: unknown) => void;
+  };
+  control.onPointerDown(pointer);
+  control.onLostPointerCapture({ ...pointer, target: {} });
+  control.onLostPointerCapture({
+    ...pointer,
+    pointerId: 2,
+    target: pointer.currentTarget,
+  });
+  control.onPointerUp(s.event(270));
+  expect(s.confirm).toHaveBeenCalledExactlyOnceWith('slider');
+});
+it('resets on a lost grip and accepts the next slide', () => {
+  const s = setup();
+  const pointer = s.event();
+  const control = s.control as Thumb & {
+    onLostPointerCapture: (e: unknown) => void;
+  };
+  control.onPointerDown(pointer);
+  control.onLostPointerCapture({ ...pointer, target: pointer.currentTarget });
+  control.onPointerUp(s.event(270));
+  expect(s.confirm).not.toHaveBeenCalled();
+  control.onPointerDown(s.event(10, 10, 3));
+  control.onPointerUp(s.event(275, 10, 3));
+  expect(s.confirm).toHaveBeenCalledExactlyOnceWith('slider');
+});

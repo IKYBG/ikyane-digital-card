@@ -3,7 +3,7 @@ import {
   homeShortcut,
   sectionPose,
   sectionTravel,
-  sectionFrames,
+  shortcutFrames,
 } from './section-motion';
 import { sectionTrail } from './route-motion';
 
@@ -86,29 +86,25 @@ describe('paired dashboard movement', () => {
     { left: 20, top: 390, width: 350, height: 50 },
     { left: 18, top: 597, width: 354, height: 62 },
   ])('reverses the actual control at $left, $top', (box) => {
-    const open = sectionFrames(box, view, false);
-    const close = sectionFrames(box, view, true);
+    const open = shortcutFrames(box, view, false);
+    const close = shortcutFrames(box, view, true);
     const centre = [box.left + box.width / 2, box.top + box.height / 2];
     expect(open[0].transformOrigin).toBe(centre.map((x) => x + 'px').join(' '));
     for (const [i, frame] of close.entries()) {
       const reverse = open[open.length - 1 - i];
       expect(frame).toEqual({ ...reverse, offset: 1 - Number(reverse.offset) });
     }
-    // Project the starting mask into screen coordinates after scaling.
-    const [top, right, bottom, left] = String(open[0].clipPath)
-      .match(/-?[\d.]+(?:e-?\d+)?(?=px)/g)!
-      .map(Number);
-    const [dx, dy, , scale] = String(open[0].transform)
-      .match(/-?[\d.]+(?:e-?\d+)?(?=px|\))/g)!
-      .map(Number);
-    expect((right - left) * scale).toBeCloseTo(box.width);
-    expect((bottom - top) * scale).toBeCloseTo(box.height);
-    expect(centre[0] + (left - centre[0]) * scale + dx).toBeCloseTo(box.left);
-    expect(centre[1] + (top - centre[1]) * scale + dy).toBeCloseTo(box.top);
-    const interrupted = sectionFrames(box, view, true, 0.5);
-    expect(interrupted[0].transform).toBe(
-      open.find((f) => f.offset === 0.5)?.transform,
+    expect(open[0].clipPath).toBe(
+      `inset(${box.top}px calc(100% - ${box.left + box.width}px) calc(100% - ${box.top + box.height}px) ${box.left}px round ${box.height / 2}px)`,
     );
+    expect(open.every((f) => f.transform === 'translate3d(0px,0,0)')).toBe(
+      true,
+    );
+    const interrupted = shortcutFrames(box, view, true, 0.5);
+    expect(interrupted[0].offset).toBe(0);
     expect(interrupted.at(-1)).toEqual(close.at(-1));
+    const dragged = shortcutFrames(box, view, true, 1, 152);
+    expect(dragged[0].transform).toBe('translate3d(152px,0,0)');
+    expect(dragged.at(-1)).toEqual(close.at(-1));
   });
 });
