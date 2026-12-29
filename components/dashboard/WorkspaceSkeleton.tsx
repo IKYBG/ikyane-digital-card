@@ -213,6 +213,11 @@ function Links({ count }: { count: number }) {
               <Bar width={77} />
             </div>
           </header>
+          {count > 1 && (
+            <p className="links-organize-help">
+              Maintenez un lien, puis faites-le glisser.
+            </p>
+          )}
           {count ? (
             <div className="links-ledger">
               {rows(Math.min(count, 4)).map((i) => (

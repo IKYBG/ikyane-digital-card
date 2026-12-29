@@ -1,6 +1,7 @@
 'use client';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -31,15 +32,17 @@ export function LinkEditorSheet({
     keyboard: boolean;
   } | null>(null);
   const host = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = host.current;
     if (!element) return;
     // Keep the bottom edge anchored while the catalogue becomes a shorter form.
     // Animating height preserves text size and avoids scaling the whole sheet.
-    const measure = () =>
-      setContentHeight(element.getBoundingClientRect().height);
-    measure();
-    const observer = new ResizeObserver(measure);
+    setContentHeight(element.offsetHeight);
+    const observer = new ResizeObserver(([entry]) =>
+      setContentHeight(
+        entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height,
+      ),
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -115,7 +118,9 @@ export function LinkEditorSheet({
     >
       <div ref={host} className="link-sheet-interior">
         <span className="link-sheet-grip" aria-hidden="true" />
-        <AnimatePresence initial={false}>{children}</AnimatePresence>
+        <AnimatePresence initial={false} mode="popLayout">
+          {children}
+        </AnimatePresence>
       </div>
     </QardDialog>
   );

@@ -1,5 +1,12 @@
 'use client';
-import { useId, useRef, useEffect, useLayoutEffect, useState } from 'react';
+import {
+  memo,
+  useId,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { Collapse } from './Collapse';
 import { useSortable } from '@dnd-kit/sortable';
 import { useReducedMotion } from 'motion/react';
@@ -26,6 +33,7 @@ export function ContactRow({
   onCancelDelete,
   confirmingDelete,
   organizing,
+  sortable,
   expanded,
   onExpand,
   isNew = false,
@@ -37,6 +45,7 @@ export function ContactRow({
   onCancelDelete: () => void;
   confirmingDelete: boolean;
   organizing: boolean;
+  sortable: boolean;
   expanded: boolean;
   onExpand: () => void;
   isNew?: boolean;
@@ -52,15 +61,17 @@ export function ContactRow({
     isDragging,
   } = useSortable({
     id: link.id,
-    disabled: !organizing,
+    disabled: !sortable,
     transition: reduced
       ? null
       : { duration: 245, easing: 'cubic-bezier(.22,.85,.32,1.08)' },
   });
   const face = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
   const lift = useRef<{ top: number; delta: number } | null>(null);
   const travel = transform?.y ?? 0;
   useLayoutEffect(() => {
+    if (isDragging) held.current = true;
     const node = face.current;
     const row = node?.parentElement;
     if (!node || !row || reduced) {
@@ -121,14 +132,6 @@ export function ContactRow({
   }, [confirmingDelete]);
   const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
-  let displayHandle = handle;
-  if (['website', 'custom'].includes(link.platform)) {
-    try {
-      displayHandle = new URL(link.url).hostname.replace(/^www\./, '');
-    } catch {
-      /* Preserve non-URL values. */
-    }
-  }
   return (
     <article
       ref={setNodeRef}
@@ -138,34 +141,43 @@ export function ContactRow({
       }}
       className="sortable-link contact-line"
       data-dragging={isDragging || undefined}
-      data-no-pull-refresh={organizing || undefined}
-      onPointerDown={
-        organizing
-          ? (event) => {
-              // The grip keeps its short, direct drag. On the rest of the row
-              // only a held touch can take over from native scrolling.
-              if (
-                event.pointerType !== 'touch' ||
-                (event.target as Element).closest('.drag-handle')
-              )
-                listeners?.onPointerDown?.(event);
-            }
-          : undefined
-      }
-      onTouchStart={
-        organizing
-          ? (event) => {
-              if (!(event.target as Element).closest('.drag-handle'))
-                listeners?.onTouchStart?.(event);
-            }
-          : undefined
-      }
     >
-      <div className="contact-line-main" ref={face}>
-        <span className="contact-line-platform" aria-hidden="true">
-          <LivingBackground compact="icon" />
-          <SocialIcon platform={link.platform} size={23} />
-        </span>
+      <div
+        className="contact-line-main"
+        ref={face}
+        data-no-pull-refresh={sortable || undefined}
+        onContextMenu={sortable ? (event) => event.preventDefault() : undefined}
+        onClickCapture={(event) => {
+          // WebKit can synthesize a click after a stationary long press.
+          // A fresh pointer down or keyboard activation is always independent.
+          if (held.current && event.detail !== 0) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+        onPointerDown={
+          sortable
+            ? (event) => {
+                held.current = false;
+                // The grip keeps its short, direct drag. On the rest of the row
+                // only a held touch can take over from native scrolling.
+                if (
+                  event.pointerType !== 'touch' ||
+                  (event.target as Element).closest('.drag-handle')
+                )
+                  listeners?.onPointerDown?.(event);
+              }
+            : undefined
+        }
+        onTouchStart={
+          sortable
+            ? (event) => {
+                if (!(event.target as Element).closest('.drag-handle'))
+                  listeners?.onTouchStart?.(event);
+              }
+            : undefined
+        }
+      >
         <button
           type="button"
           className="contact-line-identity"
@@ -174,22 +186,7 @@ export function ContactRow({
           onClick={() => onEdit(link)}
           aria-label={`Modifier ${name} ${handle}`}
         >
-          <span className="contact-line-title">
-            <strong>{name}</strong>
-            {isNew && (
-              <span className="link-new-badge">
-                <Check size={12} /> Nouveau
-              </span>
-            )}
-          </span>
-          <small title={handle}>
-            {link.label && link.label !== name ? link.label : displayHandle}
-            {!isSafePublicUrl(link.platform, link.url) ? (
-              <span className="contact-needs-fix"> · À corriger</span>
-            ) : (
-              !link.enabled && <span> · Masqué</span>
-            )}
-          </small>
+          <ContactIdentity link={link} isNew={isNew} />
         </button>
         {organizing ? (
           <button
@@ -268,3 +265,48 @@ export function ContactRow({
     </article>
   );
 }
+
+// Drag coordinates change every frame. Keep URL validation, SVG and
+// animated gradients independent of the sortable transform.
+const ContactIdentity = memo(function ContactIdentity({
+  link,
+  isNew,
+}: {
+  link: SocialLink;
+  isNew: boolean;
+}) {
+  const name = platformLabels[link.platform] || 'Lien';
+  const handle = link.username || link.url;
+  let displayHandle = handle;
+  if (['website', 'custom'].includes(link.platform)) {
+    try {
+      displayHandle = new URL(link.url).hostname.replace(/^www\./, '');
+    } catch {
+      /* Preserve non-URL values. */
+    }
+  }
+  return (
+    <>
+      <span className="contact-line-platform" aria-hidden="true">
+        <LivingBackground compact="icon" />
+        <SocialIcon platform={link.platform} size={23} />
+      </span>
+      <span className="contact-line-title">
+        <strong>{name}</strong>
+        {isNew && (
+          <span className="link-new-badge">
+            <Check size={12} /> Nouveau
+          </span>
+        )}
+      </span>
+      <small title={handle}>
+        {link.label && link.label !== name ? link.label : displayHandle}
+        {!isSafePublicUrl(link.platform, link.url) ? (
+          <span className="contact-needs-fix"> · À corriger</span>
+        ) : (
+          !link.enabled && <span> · Masqué</span>
+        )}
+      </small>
+    </>
+  );
+});

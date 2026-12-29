@@ -104,6 +104,8 @@
   }
 }
 
+.background.icon[data-offscreen] span,
+:global(.links-workspace[data-covered]) .background.icon span,
 :global(html[data-motion-paused='true']) .background span {
   animation-play-state: paused;
 }

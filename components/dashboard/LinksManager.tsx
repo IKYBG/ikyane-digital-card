@@ -118,7 +118,10 @@ export function LinksManager({
   } | null>(null);
   const reduced = useReducedMotion();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [allLinks, setAllLinks] = useState(false);
+  const [listMode, setListMode] = useState<'short' | 'open' | 'closing'>(
+    'short',
+  );
+  const allLinks = listMode === 'open';
   const [catalogQuery, setCatalogQuery] = useState('');
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [entryError, setEntryError] = useState('');
@@ -154,20 +157,34 @@ export function LinksManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [toast, flash] = useFeedback();
+  function showList(open: boolean) {
+    if (allLinks === open && listMode !== 'closing') return;
+    revealFrom.current = ledger.current?.offsetHeight ?? 0;
+    setListMode(open ? 'open' : reduced ? 'short' : 'closing');
+  }
   useLayoutEffect(() => {
     const node = ledger.current;
     const height = revealFrom.current;
     revealFrom.current = 0;
-    if (!node || !height || !organizing || reduced) return;
+    const fifth = node?.children[4] as HTMLElement | undefined;
+    if (!node || !height || !fifth || reduced || listMode === 'short') return;
+    const target = listMode === 'closing' ? fifth.offsetTop : node.offsetHeight;
     const animation = node.animate(
       [
         { height: height + 'px', overflow: 'clip' },
-        { height: node.offsetHeight + 'px', overflow: 'clip' },
+        { height: target + 'px', overflow: 'clip' },
       ],
-      { duration: 280, easing: 'cubic-bezier(.22,.7,.25,1)' },
+      {
+        duration: 260,
+        easing: 'cubic-bezier(.22,.7,.25,1)',
+        fill: listMode === 'closing' ? 'both' : 'backwards',
+      },
     );
+    if (listMode === 'closing') {
+      animation.onfinish = () => setListMode('short');
+    }
     return () => animation.cancel();
-  }, [organizing, reduced]);
+  }, [listMode, reduced]);
   useEffect(() => {
     // Merge a fresh server snapshot without clearing the current input draft.
     if (!reordering.current && !saving.current && !pending.current.size) {
@@ -322,8 +339,7 @@ export function LinksManager({
   }
   function edit(link: SocialLink) {
     setExpandedContactId(null);
-    if (saving.current || reordering.current || pending.current.has(link.id))
-      return;
+    if (saving.current || pending.current.has(link.id)) return;
     setEntryError('');
     setSavedContact(null);
     setChoosing(false);
@@ -458,16 +474,18 @@ export function LinksManager({
       event.active.id === event.over.id
     )
       return;
-    const from = links.findIndex((item) => item.id === event.active.id);
-    const to = links.findIndex((item) => item.id === event.over?.id);
+    // A freshly added link is shown first until the user chooses an order.
+    const from = displayed.findIndex((item) => item.id === event.active.id);
+    const to = displayed.findIndex((item) => item.id === event.over?.id);
     if (from < 0 || to < 0) return;
-    const reordered = arrayMove(links, from, to).map((item, position) => ({
+    const reordered = arrayMove(displayed, from, to).map((item, position) => ({
       ...item,
       position,
     }));
     const previous = reordering.current;
     if (previous?.every((item, i) => item.id === reordered[i]?.id)) return;
     reordering.current = reordered;
+    setHighlightedId(null);
     setLinks(reordered);
     // Tactile feedback marks the drop. Only the server confirms the save.
     haptic('soft');
@@ -524,7 +542,10 @@ export function LinksManager({
         confirmed = order.map((item) => promoted.get(item.id) ?? item);
         if (reordering.current === requested) break;
       }
-      if (promoted.size) setLinks(confirmed);
+      if (promoted.size) {
+        setLinks(confirmed);
+        setEditingId((id) => (id ? (promoted.get(id)?.id ?? id) : null));
+      }
       flash('Ordre enregistré');
       router.refresh();
     } catch {
@@ -568,13 +589,8 @@ export function LinksManager({
   const invalidCount = links.filter(
     (link) => link.enabled && !isSafePublicUrl(link.platform, link.url),
   ).length;
-  const displayed = overviewLinks(
-    links,
-    organizing ? null : highlightedId,
-    true,
-  );
-  // Uncover full-height rows as a group. Shrinking each row separately
-  // stacks the drag handles on top of each other during the transition.
+  const displayed = overviewLinks(links, highlightedId, true);
+  const rows = listMode === 'short' ? displayed.slice(0, 4) : displayed;
   const renderContact = (link: (typeof displayed)[number]) => (
     <ContactRow
       key={link.id}
@@ -585,6 +601,7 @@ export function LinksManager({
       onCancelDelete={() => setPendingDeleteId(null)}
       confirmingDelete={pendingDeleteId === link.id}
       organizing={organizing}
+      sortable={links.length > 1}
       expanded={expandedContactId === link.id}
       isNew={highlightedId === link.id}
       onExpand={() => {
@@ -641,7 +658,7 @@ export function LinksManager({
   }
   return (
     <LazyMotion features={domMax}>
-      <div className="links-workspace">
+      <div className="links-workspace" data-covered={sheetOpen || undefined}>
         <header className="links-page-heading" data-workspace-arrival>
           <h1>Mes liens</h1>
           <p aria-live="polite">
@@ -681,11 +698,8 @@ export function LinksManager({
               aria-pressed={organizing}
               disabled={links.length < 2}
               onClick={() => {
-                if (!organizing && !allLinks && links.length > 4)
-                  revealFrom.current = ledger.current?.offsetHeight ?? 0;
-                setHighlightedId(null);
                 setOrganizing((current) => !current);
-                setAllLinks(true);
+                showList(true);
                 setExpandedContactId(null);
                 setPendingDeleteId(null);
               }}
@@ -694,18 +708,20 @@ export function LinksManager({
               {organizing ? 'Terminer' : 'Organiser'}
             </button>
           </header>
-          <Collapse open={organizing}>
+          {(links.length > 1 || savingOrder || toast) && (
             <p className="links-organize-help" aria-live="polite">
               {savingOrder
                 ? 'Enregistrement de l’ordre…'
                 : toast || 'Maintenez un lien, puis faites-le glisser.'}
-              <span className="links-keyboard-help">
-                {' '}
-                Au clavier, utilisez Espace puis les flèches. Validez avec
-                Espace ou annulez avec Échap.
-              </span>
+              {organizing && (
+                <span className="links-keyboard-help">
+                  {' '}
+                  Au clavier, utilisez Espace puis les flèches. Validez avec
+                  Espace ou annulez avec Échap.
+                </span>
+              )}
             </p>
-          </Collapse>
+          )}
           {links.length ? (
             <DndContext
               id={dndId}
@@ -719,45 +735,37 @@ export function LinksManager({
                 },
                 announcements: {
                   onDragStart: ({ active }) =>
-                    `${platformLabels[links.find((link) => link.id === active.id)?.platform ?? ''] ?? 'Contact'} sélectionné.`,
+                    `${platformLabels[displayed.find((link) => link.id === active.id)?.platform ?? ''] ?? 'Contact'} sélectionné.`,
                   onDragOver: ({ over }) =>
                     over
-                      ? `Position ${links.findIndex((link) => link.id === over.id) + 1} sur ${links.length}.`
+                      ? `Position ${displayed.findIndex((link) => link.id === over.id) + 1} sur ${links.length}.`
                       : 'Hors de la liste.',
                   onDragEnd: ({ over }) =>
                     over
-                      ? `Contact placé en position ${links.findIndex((link) => link.id === over.id) + 1}.`
+                      ? `Contact placé en position ${displayed.findIndex((link) => link.id === over.id) + 1}.`
                       : 'Déplacement annulé.',
                   onDragCancel: () => 'Déplacement annulé.',
                 },
               }}
-              onDragStart={() => haptic('selection')}
+              onDragStart={() => {
+                if (links.length > 4) showList(true);
+                haptic('selection');
+              }}
               onDragEnd={dragEnd}
             >
               <SortableContext
-                items={links.map((item) => item.id)}
+                items={rows.map((item) => item.id)}
                 strategy={verticalListSortingStrategy}
               >
                 <div
                   className="links-ledger"
                   ref={ledger}
                   data-organizing={organizing || undefined}
-                  onContextMenu={
-                    organizing ? (event) => event.preventDefault() : undefined
-                  }
+                  data-sortable={links.length > 1 || undefined}
                 >
                   {/* Keep every sortable under one parent during a drag so
                       crossing row four preserves the node and its transform. */}
-                  {(organizing ? displayed : displayed.slice(0, 4)).map(
-                    renderContact,
-                  )}
-                  {!organizing && displayed.length > 4 && (
-                    <Collapse open={allLinks}>
-                      <div className="links-more-rows">
-                        {displayed.slice(4).map(renderContact)}
-                      </div>
-                    </Collapse>
-                  )}
+                  {rows.map(renderContact)}
                 </div>
               </SortableContext>
             </DndContext>
@@ -782,7 +790,7 @@ export function LinksManager({
                 type="button"
                 aria-expanded={allLinks}
                 onClick={() => {
-                  setAllLinks((current) => !current);
+                  showList(!allLinks);
                   setExpandedContactId(null);
                 }}
               >
@@ -794,11 +802,6 @@ export function LinksManager({
                 <ArrowRight size={21} />
               </button>
             </Collapse>
-          )}
-          {!organizing && (savingOrder || toast) && (
-            <output className="links-inline-feedback" aria-live="polite">
-              {savingOrder ? 'Enregistrement de l’ordre…' : toast}
-            </output>
           )}
         </section>
         <div className="q-paper-tail links-paper-tail" ref={paperTail}>

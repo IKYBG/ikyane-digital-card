@@ -124,6 +124,34 @@ it('signals only a changed drop, once even while saving', async () => {
   expect(h.haptic).toHaveBeenCalledExactlyOnceWith('soft');
   expect(h.refresh).toHaveBeenCalledOnce();
 });
+it('reveals every destination on direct pickup without opening Organiser or saving prematurely', async () => {
+  const initial = Array.from({ length: 6 }, (_, position) => ({
+    ...originalLink,
+    id: String(position),
+    position,
+  }));
+  const rows = () => nodes(render(initial)).filter((n) => n.props.link);
+  const context = () =>
+    nodes(render(initial)).find((n) => n.props.onDragEnd)!.props;
+  expect(rows()).toHaveLength(4);
+  expect(rows().every((n) => n.props.sortable && !n.props.organizing)).toBe(
+    true,
+  );
+  context().onDragStart();
+  expect(rows()).toHaveLength(6);
+  expect(rows().some((n) => n.props.organizing)).toBe(false);
+  expect(h.single).not.toHaveBeenCalled();
+  await context().onDragEnd({ active: { id: '0' }, over: { id: '5' } });
+  expect(rows().map((n) => n.props.link.id)).toEqual([
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '0',
+  ]);
+  expect(h.haptic.mock.calls).toEqual([['selection'], ['soft']]);
+});
 it('keeps the latest distinct drop while an earlier save is in flight', async () => {
   const initial = ['one', 'two', 'three', 'four'].map((id, position) => ({
     ...originalLink,
