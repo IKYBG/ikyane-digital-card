@@ -62,7 +62,7 @@ export async function turnCard(
     direction: gestureDirection,
   }: {
     swap: () => void;
-    finish: () => void;
+    finish: (completed: boolean) => void;
     signal: AbortSignal;
     reducedMotion?: boolean;
     direction?: 'left' | 'right';
@@ -77,7 +77,7 @@ export async function turnCard(
   );
   if (reducedMotion || !outgoing || !incoming) {
     swap();
-    finish();
+    finish(true);
     return;
   }
 
@@ -134,7 +134,7 @@ export async function turnCard(
       outgoing.style.opacity = previous.outgoingOpacity;
       incoming.style.opacity = previous.incomingOpacity;
       delete element.dataset.turning;
-      if (!signal.aborted) finish();
+      if (!signal.aborted) finish(reason === 'complete');
       if (diagnostic && !signal.aborted) {
         element.dispatchEvent(
           new CustomEvent('qard-motion-report', {

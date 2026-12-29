@@ -78,7 +78,7 @@ it('paints both complete halves and changes the face only on the edge, before re
   finishFrames(496);
   await pending;
   expect(swap).toHaveBeenCalledOnce();
-  expect(finish).toHaveBeenCalledOnce();
+  expect(finish).toHaveBeenCalledExactlyOnceWith(true);
   expect(element.style.transform).toBe('');
   expect(outgoing.style.opacity).toBe('');
   expect(incoming.style.opacity).toBe('');
@@ -229,7 +229,7 @@ it('settles immediately for reduced motion without scheduling frames', async () 
   });
   expect(frames.size).toBe(0);
   expect(swap).toHaveBeenCalledOnce();
-  expect(finish).toHaveBeenCalledOnce();
+  expect(finish).toHaveBeenCalledExactlyOnceWith(true);
 });
 
 it('recovers a suspended frame clock without leaving the card locked', async () => {
@@ -243,7 +243,7 @@ it('recovers a suspended frame clock without leaving the card locked', async () 
   await vi.advanceTimersByTimeAsync(1800);
   await pending;
   expect(swap).toHaveBeenCalledOnce();
-  expect(finish).toHaveBeenCalledOnce();
+  expect(finish).toHaveBeenCalledExactlyOnceWith(false);
   expect(frames.size).toBe(0);
   expect(element.dataset.turning).toBeUndefined();
 });
@@ -261,7 +261,7 @@ it('finishes the destination when Safari backgrounds the tab mid-turn', async ()
   documentState.dispatchEvent(new Event('visibilitychange'));
   await pending;
   expect(swap).toHaveBeenCalledOnce();
-  expect(finish).toHaveBeenCalledOnce();
+  expect(finish).toHaveBeenCalledExactlyOnceWith(false);
   expect(frames.size).toBe(0);
 });
 
@@ -326,7 +326,7 @@ describe('composited card turn', () => {
     s.end.resolve();
     await s.completion;
     expect(s.swap).toHaveBeenCalledOnce();
-    expect(s.finish).toHaveBeenCalledOnce();
+    expect(s.finish).toHaveBeenCalledExactlyOnceWith(true);
     for (const { effect } of s.effects)
       expect(effect.cancel).toHaveBeenCalledOnce();
     expect(element.dataset.turning).toBeUndefined();
@@ -346,7 +346,7 @@ describe('composited card turn', () => {
     s.end.reject(new Error('cancelled'));
     await s.completion;
     expect(s.swap).toHaveBeenCalledOnce();
-    expect(s.finish).toHaveBeenCalledOnce();
+    expect(s.finish).toHaveBeenCalledExactlyOnceWith(false);
     expect(element.dataset.turning).toBeUndefined();
   });
 });

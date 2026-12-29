@@ -28,7 +28,7 @@ export function SlideCommit({
   tabIndex = 0,
 }: {
   label: string;
-  onConfirm: () => void | Promise<void>;
+  onConfirm: (source: 'slider' | 'button') => void | Promise<void>;
   tabIndex?: number;
 }) {
   const track = useRef<HTMLDivElement>(null);
@@ -85,12 +85,12 @@ export function SlideCommit({
       animation.current?.stop();
     };
   }, [x, progress]);
-  const confirm = async () => {
+  const confirm = async (source: 'slider' | 'button') => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     try {
-      await onConfirm();
+      await onConfirm(source);
     } finally {
       busyRef.current = false;
       if (mounted.current) {
@@ -149,7 +149,9 @@ export function SlideCommit({
     progress.set(value);
   };
   const up = (event: PointerEvent<HTMLDivElement>) => {
-    event.stopPropagation();
+    // Sample the final position, including vertical cancellation, even
+    // when the browser coalesced the last pointer movements.
+    move(event);
     const active = grip.current;
     if (!active || active.id !== event.pointerId) return;
     grip.current = null;
@@ -158,7 +160,7 @@ export function SlideCommit({
     if (progress.get() >= 0.9) {
       x.set(active.travel);
       progress.set(1);
-      void confirm();
+      void confirm('slider');
     } else home();
   };
   const key = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -181,7 +183,7 @@ export function SlideCommit({
     if (busyRef.current || event.repeat) return;
     grip.current = null;
     if (['Enter', ' ', 'End'].includes(event.key)) {
-      void confirm();
+      void confirm('button');
       return;
     }
     if (['Home', 'Escape'].includes(event.key)) {
@@ -198,7 +200,7 @@ export function SlideCommit({
     );
     x.set(value * measure());
     progress.set(value);
-    if (value >= 0.99) void confirm();
+    if (value >= 0.99) void confirm('slider');
   };
   return (
     <div
@@ -212,7 +214,7 @@ export function SlideCommit({
         type="button"
         tabIndex={tabIndex}
         onClick={() => {
-          void confirm();
+          void confirm('button');
         }}
         disabled={busy}
       >

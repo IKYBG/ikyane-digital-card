@@ -89,7 +89,26 @@ it('commits exactly once after a complete drag, accounting for the tilted visual
     preventDefault() {},
     stopPropagation() {},
   });
-  expect(s.confirm).toHaveBeenCalledOnce();
+  expect(s.confirm).toHaveBeenCalledExactlyOnceWith('slider');
+});
+it('uses the release position when the last move was coalesced or reversed', () => {
+  const fast = setup();
+  fast.control.onPointerDown(fast.event());
+  fast.control.onPointerMove(fast.event(170));
+  fast.control.onPointerUp(fast.event(270));
+  expect(fast.confirm).toHaveBeenCalledExactlyOnceWith('slider');
+
+  const reversed = setup();
+  reversed.control.onPointerDown(reversed.event());
+  reversed.control.onPointerMove(reversed.event(270));
+  reversed.control.onPointerUp(reversed.event(180));
+  expect(reversed.confirm).not.toHaveBeenCalled();
+});
+it('distinguishes a direct press from a slider release', () => {
+  const s = setup();
+  const button = s.view.props.children[0].props as { onClick: () => void };
+  button.onClick();
+  expect(s.confirm).toHaveBeenCalledExactlyOnceWith('button');
 });
 it('does not turn on a short drag, a vertical scroll or a cancelled pointer', () => {
   for (const reason of ['short', 'vertical', 'cancel']) {
@@ -113,7 +132,7 @@ it('ignores a second pointer and preserves the native button and keyboard altern
     preventDefault() {},
     stopPropagation() {},
   });
-  expect(s.confirm).toHaveBeenCalledOnce();
+  expect(s.confirm).toHaveBeenCalledExactlyOnceWith('button');
   await Promise.resolve();
   expect(s.view.props.children[0].type).toBe('button');
 });

@@ -130,11 +130,16 @@ export const QardPreview = memo(function QardPreview({
     '--text-primary': presentation.text,
   } as React.CSSProperties;
 
-  const flip = (direction?: 'left' | 'right', userInitiated = true) => {
+  const flip = (
+    direction?: 'left' | 'right',
+    source: 'slider' | 'button' | 'card' | 'automatic' = 'card',
+  ) => {
     const element = flipRef.current;
     if (turningRef.current || !element) return turnPromise.current;
-    if (userInitiated) haptic('soft');
     turningRef.current = true;
+    // One tactile cue per gesture. The slider clicks on release, whereas
+    // direct turns settle with the card, including in reduced motion.
+    if (source === 'slider') haptic('light');
     tilt.reset(true);
     focusAfterFlip.current = Boolean(
       cardRef.current?.contains(document.activeElement),
@@ -150,14 +155,18 @@ export const QardPreview = memo(function QardPreview({
         onSideChange?.(sideRef.current);
         flushSync(() => setSide(sideRef.current));
       },
-      finish: finishFlip,
+      finish: (completed) => {
+        finishFlip();
+        if (completed && (source === 'card' || source === 'button'))
+          haptic('soft');
+      },
     });
     return turnPromise.current;
   };
   useImperativeHandle(controllerRef, () => ({
     async showFront() {
       await turnPromise.current;
-      if (sideRef.current === 'back') await flip(undefined, false);
+      if (sideRef.current === 'back') await flip(undefined, 'automatic');
     },
   }));
   const handleCardKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -372,7 +381,7 @@ export const QardPreview = memo(function QardPreview({
                   label={
                     previewOnly ? 'Voir mes contacts' : 'Entrer en contact'
                   }
-                  onConfirm={() => flip('right')}
+                  onConfirm={(source) => flip('right', source)}
                 />
               </div>
             </section>
@@ -418,7 +427,7 @@ export const QardPreview = memo(function QardPreview({
                 <SlideCommit
                   tabIndex={backTabIndex}
                   label={previewOnly ? 'Retour au recto' : 'Retour au profil'}
-                  onConfirm={() => flip('right')}
+                  onConfirm={(source) => flip('right', source)}
                 />
               </div>
             </section>
