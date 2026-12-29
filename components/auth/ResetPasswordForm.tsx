@@ -69,9 +69,11 @@ export function ResetPasswordForm({
       <section className="auth-form auth-form-card">
         <h1>Mot de passe modifié</h1>
         <p>Votre nouveau mot de passe est enregistré.</p>
-        <Link href="/dashboard/settings" className="button">
-          Continuer vers les paramètres
-        </Link>
+        <div className="auth-actions">
+          <Link href="/dashboard/settings" className="button">
+            Continuer vers les paramètres
+          </Link>
+        </div>
       </section>
     );
   if (!authorized)
@@ -83,10 +85,12 @@ export function ResetPasswordForm({
           Le lien a expiré ou cette page a été ouverte directement. Demandez un
           nouveau lien pour choisir votre mot de passe.
         </p>
-        <Link className="button" href="/forgot-password">
-          Recevoir un nouveau lien
-        </Link>
-        <Link href="/login">Revenir à la connexion</Link>
+        <div className="auth-actions">
+          <Link className="button" href="/forgot-password">
+            Recevoir un nouveau lien
+          </Link>
+          <Link href="/login">Revenir à la connexion</Link>
+        </div>
       </section>
     );
   return (
@@ -167,13 +171,15 @@ export function ResetPasswordForm({
       />
       <AuthFeedback message={message} />
       {message && <Link href="/forgot-password">Recevoir un nouveau lien</Link>}
-      <button type="submit" className="button" disabled={loading}>
-        <AuthButtonContent
-          label="Mettre à jour le mot de passe"
-          busyLabel="Enregistrement…"
-          pending={loading}
-        />
-      </button>
+      <div className="auth-actions">
+        <button type="submit" className="button" disabled={loading}>
+          <AuthButtonContent
+            label="Mettre à jour le mot de passe"
+            busyLabel="Enregistrement…"
+            pending={loading}
+          />
+        </button>
+      </div>
     </form>
   );
 }

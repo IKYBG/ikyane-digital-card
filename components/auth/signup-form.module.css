@@ -1,8 +1,8 @@
 .form:global(.auth-form.auth-form-card) {
   display: flex;
   flex-direction: column;
-  min-height: 530px;
-  gap: 24px;
+  min-height: var(--auth-form-height);
+  gap: 16px;
   margin: auto;
 }
 .topline {
@@ -110,18 +110,28 @@
   color: #fffefa;
 }
 .stage {
-  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
   scroll-margin-top: 24px;
 }
 .stage h1:focus {
   outline: none;
 }
 .stage :global(.auth-heading) {
-  min-height: 108px;
+  min-height: 0;
   margin: 0;
 }
 .form .fields {
-  margin-top: 20px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.form .fields:last-child,
+.success {
+  margin-block: auto;
+}
+.form .fields label:not([hidden]) + label:not([hidden]) {
+  margin-top: 12px;
 }
 .form .fields label {
   display: grid;
@@ -141,7 +151,7 @@
   padding-right: 17px;
 }
 .feedback {
-  min-height: 43px;
+  min-height: 31px;
   padding-top: 10px;
 }
 .feedback p {
@@ -177,17 +187,12 @@
     transform: none;
   }
 }
-.actions {
-  margin-top: auto;
-  display: grid;
-  gap: 20px;
+.form .stage :global(.auth-legal-note) {
+  text-align: left;
+  margin-top: 8px;
 }
-.actions :global(.auth-legal-note) {
-  margin: 0;
-}
-.actions :global(.auth-legal-note) a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.form .stage :global(.auth-legal-note button) {
+  display: inline;
 }
 .primary {
   min-height: 54px;
@@ -238,13 +243,24 @@
 .google {
   justify-content: center;
 }
-.actions footer {
-  text-align: center;
+.back {
+  justify-self: start;
+  font-size: 13px;
 }
-.actions footer a {
-  font-weight: 600;
+.emailOptions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.emailOptions a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 .success {
+  font-size: 13px;
   display: grid;
   justify-items: center;
   gap: 16px;
@@ -276,24 +292,15 @@
 }
 @media (max-width: 1000px) {
   .form:global(.auth-form.auth-form-card) {
-    min-height: 0;
     gap: 16px;
-  }
-  .stage {
-    min-height: 0;
   }
   .feedback:empty {
     min-height: 0;
     padding: 0;
   }
-  .actions {
-    gap: 14px;
-  }
+
   .form .stage h1 {
     font-size: clamp(26px, 7.7vw, 34px);
-  }
-  .stage :global(.auth-heading) {
-    min-height: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -306,11 +313,41 @@
     animation: none;
   }
 }
-.form .actions :global(.auth-legal-note) {
-  order: initial;
-  text-align: left;
+@media (max-width: 1000px) and (max-height: 740px) {
+  .form:global(.auth-form.auth-form-card) {
+    gap: 10px;
+  }
+  .form .fields {
+    padding-top: 12px;
+  }
+  .feedback {
+    min-height: 0;
+    padding-top: 6px;
+  }
 }
-
+@media (max-width: 1000px) and (max-height: 655px) {
+  .topline {
+    display: none;
+  }
+  .progress li {
+    padding-top: 5px;
+  }
+  .form .fields {
+    padding-top: 6px;
+  }
+  .form .stage h1 {
+    font-size: 25px;
+  }
+  .form .stage:not([data-confirmed='true']) :global(.auth-heading p) {
+    display: none;
+  }
+  .form .fields label {
+    gap: 5px;
+  }
+  .form .fields label:not([hidden]) + label:not([hidden]) {
+    margin-top: 8px;
+  }
+}
 .form[data-handoff='true'] .stage {
   opacity: 0.6;
   transform: translateX(-8px);
@@ -328,6 +365,9 @@
 
 .stage[data-confirmed='true'] h1 {
   text-wrap: balance;
+}
+.success > span:empty {
+  display: none;
 }
 .success p strong {
   overflow-wrap: anywhere;

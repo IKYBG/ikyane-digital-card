@@ -381,18 +381,6 @@ html:has(dialog:modal)
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.q-onboarding-summary {
-  display: grid;
-  gap: 8px;
-  padding: 18px;
-  border: 1px solid #ffffff26;
-  border-radius: 20px;
-  text-align: left;
-}
-.q-onboarding-summary p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .pricing-page .pricing-hero h1 {
   font-size: clamp(32px, 5vw, 56px);
   letter-spacing: -0.035em;

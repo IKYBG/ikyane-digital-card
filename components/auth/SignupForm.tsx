@@ -67,6 +67,9 @@ export function SignupForm() {
   const previous = useRef(0);
   const busy = useRef(false);
   const stage = result ? 3 : step;
+  const validationMessage = signupError(step === 0 ? 0 : 2, fields);
+  const invalidField =
+    step === 0 ? 'email' : signupError(1, fields) ? 'password' : 'confirmation';
 
   useLayoutEffect(() => {
     if (previous.current === stage) return;
@@ -107,12 +110,11 @@ export function SignupForm() {
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current || entering || redirecting || result) return;
-    const message = signupError(step === 0 ? 0 : 2, fields);
-    if (message) {
-      setError(message);
+    if (validationMessage) {
+      setError(validationMessage);
       panel.current
-        ?.querySelector<HTMLInputElement>('input:not(:disabled)')
-        ?.focus({ preventScroll: true });
+        ?.querySelector<HTMLInputElement>(`#signup-${invalidField}`)
+        ?.focus();
       return;
     }
     if (step === 0) {
@@ -345,7 +347,7 @@ export function SignupForm() {
             <p>
               {result
                 ? result === 'session'
-                  ? 'Votre compte est prêt. Personnalisez votre carte, puis retrouvez votre tableau de bord.'
+                  ? 'Personnalisez votre carte avant de rejoindre votre espace.'
                   : 'Un lien vous attend dans votre boîte mail pour activer votre compte.'
                 : descriptions[step]}
             </p>
@@ -369,6 +371,9 @@ export function SignupForm() {
                   Envoyé à <strong>{fields.email}</strong>. Consultez votre
                   messagerie, y compris les courriers indésirables.
                 </p>
+              )}
+              {result === 'email' && (
+                <span aria-live="polite">{resendMessage}</span>
               )}
             </output>
           ) : (
@@ -404,9 +409,13 @@ export function SignupForm() {
                           ? 'vous@exemple.fr'
                           : index === 1
                             ? '8 caractères minimum'
-                            : 'Répétez votre mot de passe'
+                            : 'Confirmez-le'
                       }
-                      aria-invalid={step === Math.min(index, 1) && !!error}
+                      aria-invalid={
+                        !!error &&
+                        error === validationMessage &&
+                        name === invalidField
+                      }
                       aria-describedby={
                         step === Math.min(index, 1)
                           ? error
@@ -460,18 +469,16 @@ export function SignupForm() {
                       {validPassword && matches && <Check size={14} />}
                       {matches
                         ? 'Les mots de passe correspondent.'
-                        : '8 caractères minimum · confirmez votre mot de passe.'}
+                        : 'Au moins 8 caractères.'}
                     </p>
                   )
                 )}
               </div>
             </div>
           )}
-        </div>
-        <div className={styles.actions}>
           {!result && step === 1 && (
             <p className="auth-legal-note">
-              En créant votre compte, vous acceptez les{' '}
+              Vous acceptez les{' '}
               <button
                 type="button"
                 className="q-text-link"
@@ -490,6 +497,20 @@ export function SignupForm() {
               .
             </p>
           )}
+          {!result &&
+            step === 0 &&
+            process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
+              <button
+                type="button"
+                disabled={pending}
+                className={styles.google}
+                onClick={googleSignIn}
+              >
+                Continuer avec Google
+              </button>
+            )}
+        </div>
+        <div className="auth-actions">
           {result === 'email' ? (
             <>
               <button
@@ -502,20 +523,21 @@ export function SignupForm() {
                   ? `Renvoyer dans ${resendWait} s`
                   : 'Renvoyer le lien'}
               </button>
-              <output aria-live="polite">{resendMessage}</output>
-              <button
-                type="button"
-                className={styles.back}
-                disabled={pending}
-                onClick={() => {
-                  setResult(null);
-                  setStep(0);
-                  setError('');
-                }}
-              >
-                Utiliser une autre adresse
-              </button>
-              <Link href="/login">Retour à la connexion</Link>
+              <div className={styles.emailOptions}>
+                <button
+                  type="button"
+                  className={styles.back}
+                  disabled={pending}
+                  onClick={() => {
+                    setResult(null);
+                    setStep(0);
+                    setError('');
+                  }}
+                >
+                  Changer d’adresse
+                </button>
+                <Link href="/login">Se connecter</Link>
+              </div>
             </>
           ) : (
             <button
@@ -545,18 +567,6 @@ export function SignupForm() {
               />
             </button>
           )}
-          {!result &&
-            step === 0 &&
-            process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
-              <button
-                type="button"
-                disabled={pending}
-                className={styles.google}
-                onClick={googleSignIn}
-              >
-                Continuer avec Google
-              </button>
-            )}
           {!result &&
             (step === 0 ? (
               <footer>

@@ -32,7 +32,7 @@ const steps = [
   {
     label: 'Identité',
     title: 'Sous quel nom vous présenter ?',
-    description: 'Le nom que vos nouvelles rencontres verront sur votre carte.',
+    description: 'Choisissez le nom visible sur votre carte.',
   },
   {
     label: 'Adresse',
@@ -48,8 +48,7 @@ const steps = [
   {
     label: 'Contact',
     title: 'Gardez le lien.',
-    description:
-      'Choisissez un premier moyen de vous retrouver. Vous pourrez en ajouter d’autres dans votre espace.',
+    description: 'Ce premier contact est facultatif.',
   },
 ];
 const platforms = [
@@ -335,51 +334,53 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
           <legend className={styles.visuallyHidden}>{current.label}</legend>
           {step === 0 && (
             <>
-              <label htmlFor="onboarding-first-name">
-                Prénom
-                <input
-                  type="text"
-                  id="onboarding-first-name"
-                  name="firstName"
-                  // Standard HTML name tokens; oxlint currently rejects these valid values.
-                  // oxlint-disable-next-line jsx-a11y/autocomplete-valid
-                  autoComplete="given-name"
-                  maxLength={60}
-                  value={firstName}
-                  onChange={(e) => {
-                    setFirstName(e.target.value);
-                    if (!customName.current)
-                      setName(
-                        [e.target.value.trim(), lastName.trim()]
-                          .filter(Boolean)
-                          .join(' ')
-                          .slice(0, 80),
-                      );
-                  }}
-                />
-              </label>
-              <label htmlFor="onboarding-last-name">
-                Nom (facultatif)
-                <input
-                  type="text"
-                  id="onboarding-last-name"
-                  name="lastName"
-                  // oxlint-disable-next-line jsx-a11y/autocomplete-valid
-                  autoComplete="family-name"
-                  maxLength={60}
-                  value={lastName}
-                  onChange={(e) => {
-                    setLastName(e.target.value);
-                    if (!customName.current)
-                      setName(
-                        [firstName.trim(), e.target.value.trim()]
-                          .filter(Boolean)
-                          .join(' ')
-                          .slice(0, 80),
-                      );
-                  }}
-                />
-              </label>
+              <div className={styles.names}>
+                <label htmlFor="onboarding-first-name">
+                  Prénom
+                  <input
+                    type="text"
+                    id="onboarding-first-name"
+                    name="firstName"
+                    // Standard HTML name tokens; oxlint currently rejects these valid values.
+                    // oxlint-disable-next-line jsx-a11y/autocomplete-valid
+                    autoComplete="given-name"
+                    maxLength={60}
+                    value={firstName}
+                    onChange={(e) => {
+                      setFirstName(e.target.value);
+                      if (!customName.current)
+                        setName(
+                          [e.target.value.trim(), lastName.trim()]
+                            .filter(Boolean)
+                            .join(' ')
+                            .slice(0, 80),
+                        );
+                    }}
+                  />
+                </label>
+                <label htmlFor="onboarding-last-name">
+                  Nom (facultatif)
+                  <input
+                    type="text"
+                    id="onboarding-last-name"
+                    name="lastName"
+                    // oxlint-disable-next-line jsx-a11y/autocomplete-valid
+                    autoComplete="family-name"
+                    maxLength={60}
+                    value={lastName}
+                    onChange={(e) => {
+                      setLastName(e.target.value);
+                      if (!customName.current)
+                        setName(
+                          [firstName.trim(), e.target.value.trim()]
+                            .filter(Boolean)
+                            .join(' ')
+                            .slice(0, 80),
+                        );
+                    }}
+                  />
+                </label>
+              </div>
               <label htmlFor="onboarding-name">
                 Nom affiché
                 <input
@@ -394,10 +395,6 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                     setName(e.target.value);
                   }}
                 />
-                <small>
-                  Ces informations seront reprises dans votre identité. Vous
-                  pouvez choisir un autre nom affiché.
-                </small>
               </label>
             </>
           )}
@@ -513,10 +510,6 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                   }
                 />
               </label>
-              <small>
-                Ce contact sera visible sur votre carte publique. Cette étape
-                est facultative.
-              </small>
             </>
           )}
         </fieldset>
@@ -528,26 +521,23 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
           {status === 'Disponible' && <Check size={14} aria-hidden="true" />}
           {status}
         </output>
-      </div>
-      <div className={styles.actions}>
         {step === 3 && (
           <section
-            className="q-onboarding-summary"
+            className={styles.summary}
             aria-label="Résumé avant publication"
           >
-            <strong>{name}</strong>
-            <span>/u/{slug}</span>
-            <p>
-              {contact.trim()
-                ? `Contact visible : ${contact}`
-                : 'Aucune coordonnée ajoutée pour le moment.'}
-            </p>
+            <div>
+              <strong>{name}</strong> <span>/u/{slug}</span>
+            </div>
             <small>
-              Votre nom, votre photo et ce contact seront accessibles avec votre
-              lien. Vous pourrez masquer votre Qard dans Mon identité.
+              {contact.trim()
+                ? 'Votre carte et ce contact seront publics via ce lien.'
+                : 'Votre carte sera publique, sans contact pour le moment.'}
             </small>
           </section>
         )}
+      </div>
+      <div className="auth-actions">
         <button type="submit" className={styles.primary} disabled={pending}>
           <span>
             {leaving
@@ -568,30 +558,32 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
             <ArrowRight size={20} aria-hidden="true" />
           )}
         </button>
-        {step === 3 && (
-          <button
-            type="submit"
-            value="draft"
-            className={styles.back}
-            disabled={pending}
-          >
-            Continuer en brouillon
-          </button>
-        )}
-        {step > 0 ? (
-          <button
-            type="button"
-            className={styles.back}
-            onClick={back}
-            disabled={pending}
-          >
-            <ArrowLeft size={17} /> Retour
-          </button>
-        ) : (
-          <p className={styles.note}>
-            Quelques détails pour faire de cette carte la vôtre.
-          </p>
-        )}
+        <div className={styles.secondary}>
+          {step > 0 ? (
+            <button
+              type="button"
+              className={styles.back}
+              onClick={back}
+              disabled={pending}
+            >
+              <ArrowLeft size={17} /> Retour
+            </button>
+          ) : (
+            <p className={styles.note}>
+              Vous pourrez modifier ces informations.
+            </p>
+          )}
+          {step === 3 && (
+            <button
+              type="submit"
+              value="draft"
+              className={styles.back}
+              disabled={pending}
+            >
+              Continuer en brouillon
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

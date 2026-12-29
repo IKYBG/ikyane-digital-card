@@ -321,28 +321,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
             Continuer avec Google
           </button>
         )}
-      <button type="submit" className="button" disabled={loading || entering}>
-        <AuthButtonContent
-          pending={loading || entering}
-          confirmed={entering}
-          label={
-            mode === 'login'
-              ? 'Se connecter'
-              : mode === 'signup'
-                ? 'Créer mon compte'
-                : 'Envoyer le lien'
-          }
-          busyLabel={
-            entering
-              ? mode === 'login'
-                ? 'Connexion réussie'
-                : 'Compte créé'
-              : mode === 'forgot'
-                ? 'Envoi en cours…'
-                : 'Connexion en cours…'
-          }
-        />
-      </button>
       {mode === 'signup' && (
         <p className="auth-legal-note">
           En créant votre compte, vous acceptez les{' '}
@@ -350,21 +328,46 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <Link href="/privacy">politique de confidentialité</Link>.
         </p>
       )}
-      <footer>
-        {mode === 'login' ? (
-          <>
+      <div className="auth-actions">
+        <button type="submit" className="button" disabled={loading || entering}>
+          <AuthButtonContent
+            pending={loading || entering}
+            confirmed={entering}
+            label={
+              mode === 'login'
+                ? 'Se connecter'
+                : mode === 'signup'
+                  ? 'Créer mon compte'
+                  : 'Envoyer le lien'
+            }
+            busyLabel={
+              entering
+                ? mode === 'login'
+                  ? 'Connexion réussie'
+                  : 'Compte créé'
+                : mode === 'forgot'
+                  ? 'Envoi en cours…'
+                  : 'Connexion en cours…'
+            }
+          />
+        </button>
+        <footer>
+          {mode === 'login' ? (
+            <>
+              <span>
+                Pas encore de compte ?{' '}
+                <Link href="/signup">Créer un compte</Link>
+              </span>
+            </>
+          ) : mode === 'signup' ? (
             <span>
-              Pas encore de compte ? <Link href="/signup">Créer un compte</Link>
+              Déjà un compte ? <Link href="/login">Se connecter</Link>
             </span>
-          </>
-        ) : mode === 'signup' ? (
-          <span>
-            Déjà un compte ? <Link href="/login">Se connecter</Link>
-          </span>
-        ) : (
-          <Link href="/login">Retour à la connexion</Link>
-        )}
-      </footer>
+          ) : (
+            <Link href="/login">Retour à la connexion</Link>
+          )}
+        </footer>
+      </div>
     </form>
   );
 }

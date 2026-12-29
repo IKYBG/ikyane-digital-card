@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  min-height: 540px;
+  min-height: var(--auth-form-height);
   max-width: 440px;
   margin: auto;
 }
@@ -62,7 +62,9 @@
   color: white;
 }
 .stage {
-  min-height: 290px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
   scroll-margin-top: 24px;
 }
 .stage h1:focus {
@@ -81,7 +83,8 @@
   gap: 18px;
   border: 0;
   padding: 0;
-  margin: 28px 0 0;
+  margin: auto 0 0;
+  padding-top: 28px;
   min-width: 0;
 }
 .fields label {
@@ -177,6 +180,7 @@
   border-radius: 50%;
 }
 .feedback {
+  margin-bottom: auto;
   min-height: 32px;
   padding-top: 12px;
   display: flex;
@@ -189,10 +193,36 @@
 .feedback[data-success='true'] {
   color: #59714d;
 }
-.actions {
-  margin-top: auto;
+.names {
   display: grid;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.fields label,
+.fields input {
+  min-width: 0;
+}
+.summary {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.summary span,
+.summary small {
+  color: #646962;
+  font-size: 12px;
+}
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+.secondary .note {
+  margin: auto;
 }
 .primary {
   display: flex;
@@ -224,7 +254,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -248,17 +278,48 @@
 }
 @media (max-width: 1000px) {
   .form:global(.auth-form.auth-form-card) {
-    min-height: 495px;
-    gap: 22px;
+    gap: 16px;
   }
   .form:global(.auth-form) h1 {
     font-size: clamp(28px, 7.5vw, 34px);
   }
-  .stage {
-    min-height: 260px;
+  .fields {
+    padding-top: 24px;
+  }
+}
+@media (max-width: 1000px) and (max-height: 740px) {
+  .form:global(.auth-form.auth-form-card) {
+    gap: 12px;
   }
   .fields {
-    margin-top: 24px;
+    padding-top: 14px;
+    gap: 10px;
+  }
+  .fields label {
+    gap: 6px;
+  }
+  .fields select {
+    min-height: 46px;
+  }
+  .feedback:empty {
+    min-height: 12px;
+  }
+}
+@media (max-width: 1000px) and (max-height: 655px) {
+  .topline {
+    display: none;
+  }
+  .form .stage h1 {
+    font-size: 25px;
+  }
+  .fields .upload {
+    flex-direction: row;
+  }
+  .fields {
+    padding-top: 10px;
+  }
+  .form:global(.auth-form.auth-form-card) {
+    gap: 9px;
   }
 }
 @media (max-width: 360px) {

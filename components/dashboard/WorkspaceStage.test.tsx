@@ -5,6 +5,7 @@ const hooks = vi.hoisted(() => ({
   effect: null as null | (() => () => void),
   report: null as null | ((loading: boolean) => void),
   reduced: false,
+  path: '/dashboard/appearance',
 }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -16,7 +17,7 @@ vi.mock('react', async (original) => ({
   },
 }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/dashboard/appearance',
+  usePathname: () => hooks.path,
 }));
 vi.mock('motion/react', () => ({ useReducedMotion: () => hooks.reduced }));
 vi.mock('./WorkspaceSkeleton', () => ({ WorkspaceSkeleton: () => null }));
@@ -34,7 +35,9 @@ function setup(
   previousPath = '/dashboard/appearance',
   blockCount = 0,
   fromHistory = false,
+  path = '/dashboard/appearance',
 ) {
+  hooks.path = path;
   const frames = new Map<number, () => void>();
   let frameId = 0;
   vi.stubGlobal('queueMicrotask', (fn: () => void) => {
@@ -58,13 +61,11 @@ function setup(
     false,
     [],
     0,
-    previousPath === '/dashboard/appearance',
-    '/dashboard/appearance',
+    previousPath === path,
+    path,
     null,
-    previousPath === '/dashboard/appearance' ? null : previousPath,
-    fromHistory || previousPath === '/dashboard/appearance'
-      ? null
-      : '/dashboard/appearance',
+    previousPath === path ? null : previousPath,
+    fromHistory || previousPath === path ? null : path,
     null,
   ];
   hooks.reduced = reduced;
@@ -72,7 +73,7 @@ function setup(
   const reportLoading = view.props.value;
   const reportReady = view.props.children.props.value;
   const cleanup = hooks.effect!();
-  const ready = (route = '/dashboard/appearance') => reportReady(route);
+  const ready = (route = path) => reportReady(route);
   ready();
   return {
     content,
@@ -232,6 +233,44 @@ describe('stable dock navigation', () => {
 });
 
 describe('first dashboard arrival', () => {
+  it.each([true, false])(
+    'settles all home blocks once with a shared rhythm, skeleton present %s',
+    (withSkeleton) => {
+      const s = setup(false, '/dashboard', 5, false, '/dashboard');
+      const layer = {
+        removeAttribute: vi.fn(),
+        remove: vi.fn(),
+        animate: vi.fn(() => ({
+          cancel: vi.fn(),
+          finished: Promise.resolve(),
+        })),
+      };
+      if (withSkeleton) {
+        s.content.querySelector.mockReturnValue({
+          dataset: { loadingPath: '/dashboard' },
+          cloneNode: () => layer,
+        });
+        const leave = s.load();
+        s.paint();
+        expect(s.content.querySelectorAll).not.toHaveBeenCalled();
+        leave();
+      }
+      s.paint();
+      expect(layer.animate).toHaveBeenCalledTimes(withSkeleton ? 1 : 0);
+      s.ready();
+      s.paint();
+      s.blocks.forEach((block, index) => {
+        expect(block.animate).toHaveBeenCalledExactlyOnceWith(
+          expect.any(Array),
+          expect.objectContaining({ duration: 420, delay: index * 48 }),
+        );
+        expect(
+          block.animate.mock.results[0].value.pause,
+        ).toHaveBeenCalledOnce();
+      });
+      s.cleanup();
+    },
+  );
   it('reveals ready sections in order once, with a bounded compositor-only sequence', () => {
     const s = setup(false, '/dashboard/appearance', 8);
     const loaded = s.load();

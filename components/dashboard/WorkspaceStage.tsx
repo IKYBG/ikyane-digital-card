@@ -144,6 +144,7 @@ export function WorkspaceStage({
       const placeholder = fallback.current;
       fallback.current = null;
       if (reduced) return;
+      const welcome = fromLogin && requestedPath.current === '/dashboard';
       // The loading page is already at its destination. Dissolve in place,
       // never replay the entry slide on top of it. Only keep an inert copy
       // for this exact route, outside the layout and the focus order.
@@ -165,7 +166,9 @@ export function WorkspaceStage({
           () => layer.remove(),
           () => layer.remove(),
         );
-        return;
+        // On first entry the home blocks settle behind the dissolving
+        // skeleton. Subsequent refreshes only need the dissolve.
+        if (!welcome) return;
       }
       if (fromLogin) {
         // Animate a few independent blocks once, after streamed content is ready.
@@ -174,24 +177,24 @@ export function WorkspaceStage({
         const blocks = Array.from(
           node.querySelectorAll<HTMLElement>('[data-workspace-arrival]'),
         ).slice(0, 6);
-        animations.current = (blocks.length ? blocks : [node]).map(
-          (block, index) =>
-            block.animate(
-              [
-                {
-                  opacity: 0,
-                  transform: `translate3d(0, ${6}px, 0)`,
-                },
-                { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-              ],
+        (blocks.length ? blocks : [node]).forEach((block, index) => {
+          const entry = block.animate(
+            [
               {
-                duration: 280,
-                delay: index * 30,
-                easing: 'cubic-bezier(.22, .65, .25, 1)',
-                fill: 'backwards',
+                opacity: 0,
+                transform: `translate3d(0, ${welcome ? 12 : 6}px, 0)`,
               },
-            ),
-        );
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            ],
+            {
+              duration: welcome ? 420 : 280,
+              delay: index * (welcome ? 48 : 30),
+              easing: 'cubic-bezier(.22, .65, .25, 1)',
+              fill: 'backwards',
+            },
+          );
+          animations.current.push(welcome ? playAfterLayout(entry) : entry);
+        });
         return;
       }
       if (!offset) return;
