@@ -1,3 +1,5 @@
+import { qardMotion } from './motion';
+
 // Keep the relief and both faces on one rigid plane. A pair of coincident
 // edge keyframes reverses the perspective without ever mirroring the text.
 // All effects use one document time, including the two discrete opacity cuts.
@@ -102,7 +104,7 @@ export async function turnCard(
   let incomingShown = false;
   let maxFrameGapMs = 0;
   let settled = false;
-  const duration = 500;
+  const duration = qardMotion.flip * 1000;
   // A positive CSS Y rotation carries the front toward the right: its right
   // edge recedes. Preserve the existing default for non-directional controls.
   const direction = gestureDirection

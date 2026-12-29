@@ -1,4 +1,5 @@
 'use client';
+import { sheetEase } from '@/lib/qard/motion';
 import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { AuthHandoffProvider } from './AuthHandoff';
@@ -96,8 +97,8 @@ function AuthPhotograph({ scene }: { scene: Scene }) {
     // The old layer stays fully opaque beneath the decoded incoming picture.
     // Only opacity is animated; no filters, layout animation or per-frame React.
     const animation = layer.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: reduced ? 0 : 520,
-      easing: 'cubic-bezier(.22, 1, .36, 1)',
+      duration: reduced ? 0 : 420,
+      easing: sheetEase,
       fill: 'forwards',
     });
     animation.onfinish = () => setDisplayed(scene);

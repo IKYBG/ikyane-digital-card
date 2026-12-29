@@ -132,7 +132,7 @@
 }
 .q-disclosure-trigger svg {
   flex-shrink: 0;
-  transition: transform 360ms ease;
+  transition: transform 350ms var(--q-ease);
 }
 .q-disclosure-trigger[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -432,11 +432,11 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .q-segmented-selection {
-    transition: transform 260ms cubic-bezier(0.22, 0.75, 0.22, 1);
+    transition: transform 350ms var(--q-ease);
   }
   .style-commit > .q-style-save-actions,
   .style-save-message {
-    animation: commit-appear 180ms ease-out;
+    animation: commit-appear 260ms var(--q-ease);
   }
 }
 @keyframes commit-appear {

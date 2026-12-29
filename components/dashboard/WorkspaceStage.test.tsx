@@ -144,7 +144,7 @@ describe('workspace loading handoff', () => {
       expect(s.content.animate).not.toHaveBeenCalled();
       expect(layer.animate).toHaveBeenCalledWith(
         [{ opacity: 1 }, { opacity: 0 }],
-        expect.objectContaining({ duration: 215 }),
+        expect.objectContaining({ duration: 230 }),
       );
       await Promise.resolve();
       expect(layer.remove).toHaveBeenCalledOnce();
@@ -193,6 +193,21 @@ describe('workspace loading handoff', () => {
 });
 
 describe('stable dock navigation', () => {
+  it.each([
+    ['/dashboard/menu', '/dashboard/qr', 100],
+    ['/dashboard/qr', '/dashboard/menu', -30],
+  ] as const)('uses the detail transition from %s to %s', (from, to, start) => {
+    const s = setup(false, from, 0, false, to);
+    s.ready();
+    s.paint();
+    expect(s.content.animate).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ transform: `translate3d(${start}%, 0, 0)` }),
+      ]),
+      expect.objectContaining({ duration: 350, easing: 'linear' }),
+    );
+    s.cleanup();
+  });
   it.each(['/dashboard', '/dashboard/editor', '/dashboard/settings'])(
     'slides once toward Style from %s, including through Suspense',
     (previous) => {
@@ -207,14 +222,13 @@ describe('stable dock navigation', () => {
       s.paint();
       expect(s.content.animate).toHaveBeenCalledTimes(1);
       expect(s.content.animate).toHaveBeenCalledWith(
-        [
-          {
-            opacity: 0.48,
-            transform: `translate3d(${previous === '/dashboard/settings' ? -24 : 24}px, 0, 0)`,
-          },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-        ],
-        expect.objectContaining({ duration: 320 }),
+        expect.arrayContaining([
+          expect.objectContaining({
+            transform: `translate3d(${previous === '/dashboard/settings' ? -12 : 12}%, 0, 0)`,
+          }),
+          { opacity: 1, transform: 'translate3d(0%, 0, 0)' },
+        ]),
+        expect.objectContaining({ duration: 350, easing: 'linear' }),
       );
       expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
         'aria-busy',
@@ -262,7 +276,7 @@ describe('first dashboard arrival', () => {
       s.blocks.forEach((block, index) => {
         expect(block.animate).toHaveBeenCalledExactlyOnceWith(
           expect.any(Array),
-          expect.objectContaining({ duration: 630, delay: index * 76 }),
+          expect.objectContaining({ duration: 540, delay: index * 52 }),
         );
         expect(
           block.animate.mock.results[0].value.pause,
@@ -286,14 +300,14 @@ describe('first dashboard arrival', () => {
         [
           {
             opacity: 0,
-            transform: `translate3d(0, ${6}px, 0)`,
+            transform: `translate3d(0, ${8}px, 0)`,
           },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
         {
-          duration: 280,
-          delay: index * 30,
-          easing: 'cubic-bezier(.22, .65, .25, 1)',
+          duration: 350,
+          delay: index * 24,
+          easing: 'cubic-bezier(0.243,0.584,0.201,1)',
           fill: 'backwards',
         },
       );

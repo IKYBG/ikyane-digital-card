@@ -277,9 +277,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 140ms ease,
-    box-shadow 180ms ease,
-    background 180ms ease;
+    box-shadow 210ms var(--q-ease),
+    background-color 180ms var(--q-ease);
 }
 .workspace button:disabled {
   opacity: 0.5;
@@ -289,7 +288,7 @@
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .workspace button:hover:not(:disabled) {
     box-shadow: 0 5px 15px #18201c25;
   }

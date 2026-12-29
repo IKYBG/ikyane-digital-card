@@ -270,16 +270,20 @@
 @media (prefers-reduced-motion: no-preference) {
   .link-actions-anchor .contact-line-options {
     transition:
-      transform 205ms cubic-bezier(0.2, 0.72, 0.24, 1),
-      opacity 150ms ease;
+      transform 350ms cubic-bezier(0.24, 0.78, 0.26, 1.055),
+      border-radius 320ms var(--q-ease),
+      opacity 135ms ease-out;
   }
   .link-actions-anchor
     .contact-line-options:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
-    transform: scale(0.965);
+    border-radius: 48px;
+    transform: scale(0.6, 0.54);
   }
   .link-actions-anchor .contact-line-options[data-ending-style] {
-    transition-duration: 135ms;
+    transition-duration: 165ms;
+    transition-timing-function: var(--q-leave);
+    transform: scale(0.76, 0.71);
   }
 }
 .links-workspace .contact-line[data-dragging] {
@@ -491,11 +495,11 @@
   inset: 0;
   background: #0007;
   opacity: 0;
-  transition: opacity 280ms ease-in-out;
+  transition: opacity 230ms var(--q-leave);
 }
 .q-links-sheet[data-entered]:not([data-closing]) > .link-sheet-veil {
   opacity: 1;
-  transition-duration: 360ms;
+  transition: opacity 300ms var(--q-ease);
 }
 .q-links-sheet > .q-dialog-content {
   position: absolute;
@@ -512,16 +516,16 @@
   padding: 10px 18px calc(105px + env(safe-area-inset-bottom));
   box-shadow: 0 -4px 30px #0002;
   overflow: hidden;
-  transform: translate3d(0, calc(100% + var(--editor-bottom, 0px) + 32px), 0);
+  transform: translate3d(0, calc(100% + var(--editor-bottom, 0px) + 24px), 0);
   transition:
-    height 320ms cubic-bezier(0.22, 0.72, 0.24, 1),
-    transform 280ms cubic-bezier(0.44, 0.03, 0.64, 1);
+    height 300ms var(--q-ease),
+    transform 230ms var(--q-leave);
 }
 .q-links-sheet[data-entered]:not([data-closing]) > .q-dialog-content {
   transform: translate3d(0, 0, 0);
   transition:
-    height 320ms cubic-bezier(0.22, 0.72, 0.24, 1),
-    transform 360ms cubic-bezier(0.22, 0.68, 0.26, 1);
+    height 300ms var(--q-ease),
+    transform 480ms var(--q-rise);
 }
 @media (prefers-reduced-motion: reduce) {
   .q-links-sheet > .q-dialog-content,
@@ -830,7 +834,7 @@ body:has(.q-links-sheet[open]) > .links-success-receipt {
   background: linear-gradient(115deg, #fbfaf8, #eeefeb);
   color: #161817;
   box-shadow: 0 6px 24px #0003;
-  animation: link-receipt-enter 300ms cubic-bezier(0.22, 0.72, 0.24, 1);
+  animation: link-receipt-enter 350ms var(--q-ease);
 }
 .links-success-check {
   display: grid;
@@ -1057,12 +1061,12 @@ body:has(.q-links-sheet[open]) > .links-success-receipt {
   outline-offset: 3px;
 }
 .link-panel-reveal {
-  animation: link-reveal 220ms ease-out;
+  animation: link-reveal 260ms var(--q-ease);
 }
 .links-platform-toggle > svg:last-child {
   width: 17px;
   height: 17px;
-  transition: transform 280ms ease;
+  transition: transform 300ms var(--q-ease);
 }
 .links-platform-toggle[aria-expanded='true'] > svg:last-child {
   transform: rotate(180deg);

@@ -1,4 +1,5 @@
 'use client';
+import { pushEase, pushFrames, pushTiming, sheetEase } from '@/lib/qard/motion';
 import {
   createContext,
   useCallback,
@@ -28,6 +29,15 @@ const routeIndex = (path: string) =>
       path === route ||
       (route !== '/dashboard' && path.startsWith(`${route}/`)),
   );
+
+function travel(previous: string | null, path: string) {
+  const from = routeIndex(previous ?? path);
+  const to = routeIndex(path);
+  const direction = from < 0 || to < 0 ? 0 : Math.sign(to - from);
+  // Only a detail screen travels a whole width. Keep the dock fixed.
+  const distance = to >= 5 && from < to ? 100 : from >= 5 && to === 4 ? 30 : 12;
+  return { direction, distance };
+}
 
 const LoadingContext = createContext<((loading: boolean) => void) | null>(null);
 const LayoutContext = createContext<SkeletonLayout>({});
@@ -129,9 +139,10 @@ export function WorkspaceStage({
       const fromLogin =
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
-      const from = routeIndex(shownPath.current ?? requestedPath.current);
-      const to = routeIndex(requestedPath.current);
-      const offset = (from < 0 || to < 0 ? 0 : Math.sign(to - from)) * 24;
+      const { direction, distance } = travel(
+        shownPath.current,
+        requestedPath.current,
+      );
       // The dock changes sections, not anchors within a section. Next's default
       // scroll-to-first-page-node can move the persistent header under the notch.
       if (
@@ -157,8 +168,8 @@ export function WorkspaceStage({
         layer.removeAttribute('data-loading-path');
         node.parentElement.append(layer);
         const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 215,
-          easing: 'cubic-bezier(.25,.1,.25,1)',
+          duration: 230,
+          easing: pushEase,
           fill: 'forwards',
         });
         animations.current = [fade];
@@ -182,16 +193,14 @@ export function WorkspaceStage({
             [
               {
                 opacity: 0,
-                transform: `translate3d(0, ${welcome ? 12 : 6}px, 0)`,
+                transform: `translate3d(0, ${welcome ? 22 : 8}px, 0)`,
               },
               { opacity: 1, transform: 'translate3d(0, 0, 0)' },
             ],
             {
-              duration: welcome ? 630 : 280,
-              delay: index * (welcome ? 76 : 30),
-              easing: welcome
-                ? 'cubic-bezier(.25,.48,.24,1)'
-                : 'cubic-bezier(.22, .65, .25, 1)',
+              duration: welcome ? 540 : 350,
+              delay: index * (welcome ? 52 : 24),
+              easing: welcome ? sheetEase : pushEase,
               fill: 'backwards',
             },
           );
@@ -199,21 +208,12 @@ export function WorkspaceStage({
         });
         return;
       }
-      if (!offset) return;
+      if (!direction) return;
       if (typeof document !== 'undefined')
         document.documentElement.dataset.workspaceMoving = 'true';
       animations.current = [
         playAfterLayout(
-          node.animate(
-            [
-              { opacity: 0.48, transform: `translate3d(${offset}px, 0, 0)` },
-              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-            ],
-            {
-              duration: 320,
-              easing: 'cubic-bezier(.27,.58,.28,1)',
-            },
-          ),
+          node.animate(pushFrames(direction, distance), pushTiming),
         ),
       ];
       void Promise.allSettled(
@@ -268,6 +268,18 @@ export function WorkspaceStage({
     if (streamed?.dataset.loadingPath === path) fallback.current = streamed;
     else if (fallback.current?.dataset.loadingPath !== path)
       fallback.current = null;
+    // A streamed screen and its placeholder travel on the same parent.
+    // The content may arrive mid-flight. Its dissolve must neither cancel
+    // this animation nor start a second push.
+    let streamingPush: Animation | undefined;
+    const stage = content.current?.parentElement;
+    if (streamed?.dataset.loadingPath === path && stage && !reduced) {
+      const { direction, distance } = travel(shownPath.current, path);
+      if (direction)
+        streamingPush = playAfterLayout(
+          stage.animate(pushFrames(direction, distance), pushTiming),
+        );
+    }
     // A streamed swap precedes hydration by one or more paints. Observe just
     // this boundary until removal, never mutations inside the live screen.
     let boundary: MutationObserver | undefined;
@@ -290,6 +302,7 @@ export function WorkspaceStage({
     if (!loading.current) reveal();
     return () => {
       boundary?.disconnect();
+      streamingPush?.cancel();
       cancel();
     };
   }, [path, reveal, cancel, reduced]);

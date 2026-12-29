@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { usePathname } from 'next/navigation';
+import { SheetGrip } from '@/components/qard/SheetGrip';
 import { QardDialog } from '@/components/qard/QardDialog';
 import { MobileDashboardNav } from './MobileDashboardNav';
 export function LinkEditorSheet({
@@ -117,7 +118,11 @@ export function LinkEditorSheet({
       }
     >
       <div ref={host} className="link-sheet-interior">
-        <span className="link-sheet-grip" aria-hidden="true" />
+        <SheetGrip
+          className="link-sheet-grip"
+          onClose={onClose}
+          disabled={busy}
+        />
         <AnimatePresence initial={false} mode="popLayout">
           {children}
         </AnimatePresence>

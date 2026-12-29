@@ -1,6 +1,8 @@
 /* Live DOM motion keeps controls interactive throughout route transitions. */
 :root {
-  --q-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --q-ease: cubic-bezier(0.243, 0.584, 0.201, 1);
+  --q-rise: cubic-bezier(0.316, 0.656, 0.141, 1);
+  --q-leave: cubic-bezier(0.36, 0.04, 0.72, 0.5);
 }
 .qard-scene {
   min-height: 100svh;
@@ -76,7 +78,7 @@
 }
 .mobile-dashboard-nav > a > .mobile-nav-icon,
 .mobile-dashboard-nav > button > .mobile-nav-icon {
-  transition: transform 220ms var(--q-ease);
+  transition: transform 310ms var(--q-ease);
   z-index: 1;
 }
 .mobile-dashboard-nav > a .nav-label {
@@ -91,8 +93,8 @@
   line-height: 12px;
   transform: translateY(4px);
   transition:
-    opacity 160ms,
-    transform 220ms var(--q-ease);
+    opacity 145ms,
+    transform 310ms var(--q-ease);
   pointer-events: none;
 }
 .mobile-dashboard-nav > a.active .nav-label {
@@ -123,8 +125,8 @@
 :where(.landing-cta, .outline-pill, .button) svg {
   transition: translate 180ms var(--q-ease);
 }
-@media (hover: hover) {
-  :where(.landing-cta, .outline-pill, .button):hover svg:last-child {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :where(.landing-cta, .outline-pill, .button):hover svg.lucide-arrow-right {
     translate: 3px 0;
   }
 }
@@ -270,8 +272,7 @@
 .dashboard-sidebar,
 .dashboard-mobile-topbar,
 .mobile-dashboard-nav {
-  animation: q-workspace-navigation-arrive 430ms
-    cubic-bezier(0.25, 0.55, 0.24, 1);
+  animation: q-workspace-navigation-arrive 480ms var(--q-rise);
 }
 @keyframes q-workspace-navigation-arrive {
   from {
@@ -307,8 +308,10 @@
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
-.auth-topbar .outline-pill:hover svg {
-  translate: -3px 0;
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .auth-topbar .outline-pill:hover svg {
+    translate: -3px 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace-loading-reserve *,
@@ -333,9 +336,6 @@
 }
 .auth-topbar .outline-pill:active {
   background: #fafafa26;
-}
-.auth-topbar .outline-pill:active svg {
-  translate: -5px 0;
 }
 
 /* Keep the same coordinate system before, during and after route movement.
@@ -376,7 +376,7 @@ html:has(.dashboard-shell) {
 
 /* Successful sign-in: the form yields while navigation loads, with no delay. */
 .auth-form[data-entering='true'] {
-  animation: q-auth-depart 220ms var(--q-ease) both;
+  animation: q-auth-depart 190ms var(--q-leave) both;
 }
 @keyframes q-auth-depart {
   to {
@@ -403,4 +403,121 @@ html:has(.dashboard-shell) {
   border-radius: 30px;
   background: var(--q-paper);
   box-shadow: 0 2px 6px #18181830;
+}
+
+/* Only the grip claims a vertical gesture. Expand its hit area into padding. */
+[data-sheet-grip] {
+  position: relative;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+[data-sheet-grip]::before {
+  content: '';
+  position: absolute;
+  inset: -12px -48px -10px;
+}
+.q-dialog-content[data-tracking] {
+  transition: none !important;
+  cursor: grabbing;
+}
+
+:is(
+    .q-menu-actions > :is(a, button),
+    .q-disclosure-trigger,
+    .contact-line-options > button,
+    .contact-line-identity,
+    .links-see-all
+  ):not(:disabled):active {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  transition-duration: 83ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(
+      .q-menu-actions > :is(a, button),
+      .q-disclosure-trigger,
+      .contact-line-options > button,
+      .contact-line-identity,
+      .links-see-all
+    ):not(:disabled):hover {
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+  }
+  :where(a[href], button:enabled, summary, [role='tab']):not(
+    [aria-disabled='true']
+  ) {
+    cursor: pointer;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(input:not([type='range']), textarea, select) {
+    transition:
+      border-color 190ms var(--q-ease),
+      box-shadow 190ms var(--q-ease);
+  }
+  .qstyle-selected {
+    animation: qard-check-in 260ms var(--q-ease);
+  }
+  @keyframes qard-check-in {
+    from {
+      scale: 0.68;
+      opacity: 0;
+    }
+    to {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+  :where(.form-message, [role='alert']):not(:empty) {
+    animation: qard-message-in 230ms var(--q-ease);
+  }
+  @keyframes qard-message-in {
+    from {
+      translate: 0 4px;
+      opacity: 0;
+    }
+    to {
+      translate: 0;
+      opacity: 1;
+    }
+  }
+}
+
+/* Fallback for controls without a component-specific hover. Avoid a second
+   transform on draggable rows and on buttons already owned by a gesture. */
+@layer qard-hover {
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :where(
+      button:enabled,
+      a[href],
+      summary,
+      [role='tab'],
+      [role='menuitem']
+    ):not(
+      :where(
+        [aria-disabled='true'],
+        [draggable='true'],
+        [data-card-control] *,
+        .drag-handle
+      )
+    ) {
+      transition: opacity 180ms var(--q-ease);
+    }
+    :where(
+        button:enabled,
+        a[href],
+        summary,
+        [role='tab'],
+        [role='menuitem']
+      ):not(
+        :where(
+          [aria-disabled='true'],
+          [draggable='true'],
+          [data-card-control] *,
+          .drag-handle
+        )
+      ):hover {
+      opacity: 0.88;
+    }
+  }
 }

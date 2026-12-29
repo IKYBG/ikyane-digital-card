@@ -19,7 +19,7 @@ export function PreviewTransition({
     if (present) return;
     // Keep the native dialog (and focus lock) until both layers have faded.
     // Also cover interrupted animations / a backgrounded WebKit document.
-    const timer = setTimeout(() => safeToRemove?.(), reduced ? 0 : 300);
+    const timer = setTimeout(() => safeToRemove?.(), reduced ? 0 : 265);
     return () => clearTimeout(timer);
   }, [present, reduced, safeToRemove]);
   useEffect(() => {
@@ -38,10 +38,11 @@ export function PreviewTransition({
         onTransitionEnd={(event) => {
           if (
             event.target !== event.currentTarget ||
-            event.propertyName !== 'opacity'
+            event.propertyName !== 'transform'
           )
             return;
-          if (present && revealed) onSettled();
+          if (!present) safeToRemove?.();
+          else if (revealed) onSettled();
         }}
       >
         {children}

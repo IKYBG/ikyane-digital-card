@@ -96,7 +96,7 @@
 .stack::after {
   content: '';
   transform-origin: 50% 80%;
-  transition: transform 500ms cubic-bezier(0.25, 0.7, 0.25, 1);
+  transition: transform 480ms var(--q-rise);
 }
 .stack::before {
   background: linear-gradient(115deg, #ffffff95, #ffffff12), var(--accent);
@@ -522,13 +522,13 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .details ul {
-    animation: show 0.32s ease-out both;
+    animation: show 0.35s var(--q-ease) both;
   }
   .stack {
-    animation: show 0.65s cubic-bezier(0.2, 0.62, 0.27, 1) both;
+    animation: show 0.48s var(--q-rise) both;
   }
   .panel {
-    animation: show 0.54s cubic-bezier(0.2, 0.62, 0.27, 1) 0.06s both;
+    animation: show 0.44s var(--q-rise) 0.06s both;
   }
 }
 @keyframes show {

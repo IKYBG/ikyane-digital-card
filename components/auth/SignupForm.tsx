@@ -1,4 +1,5 @@
 'use client';
+import { pushFrames, pushTiming } from '@/lib/qard/motion';
 import { haptic } from '@/lib/qard/haptics';
 
 import {
@@ -92,11 +93,8 @@ export function SignupForm() {
     // The confirmation draws its own mark, without a second panel slide.
     if (stage === 3) return;
     const animation = panel.current?.animate(
-      [
-        { opacity: 0.65, transform: `translate3d(${direction * 14}px, 0, 0)` },
-        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-      ],
-      { duration: 380, easing: 'cubic-bezier(.25,.58,.24,1)' },
+      pushFrames(direction, 12),
+      pushTiming,
     );
     return () => animation?.cancel();
   }, [stage]);

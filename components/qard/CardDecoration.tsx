@@ -1,4 +1,5 @@
 'use client';
+import { qardMotion } from '@/lib/qard/motion';
 import { AnimatePresence, useReducedMotion } from 'motion/react';
 import * as motion from 'motion/react-m';
 import { CardOrnament } from './CardOrnament';
@@ -47,7 +48,10 @@ export function CardDecoration({
           initial={{ opacity: reduced ? 1 : 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduced ? 0 : 0.38, ease: 'easeOut' }}
+          transition={{
+            duration: reduced ? 0 : qardMotion.page,
+            ease: qardMotion.ease,
+          }}
         >
           {liveMaterial && motif && motif !== 'none' ? (
             <LiveOrnament

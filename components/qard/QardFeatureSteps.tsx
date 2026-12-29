@@ -1,7 +1,9 @@
 'use client';
+import { qardMotion } from '@/lib/qard/motion';
 
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   AtSign,
   Check,
@@ -39,17 +41,28 @@ function StepVisual({ visual }: { visual: (typeof steps)[number]['visual'] }) {
     return (
       <div className={`${styles.visual} ${styles.profileVisual}`}>
         <div className={styles.miniProfile}>
-          <span><UserRound size={26} /></span>
-          <i /><i />
+          <span>
+            <UserRound size={26} />
+          </span>
+          <i />
+          <i />
         </div>
         <div className={styles.contactStream}>
-          <span><Mail size={18} /></span>
-          <span><Phone size={18} /></span>
-          <span><AtSign size={18} /></span>
+          <span>
+            <Mail size={18} />
+          </span>
+          <span>
+            <Phone size={18} />
+          </span>
+          <span>
+            <AtSign size={18} />
+          </span>
         </div>
         <div className={styles.miniQard}>
           <b>Qard</b>
-          <i /><i /><i />
+          <i />
+          <i />
+          <i />
           <Check size={17} />
         </div>
       </div>
@@ -59,13 +72,19 @@ function StepVisual({ visual }: { visual: (typeof steps)[number]['visual'] }) {
   if (visual === 'share') {
     return (
       <div className={`${styles.visual} ${styles.shareVisual}`}>
-        <div className={styles.shareLink}><Link2 size={20} /><span>myqard.vercel.app/u/vous</span></div>
+        <div className={styles.shareLink}>
+          <Link2 size={20} />
+          <span>myqard.vercel.app/u/vous</span>
+        </div>
         <div className={styles.shareLine} />
         <div className={styles.qrCard}>
           <QrCode size={76} strokeWidth={1.35} />
           <small>QR permanent</small>
         </div>
-        <div className={styles.timeSaved}><b>1×</b><span>à partager</span></div>
+        <div className={styles.timeSaved}>
+          <b>1×</b>
+          <span>à partager</span>
+        </div>
       </div>
     );
   }
@@ -77,7 +96,9 @@ function StepVisual({ visual }: { visual: (typeof steps)[number]['visual'] }) {
         <i className={styles.dynamicIsland} />
         <div className={styles.phoneQard}>
           <b>Qard</b>
-          <span><UserRound size={25} /></span>
+          <span>
+            <UserRound size={25} />
+          </span>
           <strong>Camille Morel</strong>
           <small>Designer produit</small>
           <button type="button">Entrer en contact</button>
@@ -117,7 +138,11 @@ export function QardFeatureSteps() {
 
   return (
     <div ref={root} className={styles.root}>
-      <div className={styles.steps} role="tablist" aria-label="Fonctionnement de Qard">
+      <div
+        className={styles.steps}
+        role="tablist"
+        aria-label="Fonctionnement de Qard"
+      >
         {steps.map((step, index) => (
           <button
             type="button"
@@ -128,8 +153,13 @@ export function QardFeatureSteps() {
             key={step.number}
           >
             <span>{active > index ? <Check size={15} /> : step.number}</span>
-            <div><b>{step.title}</b><small>{step.text}</small></div>
-            <i><em /></i>
+            <div>
+              <b>{step.title}</b>
+              <small>{step.text}</small>
+            </div>
+            <i>
+              <em />
+            </i>
           </button>
         ))}
       </div>
@@ -137,10 +167,17 @@ export function QardFeatureSteps() {
         <AnimatePresence mode="wait">
           <motion.div
             key={steps[active].visual}
-            initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+            initial={
+              reducedMotion ? false : { opacity: 0, y: 14, scale: 0.985 }
+            }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? undefined : { opacity: 0, y: -8, scale: 0.99 }}
-            transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+            exit={
+              reducedMotion ? undefined : { opacity: 0, y: -8, scale: 0.99 }
+            }
+            transition={{
+              duration: reducedMotion ? 0 : qardMotion.page,
+              ease: qardMotion.ease,
+            }}
           >
             <StepVisual visual={steps[active].visual} />
           </motion.div>

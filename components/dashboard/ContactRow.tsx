@@ -1,5 +1,6 @@
 'use client';
 import { memo, useRef, useEffect, useLayoutEffect } from 'react';
+import { pushEase } from '@/lib/qard/motion';
 import { Popover } from '@base-ui/react/popover';
 import { useSortable } from '@dnd-kit/sortable';
 import { useReducedMotion } from 'motion/react';
@@ -55,9 +56,7 @@ export function ContactRow({
   } = useSortable({
     id: link.id,
     disabled: !sortable,
-    transition: reduced
-      ? null
-      : { duration: 250, easing: 'cubic-bezier(.24,.68,.26,1)' },
+    transition: reduced ? null : { duration: 260, easing: pushEase },
   });
   const face = useRef<HTMLDivElement>(null);
   const held = useRef(false);
@@ -84,8 +83,8 @@ export function ContactRow({
             { transform: 'translateY(-2px) scale(1.016)' },
           ],
           {
-            duration: 210,
-            easing: 'cubic-bezier(.21,.64,.28,1)',
+            duration: 180,
+            easing: pushEase,
             fill: 'forwards',
           },
         );

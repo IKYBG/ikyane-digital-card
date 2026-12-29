@@ -750,7 +750,7 @@
   flex-direction: column;
   margin: 0;
   gap: 0;
-  animation: contacts-enter 220ms ease-out;
+  animation: contacts-enter 260ms var(--q-ease);
 }
 .root .contactItem {
   grid-template-columns: 34px minmax(0, 1fr) 18px;

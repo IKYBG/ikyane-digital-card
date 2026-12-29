@@ -43,7 +43,7 @@ export function QardDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
-  const [present, safeToRemove] = usePresence(sheetMotion === true);
+  const [present, safeToRemove] = usePresence(Boolean(sheetMotion));
   const [shown, setShown] = useState(surfaceMotion === 'panel');
   const [settled, setSettled] = useState(false);
   const waitingForSurface = surfaceMotion && prepareBeforeReveal && !shown;
@@ -57,6 +57,14 @@ export function QardDialog({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    if (compositorMotion && trigger && trigger !== document.body) {
+      const bounds = trigger.getBoundingClientRect?.();
+      if (bounds?.width && bounds.height)
+        dialog?.style?.setProperty(
+          '--q-preview-origin',
+          `${bounds.left + bounds.width / 2}px ${bounds.top + bounds.height / 2}px`,
+        );
+    }
     if (modal) {
       dialog?.showModal();
       dialog?.focus({ preventScroll: true });
@@ -65,10 +73,10 @@ export function QardDialog({
     // SVG on the next frame resolves its layout. Avoid two more frame queues.
     let frame = 0;
     const preparation = new AbortController();
-    if (surfaceMotion === true || sheetMotion === true)
+    if (surfaceMotion === true || sheetMotion)
       frame = requestAnimationFrame(() => {
         if (!dialog || dialog.dataset.closing) return;
-        if (compositorMotion || sheetMotion === true) {
+        if (compositorMotion || sheetMotion) {
           // Commit the initial top-layer style before starting its transition.
           // showModal and the first frame can otherwise be coalesced by WebKit.
           void dialog.offsetWidth;
@@ -149,10 +157,10 @@ export function QardDialog({
     };
   }, [surfaceMotion, surfaceReady, settled, reduced, prepareBeforeReveal]);
   useEffect(() => {
-    if (sheetMotion !== true || present) return;
+    if (!sheetMotion || present) return;
     // Keep focus trapped until the panel and veil have both left. A
     // backgrounded tab or an interrupted transition may skip transitionend.
-    const timer = setTimeout(() => safeToRemove?.(), reduced ? 0 : 320);
+    const timer = setTimeout(() => safeToRemove?.(), reduced ? 0 : 290);
     return () => clearTimeout(timer);
   }, [sheetMotion, present, reduced, safeToRemove]);
   return createPortal(
@@ -220,7 +228,10 @@ export function QardDialog({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: reduced ? 0 : 0.2 }}
+                  transition={{
+                    duration: reduced ? 0 : present ? 0.24 : 0.18,
+                    ease: qardMotion.ease,
+                  }}
                 />
                 <motion.div
                   className="q-dialog-content"
@@ -231,12 +242,12 @@ export function QardDialog({
                           opacity: 0,
                           transform: reduced
                             ? 'none'
-                            : 'translate3d(0, 12px, 0)',
+                            : 'translate3d(0, 15px, 0) scale(.91)',
                         }
                       : surfaceMotion && !reduced
                         ? {
                             opacity: 0.01,
-                            transform: 'translate3d(0, 12px, 0)',
+                            transform: 'translate3d(0, 15px, 0) scale(.91)',
                           }
                         : { opacity: reduced ? 1 : 0 }
                   }
@@ -246,17 +257,17 @@ export function QardDialog({
                           opacity: 0,
                           transform: reduced
                             ? 'none'
-                            : 'translate3d(0, 12px, 0)',
+                            : 'translate3d(0, 15px, 0) scale(.91)',
                         }
                       : surfaceMotion && !reduced && !shown
                         ? {
                             opacity: 0.01,
-                            transform: 'translate3d(0, 12px, 0)',
+                            transform: 'translate3d(0, 15px, 0) scale(.91)',
                           }
                         : surfaceMotion && !reduced
                           ? {
                               opacity: 1,
-                              transform: 'translate3d(0, 0, 0)',
+                              transform: 'translate3d(0, 0, 0) scale(1)',
                             }
                           : { opacity: 1 }
                   }
@@ -264,13 +275,17 @@ export function QardDialog({
                     surfaceMotion && !reduced
                       ? {
                           opacity: 0,
-                          transform: 'translate3d(0, 8px, 0)',
-                          transition: { duration: 0.2, ease: qardMotion.ease },
+                          transform: 'translate3d(0, 10px, 0) scale(.94)',
+                          transition: {
+                            duration: 0.18,
+                            ease: qardMotion.leave,
+                          },
                         }
                       : { opacity: 0 }
                   }
                   transition={{
-                    duration: reduced ? 0 : surfaceMotion ? 0.28 : 0.14,
+                    duration: reduced ? 0 : qardMotion.page,
+                    opacity: { duration: reduced ? 0 : 0.16 },
                     ease: qardMotion.ease,
                   }}
                   onAnimationComplete={(definition) => {
@@ -304,28 +319,28 @@ export function QardDialog({
               </div>
             )}
           </>
-        ) : sheetMotion === 'full' ? (
-          <>
-            <motion.div
-              className="q-sheet-veil"
-              data-dialog-veil
-              aria-hidden="true"
-              initial={{ opacity: reduced ? 1 : 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduced ? 0 : present ? 0.46 : 0.34 }}
-            />
-            {/* Native [open] starts the slide after showModal has laid out
-                the panel. This avoids measuring a percentage on a hidden dialog. */}
-            <div className="q-dialog-content">{children}</div>
-          </>
         ) : sheetMotion ? (
           <>
-            <div
-              className="link-sheet-veil"
-              data-dialog-veil
-              aria-hidden="true"
-            />
+            {sheetMotion === 'full' ? (
+              <motion.div
+                className="q-sheet-veil"
+                data-dialog-veil
+                aria-hidden="true"
+                initial={{ opacity: reduced ? 1 : 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{
+                  duration: reduced ? 0 : present ? 0.3 : 0.23,
+                  ease: present ? qardMotion.ease : qardMotion.leave,
+                }}
+              />
+            ) : (
+              <div
+                className="link-sheet-veil"
+                data-dialog-veil
+                aria-hidden="true"
+              />
+            )}
             <div
               className="q-dialog-content"
               onTransitionEnd={(event) => {
@@ -342,7 +357,18 @@ export function QardDialog({
             {footer}
           </>
         ) : (
-          <div className="q-dialog-content">{children}</div>
+          <motion.div
+            className="q-dialog-content"
+            initial={reduced ? false : { scale: 0.93 }}
+            animate={{ scale: 1 }}
+            exit={reduced ? undefined : { scale: 0.96 }}
+            transition={{
+              duration: reduced ? 0 : qardMotion.surface,
+              ease: qardMotion.ease,
+            }}
+          >
+            {children}
+          </motion.div>
         )}
       </motion.dialog>
     </>,

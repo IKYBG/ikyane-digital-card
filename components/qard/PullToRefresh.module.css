@@ -23,7 +23,7 @@
   pointer-events: none;
   transform: translate(-50%, calc(-100% - 8px + var(--pull)));
   transition:
-    transform 280ms cubic-bezier(0.22, 0.7, 0.25, 1),
+    transform 330ms var(--q-rise),
     opacity 180ms ease;
 }
 .indicator[data-phase='idle'] {
@@ -58,7 +58,7 @@
   transform: rotate(180deg);
 }
 .ring > svg {
-  transition: transform 180ms ease;
+  transition: transform 180ms var(--q-ease);
 }
 .spin {
   animation: refresh-spin 1000ms linear infinite;

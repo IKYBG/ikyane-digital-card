@@ -17,6 +17,7 @@ import {
   useReducedMotion,
   useTransform,
 } from 'motion/react';
+import { qardMotion } from '@/lib/qard/motion';
 import * as motion from 'motion/react-m';
 import { ArrowRight, ChevronsRight } from 'lucide-react';
 import { slideProgress } from '@/lib/qard/card-interaction';
@@ -68,9 +69,7 @@ export function SlideCommit({
     animation.current = animate(
       x,
       0,
-      reduce
-        ? { duration: 0 }
-        : { type: 'spring', stiffness: 290, damping: 30 },
+      reduce ? { duration: 0 } : qardMotion.spring,
     );
   };
   useEffect(() => {
@@ -189,8 +188,8 @@ export function SlideCommit({
     const reversed = active.peak - value > 0.16;
     if (!reversed && (value >= 0.7 || (swift && value >= 0.4))) {
       animation.current = animate(x, active.travel, {
-        duration: reduce ? 0 : 0.14,
-        ease: [0.2, 0.65, 0.3, 1],
+        duration: reduce ? 0 : qardMotion.fast,
+        ease: qardMotion.ease,
       });
       void confirm('slider');
     } else home();

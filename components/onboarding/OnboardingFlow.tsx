@@ -1,4 +1,5 @@
 'use client';
+import { pushFrames, pushTiming } from '@/lib/qard/motion';
 import { ConfirmationMark } from '@/components/qard/ConfirmationMark';
 import { haptic } from '@/lib/qard/haptics';
 import {
@@ -101,14 +102,8 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const animation = panel.current?.animate(
-      [
-        {
-          opacity: 0.6,
-          transform: `translateX(${step > before ? 14 : -14}px)`,
-        },
-        { opacity: 1, transform: 'translateX(0)' },
-      ],
-      { duration: 450, easing: 'cubic-bezier(.25,.58,.24,1)' },
+      pushFrames(step > before ? 1 : -1, 12),
+      pushTiming,
     );
     return () => animation?.cancel();
   }, [step]);

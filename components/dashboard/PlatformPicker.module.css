@@ -85,8 +85,10 @@
     background 160ms ease,
     transform 160ms ease;
 }
-.grid button:hover {
-  background: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .grid button:hover {
+    background: #fff;
+  }
 }
 .grid button:focus-visible,
 .textButton:focus-visible {
@@ -106,7 +108,7 @@
   font: inherit;
 }
 .entry {
-  animation: enter 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: enter 350ms var(--q-ease);
   display: grid;
   gap: 22px;
   scroll-margin-top: 24px;

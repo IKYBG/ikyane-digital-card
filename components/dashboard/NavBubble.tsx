@@ -1,4 +1,5 @@
 'use client';
+import { pushEase, sheetEase } from '@/lib/qard/motion';
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { playAfterLayout } from '@/lib/qard/paint-motion';
@@ -24,11 +25,8 @@ export function NavBubble({ index }: { index: number }) {
     if (reduced || distance < 0.001) return;
     const animation = playAfterLayout(
       node.animate([{ transform: from }, { transform: target }], {
-        duration: Math.min(376, 280 + Math.max(0, distance - 1) * 32),
-        easing:
-          distance > 1
-            ? 'cubic-bezier(.27, .58, .28, 1)'
-            : 'cubic-bezier(.25, .65, .28, 1)',
+        duration: Math.min(380, 290 + Math.max(0, distance - 1) * 30),
+        easing: distance > 1 ? sheetEase : pushEase,
       }),
     );
     return () => {

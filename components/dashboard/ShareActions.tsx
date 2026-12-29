@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { ShareFallback } from './ShareFallback';
 import { useFeedback } from '@/components/qard/useFeedback';
 import * as motion from 'motion/react-m';
-import { AnimatePresence } from 'motion/react';
+import { qardMotion } from '@/lib/qard/motion';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
 import { Check, CircleAlert, Copy, Share2 } from 'lucide-react';
 export function ShareActions({
   url,
@@ -13,6 +14,7 @@ export function ShareActions({
   url: string;
   published?: boolean;
 }) {
+  const reduced = useReducedMotion();
   const [fallback, setFallback] = useState(false);
   const [feedback, flash] = useFeedback();
   async function share() {
@@ -58,10 +60,15 @@ export function ShareActions({
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
               key={feedback === 'Lien copié' ? 'done' : 'copy'}
-              initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+              initial={
+                reduced ? false : { opacity: 0, scale: 0.74, rotate: -8 }
+              }
               animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              transition={{ duration: 0.14 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.86 }}
+              transition={{
+                duration: reduced ? 0 : 0.18,
+                ease: qardMotion.ease,
+              }}
             >
               {feedback === 'Lien copié' ? (
                 <Check size={16} />

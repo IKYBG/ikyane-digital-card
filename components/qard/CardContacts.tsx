@@ -16,6 +16,7 @@ import {
 } from '@/lib/qard/card-contacts';
 import { platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from './SocialIcon';
+import { SheetGrip } from './SheetGrip';
 import { QardDialog } from './QardDialog';
 import styles from './CardContacts.module.css';
 
@@ -270,7 +271,10 @@ export function CardContacts({
             dismissOnBackdrop
           >
             <div className={styles.sheetBody}>
-              <div className={styles.handle} aria-hidden="true" />
+              <SheetGrip
+                className={styles.handle}
+                onClose={() => setOpen(false)}
+              />
               <header>
                 <h2>Tous les liens</h2>
                 <button

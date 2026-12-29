@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { qardMotion } from './motion';
 import { turnCard } from './card-turn';
 
+const end = qardMotion.flip * 1000;
 let element: HTMLElement;
 let outgoing: HTMLElement;
 let incoming: HTMLElement;
@@ -56,7 +58,7 @@ it('paints both complete halves and changes the face only on the edge, before re
   });
   const closing: number[] = [];
   const opening: number[] = [];
-  for (let t = 0; t <= 480; t += 16) {
+  for (let t = 0; t < end; t += 16) {
     advanceFrame(t);
     if (outgoing.style.opacity === '1') closing.push(scale());
     else opening.push(scale());
@@ -75,7 +77,7 @@ it('paints both complete halves and changes the face only on the edge, before re
   expect(opening.every((value, i) => i === 0 || value > opening[i - 1])).toBe(
     true,
   );
-  finishFrames(496);
+  finishFrames(end);
   await pending;
   expect(swap).toHaveBeenCalledOnce();
   expect(finish).toHaveBeenCalledExactlyOnceWith(true);
@@ -94,14 +96,14 @@ it('carries through the edge without a second easing stop and reverses the retur
       signal: new AbortController().signal,
     });
     const samples: { scale: number; perspective: number }[] = [];
-    for (let t = 0; t <= 480; t += 16) {
+    for (let t = 0; t < end; t += 16) {
       advanceFrame(t);
       samples.push({
         scale: scale(),
         perspective: Number(element.style.transform.split(',')[3]),
       });
     }
-    finishFrames(496);
+    finishFrames(end);
     await pending;
     return samples;
   };

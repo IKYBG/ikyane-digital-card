@@ -229,7 +229,7 @@
 @keyframes style-panel-enter {
   from {
     opacity: 0.65;
-    transform: translateX(var(--panel-entry, 8px));
+    transform: translateX(var(--panel-entry, 22px));
   }
   to {
     opacity: 1;
@@ -237,10 +237,10 @@
   }
 }
 .qstyle-tab-content {
-  animation: style-panel-enter 240ms cubic-bezier(0.2, 0.65, 0.3, 1);
+  animation: style-panel-enter 350ms var(--q-ease);
 }
 .qstyle-tab-content[data-section='motif'] {
-  --panel-entry: -8px;
+  --panel-entry: -22px;
 }
 .dashboard-shell .q-links-layout .contact-ledger {
   display: block;
@@ -548,7 +548,7 @@
 }
 .qsettings summary svg {
   flex-shrink: 0;
-  transition: transform 200ms ease;
+  transition: transform 260ms var(--q-ease);
 }
 .qsettings details[open] > summary svg {
   transform: rotate(180deg);

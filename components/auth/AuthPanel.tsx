@@ -1,4 +1,5 @@
 'use client';
+import { pushFrames, pushTiming, resizeTiming } from '@/lib/qard/motion';
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
@@ -36,7 +37,7 @@ export function AuthPanel({ children }: { children: ReactNode }) {
       if (!resized && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         animation = outer.animate(
           [{ height: `${from}px` }, { height: `${height}px` }],
-          { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+          resizeTiming,
         );
     });
     observer.observe(inner);
@@ -56,13 +57,7 @@ export function AuthPanel({ children }: { children: ReactNode }) {
       ?.focus({ preventScroll: true });
     if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const direction = authDirection(from, path);
-    const animation = node.animate(
-      [
-        { opacity: 0.65, transform: `translate3d(${direction * 14}px, 0, 0)` },
-        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-      ],
-      { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' },
-    );
+    const animation = node.animate(pushFrames(direction, 12), pushTiming);
     return () => animation.cancel();
   }, [path]);
 

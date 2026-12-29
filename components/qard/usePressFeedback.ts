@@ -1,67 +1,149 @@
 'use client';
 import { useEffect } from 'react';
+import { pushEase } from '@/lib/qard/motion';
 
-/** One feedback layer for native controls, including portalled dialogs.
- * Never capture the pointer: scroll, drag, and native clicks retain priority. */
+const controls =
+  'button, a[href], summary, [role="button"], [role="tab"], [role="switch"], [role="menuitem"]';
+const excluded =
+  ':disabled, [inert], [aria-disabled="true"], [draggable="true"], [role="slider"], .drag-handle, [data-card-control="slide"], [data-dragging="true"]';
+
+type Press = {
+  id: number | string;
+  node: Element;
+  x: number;
+  y: number;
+  animation: Animation;
+  scale: number;
+  opacity: number;
+};
+
+/** One owner for presses, including controls rendered through a portal.
+ * Independent scale never replaces a slide, a tilt or the active tab transform. */
 export function usePressFeedback(reduced: boolean | null) {
   useEffect(() => {
     if (reduced || !CSS.supports('scale', '0.98')) return;
-    let press: { pointer: number; animation: Animation } | undefined;
-    function release(event?: PointerEvent) {
-      if (!press || (event && event.pointerId !== press.pointer)) return;
-      const { animation } = press;
-      press = undefined;
-      // Reverse from the current frame, even on a tap shorter than the attack.
-      animation.reverse();
-      animation.updatePlaybackRate(-0.55);
-      animation.onfinish = () => animation.cancel();
+    let active: Press | undefined;
+    const running = new Map<Element, Animation>();
+    function reset(node: Element) {
+      running.get(node)?.cancel();
+      running.delete(node);
     }
-    function start(event: PointerEvent) {
-      if (
-        !event.isPrimary ||
-        event.button ||
-        !(event.target instanceof Element)
-      )
-        return;
-      release();
-      const control = event.target.closest('button, a[href], summary');
-      if (
-        !control ||
-        control.closest(
-          ':disabled, [inert], [aria-disabled="true"], [draggable="true"], [role="slider"], .drag-handle, .contact-line-identity, [data-card-control="slide"]',
-        )
-      )
-        return;
-      const target = control.querySelector('.mobile-nav-icon') ?? control;
-      const value =
-        target !== control
-          ? '0.93'
-          : control.matches('[role="tab"], .qstyle-choice, .contact-line-tool')
-            ? '0.96'
-            : '0.982';
-      press = {
-        pointer: event.pointerId,
-        animation: target.animate([{ scale: '1' }, { scale: value }], {
-          duration: 96,
-          fill: 'forwards',
-          easing: 'cubic-bezier(.2,.7,.3,1)',
-        }),
+    function finish(cancelled = false) {
+      const current = active;
+      if (!current) return;
+      active = undefined;
+      const { animation, node, scale, opacity } = current;
+      const release = () => {
+        if (running.get(node) !== animation) return;
+        const p = animation.effect?.getComputedTiming().progress ?? 1;
+        reset(node);
+        if (!node.isConnected || p === 0 || node.closest(excluded)) return;
+        const recovery = node.animate(
+          [
+            {
+              scale: String(1 + (scale - 1) * p),
+              opacity: 1 + (opacity - 1) * p,
+            },
+            { offset: 1 },
+          ],
+          { duration: cancelled ? 115 : 260, easing: pushEase },
+        );
+        running.set(node, recovery);
+        recovery.onfinish = () => {
+          if (running.get(node) === recovery) running.delete(node);
+        };
       };
+      // A quick tap still shows the attack. Never delay the action itself.
+      if (!cancelled && animation.playState === 'running') {
+        void animation.finished.then(release, () => {});
+      } else release();
     }
-    function cancel() {
-      press?.animation.cancel();
-      press = undefined;
+    function start(target: EventTarget | null, id: Press['id'], x = 0, y = 0) {
+      if (!(target instanceof Element)) return;
+      const control = target.closest(controls);
+      if (!control || control.closest(excluded)) return;
+      finish(true);
+      const node = control.querySelector('.mobile-nav-icon') ?? control;
+      const row = control.matches(
+        '.q-menu-actions > *, .contact-line-identity, .contact-line-options > button, .q-disclosure-trigger, summary',
+      );
+      const compact =
+        node !== control ||
+        control.matches(
+          '[role="tab"], .contact-line-tool, .qstyle-choice, .link-platform-tile, button[aria-label]:not(.button)',
+        );
+      const scale = row ? 1 : compact ? 0.925 : 0.972;
+      const opacity = row ? 0.79 : compact ? 0.76 : 0.87;
+      // Retarget a second press from the painted pose, not from rest.
+      const last = running.get(node);
+      const from = last ? getComputedStyle(node) : undefined;
+      const first = from
+        ? { scale: from.scale, opacity: from.opacity }
+        : { offset: 0 };
+      reset(node);
+      const animation = node.animate(
+        [first, { scale: String(scale), opacity: String(opacity) }],
+        {
+          duration: 83,
+          fill: 'forwards',
+          easing: 'cubic-bezier(.2,.62,.33,1)',
+        },
+      );
+      running.set(node, animation);
+      active = { id, node, animation, x, y, scale, opacity };
     }
-    window.addEventListener('pointerdown', start, true);
-    window.addEventListener('pointerup', release, true);
-    window.addEventListener('pointercancel', release, true);
-    window.addEventListener('blur', cancel);
+    const down = (e: PointerEvent) => {
+      if (!e.isPrimary || e.button) return;
+      start(e.target, e.pointerId, e.clientX, e.clientY);
+    };
+    const move = (e: PointerEvent) => {
+      if (
+        active?.id === e.pointerId &&
+        Math.hypot(active.x - e.clientX, active.y - e.clientY) > 9
+      )
+        finish(true);
+    };
+    const up = (e: PointerEvent) => {
+      if (active?.id === e.pointerId) finish(e.type === 'pointercancel');
+    };
+    const keyDown = (e: KeyboardEvent) => {
+      if (
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        (e.key !== 'Enter' && e.key !== ' ')
+      )
+        return;
+      if (
+        e.key === ' ' &&
+        e.target instanceof Element &&
+        e.target.closest('a[href]')
+      )
+        return;
+      start(e.target, e.key);
+    };
+    const keyUp = (e: KeyboardEvent) => {
+      if (active?.id === e.key) finish();
+    };
+    const cancel = () => {
+      active = undefined;
+      running.forEach((animation) => animation.cancel());
+      running.clear();
+    };
+    const abort = new AbortController();
+    const options = { capture: true, passive: true, signal: abort.signal };
+    window.addEventListener('pointerdown', down, options);
+    window.addEventListener('pointermove', move, options);
+    window.addEventListener('pointerup', up, options);
+    window.addEventListener('pointercancel', up, options);
+    window.addEventListener('keydown', keyDown, options);
+    window.addEventListener('keyup', keyUp, options);
+    window.addEventListener('blur', cancel, { signal: abort.signal });
+    document.addEventListener('visibilitychange', cancel, options);
     return () => {
+      abort.abort();
       cancel();
-      window.removeEventListener('pointerdown', start, true);
-      window.removeEventListener('pointerup', release, true);
-      window.removeEventListener('pointercancel', release, true);
-      window.removeEventListener('blur', cancel);
     };
   }, [reduced]);
 }

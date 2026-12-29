@@ -1,4 +1,5 @@
 'use client';
+import { resizeTiming } from '@/lib/qard/motion';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /** Animate real flow height so everything below follows the content, including
@@ -29,7 +30,7 @@ export function HeightMotion({
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
         animation = outer.animate(
           [{ height: `${from}px` }, { height: `${next}px` }],
-          { duration: 280, easing: 'cubic-bezier(.22,.61,.36,1)' },
+          resizeTiming,
         );
     });
     observer.observe(inner);

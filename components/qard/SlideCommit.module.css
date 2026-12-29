@@ -67,6 +67,26 @@
   user-select: none;
   -webkit-user-select: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .thumb {
+    transition: scale 260ms var(--q-ease);
+  }
+  .track:active .thumb {
+    scale: 0.93;
+    transition-duration: 83ms;
+  }
+  .action > svg {
+    transition:
+      translate 220ms var(--q-ease),
+      opacity 180ms;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .action:hover > svg {
+    translate: 2px;
+    opacity: 0.85;
+  }
+}
 .thumb:active {
   cursor: grabbing;
 }

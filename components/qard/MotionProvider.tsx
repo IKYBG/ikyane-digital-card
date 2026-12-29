@@ -149,19 +149,18 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             initial={
               ['workspace', 'card'].includes(scene(path))
                 ? false
-                : (entrance ?? { opacity: 0.35 })
+                : (entrance ?? { opacity: 0.56 })
             }
             animate={{ opacity: 1, y: 0 }}
             transition={{
               duration: reduced
                 ? 0
                 : scene(path) === 'auth'
-                  ? 0.52
+                  ? 0.48
                   : entrance
-                    ? 0.36
+                    ? qardMotion.page
                     : qardMotion.surface,
-              ease:
-                scene(path) === 'auth' ? [0.25, 0.5, 0.25, 1] : qardMotion.ease,
+              ease: scene(path) === 'auth' ? qardMotion.sheet : qardMotion.ease,
             }}
           >
             {children}
@@ -190,7 +189,7 @@ export function RouteStage({
       }
       animate={{ opacity: 1, x: 0 }}
       transition={{
-        duration: reduced ? 0 : guided ? 0.52 : 0.16,
+        duration: reduced ? 0 : guided ? qardMotion.page : qardMotion.surface,
         ease: qardMotion.ease,
       }}
     >

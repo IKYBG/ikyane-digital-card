@@ -252,7 +252,7 @@ it('keeps the full contact sheet opaque and holds its native modal for the fadin
   expect(veil.props.initial.opacity).toBe(0);
   expect(veil.props.animate.opacity).toBe(1);
   expect(veil.props.exit.opacity).toBe(0);
-  expect(veil.props.transition.duration).toBe(0.34);
+  expect(veil.props.transition.duration).toBe(0.23);
   expect(content.props.className).toBe('q-dialog-content');
   expect(content.props.initial).toBeUndefined();
   s.cleanup();

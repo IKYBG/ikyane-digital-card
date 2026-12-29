@@ -175,7 +175,7 @@
 }
 .feedback .error {
   color: #983f35;
-  animation: signup-feedback 180ms ease-out;
+  animation: signup-feedback 230ms var(--q-ease);
 }
 @keyframes signup-feedback {
   from {
@@ -383,10 +383,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .stage[data-confirmed='true'] :global(.auth-heading),
   .success p {
-    animation: settle 510ms cubic-bezier(0.25, 0.55, 0.24, 1) both;
+    animation: settle 480ms var(--q-rise) both;
   }
   .successMark {
-    animation: seal 500ms cubic-bezier(0.21, 0.79, 0.25, 1) both;
+    animation: seal 480ms var(--q-rise) both;
   }
   .signature {
     animation: signature 420ms cubic-bezier(0.21, 0.79, 0.25, 1) 310ms both;

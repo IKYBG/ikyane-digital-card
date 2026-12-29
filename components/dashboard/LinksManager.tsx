@@ -25,7 +25,7 @@ import {
   domMax,
   useReducedMotion,
 } from 'motion/react';
-import { qardMotion } from '@/lib/qard/motion';
+import { qardMotion, resizeTiming } from '@/lib/qard/motion';
 import {
   DndContext,
   closestCenter,
@@ -175,8 +175,7 @@ export function LinksManager({
         { height: target + 'px', overflow: 'clip' },
       ],
       {
-        duration: 260,
-        easing: 'cubic-bezier(.22,.7,.25,1)',
+        ...resizeTiming,
         fill: listMode === 'closing' ? 'both' : 'backwards',
       },
     );
@@ -882,11 +881,11 @@ export function LinksManager({
               key={choosing ? 'catalog' : `${platform}-${editingId ?? 'new'}`}
               initial={{
                 opacity: reduced ? 1 : 0.55,
-                x: reduced ? 0 : choosing ? -10 : 10,
+                x: reduced ? 0 : choosing ? -28 : 28,
               }}
               animate={{ opacity: 1, x: 0 }}
               transition={{
-                duration: reduced ? 0 : 0.24,
+                duration: reduced ? 0 : qardMotion.page,
                 ease: qardMotion.ease,
               }}
             >

@@ -60,7 +60,7 @@ export function Landing() {
           className="landing-story"
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: qardMotion.ease }}
+          transition={{ duration: 0.48, ease: qardMotion.sheet }}
         >
           <h1 className="landing-wordmark" aria-label="Qard">
             Qard<span aria-hidden="true">*</span>
@@ -82,8 +82,9 @@ export function Landing() {
       </section>
       <section className="landing-how" aria-label="Comment fonctionne Qard">
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 30 }}
+          initial={reduced ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduced ? 0 : 0.48, ease: qardMotion.sheet }}
           viewport={{ once: true, amount: 0.35 }}
         >
           <UserRound />
@@ -91,8 +92,9 @@ export function Landing() {
           <p>Personnalisez votre carte, vos photos et vos liens.</p>
         </motion.div>
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 30 }}
+          initial={reduced ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduced ? 0 : 0.48, ease: qardMotion.sheet }}
           viewport={{ once: true, amount: 0.35 }}
         >
           <QrCode />
@@ -100,8 +102,9 @@ export function Landing() {
           <p>Montrez votre QR. Votre carte s’ouvre sur son téléphone.</p>
         </motion.div>
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 30 }}
+          initial={reduced ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduced ? 0 : 0.48, ease: qardMotion.sheet }}
           viewport={{ once: true, amount: 0.35 }}
         >
           <Link2 />
