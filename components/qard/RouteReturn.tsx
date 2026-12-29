@@ -1,5 +1,12 @@
 'use client';
-import { Component, createRef, type ReactNode } from 'react';
+import {
+  Component,
+  createRef,
+  createContext,
+  useContext,
+  type ReactNode,
+  type MouseEvent,
+} from 'react';
 import {
   closeSection,
   returnMotion,
@@ -7,8 +14,27 @@ import {
 } from '@/lib/qard/route-motion';
 import { bindSwipe, completesSwipe } from '@/lib/qard/swipe';
 import { haptic } from '@/lib/qard/haptics';
-type Props = { path: string; reduced: boolean | null; children: ReactNode };
-type Frame = { kind: ReturnMotion; layer: HTMLDivElement; face: HTMLElement };
+import {
+  animateSection,
+  captureOrigin,
+  resolveOrigin,
+  type Origin,
+} from '@/lib/qard/section-motion';
+
+const SectionParent = createContext<string | undefined>(undefined);
+export const useSectionParent = () => useContext(SectionParent);
+type Props = {
+  trail: string[];
+  path: string;
+  reduced: boolean | null;
+  children: ReactNode;
+};
+type Frame = {
+  opening?: Origin;
+  kind: ReturnMotion;
+  layer: HTMLDivElement;
+  face: HTMLElement;
+};
 
 function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
   // This inert visual layer never owns listeners, focus or a form submission.
@@ -71,6 +97,38 @@ function backControl(root: HTMLElement) {
 export class RouteReturn extends Component<Props, object, Frame | null> {
   private root = createRef<HTMLDivElement>();
   private release?: () => void;
+  private openingMotion?: Animation;
+  private pending: Origin | null = null;
+  private origins = new Map<string, Origin>();
+  private remember = (event: MouseEvent) => {
+    this.pending = null;
+    if (
+      event.button ||
+      event.metaKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      !(event.target instanceof Element) ||
+      window.innerWidth > 1000
+    )
+      return;
+    const link = event.target.closest('a[href]');
+    if (
+      !(link instanceof HTMLAnchorElement) ||
+      link.origin !== location.origin ||
+      link.target ||
+      link.hasAttribute('download')
+    )
+      return;
+    if (
+      !this.props.path.startsWith('/dashboard') ||
+      link.pathname === this.props.path ||
+      this.props.trail.includes(link.pathname)
+    )
+      return;
+    if (link.pathname.startsWith('/dashboard/') || link.pathname === '/pricing')
+      this.pending = captureOrigin(this.root.current!, link, this.props.path);
+  };
   private offsets = new Map<string, number>();
 
   // Only keep the two parent surfaces, never edit forms or login pages.
@@ -213,25 +271,41 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     const { path, reduced } = this.props;
     if (path === prev.path) return null;
     const scene = this.root.current?.firstElementChild;
-    const kind = returnMotion(prev.path, path);
-    if (!path.startsWith('/dashboard') && path !== '/pricing') {
+    const kind =
+      returnMotion(prev.path, path) ??
+      (prev.trail.slice(0, -1).includes(path) ? 'section' : null);
+    const origin = this.pending;
+    this.pending = null;
+    if (!this.props.trail.length) {
       this.parents.clear();
       this.offsets.clear();
+      this.origins.clear();
     }
-    if (
-      (path.startsWith('/dashboard') || path === '/pricing') &&
-      !kind &&
-      (prev.path === '/dashboard/menu' || prev.path === '/dashboard')
-    ) {
+    const mobile =
+      !reduced &&
+      window.innerWidth <= 1000 &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!kind && this.props.trail.at(-2) === prev.path) {
       this.offsets.set(prev.path, window.scrollY);
       const shell = scene?.querySelector<HTMLElement>('.dashboard-shell');
+      this.origins.delete(path);
       if (
-        !reduced &&
+        mobile &&
         shell &&
-        !shell.querySelector('.workspace-loading-reserve') &&
-        window.innerWidth <= 1000
-      )
-        this.parents.set(prev.path, freeze(shell, 'section').layer);
+        !shell.querySelector('.workspace-loading-reserve')
+      ) {
+        const parent = freeze(shell, 'section');
+        if (prev.path === '/dashboard/menu' || prev.path === '/dashboard')
+          this.parents.set(prev.path, parent.layer);
+        if (
+          origin &&
+          origin.source === prev.path &&
+          new URL(origin.href).pathname === path
+        ) {
+          this.origins.set(path, origin);
+          return { ...parent, opening: origin };
+        }
+      }
     }
     if (this.gesture?.waiting) return null;
     if (
@@ -258,9 +332,15 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       (prev.reduced === this.props.reduced || !this.props.reduced)
     )
       return;
+    const progress =
+      this.openingMotion?.effect?.getComputedTiming().progress ?? 1;
     this.release?.();
     const path = this.props.path;
-    if (returnMotion(prev.path, path) && this.offsets.has(path)) {
+    if (
+      (returnMotion(prev.path, path) ||
+        prev.trail.slice(0, -1).includes(path)) &&
+      this.offsets.has(path)
+    ) {
       const top = this.offsets.get(path)!;
       this.offsets.delete(path);
       window.scrollTo({ top, behavior: 'instant' });
@@ -272,7 +352,20 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     }
     this.gesture?.dispose();
     if (!frame) return;
-    const { layer, kind, face } = frame;
+    const { layer, kind, face, opening } = frame;
+    const scene = this.root.current!.querySelector<HTMLElement>(
+      ':scope > .qard-scene',
+    )!;
+    const origin = this.origins.get(prev.path);
+    if (opening) {
+      // Keep the previous screen under the live destination. The header
+      // and the content share the same clipping rectangle, even on Suspense.
+      if (!location.hash && window.scrollY)
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      scene.dataset.sectionOpening = path;
+      layer.classList.add('q-section-base');
+      layer.removeAttribute('data-return-kind');
+    }
     const avatar =
       kind === 'avatar'
         ? this.root.current
@@ -287,12 +380,23 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       kind === 'sheet' || kind === 'recovery'
         ? (face.querySelector<HTMLElement>('section') ?? face)
         : layer;
-    const motion = closeSection(target, kind, anchor);
+    const motion = opening
+      ? animateSection(scene, opening.box, false)
+      : origin?.source === path && window.innerWidth <= 1000
+        ? animateSection(target, resolveOrigin(scene, origin), true, progress)
+        : closeSection(target, kind, anchor);
 
+    if (opening) this.openingMotion = motion;
     const cleanup = () => {
+      if (this.release !== cleanup) return;
+      this.openingMotion = undefined;
       layer.remove();
+      if (opening) {
+        delete scene.dataset.sectionOpening;
+        layer.classList.remove('q-section-base');
+      }
       motion.cancel();
-      if (this.release === cleanup) this.release = undefined;
+      this.release = undefined;
     };
     this.release = cleanup;
     void motion.finished.then(cleanup, cleanup);
@@ -304,8 +408,14 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
   }
   render() {
     return (
-      <div ref={this.root} className="q-route-root">
-        {this.props.children}
+      <div
+        ref={this.root}
+        className="q-route-root"
+        onClickCapture={this.remember}
+      >
+        <SectionParent.Provider value={this.props.trail.at(-2)}>
+          {this.props.children}
+        </SectionParent.Provider>
       </div>
     );
   }

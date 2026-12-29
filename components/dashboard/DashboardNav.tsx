@@ -1,11 +1,12 @@
 'use client';
 
+import { useSectionParent } from '@/components/qard/RouteReturn';
 import { sectionParent } from '@/lib/qard/route-motion';
 import { useState } from 'react';
 import Link from 'next/link';
 import * as motion from 'motion/react-m';
 import { qardMotion } from '@/lib/qard/motion';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   BarChart3,
   Eye,
@@ -79,13 +80,11 @@ export function DashboardNav({
     '/dashboard/qr': 'Mon QR code',
     '/dashboard/analytics': 'Statistiques',
   };
-  const [hierarchy, setHierarchy] = useState({
-    path,
-    parent: sectionParent(null, path),
-  });
-  if (hierarchy.path !== path)
-    setHierarchy({ path, parent: sectionParent(hierarchy.path, path) });
-  const back = hierarchy.parent;
+  const period = useSearchParams().get('period');
+  const [lastPeriod, setLastPeriod] = useState<string | null>(null);
+  if (path === '/dashboard/analytics' && period !== lastPeriod)
+    setLastPeriod(period);
+  const back = useSectionParent() ?? sectionParent(null, path);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
 
@@ -120,9 +119,19 @@ export function DashboardNav({
             scroll={false}
             className="card-round"
             aria-label={
-              back === '/dashboard' ? 'Retour à ma carte' : 'Retour au compte'
+              back === '/dashboard'
+                ? 'Retour à ma carte'
+                : back === '/dashboard/menu'
+                  ? 'Retour au compte'
+                  : 'Retour à ' + (titles[back] ?? 'la section précédente')
             }
-            href={back}
+            href={
+              back === '/dashboard/analytics' &&
+              lastPeriod &&
+              ['7', '30', '90'].includes(lastPeriod)
+                ? back + '?period=' + lastPeriod
+                : back
+            }
           >
             <ArrowLeft size={20} />
           </Link>

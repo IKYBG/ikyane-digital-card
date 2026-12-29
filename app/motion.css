@@ -572,3 +572,15 @@ html:has(.dashboard-shell) {
     transition: background-color 240ms var(--q-ease);
   }
 }
+
+/* These two layers share the viewport. Only the live surface is interactive. */
+.q-return-layer.q-section-base {
+  z-index: 0;
+}
+.qard-scene[data-section-opening] {
+  position: relative;
+  z-index: 1;
+}
+.qard-scene[data-section-opening] [data-ambient-light] {
+  height: 100dvh;
+}

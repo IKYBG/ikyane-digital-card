@@ -118,11 +118,14 @@ export function WorkspaceStage({
       const changed =
         shownPath.current !== null &&
         shownPath.current !== requestedPath.current;
+      const returning =
+        node.closest?.('[data-section-return]') ||
+        returnMotion(previous, requestedPath.current);
       // Section changes start at the top. Next's default
       // scroll-to-first-page-node can move the persistent header under the notch.
       if (
         scrollRequested.current === requestedPath.current &&
-        !returnMotion(previous, requestedPath.current) &&
+        !returning &&
         typeof window !== 'undefined'
       )
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -190,7 +193,8 @@ export function WorkspaceStage({
         return;
       }
       // On back the old surface is already closing over this one.
-      if (!changed || returnMotion(previous, requestedPath.current)) return;
+      if (!changed || returning || node.closest?.('[data-section-opening]'))
+        return;
       if (typeof document !== 'undefined')
         document.documentElement.dataset.workspaceMoving = 'true';
       animations.current = [
@@ -220,6 +224,7 @@ export function WorkspaceStage({
         fallback.current = skeleton;
         if (
           skeleton &&
+          !skeleton.closest?.('[data-section-return]') &&
           scrollRequested.current === skeleton.dataset.loadingPath
         ) {
           window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -254,14 +259,18 @@ export function WorkspaceStage({
     let streamingReveal: Animation | undefined;
     const stage = content.current?.parentElement;
     if (streamed?.dataset.loadingPath === path && stage && !reduced) {
-      if (
-        shownPath.current &&
-        shownPath.current !== path &&
-        !returnMotion(shownPath.current, path)
-      )
-        streamingReveal = playAfterLayout(
-          revealWorkspace(stage, path, shownPath.current),
-        );
+      const from = shownPath.current;
+      const scheduled = revision.current;
+      queueMicrotask(() => {
+        if (
+          scheduled === revision.current &&
+          from &&
+          from !== path &&
+          !returnMotion(from, path) &&
+          !stage.closest?.('[data-section-opening],[data-section-return]')
+        )
+          streamingReveal = playAfterLayout(revealWorkspace(stage, path, from));
+      });
     }
     // A streamed swap precedes hydration by one or more paints. Observe just
     // this boundary until removal, never mutations inside the live screen.

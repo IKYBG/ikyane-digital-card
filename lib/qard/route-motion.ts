@@ -109,3 +109,16 @@ export function closeSection(
     { ...timing, duration: 220 },
   );
 }
+
+// A detail can open another detail (e.g. analytics → QR). Keep the
+// existing default for direct URLs and remove descendants on the way back.
+export function sectionTrail(previous: string[], to: string): string[] {
+  if (to === home) return [home];
+  if (to === account) return [home, account];
+  if (!to.startsWith(home + '/') && to !== '/pricing') return [];
+  const existing = previous.indexOf(to);
+  if (existing !== -1) return previous.slice(0, existing + 1);
+  if (previous.length) return [...previous, to];
+  if (to === '/pricing') return [];
+  return sectionParent(null, to) === account ? [home, account, to] : [home, to];
+}

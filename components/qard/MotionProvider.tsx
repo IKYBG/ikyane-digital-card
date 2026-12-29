@@ -18,6 +18,7 @@ import { qardMotion } from '@/lib/qard/motion';
 import { publicAuthArrival } from '@/lib/auth/motion';
 import { PullToRefresh } from './PullToRefresh';
 import { usePressFeedback } from './usePressFeedback';
+import { sectionTrail } from '@/lib/qard/route-motion';
 import { RouteReturn } from './RouteReturn';
 import { NativeViewport } from './NativeViewport';
 
@@ -51,8 +52,16 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   const [navigation, setNavigation] = useState<{
     from: string | null;
     to: string;
-  }>({ from: null, to: path });
-  if (navigation.to !== path) setNavigation({ from: navigation.to, to: path });
+    trail: string[];
+    returning?: boolean;
+  }>({ from: null, to: path, trail: sectionTrail([], path) });
+  if (navigation.to !== path)
+    setNavigation({
+      from: navigation.to,
+      to: path,
+      trail: sectionTrail(navigation.trail, path),
+      returning: navigation.trail.slice(0, -1).includes(path),
+    });
   const entrance = publicAuthArrival(navigation.from, path);
   const pendingArrival = useRef(false);
   const authArrival = useMemo(
@@ -143,10 +152,11 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             ref={progress}
             aria-hidden="true"
           />
-          <RouteReturn path={path} reduced={reduced}>
+          <RouteReturn path={path} reduced={reduced} trail={navigation.trail}>
             <div
               key={scene(path)}
               className="qard-scene"
+              data-section-return={navigation.returning || undefined}
               data-auth-arrival={entrance ?? undefined}
             >
               {children}
