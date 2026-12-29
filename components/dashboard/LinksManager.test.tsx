@@ -124,6 +124,29 @@ it('signals only a changed drop, once even while saving', async () => {
   expect(h.haptic).toHaveBeenCalledExactlyOnceWith('soft');
   expect(h.refresh).toHaveBeenCalledOnce();
 });
+it('keeps the latest distinct drop while an earlier save is in flight', async () => {
+  const initial = ['one', 'two', 'three', 'four'].map((id, position) => ({
+    ...originalLink,
+    id,
+    position,
+  }));
+  const drop = (active: string, over: string) =>
+    nodes(render(initial))
+      .find((n) => n.props.onDragEnd)!
+      .props.onDragEnd({ active: { id: active }, over: { id: over } });
+  const first = drop('one', 'two');
+  const second = drop('four', 'three');
+  expect(h.single).toHaveBeenCalledTimes(2);
+  await Promise.all([first, second]);
+  expect(h.haptic).toHaveBeenCalledTimes(2);
+  expect(h.single).toHaveBeenCalledTimes(4);
+  expect(h.refresh).toHaveBeenCalledOnce();
+  expect(
+    nodes(render())
+      .filter((n) => n.props.link)
+      .map((n) => n.props.link.id),
+  ).toEqual(['two', 'one', 'four', 'three']);
+});
 it('blocks an existing account while preserving input and permitting another account', async () => {
   choose('instagram');
   value('@camille');

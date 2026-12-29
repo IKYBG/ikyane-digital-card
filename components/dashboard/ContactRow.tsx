@@ -54,7 +54,7 @@ export function ContactRow({
     disabled: !organizing,
     transition: reduced
       ? null
-      : { duration: 230, easing: 'cubic-bezier(.22,.7,.25,1)' },
+      : { duration: 185, easing: 'cubic-bezier(.22,.7,.25,1)' },
   });
   const uid = useId();
   const options = useRef<HTMLButtonElement>(null);
@@ -81,7 +81,10 @@ export function ContactRow({
   return (
     <article
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition: transition ?? 'none',
+      }}
       className="sortable-link contact-line"
       data-dragging={isDragging || undefined}
       data-no-pull-refresh={organizing || undefined}
@@ -94,6 +97,7 @@ export function ContactRow({
           type="button"
           className="contact-line-identity"
           disabled={organizing}
+          style={organizing ? { opacity: 1 } : undefined}
           onClick={() => onEdit(link)}
           aria-label={`Modifier ${name} ${handle}`}
         >

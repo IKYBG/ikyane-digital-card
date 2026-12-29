@@ -36,19 +36,20 @@
   gap: 10px;
 }
 .links-workspace .contact-line-platform,
-.link-platform-tile > .link-platform-icon {
+.link-platform-tile > .link-platform-icon,
+.q-links-sheet .link-sheet-platform {
   display: grid;
   place-items: center;
   flex: none;
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  color: #fbfcfa;
-  background: var(--q-personal-card-ink, #303638);
-  border: 1px solid #ffffff24;
+  color: var(--q-personal-accent, #303638);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   box-shadow:
-    0 4px 8px -4px #18201c66,
-    inset 0 1px 0 #ffffff26;
+    0 2px 4px -3px #18201c36,
+    inset 0 1px 0 #ffffff80;
 }
 .link-platform-tile > .link-platform-icon {
   width: 31px;
@@ -70,9 +71,6 @@
   flex: none;
   background: #e8ece6;
   color: #303638;
-}
-.links-platform-toggle > .link-platform-icon {
-  color: #fbfcfa;
 }
 .links-platform-toggle > svg:last-child {
   flex: none;

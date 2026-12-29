@@ -30,6 +30,7 @@ import {
   closestCenter,
   PointerSensor,
   KeyboardSensor,
+  type Modifier,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import {
@@ -63,8 +64,24 @@ import { SocialIcon } from '@/components/qard/SocialIcon';
 import { socialLinkSchema } from '@/lib/qard/validation';
 import type { Appearance, Profile, SocialLink } from '@/types/database';
 
+const followList: Modifier = ({
+  transform,
+  draggingNodeRect: row,
+  containerNodeRect: list,
+}) => ({
+  ...transform,
+  x: 0,
+  y:
+    row && list
+      ? Math.max(
+          list.top - row.top,
+          Math.min(transform.y, list.bottom - row.bottom),
+        )
+      : transform.y,
+});
+const contactModifiers = [followList];
 const contactSensors = [
-  { sensor: PointerSensor, options: { activationConstraint: { distance: 6 } } },
+  { sensor: PointerSensor, options: { activationConstraint: { distance: 4 } } },
   {
     sensor: KeyboardSensor,
     options: { coordinateGetter: sortableKeyboardCoordinates },
@@ -104,7 +121,10 @@ export function LinksManager({
   );
   const saving = useRef(false);
   const dndId = useId();
-  const reordering = useRef(false);
+  const reordering = useRef<SocialLink[] | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const ledger = useRef<HTMLDivElement>(null);
+  const revealFrom = useRef(0);
   const pending = useRef(new Set<string>());
   const router = useRouter();
   const [legacyProfile, setLegacyProfile] = useState(profile);
@@ -127,6 +147,20 @@ export function LinksManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [toast, flash] = useFeedback();
+  useLayoutEffect(() => {
+    const node = ledger.current;
+    const height = revealFrom.current;
+    revealFrom.current = 0;
+    if (!node || !height || !organizing || reduced) return;
+    const animation = node.animate(
+      [
+        { height: height + 'px', overflow: 'clip' },
+        { height: node.offsetHeight + 'px', overflow: 'clip' },
+      ],
+      { duration: 280, easing: 'cubic-bezier(.22,.7,.25,1)' },
+    );
+    return () => animation.cancel();
+  }, [organizing, reduced]);
   useEffect(() => {
     // Merge a fresh server snapshot without clearing the current input draft.
     if (!reordering.current && !saving.current && !pending.current.size) {
@@ -136,6 +170,12 @@ export function LinksManager({
   }, [initialLinks, profile]);
   async function saveLink() {
     if (saving.current || busy || !value.trim()) return;
+    if (reordering.current) {
+      setEntryError(
+        'Enregistrement de l’ordre en cours. Réessayez dans un instant.',
+      );
+      return;
+    }
     setEntryError('');
     const inputError = contactInputError(platform, value);
     if (inputError) {
@@ -405,7 +445,6 @@ export function LinksManager({
   }
   async function dragEnd(event: DragEndEvent) {
     if (
-      reordering.current ||
       saving.current ||
       pending.current.size ||
       !event.over ||
@@ -415,65 +454,80 @@ export function LinksManager({
     const from = links.findIndex((item) => item.id === event.active.id);
     const to = links.findIndex((item) => item.id === event.over?.id);
     if (from < 0 || to < 0) return;
-    reordering.current = true;
     const reordered = arrayMove(links, from, to).map((item, position) => ({
       ...item,
       position,
     }));
+    const previous = reordering.current;
+    if (previous?.every((item, i) => item.id === reordered[i]?.id)) return;
+    reordering.current = reordered;
     setLinks(reordered);
     // Tactile feedback marks the drop. Only the server confirms the save.
     haptic('soft');
+    // Let the next gesture start immediately. Serialize writes and coalesce
+    // intermediate drops so a slower request can't restore an older order.
+    if (previous) return;
+    setSavingOrder(true);
+    flash('');
     const supabase = createClient();
+    const promoted = new Map<string, SocialLink>();
+    let confirmed = links;
     try {
-      const results = await Promise.all(
-        reordered.map((item) =>
-          isInherited(item)
-            ? supabase
-                .from('qard_social_links')
-                .insert({
-                  profile_id: profile.id,
-                  platform: item.platform,
-                  label: item.label,
-                  url: item.url,
-                  username: item.username,
-                  enabled: item.enabled,
-                  position: item.position,
-                })
-                .select()
-                .single()
-            : supabase
-                .from('qard_social_links')
-                .update({ position: item.position })
-                .eq('id', item.id)
-                .select('id')
-                .single(),
-        ),
-      );
-      if (results.some(({ error }) => error)) throw new Error('order');
-      setLinks((current) =>
-        current.map((item, index) =>
-          isInherited(item) && 'data' in results[index] && results[index].data
-            ? (results[index].data as SocialLink)
-            : item,
-        ),
-      );
+      while (reordering.current) {
+        const requested: SocialLink[] = reordering.current;
+        const order = requested.map((item) => ({
+          ...item,
+          id: promoted.get(item.id)?.id ?? item.id,
+        }));
+        const changes = order.filter(
+          (item, index) =>
+            isInherited(item) ||
+            confirmed[index]?.id !== item.id ||
+            confirmed[index].position !== index,
+        );
+        const results = await Promise.all(
+          changes.map((item) =>
+            isInherited(item)
+              ? supabase
+                  .from('qard_social_links')
+                  .insert({
+                    profile_id: profile.id,
+                    platform: item.platform,
+                    label: item.label,
+                    url: item.url,
+                    username: item.username,
+                    enabled: item.enabled,
+                    position: item.position,
+                  })
+                  .select()
+                  .single()
+              : supabase
+                  .from('qard_social_links')
+                  .update({ position: item.position })
+                  .eq('id', item.id)
+                  .select('id')
+                  .single(),
+          ),
+        );
+        results.forEach(({ data }, index) => {
+          if (isInherited(changes[index]) && data)
+            promoted.set(changes[index].id, data as SocialLink);
+        });
+        if (results.some(({ error }) => error)) throw new Error('order');
+        confirmed = order.map((item) => promoted.get(item.id) ?? item);
+        if (reordering.current === requested) break;
+      }
+      if (promoted.size) setLinks(confirmed);
       flash('Ordre enregistré');
       router.refresh();
     } catch {
-      flash('Ordre non confirmé. Réessayez.');
-      try {
-        const { data } = await supabase
-          .from('qard_social_links')
-          .select('*')
-          .eq('profile_id', profile.id)
-          .order('position');
-        if (data)
-          setLinks(managedContacts(legacyProfile, data as SocialLink[]));
-      } catch {
-        /* Keep the visible draft until the next successful refresh. */
-      }
+      flash('Ordre non confirmé. Vérifiez la connexion puis réessayez.');
+      setLinks(confirmed.map((item) => promoted.get(item.id) ?? item));
+      // Reconcile partial writes without blocking the next gesture on a read.
+      if (navigator.onLine) router.refresh();
     } finally {
-      reordering.current = false;
+      reordering.current = null;
+      setSavingOrder(false);
     }
   }
   const paperTail = useRef<HTMLDivElement>(null);
@@ -620,6 +674,9 @@ export function LinksManager({
               aria-pressed={organizing}
               disabled={links.length < 2}
               onClick={() => {
+                if (!organizing && !allLinks && links.length > 4)
+                  revealFrom.current = ledger.current?.offsetHeight ?? 0;
+                setHighlightedId(null);
                 setOrganizing((current) => !current);
                 setAllLinks(true);
                 setExpandedContactId(null);
@@ -631,8 +688,10 @@ export function LinksManager({
             </button>
           </header>
           <Collapse open={organizing}>
-            <p className="links-organize-help">
-              Glissez les poignées pour réordonner les liens.
+            <p className="links-organize-help" aria-live="polite">
+              {savingOrder
+                ? 'Enregistrement de l’ordre…'
+                : toast || 'Glissez une poignée pour déplacer un lien.'}
               <span className="links-keyboard-help">
                 {' '}
                 Au clavier, utilisez Espace puis les flèches. Validez avec
@@ -644,6 +703,7 @@ export function LinksManager({
             <DndContext
               id={dndId}
               sensors={contactSensors}
+              modifiers={contactModifiers}
               collisionDetection={closestCenter}
               accessibility={{
                 screenReaderInstructions: {
@@ -670,10 +730,21 @@ export function LinksManager({
                 items={links.map((item) => item.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="links-ledger">
-                  {displayed.slice(0, 4).map(renderContact)}
-                  {displayed.length > 4 && (
-                    <Collapse open={allLinks || organizing}>
+                <div
+                  className="links-ledger"
+                  ref={ledger}
+                  data-organizing={organizing || undefined}
+                  onContextMenu={
+                    organizing ? (event) => event.preventDefault() : undefined
+                  }
+                >
+                  {/* Keep every sortable under one parent during a drag so
+                      crossing row four preserves the node and its transform. */}
+                  {(organizing ? displayed : displayed.slice(0, 4)).map(
+                    renderContact,
+                  )}
+                  {!organizing && displayed.length > 4 && (
+                    <Collapse open={allLinks}>
                       <div className="links-more-rows">
                         {displayed.slice(4).map(renderContact)}
                       </div>
@@ -716,9 +787,9 @@ export function LinksManager({
               </button>
             </Collapse>
           )}
-          {toast && (
+          {!organizing && (savingOrder || toast) && (
             <output className="links-inline-feedback" aria-live="polite">
-              {toast}
+              {savingOrder ? 'Enregistrement de l’ordre…' : toast}
             </output>
           )}
         </section>

@@ -388,12 +388,6 @@
   flex-wrap: wrap;
 }
 
-/* Clipping is essential during the reveal, but a sortable row needs to
-   cross the boundary between the first four contacts and the rest. */
-.links-ledger:has([data-dragging]) > .q-collapse > div {
-  overflow: visible;
-}
-
 /* Keep both controls anchored when the first unsaved choice appears. */
 .dashboard-shell .qstyle-canvas-layout .qstyle-tabs.q-segmented-tabs {
   position: relative;
