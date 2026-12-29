@@ -4,6 +4,8 @@ import { publicContacts } from '@/lib/qard/contacts';
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
 import Image from 'next/image';
+import Link from 'next/link';
+import { Camera, Pencil } from 'lucide-react';
 import { bannerSizes, avatarSizes } from '@/lib/qard/preview-images';
 import {
   memo,
@@ -40,6 +42,7 @@ export type CardPreviewController = { showFront: () => Promise<void> };
 
 export const QardPreview = memo(function QardPreview({
   data,
+  editable = false,
   compact = false,
   analyticsAttributes = false,
   publicView = false,
@@ -51,6 +54,7 @@ export const QardPreview = memo(function QardPreview({
   onSideChange,
 }: {
   data: QardData;
+  editable?: boolean;
   compact?: boolean;
   analyticsAttributes?: boolean;
   publicView?: boolean;
@@ -325,6 +329,18 @@ export const QardPreview = memo(function QardPreview({
                   <div className={styles.bannerPlaceholder} />
                 )}
               </div>
+              {editable && (
+                <Link
+                  href="/dashboard/editor#banner"
+                  scroll={false}
+                  tabIndex={frontTabIndex}
+                  className="card-camera"
+                  data-card-control
+                  aria-label="Changer de bannière"
+                >
+                  <Camera size={17} />
+                </Link>
+              )}
               <div className={styles.frontPanel}>
                 <div className={styles.identity}>
                   <div className={styles.avatar}>
@@ -340,6 +356,18 @@ export const QardPreview = memo(function QardPreview({
                       <span>{fullName.slice(0, 1).toUpperCase()}</span>
                     )}
                   </div>
+                  {editable && (
+                    <Link
+                      href="/dashboard/editor"
+                      scroll={false}
+                      tabIndex={frontTabIndex}
+                      className="card-pencil"
+                      data-card-control
+                      aria-label="Modifier mon identité"
+                    >
+                      <Pencil size={16} />
+                    </Link>
+                  )}
                   <div className={styles.nameRow}>
                     <h1 title={fullName}>{fullName}</h1>
                     {profile.headline && <p>{profile.headline}</p>}
@@ -457,7 +485,7 @@ export const QardPreview = memo(function QardPreview({
           </pre>
         </details>
       )}
-      {profile.show_branding && !modalPreview && (
+      {profile.show_branding && !editable && !modalPreview && (
         <a className={styles.branding} href="/">
           Créé avec <b>Qard</b>
         </a>

@@ -108,14 +108,16 @@ it('announces a clipboard failure without claiming success', async () => {
   ).toBe('Copier le lien');
 });
 it('deduplicates logout and navigates only after a successful response', async () => {
+  action('account-logout').props.onClick();
+  expect(h.fetch).not.toHaveBeenCalled();
   let finish!: (value: unknown) => void;
   h.fetch.mockReturnValue(
     new Promise((resolve) => {
       finish = resolve;
     }),
   );
-  action('q-menu-signout').props.onClick();
-  action('q-menu-signout').props.onClick();
+  action('card-primary').props.onClick();
+  action('card-primary').props.onClick();
   expect(h.fetch).toHaveBeenCalledTimes(1);
   expect(h.fetch).toHaveBeenCalledWith('/auth/signout', { method: 'POST' });
   expect(h.replace).not.toHaveBeenCalled();
@@ -124,16 +126,24 @@ it('deduplicates logout and navigates only after a successful response', async (
   expect(h.replace).toHaveBeenCalledWith('/');
 });
 it('allows retry after a failed logout', async () => {
+  action('account-logout').props.onClick();
   h.fetch.mockResolvedValue({ ok: false });
-  action('q-menu-signout').props.onClick();
+  action('card-primary').props.onClick();
   await settle();
   expect(h.replace).not.toHaveBeenCalled();
-  expect(action('q-menu-signout').props.disabled).toBe(false);
+  expect(action('card-primary').props.disabled).toBe(false);
   expect(
     nodes(render()).find((n) => n.props.role === 'alert')!.props.children,
   ).toContain('Déconnexion impossible');
   h.fetch.mockResolvedValue({ ok: true });
-  action('q-menu-signout').props.onClick();
+  action('card-primary').props.onClick();
   await settle();
   expect(h.replace).toHaveBeenCalledWith('/');
+});
+
+it('cancels logout without leaving the account', () => {
+  action('account-logout').props.onClick();
+  action('card-cancel').props.onClick();
+  expect(h.fetch).not.toHaveBeenCalled();
+  expect(action('card-primary')).toBeUndefined();
 });

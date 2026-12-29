@@ -2,7 +2,7 @@ import { LivingWave } from '@/components/qard/LivingWave';
 import { DashboardHeader } from './DashboardHeader';
 import { WorkspacePaper } from './WorkspacePaper';
 import qr from './QRManager.module.css';
-import home from '@/app/dashboard/dashboard.module.css';
+
 import card from '@/components/qard/QardPreview.module.css';
 import slide from '@/components/qard/SlideCommit.module.css';
 import sk from './WorkspaceSkeleton.module.css';
@@ -26,66 +26,23 @@ export type SkeletonLayout = {
 function Text({ children }: { children: string }) {
   return <b className={sk.text}>{children}</b>;
 }
-function Overview({ displayName }: SkeletonLayout) {
+function Overview(_: SkeletonLayout) {
   return (
-    <div className={`${home.overview} q-home`}>
-      <header className={home.heading}>
-        <h1>
-          <Text>{`Bonjour, ${displayName?.split(' ')[0] ?? 'vous'}.`}</Text>
-        </h1>
-        <p className={home.status} style={{ minHeight: '1lh' }}>
-          <i />
-          <Bar />
-        </p>
+    <div className="card-home">
+      <header>
+        <span className={sk.fill} />
+        <Bar width={66} />
+        <span className={sk.fill} />
       </header>
-      <div className={home.grid}>
-        <div className={home.main}>
-          <article className={home.card}>
-            <div className={home.identity}>
-              <span className={`${home.avatarFallback} ${sk.fill}`} />
-              <div>
-                <h2>
-                  <Bar width={128} />
-                </h2>
-                <p>
-                  <Bar />
-                </p>
-              </div>
-              <span className={home.edit} />
-            </div>
-          </article>
-          <div className={home.ticket}>
-            <span className={`${home.qrTile} ${sk.fill}`} />
-            <span>
-              <strong>Mon QR code</strong>
-              <span className={home.ticketAction}>
-                <Text>Afficher</Text>
-              </span>
-            </span>
-          </div>
-          <div className={home.actions}>
-            <button type="button" disabled>
-              <span>
-                <Bar />
-              </span>
-            </button>
-            <button type="button" disabled>
-              <span>
-                <Bar />
-              </span>
-            </button>
-          </div>
-          <section className={home.share}>
-            <LivingWave className={home.shareWave} />
-            <div className={home.url}>
-              <Bar width={210} />
-            </div>
-            <div className={sk.pair}>
-              <span />
-              <span />
-            </div>
-          </section>
-        </div>
+      <p className="card-status">
+        <Bar width={120} />
+      </p>
+      <div className="card-home-frame">
+        <div className={sk.fill} />
+      </div>
+      <div className="card-home-actions">
+        <span className={sk.fill} />
+        <span className={sk.fill} />
       </div>
     </div>
   );
@@ -366,32 +323,26 @@ function Style({ displayName, headline, facts, dark }: SkeletonLayout) {
 }
 function Menu() {
   return (
-    <div className="q-menu-page">
-      <h1>Menu</h1>
-      <div className="q-menu-profile">
-        <span className={`q-menu-avatar-fallback ${sk.fill}`} />
+    <div className="account-page">
+      <div className="account-profile">
+        <i className={sk.fill} />
         <span>
-          <strong>
-            <Bar width={132} />
-          </strong>
-          <small style={{ minHeight: '1lh' }}>
-            <Bar />
+          <Bar width={140} />
+          <small>
+            <Bar width={96} />
           </small>
         </span>
       </div>
-      <div className="q-paper-tail q-menu-paper">
-        <LivingWave className="q-paper-wave" />
-        <div className="q-menu-actions">
-          {rows(7).map((i) => (
-            <button type="button" key={i} disabled>
-              <i className={sk.icon} />
-              <Bar width={130} />
-            </button>
-          ))}
-        </div>
-        <div className="q-menu-signout">
-          <Bar width={133} />
-        </div>
+      <div className="account-actions">
+        {rows(10).map((i) => (
+          <button type="button" key={i} disabled>
+            <i className={sk.icon} />
+            <Bar width={120} />
+          </button>
+        ))}
+      </div>
+      <div className="account-logout">
+        <Bar width={124} />
       </div>
     </div>
   );

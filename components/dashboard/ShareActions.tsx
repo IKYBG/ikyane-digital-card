@@ -48,8 +48,8 @@ export function ShareActions({
     return (
       <div className="share-disabled">
         <span>Votre Qard est masquée.</span>
-        <Link scroll={false} href="/dashboard/editor">
-          La publier
+        <Link scroll={false} href="/dashboard/editor#visibility">
+          Gérer sa visibilité
         </Link>
       </div>
     );
@@ -81,7 +81,7 @@ export function ShareActions({
         {feedback === 'Lien copié' ? 'Copié' : 'Copier'}
       </button>
       <button onClick={() => void share()}>
-        <Share2 size={16} /> Partager
+        <Share2 size={16} /> Partager le lien
       </button>
       {fallback && <ShareFallback url={url} />}
       <AnimatePresence>

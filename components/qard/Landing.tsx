@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { getImageProps } from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import { ArrowRight, QrCode, UserRound, Link2 } from 'lucide-react';
 import * as motion from 'motion/react-m';
 import { useReducedMotion } from 'motion/react';
@@ -28,6 +28,32 @@ export function Landing() {
   }).props;
   return (
     <main className="qard-landing">
+      <section className="welcome-card">
+        <QardLogo linked={false} />
+        <div className="ticket-stage">
+          <div className="welcome-ticket" aria-hidden="true">
+            <QardLogo linked={false} />
+            <div>
+              <Image
+                src="/qard-demo-avatar.jpg"
+                width={52}
+                height={52}
+                alt=""
+              />
+              <span>
+                Camille Morel<small>Designer produit</small>
+              </span>
+            </div>
+          </div>
+        </div>
+        <h1>
+          Une carte qui
+          <br />
+          vous ressemble.
+        </h1>
+        <Link href="/signup">Créer un compte</Link>
+        <Link href="/login">Me connecter</Link>
+      </section>
       <header>
         <nav aria-label="Navigation principale">
           <Link href="/u/ikyane">Exemple</Link>

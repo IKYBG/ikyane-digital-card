@@ -34,7 +34,7 @@ function travel(previous: string | null, path: string) {
   const from = routeIndex(previous ?? path);
   const to = routeIndex(path);
   const direction = from < 0 || to < 0 ? 0 : Math.sign(to - from);
-  // Only a detail screen travels a whole width. Keep the dock fixed.
+  // Only a detail screen travels a whole width. Keep the header fixed.
   const distance = to >= 5 && from < to ? 100 : from >= 5 && to === 4 ? 30 : 12;
   return { direction, distance };
 }
@@ -143,7 +143,7 @@ export function WorkspaceStage({
         shownPath.current,
         requestedPath.current,
       );
-      // The dock changes sections, not anchors within a section. Next's default
+      // Section changes start at the top. Next's default
       // scroll-to-first-page-node can move the persistent header under the notch.
       if (
         scrollRequested.current === requestedPath.current &&

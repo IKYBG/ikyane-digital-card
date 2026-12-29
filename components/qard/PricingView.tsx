@@ -6,9 +6,7 @@ import { AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
-  ChartNoAxesColumn,
   Check,
-  Layers2,
   Link2,
   Palette,
   QrCode,
@@ -26,14 +24,14 @@ import styles from './PricingView.module.css';
 
 const offers = {
   free: [
-    [Link2, 'Tous vos liens au même endroit'],
+    [Link2, 'Liens sur une carte signée Qard'],
     [Palette, 'Photo, bannière et motifs au choix'],
     [QrCode, 'Partage par lien ou QR code'],
   ],
   pro: [
-    [Layers2, 'Plus de thèmes et de motifs'],
-    [Signature, 'Retrait de la signature Qard'],
-    [ChartNoAxesColumn, 'Historique de visites étendu'],
+    [Palette, 'Photo, bannière et motifs au choix'],
+    [Signature, 'Signature Qard facultative'],
+    [QrCode, 'Partage par lien ou QR code'],
   ],
 } as const;
 
@@ -59,7 +57,7 @@ export function PricingView({
     name?.trim() || (signedIn ? 'Votre Qard' : 'Camille Morel');
   const portrait = signedIn ? avatar : '/qard-demo-avatar.jpg';
   return (
-    <main className={styles.page} data-pro={pro}>
+    <main className={styles.page} data-pro={pro} data-personal={!!banner}>
       {banner && <BannerPalette banner={banner} />}
       <LivingBackground />
       <header className={styles.navigation}>
@@ -71,7 +69,7 @@ export function PricingView({
       </header>
       <div className={styles.layout}>
         <section className={styles.stage} aria-label="Exemple de carte">
-          <h1>Une carte à votre image</h1>
+          <h1>Offres Qard</h1>
           <div className={styles.stack} aria-hidden="true">
             <div className={styles.card}>
               <div className={styles.cover}>
@@ -93,9 +91,7 @@ export function PricingView({
                   <strong>{displayName}</strong>
                   <span>
                     {headline ||
-                      (signedIn
-                        ? 'Ma carte de visite'
-                        : 'Designer indépendante')}
+                      (signedIn ? 'Ma carte de visite' : 'Designer produit')}
                   </span>
                 </div>
               </div>

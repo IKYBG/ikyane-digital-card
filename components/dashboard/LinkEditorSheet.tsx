@@ -8,10 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { usePathname } from 'next/navigation';
 import { SheetGrip } from '@/components/qard/SheetGrip';
 import { QardDialog } from '@/components/qard/QardDialog';
-import { MobileDashboardNav } from './MobileDashboardNav';
 export function LinkEditorSheet({
   children,
   onClose,
@@ -25,7 +23,6 @@ export function LinkEditorSheet({
   busy?: boolean;
   catalog?: boolean;
 }) {
-  const path = usePathname();
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   const [viewport, setViewport] = useState<{
     bottom: number;
@@ -107,15 +104,6 @@ export function LinkEditorSheet({
       sheetMotion
       dismissOnBackdrop
       style={style}
-      footer={
-        <div className="link-sheet-dock">
-          <MobileDashboardNav
-            path={path}
-            onNavigate={onClose}
-            disabled={busy}
-          />
-        </div>
-      }
     >
       <div ref={host} className="link-sheet-interior">
         <SheetGrip

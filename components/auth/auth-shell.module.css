@@ -265,7 +265,7 @@
     );
     --auth-inset: max(16px, env(safe-area-inset-bottom));
     --auth-form-height: calc(
-      100svh - var(--auth-photo-height) - var(--auth-inset)
+      100svh - var(--auth-photo-height) - var(--auth-inset) - 24px
     );
     display: block;
     padding: 0;
@@ -366,4 +366,56 @@
   align-items: center;
   min-height: 44px;
   margin-block: -10px;
+}
+@media (max-width: 1000px) {
+  .scene:global(.auth-scene) {
+    --auth-ink: #211b24;
+    --q-ink: #211b24;
+    --auth-photo-height: max(calc(78px + env(safe-area-inset-top)), 15svh);
+    background:
+      radial-gradient(ellipse at 73% 10%, #77396d, transparent 57%), #27142e;
+  }
+  .scene:global(.auth-scene)[data-scene='login'] {
+    --auth-photo-height: clamp(
+      calc(env(safe-area-inset-top) + 84px),
+      100svh - 505px,
+      42svh
+    );
+  }
+  .scene .photograph {
+    visibility: hidden;
+  }
+  .paper {
+    margin: 0;
+    background: #faf8fa;
+    box-shadow: 0 -16px 54px #12071826;
+  }
+  .scene:global(.auth-scene) :global(.auth-form .button[type='submit']) {
+    background: #48214b;
+    color: white;
+    border: 0;
+  }
+  .scene:global(.auth-scene) :global(.auth-form input:focus) {
+    border-color: #6e3775;
+    box-shadow: 0 0 0 3px #64246d14;
+  }
+  .scene[data-scene='login'] .paper:before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 5px;
+    border-radius: 6px;
+    background: #c2bdc5;
+  }
+  .scene[data-scene='login'] :global(.auth-heading) {
+    text-align: center;
+  }
+  .scene[data-scene='login'] :global(.auth-heading .auth-kicker) {
+    display: none;
+  }
+  .scene[data-scene='login'] :global(.auth-heading h1) {
+    font-size: 26px;
+  }
 }

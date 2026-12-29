@@ -167,7 +167,9 @@ it('blocks exporting a hidden card and provides a visibility route', () => {
   expect(button('Partager', hidden).props.disabled).toBe(true);
   expect(button('Télécharger', hidden).props.disabled).toBe(true);
   expect(
-    nodes(render(hidden)).some((n) => n.props.href === '/dashboard/editor'),
+    nodes(render(hidden)).some(
+      (n) => n.props.href === '/dashboard/editor#visibility',
+    ),
   ).toBe(true);
 });
 it('never allows exporting a QR for a previous address', () => {

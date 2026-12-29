@@ -326,3 +326,70 @@
   line-height: 1.6;
   margin-top: 10px;
 }
+.workspace .card {
+  background: white;
+  color: #211f24;
+  border: 0;
+}
+.workspace :is(.identity div > span, .instruction, .feedback) {
+  color: #5d5860;
+}
+.workspace .avatar {
+  background: #eee9ef;
+}
+.workspace .primary {
+  background: var(--q-personal-accent, #47254b);
+  color: white;
+}
+.workspace .secondary {
+  color: var(--q-personal-accent, #47254b);
+  border-color: #28132732;
+}
+.workspace .paper {
+  display: none;
+}
+.workspace .linkArea {
+  padding: 0;
+  margin: 20px auto 0;
+  color: #fff;
+  max-width: 520px;
+}
+.workspace .copyField {
+  background: white;
+}
+.workspace .linkSection p {
+  color: #ffffffce;
+}
+.workspace[data-compact] {
+  padding: 0;
+}
+.workspace[data-compact] .card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.workspace[data-compact] .instruction {
+  display: none;
+}
+.workspace[data-compact] .identity {
+  gap: 10px;
+}
+.workspace[data-compact] .avatar {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+}
+.workspace[data-compact] .identity strong {
+  font-size: 16px;
+}
+.workspace[data-compact] .identity span {
+  margin: 0;
+}
+.workspace[data-compact] .code {
+  width: min(230px, 35svh);
+  min-height: 0;
+  margin: 14px auto;
+}
+.workspace[data-compact] .placeholder {
+  min-height: calc(min(230px, 35svh) + 26px);
+}

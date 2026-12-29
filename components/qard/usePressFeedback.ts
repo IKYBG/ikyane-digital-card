@@ -65,12 +65,12 @@ export function usePressFeedback(reduced: boolean | null) {
       finish(true);
       const node = control.querySelector('.mobile-nav-icon') ?? control;
       const row = control.matches(
-        '.q-menu-actions > *, .contact-line-identity, .contact-line-options > button, .q-disclosure-trigger, summary',
+        '.account-actions > *, .card-menu-list > a, .contact-line-identity, .contact-line-options > button, .q-disclosure-trigger, summary',
       );
       const compact =
         node !== control ||
         control.matches(
-          '[role="tab"], .contact-line-tool, .qstyle-choice, .link-platform-tile, button[aria-label]:not(.button)',
+          '.card-round, .card-camera, .card-pencil, [role="tab"], .contact-line-tool, .qstyle-choice, .link-platform-tile, button[aria-label]:not(.button)',
         );
       const scale = row ? 1 : compact ? 0.925 : 0.972;
       const opacity = row ? 0.79 : compact ? 0.76 : 0.87;

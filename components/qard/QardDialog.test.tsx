@@ -2,6 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 
 type DialogView = {
+  onCancel: (event: {
+    preventDefault: () => void;
+    stopPropagation: () => void;
+  }) => void;
+  onClick: (event: {
+    target: unknown;
+    currentTarget: { contains: (element: unknown) => boolean };
+  }) => void;
   animate: unknown;
   transition: { duration: number };
   'data-transitioning'?: boolean;
@@ -77,10 +85,12 @@ function setup({
   hooks.setters = [setShown, setSettled];
   hooks.reduced = reduced;
   hooks.present = present;
+  const onClose = vi.fn();
   const result = QardDialog({
     children: null,
     label: 'Preview',
-    onClose: vi.fn(),
+    onClose,
+    dismissOnBackdrop: true,
     surfaceMotion: surface,
     surfaceReady,
     prepareBeforeReveal,
@@ -110,6 +120,7 @@ function setup({
     frames,
     props: surfaceElement.props,
     host: host.props,
+    onClose,
     paint: () => {
       const batch = [...frames.values()];
       frames.clear();
@@ -334,4 +345,17 @@ it('starts the editor after the native dialog is open and resets it on cleanup',
   expect(s.dialog.dataset.entered).toBe('true');
   s.cleanup();
   expect(s.dialog.dataset.entered).toBeUndefined();
+});
+
+it('keeps the parent sheet open when the nested preview is dismissed', () => {
+  const { host, onClose, cleanup } = setup({ surface: false, sheet: 'full' });
+  const target = { hasAttribute: () => true };
+  host.onClick({ currentTarget: { contains: () => false }, target });
+  expect(onClose).not.toHaveBeenCalled();
+  const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+  host.onCancel(event);
+  expect(event.stopPropagation).toHaveBeenCalledOnce();
+  expect(event.preventDefault).toHaveBeenCalledOnce();
+  expect(onClose).toHaveBeenCalledOnce();
+  cleanup();
 });

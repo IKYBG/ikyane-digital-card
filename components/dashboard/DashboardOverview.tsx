@@ -1,12 +1,29 @@
-import { SurfaceLight } from '@/components/qard/SurfaceLight';
-import { LivingWave } from '@/components/qard/LivingWave';
+'use client';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Pencil, Link2, QrCode } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import {
+  BarChart3,
+  Pencil,
+  Share,
+  UserRound,
+  Link2,
+  Palette,
+  ImageIcon,
+  Eye,
+  ChevronRight,
+  ArrowUpRight,
+} from 'lucide-react';
+import { QardLogo } from '@/components/qard/QardLogo';
+import { QardPreview } from '@/components/qard/QardPreview';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
-import { ShareActions } from '@/components/dashboard/ShareActions';
-import styles from '@/app/dashboard/dashboard.module.css';
+import { haptic } from '@/lib/qard/haptics';
+import { publicContacts } from '@/lib/qard/contacts';
 import type { QardData } from '@/types/database';
+import { QRManager } from './QRManager';
+import { ActionSheet } from './ActionSheet';
+import { ShareActions } from './ShareActions';
 
 export function DashboardOverview({
   data,
@@ -16,91 +33,149 @@ export function DashboardOverview({
   url: string;
 }) {
   const { profile } = data;
-
+  const [sheet, setSheet] = useState<'edit' | 'share' | null>(null);
+  const count = publicContacts(profile, data.links).length;
+  const status = profile.published ? 'En ligne' : 'Masquée';
+  function open(next: 'edit' | 'share') {
+    haptic('soft');
+    setSheet(next);
+  }
+  const entries = [
+    {
+      icon: UserRound,
+      href: '/dashboard/editor',
+      title: 'Identité',
+      detail: [profile.display_name, profile.location]
+        .filter(Boolean)
+        .join(' · '),
+    },
+    {
+      icon: Link2,
+      href: '/dashboard/links',
+      title: 'Mes liens',
+      detail:
+        count === 1 ? '1 lien sur la carte' : count + ' liens sur la carte',
+    },
+    {
+      icon: Palette,
+      href: '/dashboard/appearance',
+      title: 'Style',
+      detail: 'Motif et thème',
+    },
+    {
+      icon: ImageIcon,
+      href: '/dashboard/editor#banner',
+      title: 'Changer de bannière',
+    },
+    {
+      icon: Eye,
+      href: '/dashboard/editor#visibility',
+      title: 'Visibilité',
+      detail: status,
+    },
+  ];
   return (
-    <div className={`${styles.overview} q-home`}>
-      <header className={styles.heading} data-workspace-arrival>
-        <h1>Bonjour, {profile.display_name.split(' ')[0]}.</h1>
-        <p className={styles.status} data-published={profile.published}>
-          <i />
-          {profile.published ? 'Qard en ligne' : 'Qard masquée'}
-        </p>
+    <div className="card-home">
+      <header data-workspace-arrival>
+        <Link
+          className="card-round"
+          href="/dashboard/menu"
+          scroll={false}
+          aria-label="Mon compte"
+        >
+          {profile.avatar_url ? (
+            <Image
+              src={profile.avatar_url}
+              alt=""
+              width={44}
+              height={44}
+              loading="eager"
+            />
+          ) : (
+            profile.display_name.charAt(0).toUpperCase()
+          )}
+        </Link>
+        <QardLogo linked={false} />
+        <Link
+          className="card-round"
+          href="/dashboard/analytics"
+          scroll={false}
+          aria-label="Statistiques"
+        >
+          <BarChart3 size={21} />
+        </Link>
       </header>
-      <div className={styles.grid}>
-        <div className={styles.main}>
-          <Link
-            scroll={false}
-            className={styles.card}
-            data-workspace-arrival
-            href="/dashboard/editor"
-            aria-label="Modifier mon identité"
-          >
-            <SurfaceLight />
-            <div className={styles.identity}>
-              {profile.avatar_url ? (
-                <Image
-                  className={styles.avatar}
-                  src={profile.avatar_url}
-                  alt=""
-                  loading="eager"
-                  width={120}
-                  height={120}
-                  sizes="(max-width: 700px) 28vw, 120px"
-                />
-              ) : (
-                <span className={styles.avatarFallback}>
-                  {profile.display_name.charAt(0).toUpperCase()}
-                </span>
-              )}
-              <div>
-                <h2>{profile.display_name}</h2>
-                <p>{profile.headline}</p>
-              </div>
-              <span className={styles.edit} aria-hidden="true">
-                <Pencil size={22} />
-              </span>
-            </div>
-          </Link>
-          <Link
-            scroll={false}
-            className={styles.ticket}
-            data-workspace-arrival
-            href="/dashboard/qr"
-          >
-            <span className={styles.qrTile}>
-              <QrCode size={48} strokeWidth={2.2} />
-            </span>
-            <span>
-              <strong>Mon QR code</strong>
-              <span className={styles.ticketAction}>
-                Afficher <ArrowUpRight size={20} />
-              </span>
-            </span>
-          </Link>
-          <div className={styles.actions} data-workspace-arrival>
-            <Link scroll={false} href="/dashboard/editor">
-              <Pencil size={20} /> Modifier
-            </Link>
-            <QardPreviewDialog data={data} />
-          </div>
-          <section className={styles.share} data-workspace-arrival>
-            <LivingWave className={styles.shareWave} />
-            <p className={styles.shareLabel}>Votre lien personnel</p>
-            <a
-              className={styles.url}
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Ouvrir ma Qard publique"
-            >
-              <Link2 size={24} />
-              <span>{url.replace(/^https?:\/\//, '')}</span>
-              <ArrowUpRight size={18} />
-            </a>
-            <ShareActions url={url} published={profile.published} />
-          </section>
-        </div>
+      <p data-workspace-arrival className="card-status">
+        <i data-online={profile.published} />
+        {status} · @{profile.slug}
+      </p>
+      <div className="card-home-frame" data-workspace-arrival>
+        <QardPreview data={data} publicView previewOnly editable />
       </div>
+      <div className="card-home-actions" data-workspace-arrival>
+        <button aria-haspopup="dialog" onClick={() => open('edit')}>
+          <Pencil size={17} />
+          Modifier
+        </button>
+        <button aria-haspopup="dialog" onClick={() => open('share')}>
+          <Share size={19} />
+          Partager
+        </button>
+      </div>
+      <AnimatePresence>
+        {sheet === 'edit' && (
+          <ActionSheet
+            key="edit"
+            title="Modifier ma carte"
+            onClose={() => setSheet(null)}
+          >
+            <nav className="card-menu-list">
+              {entries.map(({ icon: Icon, href, title, detail }) => (
+                <Link key={href} href={href} scroll={false}>
+                  <Icon size={20} />
+                  <span>
+                    {title}
+                    {detail && <small>{detail}</small>}
+                  </span>
+                  <ChevronRight size={16} />
+                </Link>
+              ))}
+            </nav>
+            <QardPreviewDialog
+              data={data}
+              label="Voir le résultat"
+              triggerClassName="card-primary"
+            >
+              <Eye size={18} />
+              Voir le résultat
+            </QardPreviewDialog>
+          </ActionSheet>
+        )}
+        {sheet === 'share' && (
+          <ActionSheet
+            key="share"
+            title="Partager ma carte"
+            onClose={() => setSheet(null)}
+          >
+            {profile.published && (
+              <QRManager profile={profile} url={url} compact />
+            )}
+            <ShareActions url={url} published={profile.published} />
+            {profile.published && (
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="card-public-link"
+                aria-label="Ouvrir ma Qard publique"
+              >
+                <span>{url.replace(/^https?:\/\//, '')}</span>
+                <ArrowUpRight size={17} />
+              </a>
+            )}
+          </ActionSheet>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -198,6 +198,7 @@ export function QardDialog({
         onClick={(event) => {
           if (
             dismissOnBackdrop &&
+            event.currentTarget.contains(event.target as Node) &&
             (event.target === event.currentTarget ||
               (event.target as HTMLElement).hasAttribute('data-dialog-veil'))
           )
@@ -207,6 +208,8 @@ export function QardDialog({
         tabIndex={-1}
         inert={!present}
         onCancel={(event) => {
+          // React propagates cancellation through portals, including nested previews.
+          event.stopPropagation();
           event.preventDefault();
           onClose();
         }}

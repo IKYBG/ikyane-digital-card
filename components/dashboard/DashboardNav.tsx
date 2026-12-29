@@ -18,19 +18,19 @@ import {
 } from 'lucide-react';
 import type { QardData } from '@/types/database';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
-import { MobileDashboardNav, ViewportDock } from './MobileDashboardNav';
+import { ArrowLeft } from 'lucide-react';
 import { QardLogo } from '@/components/qard/QardLogo';
 
 const items = [
   {
     href: '/dashboard',
-    label: 'Vue d’ensemble',
+    label: 'Ma carte',
     shortLabel: 'Accueil',
     icon: Home,
   },
   {
     href: '/dashboard/editor',
-    label: 'Ma Qard',
+    label: 'Mon identité',
     shortLabel: 'Qard',
     icon: UserRound,
   },
@@ -70,6 +70,18 @@ export function DashboardNav({
 }) {
   const pathname = usePathname();
   const path = currentPath ?? pathname;
+  const titles: Record<string, string> = {
+    '/dashboard/editor': 'Mon identité',
+    '/dashboard/links': 'Mes liens',
+    '/dashboard/appearance': 'Style',
+    '/dashboard/settings': 'Paramètres',
+    '/dashboard/qr': 'Mon QR code',
+    '/dashboard/analytics': 'Statistiques',
+  };
+  const back =
+    path === '/dashboard/settings' || path === '/dashboard/qr'
+      ? '/dashboard/menu'
+      : '/dashboard';
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
 
@@ -97,14 +109,35 @@ export function DashboardNav({
           {signOutError}
         </p>
       )}
-      <div className="dashboard-mobile-topbar">
-        <QardLogo href="/dashboard" />
-        <QardPreviewDialog
-          data={data}
-          label="Aperçu"
-          triggerClassName="dashboard-preview-button"
-        />
-      </div>
+      {path !== '/dashboard' && (
+        <div className="card-topbar">
+          <Link
+            scroll={false}
+            className="card-round"
+            aria-label={
+              back === '/dashboard' ? 'Retour à ma carte' : 'Retour au compte'
+            }
+            href={back}
+          >
+            <ArrowLeft size={20} />
+          </Link>
+          <h1>{titles[path] ?? 'Mon compte'}</h1>
+          {path === '/dashboard/menu' ? (
+            <Link className="account-plan" href="/pricing">
+              {plan === 'pro' ? 'Qard Pro' : 'Offres'}
+            </Link>
+          ) : (
+            <QardPreviewDialog
+              data={data}
+              label="Aperçu"
+              triggerClassName="card-round"
+            >
+              <Eye size={19} />
+              <span className="sr-only">Aperçu</span>
+            </QardPreviewDialog>
+          )}
+        </div>
+      )}
       <aside className="dashboard-sidebar">
         <div className="sidebar-brand">
           <QardLogo href="/dashboard" />
@@ -168,9 +201,6 @@ export function DashboardNav({
           </button>
         </div>
       </aside>
-      <ViewportDock>
-        <MobileDashboardNav path={path} />
-      </ViewportDock>
     </>
   );
 }

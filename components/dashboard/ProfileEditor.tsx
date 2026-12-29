@@ -59,6 +59,31 @@ function getMobileViewport() {
 
 export function ProfileEditor({ data }: { data: QardData }) {
   const [avatar, setAvatar] = useState(data.profile.avatar_url);
+  useEffect(() => {
+    const reveal = () => {
+      if (location.hash === '#visibility') {
+        const section =
+          document.querySelector<HTMLDetailsElement>('#visibility');
+        if (section) {
+          section.open = true;
+          section.scrollIntoView({ block: 'center' });
+          section.querySelector('summary')?.focus({ preventScroll: true });
+        }
+      } else if (location.hash === '#banner') {
+        document
+          .querySelector<HTMLButtonElement>(
+            '#banner .media-banners .media-image-action',
+          )
+          ?.focus({ preventScroll: true });
+      }
+    };
+    const frame = requestAnimationFrame(reveal);
+    window.addEventListener('hashchange', reveal);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', reveal);
+    };
+  }, []);
   const [banner, setBanner] = useState(data.profile.banner_url);
   const [showBanner, setShowBanner] = useState(data.appearance.show_banner);
   const router = useRouter();
@@ -343,7 +368,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
             className="profile-form-section q-identity-section"
             data-workspace-arrival
           >
-            <div className="q-edit-card">
+            <div className="q-edit-card" id="banner">
               <QardPreviewDialog
                 data={preview}
                 label="Aperçu"
@@ -543,7 +568,10 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 </label>
               </>
             </ProfileChapters>
-            <details className="editor-section profile-form-section publication-section">
+            <details
+              id="visibility"
+              className="editor-section profile-form-section publication-section"
+            >
               <summary>
                 <span className="section-icon">
                   <Globe2 size={17} />
@@ -557,7 +585,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <label className="toggle-row">
                   <span>
                     <b>Qard publiée</b>
-                    <small>Votre profil est visible depuis son URL.</small>
+                    <small>
+                      {values.published
+                        ? 'Accessible avec votre lien et votre QR code.'
+                        : 'Votre lien et votre QR code sont inactifs.'}
+                    </small>
                   </span>
                   <input
                     aria-label="Publier la Qard"
@@ -567,11 +599,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 </label>
                 <label className="toggle-row">
                   <span>
-                    <b>Branding Qard</b>
-                    <small>Inclus avec le plan Gratuit.</small>
+                    <b>Signature Qard</b>
+                    <small>
+                      {data.profile.plan === 'free'
+                        ? 'Obligatoire avec l’offre gratuite.'
+                        : 'Afficher « Créé avec Qard » sous votre carte.'}
+                    </small>
                   </span>
                   <input
-                    aria-label="Afficher le branding Qard"
+                    aria-label="Afficher la signature Qard"
                     type="checkbox"
                     checked={values.show_branding}
                     onChange={(e) =>

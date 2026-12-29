@@ -350,3 +350,30 @@
     transition: none;
   }
 }
+.sheet > :global(.q-dialog-content) {
+  background: #faf8fa;
+  color: #241e27;
+  border: 0;
+}
+.sheet header {
+  background: #faf8fa;
+}
+.sheet .handle {
+  background: #c1bbc4;
+}
+.sheet .shortcut {
+  background: #efecf0;
+  border: none;
+  color: #29232b;
+  border-radius: 16px;
+}
+.sheet .direct a {
+  background: var(--preview-surface);
+  color: var(--preview-text);
+  box-shadow: 0 2px 8px #28182e18;
+}
+.sheet :global(.q-sheet-veil) {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  background: #10091665;
+}

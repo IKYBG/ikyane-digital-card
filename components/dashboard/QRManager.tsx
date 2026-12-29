@@ -22,7 +22,15 @@ import type { Profile } from '@/types/database';
 import styles from './QRManager.module.css';
 
 type QRAsset = { url: string; image: string; file: File };
-export function QRManager({ profile, url }: { profile: Profile; url: string }) {
+export function QRManager({
+  profile,
+  url,
+  compact = false,
+}: {
+  profile: Profile;
+  url: string;
+  compact?: boolean;
+}) {
   const [asset, setAsset] = useState<QRAsset | null>(null);
   const [failedUrl, setFailedUrl] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -90,7 +98,9 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
           !navigator.canShare?.({ files: [asset.file] })
         ) {
           announce(
-            'Le partage de fichier n’est pas disponible ici. Utilisez Télécharger.',
+            compact
+              ? 'Partage du QR indisponible. Touchez « Enregistrer » ou partagez le lien.'
+              : 'Le partage de fichier n’est pas disponible ici. Utilisez Télécharger.',
           );
           return;
         }
@@ -144,7 +154,7 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
     />
   ) : null;
   return (
-    <div className={styles.workspace}>
+    <div className={styles.workspace} data-compact={compact || undefined}>
       <section
         className={styles.card}
         aria-label="Partager ma Qard"
@@ -215,7 +225,7 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
           <Link
             scroll={false}
             className={styles.primary}
-            href="/dashboard/editor"
+            href="/dashboard/editor#visibility"
           >
             Gérer la visibilité de ma Qard <ArrowUpRight size={18} />
           </Link>
@@ -228,7 +238,11 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
             onClick={() => void exportQR('share')}
           >
             <Share2 size={18} />
-            {busy === 'share' ? 'Ouverture…' : 'Partager'}
+            {busy === 'share'
+              ? 'Ouverture…'
+              : compact
+                ? 'Partager le QR'
+                : 'Partager'}
           </button>
           <button
             type="button"
@@ -237,52 +251,61 @@ export function QRManager({ profile, url }: { profile: Profile; url: string }) {
             onClick={() => void exportQR('download')}
           >
             <Download size={18} />
-            {busy === 'download' ? 'Préparation…' : 'Télécharger'}
+            {busy === 'download'
+              ? 'Préparation…'
+              : compact
+                ? 'Enregistrer'
+                : 'Télécharger'}
           </button>
         </div>
         <output className={styles.feedback} aria-live="polite">
           {message === 'Lien copié' ? '' : message}
         </output>
       </section>
-      <div className={styles.linkArea}>
-        <div className={styles.paper} aria-hidden="true">
-          <LivingWave className={styles.wave} />
-        </div>
-        <section className={styles.linkSection} aria-label="Partager par lien">
-          <h2>Ou envoyez votre lien</h2>
-          <div className={styles.copyField}>
-            <input
-              ref={linkField}
-              aria-label="Votre lien Qard"
-              value={url}
-              readOnly
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <button
-              type="button"
-              aria-label="Copier mon lien"
-              onClick={() => void copy()}
-            >
-              {message === 'Lien copié' ? (
-                <Check size={19} />
-              ) : (
-                <Copy size={19} />
-              )}
-            </button>
+      {!compact && (
+        <div className={styles.linkArea}>
+          <div className={styles.paper} aria-hidden="true">
+            <LivingWave className={styles.wave} />
           </div>
-          {copyFailed && (
-            <output>
-              Copie automatique indisponible. Maintenez le lien sélectionné pour
-              le copier.
-            </output>
-          )}
-          <p aria-live="polite">
-            {message === 'Lien copié'
-              ? 'Lien copié. Prêt à envoyer.'
-              : 'Votre QR reste utilisable quand vous modifiez vos informations.'}
-          </p>
-        </section>
-      </div>
+          <section
+            className={styles.linkSection}
+            aria-label="Partager par lien"
+          >
+            <h2>Ou envoyez votre lien</h2>
+            <div className={styles.copyField}>
+              <input
+                ref={linkField}
+                aria-label="Votre lien Qard"
+                value={url}
+                readOnly
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <button
+                type="button"
+                aria-label="Copier mon lien"
+                onClick={() => void copy()}
+              >
+                {message === 'Lien copié' ? (
+                  <Check size={19} />
+                ) : (
+                  <Copy size={19} />
+                )}
+              </button>
+            </div>
+            {copyFailed && (
+              <output>
+                Copie automatique indisponible. Maintenez le lien sélectionné
+                pour le copier.
+              </output>
+            )}
+            <p aria-live="polite">
+              {message === 'Lien copié'
+                ? 'Lien copié. Prêt à envoyer.'
+                : 'Votre QR reste utilisable quand vous modifiez vos informations.'}
+            </p>
+          </section>
+        </div>
+      )}
       <AnimatePresence>
         {expanded && (
           <QardDialog

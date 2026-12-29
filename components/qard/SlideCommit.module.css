@@ -117,3 +117,20 @@
     inset: -11px -15px -15px;
   }
 }
+/* A light pill keeps the contact action identifiable on both materials. */
+.track {
+  background: var(--preview-accent);
+  color: var(--preview-on-accent);
+}
+.track .thumb {
+  background: color-mix(
+    in srgb,
+    var(--preview-on-accent) 9%,
+    var(--preview-accent)
+  );
+  color: inherit;
+  box-shadow: none;
+}
+.track .fill {
+  background: color-mix(in srgb, var(--preview-on-accent) 12%, transparent);
+}

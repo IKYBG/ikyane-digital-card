@@ -190,8 +190,8 @@
   --ornament-2: var(--q-personal-ornament-shade, #57616b);
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transform: scale(0.97);
+  opacity: 1;
+  transform: none;
   transition:
     opacity 0.28s,
     transform 0.38s cubic-bezier(0.25, 0.72, 0.28, 1);
@@ -199,10 +199,7 @@
 .page[data-pro='true'] .card small {
   opacity: 0;
 }
-.page[data-pro='true'] .ornament {
-  opacity: 1;
-  transform: none;
-}
+
 .paper {
   color: var(--ink);
   position: relative;
@@ -542,5 +539,68 @@
   .stack::before,
   .stack::after {
     transition: none !important;
+  }
+}
+.page[data-personal='false'] {
+  --accent: #48214b;
+  --ink: #28152e;
+}
+.page[data-personal='false'] .cover {
+  background: linear-gradient(118deg, #ffd4f4, #d267e0, #681981, #dc90ec);
+}
+.page[data-personal='false'] .cover img {
+  display: none;
+}
+@media (max-width: 849px) {
+  .page {
+    --paper: #faf8fa;
+    background: #faf8fa;
+    color: #211d24;
+  }
+  .page .navigation {
+    background: var(--ink);
+    color: white;
+    padding-bottom: 10px;
+  }
+  .page .stage {
+    padding: 14px 0;
+    gap: 18px;
+    position: relative;
+    background: var(--paper);
+  }
+  .page .stage h1 {
+    font-size: 21px;
+  }
+  .page .stack {
+    width: min(84vw, 36svh, 360px);
+  }
+  .page .stack:after,
+  .page .stack:before,
+  .page .wave {
+    display: none;
+  }
+  .page .paper {
+    background: var(--paper);
+    padding-top: 0;
+  }
+  .page .panel {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-block: 6px;
+  }
+  .page .details ul {
+    background: white;
+    padding: 6px 16px;
+    border-radius: 22px;
+  }
+  .page .plans button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: white;
+    box-shadow: 0 3px 14px #2b122e13;
+  }
+  .page .panel .primary {
+    background: var(--accent);
+    color: white;
   }
 }
