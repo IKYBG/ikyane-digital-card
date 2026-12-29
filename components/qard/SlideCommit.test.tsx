@@ -136,3 +136,30 @@ it('ignores a second pointer and preserves the native button and keyboard altern
   await Promise.resolve();
   expect(s.view.props.children[0].type).toBe('button');
 });
+it('accepts a deliberate shorter slide but respects a last-moment reversal', () => {
+  const steady = setup();
+  steady.control.onPointerDown(steady.event());
+  steady.control.onPointerUp(steady.event(202, 25));
+  expect(steady.confirm).toHaveBeenCalledExactlyOnceWith('slider');
+  const swift = setup();
+  swift.control.onPointerDown({ ...swift.event(), timeStamp: 20 });
+  swift.control.onPointerUp({ ...swift.event(129, 22), timeStamp: 210 });
+  expect(swift.confirm).toHaveBeenCalledExactlyOnceWith('slider');
+  const reversed = setup();
+  reversed.control.onPointerDown({ ...reversed.event(), timeStamp: 20 });
+  reversed.control.onPointerMove(reversed.event(272));
+  reversed.control.onPointerUp({ ...reversed.event(203), timeStamp: 240 });
+  expect(reversed.confirm).not.toHaveBeenCalled();
+});
+it('does not turn a cancelled drag over the label into a native click', () => {
+  const s = setup();
+  const label = s.view.props.children[0].props as Thumb & {
+    onClick: (event: { detail: number }) => void;
+  };
+  label.onPointerDown(s.event());
+  label.onPointerUp(s.event(44));
+  label.onClick({ detail: 1 });
+  expect(s.confirm).not.toHaveBeenCalled();
+  label.onClick({ detail: 0 });
+  expect(s.confirm).toHaveBeenCalledExactlyOnceWith('button');
+});

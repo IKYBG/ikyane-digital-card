@@ -389,6 +389,7 @@ export function LinksManager({
             .select('id')
             .single();
       if (error) throw error;
+      setExpandedContactId((current) => (current === id ? null : current));
       setLinks((current) => current.filter((item) => item.id !== id));
       requestAnimationFrame(() =>
         document
@@ -604,9 +605,9 @@ export function LinksManager({
       sortable={links.length > 1}
       expanded={expandedContactId === link.id}
       isNew={highlightedId === link.id}
-      onExpand={() => {
+      onExpand={(open) => {
         setExpandedContactId((current) =>
-          current === link.id ? null : link.id,
+          open ? link.id : current === link.id ? null : current,
         );
         setPendingDeleteId(null);
       }}
@@ -748,6 +749,8 @@ export function LinksManager({
                 },
               }}
               onDragStart={() => {
+                setExpandedContactId(null);
+                setPendingDeleteId(null);
                 if (links.length > 4) showList(true);
                 haptic('soft');
               }}

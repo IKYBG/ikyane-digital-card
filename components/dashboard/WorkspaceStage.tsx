@@ -187,9 +187,11 @@ export function WorkspaceStage({
               { opacity: 1, transform: 'translate3d(0, 0, 0)' },
             ],
             {
-              duration: welcome ? 420 : 280,
-              delay: index * (welcome ? 48 : 30),
-              easing: 'cubic-bezier(.22, .65, .25, 1)',
+              duration: welcome ? 630 : 280,
+              delay: index * (welcome ? 76 : 30),
+              easing: welcome
+                ? 'cubic-bezier(.25,.48,.24,1)'
+                : 'cubic-bezier(.22, .65, .25, 1)',
               fill: 'backwards',
             },
           );

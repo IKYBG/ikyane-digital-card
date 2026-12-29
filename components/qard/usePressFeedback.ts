@@ -28,7 +28,7 @@ export function usePressFeedback(reduced: boolean | null) {
       if (
         !control ||
         control.closest(
-          ':disabled, [inert], [aria-disabled="true"], [draggable="true"], [role="slider"], .drag-handle',
+          ':disabled, [inert], [aria-disabled="true"], [draggable="true"], [role="slider"], .drag-handle, .contact-line-identity, [data-card-control="slide"]',
         )
       )
         return;

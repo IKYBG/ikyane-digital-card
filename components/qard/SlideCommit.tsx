@@ -39,7 +39,12 @@ export function SlideCommit({
     y: number;
     travel: number;
     ratio: number;
+    reach: number;
+    start: number;
+    peak: number;
+    moved: boolean;
   } | null>(null);
+  const blockClick = useRef(false);
   const busyRef = useRef(false);
   const mounted = useRef(true);
   const [busy, setBusy] = useState(false);
@@ -48,7 +53,6 @@ export function SlideCommit({
   const progress = useMotionValue(0);
   const travel = useRef(1);
   const opacity = useTransform(progress, [0, 0.7], [1, 0]);
-  const fill = useTransform(progress, (value) => `${value * 100}%`);
   const animation = useRef<ReturnType<typeof animate> | null>(null);
   useMotionValueEvent(x, 'change', (value) => {
     progress.set(slideProgress(value, travel.current));
@@ -66,7 +70,7 @@ export function SlideCommit({
       0,
       reduce
         ? { duration: 0 }
-        : { type: 'spring', stiffness: 440, damping: 32 },
+        : { type: 'spring', stiffness: 290, damping: 30 },
     );
   };
   useEffect(() => {
@@ -109,9 +113,10 @@ export function SlideCommit({
   const cancel = () => {
     if (!grip.current) return;
     grip.current = null;
+    blockClick.current = true;
     home();
   };
-  const down = (event: PointerEvent<HTMLDivElement>) => {
+  const down = (event: PointerEvent<HTMLElement>) => {
     event.stopPropagation();
     if (
       busyRef.current ||
@@ -121,34 +126,50 @@ export function SlideCommit({
     )
       return;
     animation.current?.stop();
+    blockClick.current = false;
     const rect = track.current!.getBoundingClientRect();
+    const length = measure();
+    const ratio = track.current!.clientWidth / Math.max(1, rect.width);
+    // When the gesture starts over the text, use the remaining reachable
+    // distance instead of making the thumb travel past the screen edge.
+    const reach =
+      event.currentTarget === thumb.current || !Number.isFinite(rect.right)
+        ? length
+        : Math.min(
+            length,
+            Math.max(80, (rect.right - event.clientX) * ratio - 16),
+          );
     grip.current = {
       id: event.pointerId,
-      x: event.clientX - (x.get() * rect.width) / track.current!.clientWidth,
+      x: event.clientX - (progress.get() * reach) / ratio,
       y: event.clientY,
-      travel: measure(),
-      ratio: track.current!.clientWidth / Math.max(1, rect.width),
+      travel: length,
+      ratio,
+      reach,
+      start: event.timeStamp,
+      peak: 0,
+      moved: false,
     };
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
   };
-  const move = (event: PointerEvent<HTMLDivElement>) => {
+  const move = (event: PointerEvent<HTMLElement>) => {
     event.stopPropagation();
     const active = grip.current;
     if (!active || active.id !== event.pointerId) return;
     const distance = (event.clientX - active.x) * active.ratio;
-    if (
-      Math.abs(event.clientY - active.y) > 12 &&
-      Math.abs(event.clientY - active.y) > Math.abs(distance) * 1.4
-    ) {
+    const vertical = Math.abs(event.clientY - active.y) * active.ratio;
+    if (Math.abs(distance) > 7 || vertical > 7) active.moved = true;
+    if (vertical > 16 && vertical > Math.abs(distance) * 1.45) {
       cancel();
       return;
     }
-    const value = slideProgress(distance, active.travel);
+    const value = slideProgress(distance, active.reach);
+    active.peak = Math.max(active.peak, value);
     x.set(value * active.travel);
     progress.set(value);
   };
-  const up = (event: PointerEvent<HTMLDivElement>) => {
+  const up = (event: PointerEvent<HTMLElement>) => {
     // Sample the final position, including vertical cancellation, even
     // when the browser coalesced the last pointer movements.
     move(event);
@@ -157,9 +178,20 @@ export function SlideCommit({
     grip.current = null;
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
-    if (progress.get() >= 0.9) {
-      x.set(active.travel);
-      progress.set(1);
+    blockClick.current = active.moved;
+    if (!active.moved) {
+      if (event.currentTarget === thumb.current) void confirm('button');
+      return;
+    }
+    const value = progress.get();
+    const swift =
+      event.timeStamp - active.start < 300 && value * active.reach >= 55;
+    const reversed = active.peak - value > 0.16;
+    if (!reversed && (value >= 0.7 || (swift && value >= 0.4))) {
+      animation.current = animate(x, active.travel, {
+        duration: reduce ? 0 : 0.14,
+        ease: [0.2, 0.65, 0.3, 1],
+      });
       void confirm('slider');
     } else home();
   };
@@ -213,7 +245,13 @@ export function SlideCommit({
         className={styles.action}
         type="button"
         tabIndex={tabIndex}
-        onClick={() => {
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={cancel}
+        onLostPointerCapture={cancel}
+        onClick={(event) => {
+          if (blockClick.current && event?.detail !== 0) return;
           void confirm('button');
         }}
         disabled={busy}
@@ -223,7 +261,7 @@ export function SlideCommit({
       </button>
       <motion.span
         className={styles.fill}
-        style={{ width: fill }}
+        style={{ scaleX: progress }}
         aria-hidden="true"
       />
       {/* A separate slider preserves native click/keyboard activation of the label. */}

@@ -96,7 +96,7 @@ export function SignupForm() {
         { opacity: 0.65, transform: `translate3d(${direction * 14}px, 0, 0)` },
         { opacity: 1, transform: 'translate3d(0, 0, 0)' },
       ],
-      { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+      { duration: 380, easing: 'cubic-bezier(.25,.58,.24,1)' },
     );
     return () => animation?.cancel();
   }, [stage]);

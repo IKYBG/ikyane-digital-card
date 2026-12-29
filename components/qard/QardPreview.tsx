@@ -137,9 +137,9 @@ export const QardPreview = memo(function QardPreview({
     const element = flipRef.current;
     if (turningRef.current || !element) return turnPromise.current;
     turningRef.current = true;
-    // One tactile cue per gesture. The slider clicks on release, whereas
-    // direct turns settle with the card, including in reduced motion.
-    if (source === 'slider') haptic('light', 'card');
+    // Send feedback in the accepted gesture, before the asynchronous turn.
+    // Automatic resets (closing the preview) must remain silent.
+    if (source !== 'automatic') haptic('light', 'card');
     tilt.reset(true);
     focusAfterFlip.current = Boolean(
       cardRef.current?.contains(document.activeElement),
@@ -155,11 +155,7 @@ export const QardPreview = memo(function QardPreview({
         onSideChange?.(sideRef.current);
         flushSync(() => setSide(sideRef.current));
       },
-      finish: (completed) => {
-        finishFlip();
-        if (completed && (source === 'card' || source === 'button'))
-          haptic('soft', 'card');
-      },
+      finish: finishFlip,
     });
     return turnPromise.current;
   };

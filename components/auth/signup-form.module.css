@@ -383,7 +383,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .stage[data-confirmed='true'] :global(.auth-heading),
   .success p {
-    animation: settle 350ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+    animation: settle 510ms cubic-bezier(0.25, 0.55, 0.24, 1) both;
   }
   .successMark {
     animation: seal 500ms cubic-bezier(0.21, 0.79, 0.25, 1) both;

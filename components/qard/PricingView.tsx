@@ -1,180 +1,223 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import { AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
+  ChartNoAxesColumn,
   Check,
-  ChevronDown,
+  Layers2,
   Link2,
   Palette,
   QrCode,
+  Signature,
+  X,
 } from 'lucide-react';
 import { BannerPalette } from '@/components/dashboard/BannerPalette';
-import { Collapse } from '@/components/dashboard/Collapse';
+import { haptic } from '@/lib/qard/haptics';
 import { QardLogo } from './QardLogo';
+import { QardDialog } from './QardDialog';
+import { CardOrnament } from './CardOrnament';
 import { LivingBackground } from './LivingBackground';
 import { LivingWave } from './LivingWave';
 import styles from './PricingView.module.css';
 
-const questions = [
-  {
-    title: 'Faut-il une application pour consulter ma Qard ?',
-    text: 'Non. Votre lien et votre QR ouvrent votre carte dans le navigateur de la personne qui les reçoit.',
-  },
-  {
-    title: 'Dois-je refaire mon QR après une modification ?',
-    text: 'Non. Vos informations sont mises à jour sur la même carte. Le QR continue de mener à votre Qard.',
-  },
-  {
-    title: 'Quand pourrai-je choisir Pro ?',
-    text: 'L’abonnement n’est pas encore ouvert. Vous pouvez déjà créer et partager votre carte gratuitement, sans carte bancaire.',
-  },
-];
+const offers = {
+  free: [
+    [Link2, 'Tous vos liens au même endroit'],
+    [Palette, 'Photo, bannière et motifs au choix'],
+    [QrCode, 'Partage par lien ou QR code'],
+  ],
+  pro: [
+    [Layers2, 'Plus de thèmes et de motifs'],
+    [Signature, 'Retrait de la signature Qard'],
+    [ChartNoAxesColumn, 'Historique de visites étendu'],
+  ],
+} as const;
+
 export function PricingView({
   signedIn = false,
-  banner = null,
+  banner,
   plan = 'free',
+  name,
+  avatar,
+  headline,
 }: {
   signedIn?: boolean;
   banner?: string | null;
   plan?: 'free' | 'pro';
+  name?: string | null;
+  avatar?: string | null;
+  headline?: string | null;
 }) {
-  const [open, setOpen] = useState<number | null>(null);
+  const [selected, setSelected] = useState(plan);
+  const [questions, setQuestions] = useState(false);
+  const pro = selected === 'pro';
+  const displayName =
+    name?.trim() || (signedIn ? 'Votre Qard' : 'Camille Morel');
+  const portrait = signedIn ? avatar : '/qard-demo-avatar.jpg';
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-pro={pro}>
       {banner && <BannerPalette banner={banner} />}
       <LivingBackground />
       <header className={styles.navigation}>
         <QardLogo href={signedIn ? '/dashboard' : '/'} />
         <Link href={signedIn ? '/dashboard/menu' : '/'}>
           <ArrowLeft size={17} />
-          {signedIn ? 'Mon espace' : 'Accueil'}
+          {signedIn ? 'Menu' : 'Accueil'}
         </Link>
       </header>
-      <section className={styles.intro}>
-        <h1>Tarifs</h1>
-        <p>
-          Votre carte. Vos liens.
-          <br />
-          Un seul endroit pour vous retrouver.
-        </p>
-      </section>
-      <section className={styles.paper} aria-label="Les offres Qard">
-        <LivingWave className={styles.wave} />
-        <div className={styles.offers}>
-          <article className={styles.free}>
-            <header>
-              <h2>Qard Gratuit</h2>
-              <span>
-                {signedIn && plan === 'free' ? 'Votre offre' : 'Disponible'}
-              </span>
-            </header>
-            <p className={styles.price}>
-              0 €<small>sans carte bancaire</small>
-            </p>
-            <p className={styles.description}>
-              L’essentiel pour vous présenter et garder le contact.
-            </p>
-            <ul className={styles.features}>
-              <li>
-                <Link2 size={21} />
-                <span>
-                  Vos coordonnées et réseaux
-                  <strong>Réunis sur votre carte personnelle.</strong>
-                </span>
-              </li>
-              <li>
-                <QrCode size={21} />
-                <span>
-                  Un lien et un QR à partager
-                  <strong>Votre carte s’ouvre en un scan.</strong>
-                </span>
-              </li>
-              <li>
-                <Palette size={21} />
-                <span>
-                  Une carte à votre image
-                  <strong>Photo, bannière et styles essentiels.</strong>
-                </span>
-              </li>
-            </ul>
+      <div className={styles.layout}>
+        <section className={styles.stage} aria-label="Exemple de carte">
+          <h1>Une carte à votre image</h1>
+          <div className={styles.stack} aria-hidden="true">
+            <div className={styles.card}>
+              <div className={styles.cover}>
+                <Image
+                  src={banner || '/design/lumiere-smooth-mobile.webp'}
+                  alt=""
+                  fill
+                  sizes="340px"
+                  loading="eager"
+                />
+              </div>
+              <div className={styles.identity}>
+                {portrait ? (
+                  <Image alt="" width={56} height={56} src={portrait} />
+                ) : (
+                  <i>{displayName.charAt(0).toUpperCase()}</i>
+                )}
+                <div>
+                  <strong>{displayName}</strong>
+                  <span>
+                    {headline ||
+                      (signedIn
+                        ? 'Ma carte de visite'
+                        : 'Designer indépendante')}
+                  </span>
+                </div>
+              </div>
+              <small>
+                Créé avec <b>Qard</b>
+              </small>
+              <div className={styles.ornament}>
+                <CardOrnament motif="aster" still thumbnail />
+              </div>
+            </div>
+          </div>
+        </section>
+        <div className={styles.paper}>
+          <LivingWave className={styles.wave} />
+          <section className={styles.panel} aria-label="Tarifs Qard">
+            <fieldset className={styles.plans} aria-label="Comparer les offres">
+              {(['free', 'pro'] as const).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={selected === key}
+                  onClick={() => {
+                    if (selected === key) return;
+                    setSelected(key);
+                    haptic('selection');
+                  }}
+                >
+                  <span>{key === 'free' ? 'Gratuit' : 'Qard Pro'}</span>
+                  <i aria-hidden="true">
+                    <Check size={12} strokeWidth={3} />
+                  </i>
+                  <strong>
+                    {key === 'free' ? '0 €' : '4,99 €'}
+                    {key === 'pro' && <small> / mois</small>}
+                  </strong>
+                </button>
+              ))}
+            </fieldset>
+            <div
+              className={styles.details}
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <h2>
+                {pro
+                  ? plan === 'pro'
+                    ? 'Votre accès Pro'
+                    : 'Pro · À venir'
+                  : signedIn && plan === 'free'
+                    ? 'Votre offre actuelle'
+                    : 'Inclus gratuitement'}
+              </h2>
+              <ul key={selected}>
+                {offers[selected].map(([Icon, text]) => (
+                  <li key={text}>
+                    <Icon size={20} strokeWidth={1.75} />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </div>
             <Link
               className={styles.primary}
-              href={signedIn ? '/dashboard' : '/signup'}
+              href={signedIn ? '/dashboard/appearance' : '/signup'}
             >
-              {signedIn ? 'Retrouver ma Qard' : 'Créer ma Qard gratuitement'}
+              {signedIn ? 'Personnaliser ma Qard' : 'Créer ma carte gratuite'}
               <ArrowRight size={20} />
             </Link>
             <p className={styles.note}>
-              Modifiez vos informations quand vous le souhaitez.
+              {pro && plan !== 'pro'
+                ? 'Tarif annoncé. Souscription à venir.'
+                : plan === 'pro'
+                  ? 'Votre accès Pro reste actif.'
+                  : 'Sans carte bancaire.'}
             </p>
-          </article>
-          <article className={styles.pro}>
-            <header>
-              <h2>Qard Pro</h2>
-              <span>
-                {signedIn && plan === 'pro' ? 'Votre accès Pro' : 'À venir'}
-              </span>
-            </header>
-            <p className={styles.price}>
-              4,99 €<small>/ mois · tarif annoncé</small>
-            </p>
-            <p className={styles.description}>
-              Pour aller plus loin dans la personnalisation.
-            </p>
-            <ul className={styles.future}>
-              <li>
-                <Check size={17} />
-                Davantage de styles
-              </li>
-              <li>
-                <Check size={17} />
-                Une présentation sans signature Qard
-              </li>
-              <li>
-                <Check size={17} />
-                Un historique de statistiques étendu
-              </li>
-            </ul>
-            <p className={styles.availability}>
-              {signedIn && plan === 'pro'
-                ? 'Votre accès Pro actuel est conservé. La souscription publique n’est pas encore ouverte.'
-                : 'Ces possibilités sont prévues pour Pro. L’abonnement n’est pas encore ouvert.'}
-            </p>
-          </article>
-        </div>
-        <section className={styles.questions} aria-label="Questions fréquentes">
-          <h2>Avant de commencer</h2>
-          {questions.map((question, index) => (
-            <div key={question.title} className={styles.question}>
-              <h3>
-                <button
-                  type="button"
-                  aria-expanded={open === index}
-                  aria-controls={`pricing-answer-${index}`}
-                  onClick={() =>
-                    setOpen((current) => (current === index ? null : index))
-                  }
-                >
-                  {question.title}
-                  <ChevronDown size={19} />
-                </button>
-              </h3>
-              <Collapse id={`pricing-answer-${index}`} open={open === index}>
-                <p>{question.text}</p>
-              </Collapse>
-            </div>
-          ))}
-        </section>
-        <footer className={styles.footer}>
-          <QardLogo href={signedIn ? '/dashboard' : '/'} />
-          <nav aria-label="Informations légales">
+          </section>
+          <footer className={styles.footer}>
+            <button type="button" onClick={() => setQuestions(true)}>
+              Questions
+            </button>
             <Link href="/privacy">Confidentialité</Link>
             <Link href="/terms">Conditions</Link>
-          </nav>
-        </footer>
-      </section>
+          </footer>
+        </div>
+      </div>
+      <AnimatePresence>
+        {questions && (
+          <QardDialog
+            label="Questions fréquentes"
+            className={`q-preview-dialog ${styles.help}`}
+            surfaceMotion="panel"
+            dismissOnBackdrop
+            onClose={() => setQuestions(false)}
+          >
+            <section>
+              <header>
+                <h2>Questions fréquentes</h2>
+                <button
+                  type="button"
+                  aria-label="Fermer"
+                  onClick={() => setQuestions(false)}
+                >
+                  <X size={20} />
+                </button>
+              </header>
+              <h3>Faut-il installer Qard ?</h3>
+              <p>
+                Non. Votre lien et votre QR code ouvrent la carte dans le
+                navigateur, sans compte.
+              </p>
+              <h3>Faut-il réimprimer mon QR code après une modification ?</h3>
+              <p>Non, tant que vous gardez la même adresse de carte.</p>
+              <h3>Quand pourrai-je choisir Pro ?</h3>
+              <p>
+                La souscription publique n’est pas encore ouverte. Les avantages
+                et le tarif de 4,99 € par mois sont annoncés pour le lancement.
+                Comparer les offres ne modifie pas votre carte.
+              </p>
+            </section>
+          </QardDialog>
+        )}
+      </AnimatePresence>
     </main>
   );
 }

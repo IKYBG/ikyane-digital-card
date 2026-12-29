@@ -108,7 +108,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
         },
         { opacity: 1, transform: 'translateX(0)' },
       ],
-      { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+      { duration: 450, easing: 'cubic-bezier(.25,.58,.24,1)' },
     );
     return () => animation?.cancel();
   }, [step]);

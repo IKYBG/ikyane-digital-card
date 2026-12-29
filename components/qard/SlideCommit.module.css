@@ -44,7 +44,8 @@
 .fill {
   position: absolute;
   inset: 4px auto 4px 4px;
-  max-width: calc(100% - 8px);
+  width: calc(100% - 8px);
+  transform-origin: left center;
   border-radius: inherit;
   background: color-mix(in srgb, var(--preview-accent) 15%, transparent);
   pointer-events: none;
@@ -80,4 +81,19 @@
 }
 .track[data-busy] {
   pointer-events: none;
+}
+
+/* Keep the visible track unchanged. These hit areas stay inside the card
+   padding and leave its contact links and the rest of the face untouched. */
+@media (any-pointer: coarse) {
+  .action::before,
+  .thumb::before {
+    content: '';
+    position: absolute;
+    inset: -7px -8px -11px;
+    border-radius: 22px;
+  }
+  .thumb::before {
+    inset: -11px -15px -15px;
+  }
 }

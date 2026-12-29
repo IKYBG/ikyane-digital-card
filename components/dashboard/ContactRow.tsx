@@ -1,13 +1,6 @@
 'use client';
-import {
-  memo,
-  useId,
-  useRef,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from 'react';
-import { Collapse } from './Collapse';
+import { memo, useRef, useEffect, useLayoutEffect } from 'react';
+import { Popover } from '@base-ui/react/popover';
 import { useSortable } from '@dnd-kit/sortable';
 import { useReducedMotion } from 'motion/react';
 import { CSS } from '@dnd-kit/utilities';
@@ -47,7 +40,7 @@ export function ContactRow({
   organizing: boolean;
   sortable: boolean;
   expanded: boolean;
-  onExpand: () => void;
+  onExpand: (open: boolean) => void;
   isNew?: boolean;
 }) {
   const reduced = useReducedMotion();
@@ -64,7 +57,7 @@ export function ContactRow({
     disabled: !sortable,
     transition: reduced
       ? null
-      : { duration: 260, easing: 'cubic-bezier(.24,.76,.28,1.13)' },
+      : { duration: 250, easing: 'cubic-bezier(.24,.68,.26,1)' },
   });
   const face = useRef<HTMLDivElement>(null);
   const held = useRef(false);
@@ -85,6 +78,17 @@ export function ContactRow({
       if (!lift.current) {
         landing.current?.cancel();
         lift.current = { top: row.offsetTop, delta: 0 };
+        landing.current = node.animate(
+          [
+            { transform: 'none' },
+            { transform: 'translateY(-2px) scale(1.016)' },
+          ],
+          {
+            duration: 210,
+            easing: 'cubic-bezier(.21,.64,.28,1)',
+            fill: 'forwards',
+          },
+        );
       }
       lift.current.delta = travel;
       return;
@@ -105,131 +109,130 @@ export function ContactRow({
           animation.transitionProperty === 'transform',
       );
     const distance = returning ? 0 : remaining;
-    // Even an exact drop has a little weight. A short compression and a
-    // smaller return keep the landing visible without moving the hit target.
-    const impact = Math.min(4.5, 2.8 + Math.abs(distance) * 0.08);
-    const direction = distance > 1 ? -1 : 1;
-    const frame = (y: number, scale: number, offset: number) => ({
-      transform: `translateY(${y}px) scale(${scale})`,
-      offset,
-      easing: 'cubic-bezier(.34,0,.26,1)',
+    // Release from the actual pose, including a pickup interrupted mid-lift.
+    // Sample one damped spring off the drag path. Overshoot is proportional
+    // to the distance left to travel, with no forced squash on an exact drop.
+    const pose = getComputedStyle(node).transform;
+    const matrix = new DOMMatrixReadOnly(pose === 'none' ? undefined : pose);
+    landing.current?.cancel();
+    const frames = Array.from({ length: 27 }, (_, i) => {
+      const t = i * 0.016;
+      const spring =
+        i === 26
+          ? 0
+          : Math.exp(-13 * t) *
+            (Math.cos(14 * t) + (13 / 14) * Math.sin(14 * t));
+      const y = (distance + matrix.m42) * spring;
+      const scale = 1 + (matrix.a - 1) * Math.max(0, spring);
+      return { transform: `translateY(${y}px) scale(${scale})` };
     });
-    landing.current = node.animate(
-      [
-        {
-          ...frame(distance - 1.5, 1.035, 0),
-          easing: 'cubic-bezier(.2,.52,.28,1)',
-        },
-        frame(direction * impact, 0.985, 0.36),
-        frame(-direction * 1.45, 1.007, 0.65),
-        frame(0, 1, 1),
-      ],
-      { duration: 440 },
-    );
+    landing.current = node.animate(frames, { duration: 416 });
     // dnd-kit clears the transform in a later render. Only another pickup
     // should interrupt this animation, not that bookkeeping render.
   }, [isDragging, reduced, travel]);
-  const uid = useId();
-  const options = useRef<HTMLButtonElement>(null);
+  const removeOption = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-  // Mount on first use and keep the controls through subsequent closes.
-  const [visited, setVisited] = useState(false);
   const wasConfirming = useRef(false);
   useEffect(() => {
     if (confirmingDelete) cancel.current?.focus({ preventScroll: true });
-    else if (wasConfirming.current)
-      options.current?.focus({ preventScroll: true });
+    else if (wasConfirming.current && expanded)
+      removeOption.current?.focus({ preventScroll: true });
     wasConfirming.current = confirmingDelete;
-  }, [confirmingDelete]);
+  }, [confirmingDelete, expanded]);
   const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
   return (
-    <article
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Translate.toString(transform),
-        transition: transition ?? 'none',
-      }}
-      className="sortable-link contact-line"
-      data-dragging={isDragging || undefined}
-    >
-      <div
-        className="contact-line-main"
-        ref={face}
-        data-no-pull-refresh={sortable || undefined}
-        onContextMenu={sortable ? (event) => event.preventDefault() : undefined}
-        onClickCapture={(event) => {
-          // WebKit can synthesize a click after a stationary long press.
-          // A fresh pointer down or keyboard activation is always independent.
-          if (held.current && event.detail !== 0) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
+    <Popover.Root open={expanded} onOpenChange={onExpand}>
+      <article
+        ref={setNodeRef}
+        style={{
+          transform: CSS.Translate.toString(transform),
+          transition: transition ?? 'none',
         }}
-        onPointerDown={
-          sortable
-            ? (event) => {
-                held.current = false;
-                // The grip keeps its short, direct drag. On the rest of the row
-                // only a held touch can take over from native scrolling.
-                if (
-                  event.pointerType !== 'touch' ||
-                  (event.target as Element).closest('.drag-handle')
-                )
-                  listeners?.onPointerDown?.(event);
-              }
-            : undefined
-        }
-        onTouchStart={
-          sortable
-            ? (event) => {
-                if (!(event.target as Element).closest('.drag-handle'))
-                  listeners?.onTouchStart?.(event);
-              }
-            : undefined
-        }
+        className="sortable-link contact-line"
+        data-dragging={isDragging || undefined}
       >
-        <button
-          type="button"
-          className="contact-line-identity"
-          disabled={organizing}
-          style={organizing ? { opacity: 1 } : undefined}
-          onClick={() => onEdit(link)}
-          aria-label={`Modifier ${name} ${handle}`}
+        <div
+          className="contact-line-main"
+          ref={face}
+          data-no-pull-refresh={sortable || undefined}
+          onContextMenu={
+            sortable ? (event) => event.preventDefault() : undefined
+          }
+          onClickCapture={(event) => {
+            // WebKit can synthesize a click after a stationary long press.
+            // A fresh pointer down or keyboard activation is always independent.
+            if (held.current && event.detail !== 0) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
+          onPointerDown={
+            sortable
+              ? (event) => {
+                  held.current = false;
+                  // The grip keeps its short, direct drag. On the rest of the row
+                  // only a held touch can take over from native scrolling.
+                  if (
+                    event.pointerType !== 'touch' ||
+                    (event.target as Element).closest('.drag-handle')
+                  )
+                    listeners?.onPointerDown?.(event);
+                }
+              : undefined
+          }
+          onTouchStart={
+            sortable
+              ? (event) => {
+                  if (!(event.target as Element).closest('.drag-handle'))
+                    listeners?.onTouchStart?.(event);
+                }
+              : undefined
+          }
         >
-          <ContactIdentity link={link} isNew={isNew} />
-        </button>
-        {organizing ? (
           <button
             type="button"
-            ref={setActivatorNodeRef}
-            className="drag-handle contact-line-tool"
-            {...attributes}
-            onKeyDown={(event) => listeners?.onKeyDown?.(event)}
-            aria-label={`Déplacer ${name} ${handle}`}
+            className="contact-line-identity"
+            disabled={organizing}
+            style={organizing ? { opacity: 1 } : undefined}
+            onClick={() => onEdit(link)}
+            aria-label={`Modifier ${name} ${handle}`}
           >
-            <GripVertical size={19} strokeWidth={1.7} />
+            <ContactIdentity link={link} isNew={isNew} />
           </button>
-        ) : (
-          <button
-            type="button"
-            className="contact-line-tool"
-            ref={options}
-            onClick={() => {
-              setVisited(true);
-              onExpand();
-            }}
-            aria-label={`Options pour ${name} ${handle}`}
-            aria-expanded={expanded}
-            aria-controls={`${uid}-options`}
+          {organizing ? (
+            <button
+              type="button"
+              ref={setActivatorNodeRef}
+              className="drag-handle contact-line-tool"
+              {...attributes}
+              onKeyDown={(event) => listeners?.onKeyDown?.(event)}
+              aria-label={`Déplacer ${name} ${handle}`}
+            >
+              <GripVertical size={19} strokeWidth={1.7} />
+            </button>
+          ) : (
+            <Popover.Trigger
+              type="button"
+              className="contact-line-tool"
+              aria-label={`Options pour ${name} ${handle}`}
+            >
+              <MoreHorizontal size={21} strokeWidth={1.7} />
+            </Popover.Trigger>
+          )}
+        </div>
+      </article>
+      <Popover.Portal>
+        <Popover.Positioner
+          align="end"
+          sideOffset={4}
+          collisionPadding={{ left: 14, right: 14, top: 48, bottom: 96 }}
+          className="link-actions-anchor"
+        >
+          <Popover.Popup
+            className="contact-line-options"
+            aria-label={`Options pour ${name}`}
           >
-            <MoreHorizontal size={21} strokeWidth={1.7} />
-          </button>
-        )}
-      </div>
-      <Collapse open={expanded} id={`${uid}-options`}>
-        {(expanded || visited) && (
-          <div className="contact-line-options">
             {confirmingDelete ? (
               <div className="contact-line-confirm">
                 <p>Supprimer ce contact ?</p>
@@ -251,7 +254,13 @@ export function ContactRow({
                 <button type="button" onClick={() => onEdit(link)}>
                   <Pencil size={16} strokeWidth={1.7} /> Modifier le contact
                 </button>
-                <button type="button" onClick={() => onToggle(link)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExpand(false);
+                    onToggle(link);
+                  }}
+                >
                   {link.enabled ? (
                     <EyeOff size={17} strokeWidth={1.7} />
                   ) : (
@@ -263,6 +272,7 @@ export function ContactRow({
                 </button>
                 <button
                   type="button"
+                  ref={removeOption}
                   className="contact-line-remove-option"
                   onClick={() => onDelete(link.id)}
                 >
@@ -270,10 +280,10 @@ export function ContactRow({
                 </button>
               </>
             )}
-          </div>
-        )}
-      </Collapse>
-    </article>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 

@@ -9,7 +9,7 @@ export default async function PricingPage() {
     ? (
         await supabase
           .from('qard_profiles')
-          .select('banner_url,plan')
+          .select('banner_url,avatar_url,display_name,headline,plan')
           .eq('user_id', userId)
           .maybeSingle()
       ).data
@@ -19,6 +19,9 @@ export default async function PricingPage() {
       signedIn={Boolean(userId)}
       banner={profile?.banner_url}
       plan={profile?.plan}
+      name={profile?.display_name}
+      headline={profile?.headline}
+      avatar={profile?.avatar_url}
     />
   );
 }

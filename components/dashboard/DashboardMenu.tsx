@@ -15,6 +15,7 @@ import {
   LogOut,
   QrCode,
   Settings,
+  Layers2,
   RefreshCw,
 } from 'lucide-react';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
@@ -144,6 +145,11 @@ export function DashboardMenu({ data }: { data: QardData }) {
             </span>
             <ArrowRight size={22} />
           </button>
+          <Link href="/pricing">
+            <Layers2 size={25} />
+            <span>Offres Qard</span>
+            <ArrowRight size={22} />
+          </Link>
           <Link scroll={false} href="/dashboard/settings">
             <Settings size={25} />
             <span>Paramètres</span>

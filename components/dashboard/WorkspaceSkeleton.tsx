@@ -382,7 +382,7 @@ function Menu() {
       <div className="q-paper-tail q-menu-paper">
         <LivingWave className="q-paper-wave" />
         <div className="q-menu-actions">
-          {rows(6).map((i) => (
+          {rows(7).map((i) => (
             <button type="button" key={i} disabled>
               <i className={sk.icon} />
               <Bar width={130} />

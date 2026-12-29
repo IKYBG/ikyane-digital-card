@@ -5,6 +5,13 @@
 .qard-scene {
   min-height: 100svh;
 }
+/* Render the same initial markup on the server and on reduced-motion devices. */
+@media (prefers-reduced-motion: reduce) {
+  .qard-scene {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
 .navigation-progress {
   position: fixed;
   inset: 0 auto auto 0;
@@ -263,7 +270,8 @@
 .dashboard-sidebar,
 .dashboard-mobile-topbar,
 .mobile-dashboard-nav {
-  animation: q-workspace-navigation-arrive 240ms var(--q-ease);
+  animation: q-workspace-navigation-arrive 430ms
+    cubic-bezier(0.25, 0.55, 0.24, 1);
 }
 @keyframes q-workspace-navigation-arrive {
   from {

@@ -262,7 +262,7 @@ describe('first dashboard arrival', () => {
       s.blocks.forEach((block, index) => {
         expect(block.animate).toHaveBeenCalledExactlyOnceWith(
           expect.any(Array),
-          expect.objectContaining({ duration: 420, delay: index * 48 }),
+          expect.objectContaining({ duration: 630, delay: index * 76 }),
         );
         expect(
           block.animate.mock.results[0].value.pause,
