@@ -1,5 +1,6 @@
 'use client';
 
+import { sectionParent } from '@/lib/qard/route-motion';
 import { useState } from 'react';
 import Link from 'next/link';
 import * as motion from 'motion/react-m';
@@ -78,10 +79,13 @@ export function DashboardNav({
     '/dashboard/qr': 'Mon QR code',
     '/dashboard/analytics': 'Statistiques',
   };
-  const back =
-    path === '/dashboard/settings' || path === '/dashboard/qr'
-      ? '/dashboard/menu'
-      : '/dashboard';
+  const [hierarchy, setHierarchy] = useState({
+    path,
+    parent: sectionParent(null, path),
+  });
+  if (hierarchy.path !== path)
+    setHierarchy({ path, parent: sectionParent(hierarchy.path, path) });
+  const back = hierarchy.parent;
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
 

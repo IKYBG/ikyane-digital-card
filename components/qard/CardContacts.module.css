@@ -353,5 +353,5 @@
 .sheet :global(.q-sheet-veil) {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  background: #10091665;
+  background: rgb(16 9 22 / calc(0.396 * var(--veil-strength, 1)));
 }

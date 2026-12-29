@@ -5,6 +5,7 @@ import {
   resizeTiming,
 } from '@/lib/qard/motion';
 
+import { returnMotion } from '@/lib/qard/route-motion';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import styles from './auth-interactions.module.css';
@@ -58,7 +59,12 @@ export function AuthPanel({ children }: { children: ReactNode }) {
     node
       ?.querySelector<HTMLHeadingElement>('h1')
       ?.focus({ preventScroll: true });
-    if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      !node ||
+      returnMotion(from, path) ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
     const animation = node.animate(questionFrames, questionTiming);
     return () => animation.cancel();
   }, [path]);

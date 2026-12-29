@@ -1,5 +1,9 @@
 'use client';
-import { questionFrames, questionTiming } from '@/lib/qard/motion';
+import {
+  backQuestionFrames,
+  questionFrames,
+  questionTiming,
+} from '@/lib/qard/motion';
 import { haptic } from '@/lib/qard/haptics';
 
 import {
@@ -74,6 +78,7 @@ export function SignupForm() {
 
   useLayoutEffect(() => {
     if (previous.current === stage) return;
+    const returning = previous.current > stage;
     previous.current = stage;
     // Focus the heading without opening the mobile keyboard or jumping scroll.
     heading.current?.focus({ preventScroll: true });
@@ -91,7 +96,10 @@ export function SignupForm() {
     if (reduced) return;
     // The confirmation draws its own mark, without a second panel slide.
     if (stage === 3) return;
-    const animation = panel.current?.animate(questionFrames, questionTiming);
+    const animation = panel.current?.animate(
+      returning ? backQuestionFrames : questionFrames,
+      questionTiming,
+    );
     return () => animation?.cancel();
   }, [stage]);
 
@@ -570,6 +578,7 @@ export function SignupForm() {
               <button
                 type="button"
                 disabled={pending}
+                data-step-back=""
                 className={styles.back}
                 onClick={() => move((step - 1) as SignupStep)}
               >

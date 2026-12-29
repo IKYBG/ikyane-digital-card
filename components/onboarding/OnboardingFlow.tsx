@@ -1,5 +1,9 @@
 'use client';
-import { questionFrames, questionTiming } from '@/lib/qard/motion';
+import {
+  backQuestionFrames,
+  questionFrames,
+  questionTiming,
+} from '@/lib/qard/motion';
 import { ConfirmationMark } from '@/components/qard/ConfirmationMark';
 import { haptic } from '@/lib/qard/haptics';
 import {
@@ -101,7 +105,10 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
       panel.current.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = panel.current?.animate(questionFrames, questionTiming);
+    const animation = panel.current?.animate(
+      before > step ? backQuestionFrames : questionFrames,
+      questionTiming,
+    );
     return () => animation?.cancel();
   }, [step]);
 
@@ -555,6 +562,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
           {step > 0 ? (
             <button
               type="button"
+              data-step-back=""
               className={styles.back}
               onClick={back}
               disabled={pending}

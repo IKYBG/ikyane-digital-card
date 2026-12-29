@@ -491,7 +491,7 @@
 .link-sheet-veil {
   position: absolute;
   inset: 0;
-  background: #0007;
+  background: rgb(0 0 0 / calc(0.467 * var(--veil-strength, 1)));
   opacity: 0;
   transition: opacity 230ms var(--q-leave);
 }

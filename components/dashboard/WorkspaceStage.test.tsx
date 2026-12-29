@@ -370,3 +370,15 @@ it('preserves the browser history scroll position on a return navigation', () =>
   expect(s.content.animate).toHaveBeenCalledOnce();
   s.cleanup();
 });
+
+it.each([
+  ['/dashboard/menu', '/dashboard'],
+  ['/dashboard/settings', '/dashboard/menu'],
+  ['/dashboard/analytics', '/dashboard'],
+])('leaves the destination still on %s → %s', (from, to) => {
+  const s = setup(false, from, 3, false, to);
+  s.paint();
+  expect(s.content.animate).not.toHaveBeenCalled();
+  for (const block of s.blocks) expect(block.animate).not.toHaveBeenCalled();
+  s.cleanup();
+});

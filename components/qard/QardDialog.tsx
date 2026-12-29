@@ -6,6 +6,7 @@ import { useReducedMotion, usePresence } from 'motion/react';
 import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 import { qardMotion } from '@/lib/qard/motion';
 import { Loader2, X } from 'lucide-react';
+import { atScrollStart, bindSwipe, completesSwipe } from '@/lib/qard/swipe';
 import { PreviewTransition } from './PreviewTransition';
 
 /** A native modal retains focus, Escape and background inertness. */
@@ -21,6 +22,7 @@ export function QardDialog({
   surfaceReady = true,
   prepareBeforeReveal = false,
   sheetMotion = false,
+  pullToClose = false,
   footer,
   style,
   dismissOnBackdrop = false,
@@ -36,6 +38,7 @@ export function QardDialog({
   compositorMotion?: boolean;
   surfaceReady?: boolean;
   prepareBeforeReveal?: boolean;
+  pullToClose?: boolean;
   sheetMotion?: boolean | 'full';
   footer?: React.ReactNode;
   style?: React.CSSProperties;
@@ -163,6 +166,60 @@ export function QardDialog({
     const timer = setTimeout(() => safeToRemove?.(), reduced ? 0 : 290);
     return () => clearTimeout(timer);
   }, [sheetMotion, present, reduced, safeToRemove]);
+  // Only passive previews opt in. Never take over cropping, confirmation
+  // dialogs, the contact slider, horizontal card flips or a nested sheet.
+  useEffect(() => {
+    if (!pullToClose || waitingForSurface) return;
+    const panel = ref.current?.querySelector<HTMLElement>(
+      ':scope > .q-dialog-content',
+    );
+    if (!panel) return;
+    let settling: Animation | undefined;
+    const unbind = bindSwipe(panel, 'down', (target) => {
+      if (
+        !atScrollStart(target, panel) ||
+        target.closest('a,button,[data-card-control],[data-card-contacts]')
+      )
+        return null;
+      return () => {
+        const height = panel.offsetHeight;
+        const start =
+          parseFloat(getComputedStyle(panel).translate.split(' ')[1]) || 0;
+        settling?.cancel();
+        return {
+          move(distance) {
+            if (!reduced)
+              panel.style.translate = '0 ' + (distance + start) + 'px';
+          },
+          end(distance, speed, cancelled) {
+            const dismiss =
+              !cancelled && completesSwipe(distance, height, speed);
+            if (!reduced && panel.isConnected) {
+              settling = panel.animate(
+                [
+                  { translate: panel.style.translate },
+                  { translate: dismiss ? '0 100dvh' : '0 0' },
+                ],
+                {
+                  duration: dismiss ? 220 : 310,
+                  easing: dismiss
+                    ? 'cubic-bezier(.27,.04,.46,1)'
+                    : 'cubic-bezier(.2,.82,.22,1)',
+                  fill: 'forwards',
+                },
+              );
+              panel.style.removeProperty('translate');
+            }
+            if (dismiss) close.current();
+          },
+        };
+      };
+    });
+    return () => {
+      unbind();
+      settling?.cancel();
+    };
+  }, [pullToClose, waitingForSurface, reduced]);
   return createPortal(
     <>
       {!modal && (

@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { completesSwipe, atScrollStart } from './swipe';
+import { returnMotion, sectionParent } from './route-motion';
+
+describe('interactive navigation', () => {
+  it('uses distance or a deliberate short flick, never a reversal or jitter', () => {
+    expect(completesSwipe(45, 390, 1.3)).toBe(false);
+    expect(completesSwipe(67, 390, 0.85)).toBe(true);
+    expect(completesSwipe(90, 390, 0.03)).toBe(false);
+    expect(completesSwipe(130, 390, 0)).toBe(true);
+    expect(completesSwipe(176, 390, -0.6)).toBe(false);
+  });
+  it('does not steal a scroll or a nested modal gesture', () => {
+    const panel = {
+      scrollTop: 0,
+      parentElement: null,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    const target = {
+      scrollTop: 44,
+      parentElement: panel,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    expect(atScrollStart(target, panel)).toBe(false);
+    target.scrollTop = 0;
+    expect(atScrollStart(target, panel)).toBe(true);
+    expect(
+      atScrollStart(
+        {
+          scrollTop: 0,
+          parentElement: panel,
+          closest: () => panel,
+        } as unknown as HTMLElement,
+        panel,
+      ),
+    ).toBe(false);
+  });
+  it.each(['settings', 'analytics', 'links', 'editor', 'appearance', 'qr'])(
+    'returns from %s to the opening surface',
+    (section) => {
+      const route = '/dashboard/' + section;
+      for (const parent of ['/dashboard', '/dashboard/menu']) {
+        expect(sectionParent(parent, route)).toBe(parent);
+        expect(returnMotion(route, parent)).toBe('section');
+        expect(returnMotion(parent, route)).toBeNull();
+      }
+    },
+  );
+  it('keeps auth handoff and dashboard entry independent', () => {
+    expect(returnMotion('/dashboard/menu', '/dashboard')).toBe('avatar');
+    expect(returnMotion('/login', '/dashboard')).toBeNull();
+    expect(returnMotion('/signup', '/')).toBe('sheet');
+    expect(returnMotion('/forgot-password', '/login')).toBe('recovery');
+    expect(returnMotion('/dashboard', '/dashboard')).toBeNull();
+  });
+});

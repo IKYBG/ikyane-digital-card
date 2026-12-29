@@ -166,6 +166,7 @@ export function QardPreviewDialog({
           <QardDialog
             label="Aperçu de ma Qard"
             className="q-preview-dialog"
+            pullToClose
             surfaceMotion
             compositorMotion
             prepareBeforeReveal

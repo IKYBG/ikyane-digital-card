@@ -404,7 +404,7 @@ html:has(.dashboard-shell) {
   box-shadow: 0 2px 6px #18181830;
 }
 
-/* Only the grip claims a vertical gesture. Expand its hit area into padding. */
+/* Expand the grip target for pointer users. */
 [data-sheet-grip] {
   position: relative;
   display: block;
@@ -518,5 +518,57 @@ html:has(.dashboard-shell) {
       ):hover {
       opacity: 0.88;
     }
+  }
+}
+
+.q-route-root {
+  display: contents;
+}
+.q-return-layer {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  isolation: isolate;
+  z-index: 180;
+  pointer-events: none;
+  contain: strict;
+}
+.q-return-layer *,
+.q-return-layer *::before,
+.q-return-layer *::after {
+  pointer-events: none !important;
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+.q-return-layer[data-return-kind='sheet'] .auth-scene,
+.q-return-layer[data-return-kind='recovery'] .auth-scene {
+  background: transparent;
+}
+.q-return-layer[data-return-kind='sheet'] .auth-scene section {
+  background-color: #311e35;
+}
+.q-return-layer[data-return-kind='sheet'] .auth-scene header {
+  visibility: hidden;
+}
+.q-return-layer[data-return-kind='recovery'] .auth-scene section {
+  background-color: #311e35;
+}
+.qard-scene[data-auth-arrival='return']
+  .welcome-card
+  :is(h1, a, .welcome-ticket) {
+  animation: none;
+}
+.q-edge-base {
+  background: var(--q-personal-backdrop, #302132);
+  z-index: 179;
+}
+.q-edge-face {
+  border-radius: 22px 0 0 22px;
+  background: var(--q-personal-backdrop, #302132);
+  box-shadow: -4px 0 18px #130a1a22;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog:not([data-closing]):not(:has([data-tracking])) > .q-sheet-veil {
+    transition: background-color 240ms var(--q-ease);
   }
 }

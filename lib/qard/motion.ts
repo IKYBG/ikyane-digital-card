@@ -61,6 +61,10 @@ export const questionFrames = [
   { transform: 'translateY(16px) scale(.96)', transformOrigin: '50% 0' },
   { transform: 'translateY(0px) scale(1)', transformOrigin: '50% 0' },
 ];
+export const backQuestionFrames = [
+  { transform: 'translateY(-16px) scale(.96)', transformOrigin: '50% 100%' },
+  questionFrames[1],
+];
 export const questionTiming = { duration: 350, easing: pushEase };
 
 export function revealWorkspace(

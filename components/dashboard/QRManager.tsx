@@ -279,6 +279,7 @@ export function QRManager({
             onClose={() => setExpanded(false)}
             label="Mon QR code agrandi"
             className="q-preview-dialog"
+            pullToClose
             surfaceMotion="panel"
             dismissOnBackdrop
           >

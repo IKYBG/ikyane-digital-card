@@ -1,4 +1,5 @@
 'use client';
+import { returnMotion } from '@/lib/qard/route-motion';
 import { pushEase, revealWorkspace, sheetEase } from '@/lib/qard/motion';
 import {
   createContext,
@@ -121,6 +122,7 @@ export function WorkspaceStage({
       // scroll-to-first-page-node can move the persistent header under the notch.
       if (
         scrollRequested.current === requestedPath.current &&
+        !returnMotion(previous, requestedPath.current) &&
         typeof window !== 'undefined'
       )
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -128,7 +130,13 @@ export function WorkspaceStage({
       shownPath.current = requestedPath.current;
       const placeholder = fallback.current;
       fallback.current = null;
-      if (reduced) return;
+      if (
+        reduced ||
+        (!previous &&
+          typeof document !== 'undefined' &&
+          document.querySelector?.('.q-return-layer'))
+      )
+        return;
       const welcome = fromLogin && requestedPath.current === '/dashboard';
       // The loading page is already at its destination. Dissolve in place,
       // never replay the entry animation on top of it. Only keep an inert copy
@@ -181,7 +189,8 @@ export function WorkspaceStage({
         });
         return;
       }
-      if (!changed) return;
+      // On back the old surface is already closing over this one.
+      if (!changed || returnMotion(previous, requestedPath.current)) return;
       if (typeof document !== 'undefined')
         document.documentElement.dataset.workspaceMoving = 'true';
       animations.current = [
@@ -245,7 +254,11 @@ export function WorkspaceStage({
     let streamingReveal: Animation | undefined;
     const stage = content.current?.parentElement;
     if (streamed?.dataset.loadingPath === path && stage && !reduced) {
-      if (shownPath.current && shownPath.current !== path)
+      if (
+        shownPath.current &&
+        shownPath.current !== path &&
+        !returnMotion(shownPath.current, path)
+      )
         streamingReveal = playAfterLayout(
           revealWorkspace(stage, path, shownPath.current),
         );

@@ -18,6 +18,7 @@ import { qardMotion } from '@/lib/qard/motion';
 import { publicAuthArrival } from '@/lib/auth/motion';
 import { PullToRefresh } from './PullToRefresh';
 import { usePressFeedback } from './usePressFeedback';
+import { RouteReturn } from './RouteReturn';
 import { NativeViewport } from './NativeViewport';
 
 const AuthArrivalContext = createContext<{
@@ -142,13 +143,15 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             ref={progress}
             aria-hidden="true"
           />
-          <div
-            key={scene(path)}
-            className="qard-scene"
-            data-auth-arrival={entrance ?? undefined}
-          >
-            {children}
-          </div>
+          <RouteReturn path={path} reduced={reduced}>
+            <div
+              key={scene(path)}
+              className="qard-scene"
+              data-auth-arrival={entrance ?? undefined}
+            >
+              {children}
+            </div>
+          </RouteReturn>
         </MotionConfig>
       </LazyMotion>
     </AuthArrivalContext.Provider>
