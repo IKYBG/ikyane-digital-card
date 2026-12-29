@@ -4,7 +4,7 @@
 }
 .hint .stage {
   display: block;
-  color: #4b5353;
+  color: inherit;
   font: inherit;
 }
 .local {
@@ -78,7 +78,7 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 550;
-  color: #393939;
+  color: inherit;
 }
 .palette {
   display: flex;
@@ -129,10 +129,10 @@
   }
 }
 
-.hint .failure {
+:global(.image-cropper) :global(.q-dialog-content) .hint .failure {
   display: block;
   font: inherit;
-  color: #962e2e;
+  color: #ffbcb9;
 }
 :global(.image-cropper) .actions {
   display: grid;

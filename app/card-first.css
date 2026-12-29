@@ -979,6 +979,7 @@ dialog.card-actions-sheet {
   --account-stroke: #ffffff26;
   --account-soft: #ffffffd9;
 }
+.image-cropper .q-dialog-content > section,
 .link-actions-anchor .contact-line-options,
 .q-links-sheet > .q-dialog-content {
   background:
@@ -1286,4 +1287,31 @@ dialog.card-actions-sheet {
     box-shadow: none;
     border-color: var(--account-stroke);
   }
+}
+
+.image-cropper .q-dialog-content header :is(span, small),
+.image-cropper .q-dialog-content .cropper-gestures small {
+  color: var(--account-soft);
+}
+.image-cropper .q-dialog-content header > div > span {
+  color: white;
+}
+.image-cropper .q-dialog-content :is(header, .cropper-gestures) button,
+.image-cropper .q-dialog-content footer .button-ghost {
+  background: var(--account-control);
+  border-color: var(--account-stroke);
+  color: white;
+  box-shadow: none;
+}
+.image-cropper .q-dialog-content footer .button:not(.button-ghost),
+.dashboard-shell .qstyle-canvas-layout .q-style-save-actions .button {
+  background: var(--q-personal-accent-soft, #f1edf3);
+  color: var(--q-personal-card-ink, #302034);
+}
+.dashboard-shell
+  .qstyle-canvas-layout
+  .q-style-save-actions
+  > button:not(.button) {
+  color: white;
+  background: var(--account-control);
 }
