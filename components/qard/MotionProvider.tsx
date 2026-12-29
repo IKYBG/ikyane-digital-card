@@ -185,9 +185,9 @@ export function RouteStage({
       key={path}
       className="route-stage"
       initial={
-        reduced ? false : guided ? { opacity: 0.65, x: 20 } : { opacity: 0 }
+        reduced ? false : guided ? { opacity: 0.3, y: 6 } : { opacity: 0 }
       }
-      animate={{ opacity: 1, x: 0 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{
         duration: reduced ? 0 : guided ? qardMotion.page : qardMotion.surface,
         ease: qardMotion.ease,

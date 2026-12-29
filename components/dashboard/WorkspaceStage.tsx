@@ -1,5 +1,5 @@
 'use client';
-import { pushEase, pushFrames, pushTiming, sheetEase } from '@/lib/qard/motion';
+import { pushEase, revealWorkspace, sheetEase } from '@/lib/qard/motion';
 import {
   createContext,
   useCallback,
@@ -12,32 +12,6 @@ import { useReducedMotion } from 'motion/react';
 import { WorkspaceSkeleton, type SkeletonLayout } from './WorkspaceSkeleton';
 import { playAfterLayout } from '@/lib/qard/paint-motion';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
-
-const routeOrder = [
-  '/dashboard',
-  '/dashboard/editor',
-  '/dashboard/links',
-  '/dashboard/appearance',
-  '/dashboard/menu',
-  '/dashboard/analytics',
-  '/dashboard/qr',
-  '/dashboard/settings',
-];
-const routeIndex = (path: string) =>
-  routeOrder.findIndex(
-    (route) =>
-      path === route ||
-      (route !== '/dashboard' && path.startsWith(`${route}/`)),
-  );
-
-function travel(previous: string | null, path: string) {
-  const from = routeIndex(previous ?? path);
-  const to = routeIndex(path);
-  const direction = from < 0 || to < 0 ? 0 : Math.sign(to - from);
-  // Only a detail screen travels a whole width. Keep the header fixed.
-  const distance = to >= 5 && from < to ? 100 : from >= 5 && to === 4 ? 30 : 12;
-  return { direction, distance };
-}
 
 const LoadingContext = createContext<((loading: boolean) => void) | null>(null);
 const LayoutContext = createContext<SkeletonLayout>({});
@@ -139,10 +113,9 @@ export function WorkspaceStage({
       const fromLogin =
         (authArrival?.consume() ?? false) || firstArrival.current;
       firstArrival.current = false;
-      const { direction, distance } = travel(
-        shownPath.current,
-        requestedPath.current,
-      );
+      const changed =
+        shownPath.current !== null &&
+        shownPath.current !== requestedPath.current;
       // Section changes start at the top. Next's default
       // scroll-to-first-page-node can move the persistent header under the notch.
       if (
@@ -157,7 +130,7 @@ export function WorkspaceStage({
       if (reduced) return;
       const welcome = fromLogin && requestedPath.current === '/dashboard';
       // The loading page is already at its destination. Dissolve in place,
-      // never replay the entry slide on top of it. Only keep an inert copy
+      // never replay the entry animation on top of it. Only keep an inert copy
       // for this exact route, outside the layout and the focus order.
       if (
         placeholder?.dataset.loadingPath === requestedPath.current &&
@@ -208,13 +181,11 @@ export function WorkspaceStage({
         });
         return;
       }
-      if (!direction) return;
+      if (!changed) return;
       if (typeof document !== 'undefined')
         document.documentElement.dataset.workspaceMoving = 'true';
       animations.current = [
-        playAfterLayout(
-          node.animate(pushFrames(direction, distance), pushTiming),
-        ),
+        playAfterLayout(revealWorkspace(node, requestedPath.current)),
       ];
       void Promise.allSettled(
         animations.current.map((animation) => animation.finished),
@@ -270,15 +241,12 @@ export function WorkspaceStage({
       fallback.current = null;
     // A streamed screen and its placeholder travel on the same parent.
     // The content may arrive mid-flight. Its dissolve must neither cancel
-    // this animation nor start a second push.
-    let streamingPush: Animation | undefined;
+    // this animation nor start a second reveal.
+    let streamingReveal: Animation | undefined;
     const stage = content.current?.parentElement;
     if (streamed?.dataset.loadingPath === path && stage && !reduced) {
-      const { direction, distance } = travel(shownPath.current, path);
-      if (direction)
-        streamingPush = playAfterLayout(
-          stage.animate(pushFrames(direction, distance), pushTiming),
-        );
+      if (shownPath.current && shownPath.current !== path)
+        streamingReveal = playAfterLayout(revealWorkspace(stage, path));
     }
     // A streamed swap precedes hydration by one or more paints. Observe just
     // this boundary until removal, never mutations inside the live screen.
@@ -302,7 +270,7 @@ export function WorkspaceStage({
     if (!loading.current) reveal();
     return () => {
       boundary?.disconnect();
-      streamingPush?.cancel();
+      streamingReveal?.cancel();
       cancel();
     };
   }, [path, reveal, cancel, reduced]);

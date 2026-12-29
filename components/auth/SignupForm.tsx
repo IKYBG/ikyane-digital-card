@@ -1,5 +1,5 @@
 'use client';
-import { pushFrames, pushTiming } from '@/lib/qard/motion';
+import { revealFrames, revealTiming } from '@/lib/qard/motion';
 import { haptic } from '@/lib/qard/haptics';
 
 import {
@@ -74,7 +74,6 @@ export function SignupForm() {
 
   useLayoutEffect(() => {
     if (previous.current === stage) return;
-    const direction = stage > previous.current ? 1 : -1;
     previous.current = stage;
     // Focus the heading without opening the mobile keyboard or jumping scroll.
     heading.current?.focus({ preventScroll: true });
@@ -92,10 +91,7 @@ export function SignupForm() {
     if (reduced) return;
     // The confirmation draws its own mark, without a second panel slide.
     if (stage === 3) return;
-    const animation = panel.current?.animate(
-      pushFrames(direction, 12),
-      pushTiming,
-    );
+    const animation = panel.current?.animate(revealFrames, revealTiming);
     return () => animation?.cancel();
   }, [stage]);
 

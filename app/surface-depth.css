@@ -204,11 +204,30 @@
   }
 }
 
-/* The same paper and ink travel into the native dialog portal. */
+/* Dialogs inherit the banner palette through the document root. */
 .q-preview-dialog.media-remove-dialog .q-dialog-content > section {
   position: relative;
-  background: var(--q-surface-depth);
-  color: #272d2b;
+  background:
+    linear-gradient(145deg, #ffffff10, transparent),
+    var(--q-personal-backdrop, #302034);
+  color: white;
+  border-color: #ffffff30;
+}
+.media-remove-dialog .q-dialog-content section :is(h2, p) {
+  color: inherit;
+}
+.media-remove-dialog
+  .q-dialog-content
+  section
+  :is(.button-ghost, .media-dialog-close) {
+  color: white;
+  background: #ffffff16;
+  border-color: #ffffff30;
+  box-shadow: none;
+}
+.media-remove-dialog .q-dialog-content footer .button:not(.button-ghost) {
+  background: var(--q-personal-accent-soft, #f1edf3);
+  color: var(--q-personal-card-ink, #302034);
 }
 .media-dialog-close {
   position: absolute;
@@ -248,8 +267,8 @@
   color: #fff;
   box-shadow: var(--q-control-relief);
 }
-.media-remove-dialog [role='alert'] {
-  color: #943d31;
+.media-remove-dialog .q-dialog-content section [role='alert'] {
+  color: #ffbcb9;
 }
 .qsettings .qsettings-disclosure {
   padding: 0;

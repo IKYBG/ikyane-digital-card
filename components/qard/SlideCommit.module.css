@@ -117,7 +117,23 @@
     inset: -11px -15px -15px;
   }
 }
-/* A light pill keeps the contact action identifiable on both materials. */
+/* Let the dark card tint the action, keeping enough contrast for its label. */
+:global([data-material='qard-dark']) .track {
+  background: linear-gradient(
+    112deg,
+    color-mix(
+      in srgb,
+      var(--preview-accent) 84%,
+      var(--q-personal-accent-border)
+    ),
+    color-mix(in srgb, var(--preview-accent) 74%, var(--preview-surface))
+  );
+  color: var(--preview-surface);
+}
+:global([data-material='qard-dark']) .track .thumb {
+  background: #ffffff56;
+}
+
 .track {
   background: var(--preview-accent);
   color: var(--preview-on-accent);

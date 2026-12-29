@@ -5,7 +5,7 @@ import { ShareFallback } from './ShareFallback';
 import { AnimatePresence } from 'motion/react';
 import { ActionSheet } from './ActionSheet';
 import { useRef, useState } from 'react';
-import Image from 'next/image';
+import { AccountProfile } from './AccountProfile';
 import Link from 'next/link';
 import {
   BarChart3,
@@ -72,26 +72,14 @@ export function DashboardMenu({ data }: { data: QardData }) {
   return (
     <div className="account-page">
       <Link
+        onNavigate={() => haptic('selection')}
         scroll={false}
         href="/dashboard/editor"
         className="account-profile"
         data-workspace-arrival
         aria-label="Modifier mon identité"
       >
-        {profile.avatar_url ? (
-          <Image src={profile.avatar_url} alt="" width={72} height={72} />
-        ) : (
-          <span className="q-menu-avatar-fallback">
-            {profile.display_name.charAt(0).toUpperCase()}
-          </span>
-        )}
-        <span>
-          <strong>{profile.display_name}</strong>
-          <small>
-            @{profile.slug} ·{' '}
-            {profile.published ? 'Qard en ligne' : 'Qard masquée'}
-          </small>
-        </span>
+        <AccountProfile profile={profile} />
       </Link>
       <div>
         <nav
@@ -99,27 +87,47 @@ export function DashboardMenu({ data }: { data: QardData }) {
           aria-label="Mon espace"
           data-workspace-arrival
         >
-          <Link scroll={false} href="/dashboard/editor">
+          <Link
+            onNavigate={() => haptic('selection')}
+            scroll={false}
+            href="/dashboard/editor"
+          >
             <UserRound />
             <span>Mon identité</span>
             <ChevronRight />
           </Link>
-          <Link scroll={false} href="/dashboard/links">
+          <Link
+            onNavigate={() => haptic('selection')}
+            scroll={false}
+            href="/dashboard/links"
+          >
             <Link2 />
             <span>Mes liens</span>
             <ChevronRight />
           </Link>
-          <Link scroll={false} href="/dashboard/appearance">
+          <Link
+            onNavigate={() => haptic('selection')}
+            scroll={false}
+            href="/dashboard/appearance"
+          >
             <Palette />
             <span>Style</span>
             <ChevronRight />
           </Link>
-          <Link scroll={false} href="/dashboard/analytics">
+          <Link
+            onNavigate={() => haptic('selection')}
+            scroll={false}
+            href="/dashboard/analytics"
+          >
             <BarChart3 size={25} />
             <span>Statistiques</span>
             <ChevronRight size={17} />
           </Link>
-          <Link scroll={false} href="/dashboard/qr">
+          <Link
+            onNavigate={() => haptic('selection')}
+            scroll={false}
+            href="/dashboard/qr"
+          >
             <QrCode size={25} />
             <span>Mon QR code</span>
             <ChevronRight size={17} />
@@ -162,12 +170,16 @@ export function DashboardMenu({ data }: { data: QardData }) {
             </span>
             <ChevronRight size={17} />
           </button>
-          <Link href="/pricing">
+          <Link onNavigate={() => haptic('selection')} href="/pricing">
             <Layers2 size={25} />
             <span>Offres Qard</span>
             <ChevronRight size={17} />
           </Link>
-          <Link scroll={false} href="/dashboard/settings">
+          <Link
+            onNavigate={() => haptic('selection')}
+            scroll={false}
+            href="/dashboard/settings"
+          >
             <Settings size={25} />
             <span>Paramètres</span>
             <ChevronRight size={17} />
@@ -188,6 +200,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
           className="account-logout"
           type="button"
           onClick={() => {
+            haptic('soft');
             setConfirming(true);
             setError('');
           }}

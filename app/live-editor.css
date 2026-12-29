@@ -229,18 +229,15 @@
 @keyframes style-panel-enter {
   from {
     opacity: 0.65;
-    transform: translateX(var(--panel-entry, 22px));
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0);
   }
 }
 .qstyle-tab-content {
   animation: style-panel-enter 350ms var(--q-ease);
-}
-.qstyle-tab-content[data-section='motif'] {
-  --panel-entry: -22px;
 }
 .dashboard-shell .q-links-layout .contact-ledger {
   display: block;
@@ -644,7 +641,7 @@
 
 /* Override the dashboard's legacy high-specificity input treatment. */
 .dashboard-shell .qsettings input {
-  background: #ffffff90 !important;
+  background: var(--settings-field, #ffffff90) !important;
   border: 1px solid #30363826 !important;
   box-shadow: none !important;
 }

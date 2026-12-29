@@ -1,17 +1,3 @@
-const authOrder = [
-  '/signup',
-  '/login',
-  '/forgot-password',
-  '/reset-password',
-  '/onboarding',
-];
-
-export function authDirection(from: string, to: string) {
-  const a = authOrder.indexOf(from);
-  const b = authOrder.indexOf(to);
-  return a < 0 || b < 0 ? 0 : Math.sign(b - a);
-}
-
 /** Only the public entrance changes. Card and workspace motion stay independent. */
 export function publicAuthArrival(from: string | null, to: string) {
   const entry = to === '/login' || to === '/signup';

@@ -98,6 +98,11 @@ export function CardContacts({
   const handle = (link: CardContact) =>
     link.username || link.url.replace(/^(mailto:|tel:|https?:\/\/)/, '');
 
+  function selectPage(next: number) {
+    if (next === page || next < 0 || next > lastPage) return;
+    haptic('selection');
+    setSelectedPage(next);
+  }
   const endGesture = (event: PointerEvent<HTMLDivElement>) => {
     const start = gesture.current;
     gesture.current = null;
@@ -107,7 +112,7 @@ export function CardContacts({
     if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
     event.stopPropagation();
     consumed.current = true;
-    setSelectedPage(Math.max(0, Math.min(lastPage, page + (dx < 0 ? 1 : -1))));
+    selectPage(page + (dx < 0 ? 1 : -1));
   };
 
   return (
@@ -224,7 +229,7 @@ export function CardContacts({
                 tabIndex={tabIndex}
                 aria-label="Contacts précédents"
                 disabled={page === 0}
-                onClick={() => setSelectedPage(page - 1)}
+                onClick={() => selectPage(page - 1)}
               >
                 <ArrowLeft size={14} />
               </button>
@@ -249,7 +254,7 @@ export function CardContacts({
                 tabIndex={tabIndex}
                 aria-label="Contacts suivants"
                 disabled={page === lastPage}
-                onClick={() => setSelectedPage(page + 1)}
+                onClick={() => selectPage(page + 1)}
               >
                 <ArrowRight size={14} />
               </button>

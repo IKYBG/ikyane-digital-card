@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ShareFallback } from './ShareFallback';
@@ -25,6 +26,7 @@ export function ShareActions({
         flash('Partage ouvert');
       } else {
         await navigator.clipboard.writeText(url);
+        haptic('light');
         flash('Lien copié');
         setFallback(false);
       }
@@ -37,6 +39,7 @@ export function ShareActions({
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      haptic('light');
       flash('Lien copié');
       setFallback(false);
     } catch {

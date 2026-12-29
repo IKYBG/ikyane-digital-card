@@ -2,7 +2,7 @@
 import { haptic } from '@/lib/qard/haptics';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { AccountProfile } from './AccountProfile';
 import { AnimatePresence } from 'motion/react';
 import {
   Check,
@@ -115,6 +115,7 @@ export function QRManager({
         anchor.href = objectUrl;
         anchor.download = asset.file.name;
         anchor.click();
+        haptic('light');
         window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
         announce('Téléchargement du QR lancé.');
       }
@@ -160,34 +161,18 @@ export function QRManager({
         aria-label="Partager ma Qard"
         data-workspace-arrival
       >
-        <header className={styles.identity}>
-          {profile.avatar_url ? (
-            <Image
-              className={styles.avatar}
-              src={profile.avatar_url}
-              alt=""
-              width={64}
-              height={64}
-            />
-          ) : (
-            <span className={styles.avatar} aria-hidden="true">
-              {profile.display_name.charAt(0).toUpperCase()}
-            </span>
-          )}
-          <div>
-            <strong>{profile.display_name}</strong>
-            <span data-published={profile.published}>
-              <i />
-              {profile.published ? 'Qard en ligne' : 'Qard masquée'}
-            </span>
-          </div>
-        </header>
+        <div className="account-profile">
+          <AccountProfile profile={profile} />
+        </div>
         <div className={styles.code} aria-busy={!ready && !failed}>
           {ready ? (
             <button
               type="button"
               className={styles.enlarge}
-              onClick={() => setExpanded(true)}
+              onClick={() => {
+                haptic('soft');
+                setExpanded(true);
+              }}
               aria-label="Agrandir mon QR code"
             >
               {image}
@@ -223,6 +208,7 @@ export function QRManager({
         </p>
         {!profile.published && (
           <Link
+            onNavigate={() => haptic('selection')}
             scroll={false}
             className={styles.primary}
             href="/dashboard/editor#visibility"

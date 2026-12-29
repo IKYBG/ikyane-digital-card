@@ -21,6 +21,7 @@ import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { haptic } from '@/lib/qard/haptics';
 import { publicContacts } from '@/lib/qard/contacts';
 import type { QardData } from '@/types/database';
+import { AccountProfile } from './AccountProfile';
 import { QRManager } from './QRManager';
 import { ActionSheet } from './ActionSheet';
 import { ShareActions } from './ShareActions';
@@ -44,7 +45,7 @@ export function DashboardOverview({
     {
       icon: UserRound,
       href: '/dashboard/editor',
-      title: 'Identité',
+      title: 'Mon identité',
       detail: [profile.display_name, profile.location]
         .filter(Boolean)
         .join(' · '),
@@ -78,6 +79,7 @@ export function DashboardOverview({
     <div className="card-home">
       <header data-workspace-arrival>
         <Link
+          onNavigate={() => haptic('selection')}
           className="card-round"
           href="/dashboard/menu"
           scroll={false}
@@ -97,6 +99,7 @@ export function DashboardOverview({
         </Link>
         <QardLogo linked={false} />
         <Link
+          onNavigate={() => haptic('selection')}
           className="card-round"
           href="/dashboard/analytics"
           scroll={false}
@@ -129,9 +132,17 @@ export function DashboardOverview({
             title="Modifier ma carte"
             onClose={() => setSheet(null)}
           >
-            <nav className="card-menu-list">
+            <div className="account-profile">
+              <AccountProfile profile={profile} />
+            </div>
+            <nav className="card-menu-list" aria-label="Modifier ma carte">
               {entries.map(({ icon: Icon, href, title, detail }) => (
-                <Link key={href} href={href} scroll={false}>
+                <Link
+                  onNavigate={() => haptic('selection')}
+                  key={href}
+                  href={href}
+                  scroll={false}
+                >
                   <Icon size={20} />
                   <span>
                     {title}

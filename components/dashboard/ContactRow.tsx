@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { memo, useRef, useEffect, useLayoutEffect } from 'react';
 import { pushEase } from '@/lib/qard/motion';
 import { Popover } from '@base-ui/react/popover';
@@ -141,7 +142,13 @@ export function ContactRow({
   const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
   return (
-    <Popover.Root open={expanded} onOpenChange={onExpand}>
+    <Popover.Root
+      open={expanded}
+      onOpenChange={(open) => {
+        if (open && !expanded) haptic('soft');
+        onExpand(open);
+      }}
+    >
       <article
         ref={setNodeRef}
         style={{

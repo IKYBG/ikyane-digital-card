@@ -192,24 +192,28 @@ describe('workspace loading handoff', () => {
   });
 });
 
-describe('stable dock navigation', () => {
+describe('in-place workspace navigation', () => {
   it.each([
-    ['/dashboard/menu', '/dashboard/qr', 100],
-    ['/dashboard/qr', '/dashboard/menu', -30],
-  ] as const)('uses the detail transition from %s to %s', (from, to, start) => {
-    const s = setup(false, from, 0, false, to);
-    s.ready();
-    s.paint();
-    expect(s.content.animate).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ transform: `translate3d(${start}%, 0, 0)` }),
-      ]),
-      expect.objectContaining({ duration: 350, easing: 'linear' }),
-    );
-    s.cleanup();
-  });
+    ['/dashboard/menu', '/dashboard/qr', 'translateY(6px)', 260],
+    ['/dashboard/qr', '/dashboard/menu', 'scale(0.96)', 350],
+  ] as const)(
+    'uses the detail transition from %s to %s',
+    (from, to, start, duration) => {
+      const s = setup(false, from, 0, false, to);
+      s.ready();
+      s.paint();
+      expect(s.content.animate).toHaveBeenCalledWith(
+        expect.arrayContaining([expect.objectContaining({ transform: start })]),
+        expect.objectContaining({
+          duration,
+          easing: expect.stringContaining('cubic-bezier'),
+        }),
+      );
+      s.cleanup();
+    },
+  );
   it.each(['/dashboard', '/dashboard/editor', '/dashboard/settings'])(
-    'slides once toward Style from %s, including through Suspense',
+    'reveals Style once from %s, including through Suspense',
     (previous) => {
       const s = setup(false, previous);
       const loaded = s.load();
@@ -224,11 +228,14 @@ describe('stable dock navigation', () => {
       expect(s.content.animate).toHaveBeenCalledWith(
         expect.arrayContaining([
           expect.objectContaining({
-            transform: `translate3d(${previous === '/dashboard/settings' ? -12 : 12}%, 0, 0)`,
+            transform: 'translateY(6px)',
           }),
-          { opacity: 1, transform: 'translate3d(0%, 0, 0)' },
+          { opacity: 1, transform: 'translateY(0px)' },
         ]),
-        expect.objectContaining({ duration: 350, easing: 'linear' }),
+        expect.objectContaining({
+          duration: 260,
+          easing: expect.stringContaining('cubic-bezier'),
+        }),
       );
       expect(s.content.parentElement.setAttribute).toHaveBeenLastCalledWith(
         'aria-busy',

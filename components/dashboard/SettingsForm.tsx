@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
@@ -141,6 +142,7 @@ export function SettingsForm({
         }
       }
       setStatusTone('success');
+      haptic('success');
       setStatus('Adresse enregistrée');
       setSavedProfile({ slug: parsed.data });
       setBusy(null);
@@ -183,6 +185,7 @@ export function SettingsForm({
             : 'Compte mis à jour',
       );
       if (!error) {
+        haptic('success');
         setPassword('');
         setSavedEmail(email);
       }

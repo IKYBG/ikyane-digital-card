@@ -331,6 +331,7 @@ export const QardPreview = memo(function QardPreview({
               </div>
               {editable && (
                 <Link
+                  onNavigate={() => haptic('selection')}
                   href="/dashboard/editor#banner"
                   scroll={false}
                   tabIndex={frontTabIndex}
@@ -358,6 +359,7 @@ export const QardPreview = memo(function QardPreview({
                   </div>
                   {editable && (
                     <Link
+                      onNavigate={() => haptic('selection')}
                       href="/dashboard/editor"
                       scroll={false}
                       tabIndex={frontTabIndex}

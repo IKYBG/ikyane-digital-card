@@ -79,7 +79,6 @@ export function ProfileChapters({ children }: { children: ReactNode }) {
             initial={false}
             animate={{
               opacity: active === index ? 1 : 0,
-              x: active === index || reduced ? 0 : index < active ? -22 : 22,
             }}
             transition={{
               duration: reduced ? 0 : qardMotion.page,

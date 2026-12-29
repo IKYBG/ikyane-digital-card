@@ -57,7 +57,12 @@ export function PricingView({
     name?.trim() || (signedIn ? 'Votre Qard' : 'Camille Morel');
   const portrait = signedIn ? avatar : '/qard-demo-avatar.jpg';
   return (
-    <main className={styles.page} data-pro={pro} data-personal={!!banner}>
+    <main
+      className={styles.page}
+      data-pro={pro}
+      data-account={signedIn}
+      data-personal={!!banner}
+    >
       {banner && <BannerPalette banner={banner} />}
       <LivingBackground />
       <header className={styles.navigation}>
@@ -169,7 +174,13 @@ export function PricingView({
             </p>
           </section>
           <footer className={styles.footer}>
-            <button type="button" onClick={() => setQuestions(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('soft');
+                setQuestions(true);
+              }}
+            >
               Questions
             </button>
             <Link href="/privacy">Confidentialité</Link>
@@ -181,7 +192,7 @@ export function PricingView({
         {questions && (
           <QardDialog
             label="Questions fréquentes"
-            className={`q-preview-dialog ${styles.help}`}
+            className={`q-preview-dialog ${styles.help} ${signedIn ? styles.accountHelp : ''}`}
             surfaceMotion="panel"
             dismissOnBackdrop
             onClose={() => setQuestions(false)}

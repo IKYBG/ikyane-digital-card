@@ -353,18 +353,17 @@ function Code({ displayName, published }: SkeletonLayout) {
       <DashboardHeader back title="Mon QR code" />
       <div className={qr.workspace}>
         <section className={qr.card}>
-          <header className={qr.identity}>
-            <span className={qr.avatar} />
-            <div>
+          <div className="account-profile">
+            <i />
+            <span>
               <strong>
                 <Text>{displayName ?? ''}</Text>
               </strong>
-              <span>
-                <i />
+              <small>
                 <Text>{published ? 'Qard en ligne' : 'Qard masquée'}</Text>
-              </span>
-            </div>
-          </header>
+              </small>
+            </span>
+          </div>
           <div className={qr.code}>
             <div className={qr.placeholder} />
           </div>

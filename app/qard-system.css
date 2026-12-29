@@ -2625,7 +2625,7 @@ select {
 }
 #main-content .dashboard-shell .q-edit-fields input {
   background: transparent !important;
-  color: #272727 !important;
+  color: var(--identity-field, #272727) !important;
   border: 0 !important;
   box-shadow: none !important;
 }

@@ -1,9 +1,8 @@
 'use client';
-import { pushFrames, pushTiming, resizeTiming } from '@/lib/qard/motion';
+import { revealFrames, revealTiming, resizeTiming } from '@/lib/qard/motion';
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { authDirection } from '@/lib/auth/motion';
 import styles from './auth-interactions.module.css';
 
 /** Keep the live form interactive. No screenshots, duplicate inputs or exit delay. */
@@ -56,8 +55,7 @@ export function AuthPanel({ children }: { children: ReactNode }) {
       ?.querySelector<HTMLHeadingElement>('h1')
       ?.focus({ preventScroll: true });
     if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const direction = authDirection(from, path);
-    const animation = node.animate(pushFrames(direction, 12), pushTiming);
+    const animation = node.animate(revealFrames, revealTiming);
     return () => animation.cancel();
   }, [path]);
 

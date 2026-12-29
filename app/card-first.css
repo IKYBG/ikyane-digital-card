@@ -6,8 +6,12 @@
 .card-topbar,
 .account-page,
 .card-actions-sheet {
-  --sheet: #faf8fa;
-  --ink: #201c22;
+  --sheet: color-mix(
+    in srgb,
+    var(--q-personal-backdrop, #302034) 91%,
+    transparent
+  );
+  --ink: #fff;
   --tint: var(--q-personal-accent, #48214b);
   font-family: 'Qard Sans', Arial, sans-serif;
 }
@@ -154,14 +158,14 @@ html .dashboard-shell .dashboard-main:has(.card-home) {
   color: #211d23;
 }
 .card-primary {
-  background: var(--tint);
-  color: white;
+  background: var(--q-personal-accent-soft, #f1edf3);
+  color: var(--tint);
   width: 100%;
   border: 0;
 }
 .card-cancel,
 .card-actions-body .inline-actions button {
-  background: #eeebef;
+  background: #ffffff19;
   color: var(--ink);
   box-shadow: none;
   border: 0;
@@ -197,11 +201,15 @@ dialog.card-actions-sheet {
   -webkit-backdrop-filter: blur(7px);
 }
 .card-actions-sheet > .q-dialog-content {
+  color: inherit;
   position: relative;
   width: min(100%, 510px);
   max-height: calc(100dvh - env(safe-area-inset-top) - 14px);
   border-radius: 32px 32px 0 0;
-  background: var(--sheet);
+  background: linear-gradient(147deg, #ffffff10, transparent 58%), var(--sheet);
+  box-shadow:
+    inset 0 1px 0 #ffffff35,
+    0 -10px 45px #12091626;
   display: flex;
   flex-direction: column;
   transform: translate3d(0, calc(100% + 24px), 0);
@@ -231,7 +239,7 @@ dialog.card-actions-sheet {
   border-radius: 10px;
   background: #b9b5bc;
 }
-.card-actions-sheet header {
+.card-actions-sheet > .q-dialog-content > header {
   position: relative;
   padding: 6px 48px 20px;
   text-align: center;
@@ -242,7 +250,7 @@ dialog.card-actions-sheet {
   line-height: 1.25;
   color: var(--ink);
 }
-.card-actions-sheet header button {
+.card-actions-sheet > .q-dialog-content > header button {
   position: absolute;
   top: -2px;
   right: 12px;
@@ -251,7 +259,7 @@ dialog.card-actions-sheet {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle, #eeebef 56%, transparent 58%);
+  background: radial-gradient(circle, #ffffff20 56%, transparent 58%);
 }
 .card-actions-body {
   overflow-y: auto;
@@ -280,7 +288,8 @@ dialog.card-actions-sheet {
   font-size: 16px;
   font-weight: 500;
   line-height: 1.35;
-  background: white;
+  background: #ffffff10;
+  border-top: 1px solid #ffffff12;
   color: inherit;
 }
 .card-menu-list a:nth-child(4),
@@ -292,12 +301,10 @@ dialog.card-actions-sheet {
 .account-actions > :nth-child(3) {
   border-radius: 0 0 22px 22px;
 }
-.card-menu-list a + a {
-  border-top: 1px solid #2719310a;
-}
+
 .card-menu-list small {
   display: block;
-  color: #716b73;
+  color: #ffffffbf;
   font-size: 13px;
   font-weight: 400;
   text-overflow: ellipsis;
@@ -334,7 +341,7 @@ dialog.card-actions-sheet {
   gap: 8px;
   min-height: 48px;
   font-size: 14px;
-  color: var(--tint);
+  color: inherit;
 }
 .card-public-link span {
   overflow: hidden;
@@ -420,7 +427,7 @@ dialog.card-actions-sheet {
   line-height: 1.55;
 }
 .card-actions-body [role='alert'] {
-  color: #a62339;
+  color: #ffbcbf;
   margin-top: 12px;
 }
 .account-page {
@@ -450,6 +457,25 @@ dialog.card-actions-sheet {
   background: #ffffff20;
   font-size: 28px;
 }
+.account-profile > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.card-actions-body .account-profile {
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.card-actions-body .account-profile > :is(img, .q-menu-avatar-fallback) {
+  width: clamp(48px, 8svh, 70px);
+  height: clamp(48px, 8svh, 70px);
+}
+.card-actions-body .account-profile strong {
+  font-size: 20px;
+}
+.card-actions-body .account-profile small {
+  font-size: 13px;
+}
 .account-profile strong {
   display: block;
   font-size: 24px;
@@ -463,8 +489,6 @@ dialog.card-actions-sheet {
 }
 .account-actions > :is(a, button) {
   min-height: 54px;
-  background: #ffffff10;
-  border-top: 1px solid #ffffff12;
 }
 .account-actions svg {
   width: 20px;
@@ -639,7 +663,7 @@ dialog.card-actions-sheet {
   .dashboard-shell .qstyle-canvas-layout .qstyle-paper {
     width: calc(100% + 2 * var(--dashboard-gutter, 28px));
     align-self: center;
-    background: #faf8fa;
+    background: var(--account-pane);
     border-radius: 30px 30px 0 0;
     padding: 0 8px env(safe-area-inset-bottom);
     flex: 1;
@@ -685,7 +709,14 @@ dialog.card-actions-sheet {
     height: clamp(110px, 30vw, 155px);
   }
   .dashboard-shell .q-identity-paper {
-    margin-top: 20px;
+    margin: 0;
+    padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+    background: var(--account-pane);
+    border-radius: 24px;
+    color: white;
+  }
+  .dashboard-shell .q-identity-paper > .living-wave {
+    display: none;
   }
   .dashboard-shell .q-identity-paper > .q-edit-fields {
     padding-top: 16px;
@@ -734,11 +765,9 @@ dialog.card-actions-sheet {
   color: #ffffffce;
 }
 .dashboard-shell .workspace-stage .qsettings-data > header :is(h2, p) {
-  color: white;
+  color: inherit;
 }
-.dashboard-shell .workspace-stage .qsettings-data > header:has(+ a) :is(h2, p) {
-  color: #232325;
-}
+
 @media (prefers-reduced-motion: no-preference) {
   .ticket-stage {
     animation: ticket-arrival 640ms var(--q-rise) both;
@@ -766,7 +795,7 @@ dialog.card-actions-sheet {
     background: #ffffff2e;
   }
   .card-menu-list a:hover {
-    background: var(--q-personal-accent-soft, #f1edf3);
+    background: #ffffff2e;
   }
 }
 @keyframes ticket-arrival {
@@ -824,13 +853,13 @@ dialog.card-actions-sheet {
   }
   .dashboard-main .links-workspace {
     border-radius: 30px;
-    background: #faf8fa;
-    padding: 16px 12px 12px;
+    background: transparent;
+    padding: 0;
     gap: 10px;
   }
-  .links-workspace .links-page-heading p {
+  .dashboard-shell .links-workspace .links-page-heading p {
     justify-content: center;
-    color: #57525b;
+    color: #ffffffdc;
     font-size: 13px;
   }
   .links-workspace .links-on-card {
@@ -848,7 +877,9 @@ dialog.card-actions-sheet {
     min-height: 52px;
   }
   .dashboard-shell .links-workspace .links-card {
-    background: white;
+    background: var(--account-pane);
+    color: white;
+    border-color: #ffffff20;
     border-radius: 20px;
     box-shadow: 0 1px 5px #1e0e2110;
     padding-inline: 12px;
@@ -875,6 +906,7 @@ dialog.card-actions-sheet {
     margin-top: 0 !important;
   }
   .dashboard-shell .q-identity-form .q-edit-card {
+    margin-bottom: 0;
     min-height: 0;
     padding-bottom: 18px;
   }
@@ -934,5 +966,324 @@ dialog.card-actions-sheet {
   }
   .dashboard-shell .qstyle-canvas-layout .qstyle-choice {
     padding: 7px;
+  }
+}
+
+/* The banner supplies the colour even for dialogs mounted outside the shell.
+   Use translucent fills over the living backdrop, never a blur per row. */
+:root {
+  --account-pane:
+    linear-gradient(130deg, #ffffff10, #ffffff04),
+    color-mix(in srgb, var(--q-personal-card-ink, #302435) 42%, #ffffff15);
+  --account-control: #ffffff17;
+  --account-stroke: #ffffff26;
+  --account-soft: #ffffffd9;
+}
+.link-actions-anchor .contact-line-options,
+.q-links-sheet > .q-dialog-content {
+  background:
+    linear-gradient(140deg, #ffffff0e, transparent 58%),
+    color-mix(in srgb, var(--q-personal-backdrop, #302435) 96%, transparent);
+  color: white;
+  border-color: var(--account-stroke);
+}
+.link-actions-anchor .contact-line-options > button,
+.link-actions-anchor .contact-line-confirm button {
+  color: white;
+  border-color: var(--account-stroke);
+}
+.link-actions-anchor .contact-line-options .contact-line-remove-option {
+  color: #ffbcb9;
+}
+.link-actions-anchor .contact-line-confirm .contact-line-remove {
+  background: #ffe5e5;
+  color: #6b2019;
+}
+.q-links-sheet .link-sheet-header button:not(.link-sheet-back),
+.q-links-sheet .link-platform-filters,
+.q-links-sheet :is(.link-platform-tile, .link-platform-search) {
+  background: var(--account-control);
+  border-color: var(--account-stroke);
+  color: white;
+  box-shadow: none;
+}
+.q-links-sheet .link-platform-filters button:not([aria-selected='true']),
+.q-links-sheet .link-entry-form label,
+.q-links-sheet .link-platform-count,
+.q-links-sheet .link-input-help,
+.q-links-sheet .link-draft-discard,
+.q-links-sheet :is(.links-no-result, .link-platform-empty) {
+  color: var(--account-soft);
+}
+.q-links-sheet .link-platform-tile small {
+  color: #a7ebc3;
+}
+.q-links-sheet .link-platform-search input::placeholder {
+  -webkit-text-fill-color: currentColor;
+  color: #ffffffbf;
+}
+.q-links-sheet .link-entry-submit:enabled {
+  color: var(--q-personal-card-ink);
+  background: var(--q-personal-accent-soft);
+}
+.q-links-sheet .link-existing-account {
+  color: #272327;
+}
+@media (max-width: 1000px) {
+  .dashboard-shell
+    .links-workspace
+    .links-card
+    :is(
+      h2,
+      .contact-line-tool,
+      .links-empty button,
+      .links-see-all,
+      .links-search-more
+    ),
+  .dashboard-shell .links-workspace .links-ledger .contact-line .drag-handle {
+    color: white;
+  }
+  .dashboard-shell
+    .links-workspace
+    .links-card
+    :is(.links-organize-help, .links-empty, .contact-line small) {
+    color: var(--account-soft);
+  }
+  .dashboard-shell .links-workspace .links-card .links-organize {
+    background: var(--account-control);
+    color: white;
+    border-color: var(--account-stroke);
+  }
+  .dashboard-shell .links-workspace .links-ledger .contact-line-main::before {
+    background: var(--q-personal-backdrop);
+  }
+  .dashboard-shell
+    .links-workspace
+    .links-ledger
+    .contact-line
+    + .contact-line {
+    border-top-color: #ffffff20;
+  }
+  .dashboard-shell .links-workspace .links-add-button,
+  .dashboard-shell .qsettings .qsettings-save {
+    background: var(--q-personal-accent-soft);
+    color: var(--q-personal-card-ink);
+  }
+  .dashboard-shell .qsettings {
+    --settings-field: var(--account-control);
+    padding: 0;
+    display: grid;
+    background: transparent;
+    color: white;
+    box-shadow: none;
+  }
+  .dashboard-shell
+    .qsettings
+    > :is(form, details, section, .qsettings-disclosure),
+  .dashboard-shell .q-identity-form .q-edit-card {
+    background: var(--account-pane);
+    color: white;
+    box-shadow: none;
+    border-color: var(--account-stroke);
+  }
+  .dashboard-shell
+    .qsettings
+    :is(h2, label, .q-disclosure-trigger, .qsettings-export),
+  .dashboard-shell
+    .q-identity-form
+    .q-edit-card
+    .q-edit-card-name
+    :is(strong, h2, p, span, small) {
+    color: white;
+  }
+  .dashboard-shell
+    .qsettings
+    :is(
+      header p,
+      small,
+      .qsettings-url,
+      .qsettings-hint,
+      .qsettings-fields > p
+    ),
+  .dashboard-shell
+    .qstyle-canvas-layout
+    .qstyle-studio
+    :is(
+      .style-commit output,
+      .style-save-message,
+      .qstyle-theme-caption,
+      .qstyle-catalog-head,
+      .qstyle-catalog-head button
+    ) {
+    color: var(--account-soft);
+  }
+  .dashboard-shell .qsettings :is(.qsettings-export, .qsettings-address),
+  .dashboard-shell .qsettings .qsettings-fields input {
+    background: var(--account-control);
+    border-color: var(--account-stroke);
+    color: white;
+  }
+  .dashboard-shell .qsettings .qsettings-address :is(input, span) {
+    color: white;
+    background: transparent;
+  }
+  .dashboard-shell .qsettings .qsettings-delete .q-disclosure-trigger strong,
+  .dashboard-shell .qsettings .qsettings-notice.is-error,
+  .dashboard-shell
+    .qstyle-canvas-layout
+    .style-commit
+    .is-error
+    .style-save-message {
+    color: #ffbdb8;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-choice {
+    color: white;
+    background: var(--account-control);
+    border-color: var(--account-stroke);
+    box-shadow: none;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-choice[aria-pressed='true'] {
+    border-color: #ffffffd4;
+    background: #ffffff24;
+  }
+  .dashboard-shell .qstyle-canvas-layout .qstyle-choice-label {
+    color: inherit;
+  }
+}
+.q-links-sheet .link-platform-search input {
+  caret-color: white;
+  -webkit-text-fill-color: currentColor;
+}
+.q-links-sheet .link-entry-submit:disabled {
+  color: #454147;
+}
+@media (max-width: 1000px) {
+  .dashboard-shell
+    .links-workspace
+    :is(.link-platform-search, .link-platform-tile) {
+    color: white;
+    background: var(--account-control);
+    border-color: var(--account-stroke);
+    box-shadow: none;
+  }
+  .dashboard-shell
+    .links-workspace
+    :is(.links-no-result, .link-platform-empty) {
+    color: var(--account-soft);
+  }
+  .dashboard-shell .links-workspace .link-platform-tile small {
+    color: #a7ebc3;
+  }
+  .dashboard-shell .links-workspace .link-platform-search input::placeholder {
+    color: #ffffffbf;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .dashboard-shell
+    :is(.qsettings, .link-platform-search, .q-identity-paper)
+    :is(input, textarea) {
+    -webkit-text-fill-color: currentColor;
+    caret-color: white;
+  }
+  .dashboard-shell .qsettings > :is(.qsettings-data, .qsettings-profile) {
+    padding: 18px;
+  }
+  .dashboard-shell .qsettings > :is(.qsettings-data, .qsettings-disclosure) {
+    margin-top: 0;
+  }
+  .dashboard-shell
+    .dashboard-main
+    .workspace-stage
+    .qsettings
+    :is(.qsettings-fields, .qsettings-address)
+    input {
+    color: white;
+    -webkit-text-fill-color: white;
+    caret-color: white;
+  }
+  .dashboard-shell .qsettings .qsettings-fields input::placeholder {
+    color: #ffffffbf;
+    -webkit-text-fill-color: currentColor;
+  }
+  .dashboard-shell .qsettings :is(input, button, a):focus-visible {
+    outline-color: white;
+  }
+  .dashboard-shell .qsettings .qsettings-address input {
+    padding-inline: 6px;
+  }
+  .dashboard-shell .qsettings-fields input {
+    border-color: var(--account-stroke);
+  }
+
+  .dashboard-shell
+    .q-identity-form
+    .q-identity-paper
+    .publication-section
+    summary
+    :is(b, small) {
+    color: white;
+  }
+  .dashboard-shell
+    .q-identity-form
+    .q-identity-paper
+    .publication-section
+    summary
+    small {
+    opacity: 0.78;
+  }
+
+  .dashboard-shell .q-identity-paper {
+    --identity-field: #fff;
+  }
+  .dashboard-shell .q-identity-paper .q-edit-fields label :is(span, svg),
+  .dashboard-shell
+    .q-identity-paper
+    .editor-section-body
+    label:not(.toggle-row),
+  .dashboard-shell
+    .q-identity-paper
+    .publication-section
+    :is(summary, svg, label, small, b, span, strong),
+  .dashboard-shell .q-identity-paper .publication-section summary::after {
+    color: white;
+  }
+  .dashboard-shell
+    .q-identity-paper
+    .editor-section-body
+    :is(input:not([type='checkbox']), textarea) {
+    color: white;
+    background: var(--account-control);
+    border-color: var(--account-stroke);
+  }
+  .dashboard-shell
+    .q-identity-paper
+    .editor-section-body
+    :is(input, textarea):focus {
+    outline-color: white;
+  }
+  .dashboard-shell .q-identity-paper .editor-section-body ::placeholder,
+  .dashboard-shell .q-identity-paper .field-hint {
+    color: #ffffffbf;
+  }
+  .dashboard-shell .q-identity-paper .field-error,
+  .dashboard-shell .links-workspace .contact-needs-fix {
+    color: #ffbcb9;
+  }
+  .dashboard-shell
+    :is(.q-identity-paper, .qstyle-canvas-layout)
+    .q-segmented-tabs {
+    background: #0b061921;
+  }
+  .dashboard-shell
+    :is(.q-identity-paper, .qstyle-canvas-layout)
+    .q-segmented-tabs
+    button[aria-selected='false'] {
+    color: white;
+  }
+  .dashboard-shell .q-identity-paper .profile-chapter-next {
+    background: var(--account-control);
+    color: white;
+    box-shadow: none;
+    border-color: var(--account-stroke);
   }
 }

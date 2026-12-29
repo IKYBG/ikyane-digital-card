@@ -604,3 +604,49 @@
     color: white;
   }
 }
+
+/* The public offer keeps the welcome palette. From My Account the
+   comparison stays on the same personal backdrop as the rest of the menu. */
+@media (max-width: 849px) {
+  .page[data-account='true'] {
+    --paper: transparent;
+    background: transparent;
+    color: white;
+  }
+  .page[data-account='true']
+    :is(.paper, .navigation, .footer, .note, .details svg) {
+    color: inherit;
+    background: transparent;
+  }
+  .page[data-account='true'] .plans button,
+  .page[data-account='true'] .details ul {
+    background: var(--account-pane);
+    border-color: var(--account-stroke);
+  }
+  .page[data-account='true'] .plans button[aria-pressed='true'],
+  .page[data-account='true'] .panel .primary {
+    color: var(--ink);
+    background: var(--q-personal-accent-soft, #f1edf3);
+  }
+  .page[data-account='true'] .details li + li {
+    border-color: var(--account-stroke);
+  }
+}
+.accountHelp :global(.q-dialog-content) > section {
+  background:
+    linear-gradient(145deg, #ffffff10, transparent),
+    var(--q-personal-backdrop, #302034);
+  color: white;
+  border-color: var(--account-stroke);
+}
+.accountHelp section :is(h2, h3, p) {
+  color: inherit;
+}
+.accountHelp section p {
+  opacity: 0.85;
+}
+@media (max-width: 700px) and (max-height: 600px) {
+  .page .stage {
+    padding-block: 4px;
+  }
+}

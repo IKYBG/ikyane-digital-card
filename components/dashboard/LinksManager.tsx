@@ -336,13 +336,17 @@ export function LinksManager({
       setBusy(false);
     }
   }
+  function openSheet() {
+    haptic(sheetOpen ? 'selection' : 'soft');
+    setSheetOpen(true);
+  }
   function edit(link: SocialLink) {
     setExpandedContactId(null);
     if (saving.current || pending.current.has(link.id)) return;
     setEntryError('');
     setSavedContact(null);
     setChoosing(false);
-    setSheetOpen(true);
+    openSheet();
     setPendingDeleteId(null);
     setEditingId(link.id);
     setPlatform(link.platform);
@@ -449,6 +453,7 @@ export function LinksManager({
           item.id === link.id ? (saved as SocialLink) : item,
         ),
       );
+      haptic('selection');
       flash(
         enabled
           ? 'Contact visible sur votre Qard'
@@ -648,7 +653,7 @@ export function LinksManager({
     setEntryError('');
     setPlatform(next);
     setChoosing(false);
-    setSheetOpen(true);
+    openSheet();
   }
   function closeSheet() {
     if (!saving.current) {
@@ -676,7 +681,7 @@ export function LinksManager({
           data-workspace-arrival
           onClick={() => {
             setChoosing(true);
-            setSheetOpen(true);
+            openSheet();
             setCatalogQuery('');
             setEntryError('');
           }}
@@ -778,7 +783,7 @@ export function LinksManager({
                 type="button"
                 onClick={() => {
                   setChoosing(true);
-                  setSheetOpen(true);
+                  openSheet();
                 }}
               >
                 Ajouter mon premier lien <ArrowRight size={17} />
@@ -842,7 +847,7 @@ export function LinksManager({
                   aria-haspopup="dialog"
                   onClick={() => {
                     setChoosing(true);
-                    setSheetOpen(true);
+                    openSheet();
                   }}
                 >
                   <span className="link-platform-icon" aria-hidden="true">
@@ -881,9 +886,9 @@ export function LinksManager({
               key={choosing ? 'catalog' : `${platform}-${editingId ?? 'new'}`}
               initial={{
                 opacity: reduced ? 1 : 0.55,
-                x: reduced ? 0 : choosing ? -28 : 28,
+                y: reduced ? 0 : 6,
               }}
-              animate={{ opacity: 1, x: 0 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{
                 duration: reduced ? 0 : qardMotion.page,
                 ease: qardMotion.ease,
