@@ -170,7 +170,8 @@ html .dashboard-shell .dashboard-main:has(.card-home) {
   box-shadow: none;
   border: 0;
 }
-dialog.card-actions-sheet {
+dialog.card-actions-sheet,
+.card-actions-sheet[data-sheet-origin] {
   position: fixed;
   inset: 0;
   max-width: none;
@@ -185,7 +186,12 @@ dialog.card-actions-sheet {
   background: transparent;
   color: var(--ink);
 }
-.card-actions-sheet[open] {
+.card-actions-sheet[data-sheet-origin] {
+  position: absolute;
+  z-index: 1;
+}
+.card-actions-sheet[open],
+.card-actions-sheet[data-sheet-origin] {
   display: flex;
   justify-content: center;
   align-items: end;

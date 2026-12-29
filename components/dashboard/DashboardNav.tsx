@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 
 import { useSectionParent } from '@/components/qard/RouteReturn';
 import { sectionParent } from '@/lib/qard/route-motion';
@@ -137,7 +138,11 @@ export function DashboardNav({
           </Link>
           <h1>{titles[path] ?? 'Mon compte'}</h1>
           {path === '/dashboard/menu' ? (
-            <Link className="account-plan" href="/pricing">
+            <Link
+              className="account-plan"
+              onNavigate={() => haptic('selection')}
+              href="/pricing"
+            >
               {plan === 'pro' ? 'Qard Pro' : 'Offres'}
             </Link>
           ) : (

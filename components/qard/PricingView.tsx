@@ -160,6 +160,7 @@ export function PricingView({
             </div>
             <Link
               className={styles.primary}
+              onNavigate={() => haptic('selection')}
               href={signedIn ? '/dashboard/appearance' : '/signup'}
             >
               {signedIn ? 'Personnaliser ma Qard' : 'Créer ma carte gratuite'}
@@ -203,7 +204,10 @@ export function PricingView({
                 <button
                   type="button"
                   aria-label="Fermer"
-                  onClick={() => setQuestions(false)}
+                  onClick={() => {
+                    haptic('soft');
+                    setQuestions(false);
+                  }}
                 >
                   <X size={20} />
                 </button>

@@ -181,7 +181,10 @@ export function QardPreviewDialog({
                 <button
                   className="q-preview-close"
                   type="button"
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    haptic('soft');
+                    setOpen(false);
+                  }}
                   aria-label="Fermer l’aperçu"
                 >
                   <X size={22} />

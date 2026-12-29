@@ -94,16 +94,19 @@ export function copyOrnament(
   if (key) lightingKeys.set(target, key);
 }
 
-// A long visit to another section can outlive the one-minute texture
-// cache. Hand the saved home ornament back before the card mounts. The
-// normal key check still rejects changed motifs, colours and screen sizes.
+// The Style preview releases its own differently sized texture between
+// getSnapshotBeforeUpdate and the home card's layout effect. Keep a reference
+// to the home frame just for that commit, independent of the one-entry cache.
+let returningHome: HTMLCanvasElement | undefined;
 export function recoverHomeOrnament(frame: HTMLElement) {
   const canvas = frame.querySelector<HTMLCanvasElement>(
     '.card-home canvas[data-ornament-texture]',
   );
-  if (!canvas) return;
-  const key = lightingKeys.get(canvas);
-  if (key && cached?.key !== key) retain(key, canvas);
+  if (!canvas || !lightingKeys.has(canvas)) return;
+  returningHome = canvas;
+  queueMicrotask(() => {
+    if (returningHome === canvas) returningHome = undefined;
+  });
 }
 
 // A single detached surface, at most 3 MP, expires after one minute. Taking it
@@ -121,7 +124,18 @@ function retain(key: string, canvas: HTMLCanvasElement) {
   expiry = setTimeout(releaseCache, 60_000);
 }
 function take(key: string) {
-  if (cached?.key !== key) return;
+  if (cached?.key !== key) {
+    const home = returningHome;
+    if (!home || lightingKeys.get(home) !== key) return;
+    returningHome = undefined;
+    // Keep the parked image intact during the final frames of a swipe.
+    if (home.isConnected) {
+      const copy = home.cloneNode(false) as HTMLCanvasElement;
+      copyOrnament(home, copy);
+      return copy;
+    }
+    return home;
+  }
   const canvas = cached.canvas;
   clearTimeout(expiry);
   cached = undefined;
@@ -159,7 +173,8 @@ export async function preparePreviewSurface(
 ) {
   // A first opening has nothing to reuse. Avoid cloning paths and resolving
   // every SVG paint style on the click/entrance critical path.
-  if (signal.aborted || (cacheOnly && !cached)) return () => {};
+  if (signal.aborted || (cacheOnly && !cached && !returningHome))
+    return () => {};
   const restores: (() => void)[] = [];
   const restore = () => restores.splice(0).forEach((fn) => fn());
   signal.addEventListener('abort', restore, { once: true });

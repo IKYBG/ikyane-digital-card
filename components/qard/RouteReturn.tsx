@@ -5,7 +5,6 @@ import {
   createContext,
   useContext,
   type ReactNode,
-  type MouseEvent,
 } from 'react';
 import {
   closeSection,
@@ -16,13 +15,7 @@ import { bindSwipe, completesSwipe, edgeTiming } from '@/lib/qard/swipe';
 import { syncAmbient } from './ambientWindows';
 import { copyOrnament, recoverHomeOrnament } from '@/lib/qard/preview-surface';
 import { haptic } from '@/lib/qard/haptics';
-import {
-  animateSection,
-  captureOrigin,
-  resolveOrigin,
-  accountTarget,
-  type Origin,
-} from '@/lib/qard/section-motion';
+import { sectionPose, slideSection } from '@/lib/qard/section-motion';
 
 const SectionParent = createContext<string | undefined>(undefined);
 export const useSectionParent = () => useContext(SectionParent);
@@ -33,7 +26,8 @@ type Props = {
   children: ReactNode;
 };
 type Frame = {
-  opening?: Origin;
+  opening?: boolean;
+  sheetScroll?: number;
   kind: ReturnMotion;
   layer: HTMLDivElement;
   face: HTMLElement;
@@ -61,6 +55,14 @@ function isolateArtwork(copy: HTMLElement) {
         }
       });
   });
+}
+function isolateFrame(copy: HTMLElement) {
+  copy.querySelectorAll('[id],[autofocus],[name]').forEach((el) => {
+    if (!(el instanceof SVGElement)) el.removeAttribute('id');
+    el.removeAttribute('name');
+    el.removeAttribute('autofocus');
+  });
+  isolateArtwork(copy);
 }
 function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
   // This inert visual layer never owns listeners, focus or a form submission.
@@ -97,12 +99,7 @@ function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
       canvas.style.animation = 'none';
       canvas.style.transform = getComputedStyle(original).transform;
     });
-  copy.querySelectorAll('[id],[autofocus],[name]').forEach((el) => {
-    if (!(el instanceof SVGElement)) el.removeAttribute('id');
-    el.removeAttribute('name');
-    el.removeAttribute('autofocus');
-  });
-  isolateArtwork(copy);
+  isolateFrame(copy);
   copy
     .querySelectorAll<HTMLImageElement>('.account-profile img,.card-home img')
     .forEach((img) => {
@@ -118,6 +115,24 @@ function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
   copy.style.top = -window.scrollY + 'px';
   layer.append(copy);
   return { kind, layer, face: copy };
+}
+
+// The edit sheet lives in a portal outside the dashboard. Include its visible
+// surface in the outgoing frame only, without mounting a second modal.
+function keepEditSheet(layer: HTMLElement) {
+  const menu = document.querySelector(
+    'dialog.card-actions-sheet[open]:not([data-closing]) .card-menu-list',
+  );
+  const dialog = menu?.closest('dialog');
+  if (!dialog) return;
+  const surface = document.createElement('div');
+  surface.className = dialog.className;
+  surface.dataset.sheetOrigin = '';
+  surface.dataset.entered = 'true';
+  for (const child of dialog.children) surface.append(child.cloneNode(true));
+  isolateFrame(surface);
+  layer.append(surface);
+  return dialog.querySelector('.card-actions-body')?.scrollTop;
 }
 
 function backControl(root: HTMLElement) {
@@ -137,37 +152,53 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
   private root = createRef<HTMLDivElement>();
   private release?: () => void;
   private openingMotion?: Animation;
-  private pending: Origin | null = null;
-  private origins = new Map<string, Origin>();
-  private remember = (event: MouseEvent) => {
-    this.pending = null;
-    if (
-      event.button ||
-      event.metaKey ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      !(event.target instanceof Element) ||
-      window.innerWidth > 1000
-    )
-      return;
-    const link = event.target.closest('a[href]');
-    if (
-      !(link instanceof HTMLAnchorElement) ||
-      link.origin !== location.origin ||
-      link.target ||
-      link.hasAttribute('download')
-    )
-      return;
-    if (
-      !this.props.path.startsWith('/dashboard') ||
-      link.pathname === this.props.path ||
-      this.props.trail.includes(link.pathname)
-    )
-      return;
-    if (link.pathname.startsWith('/dashboard/') || link.pathname === '/pricing')
-      this.pending = captureOrigin(this.root.current!, link, this.props.path);
-  };
+  private standby?: HTMLElement;
+  private uncover?: () => void;
+
+  // Keep the immediate parent already laid out underneath the current page.
+  // Never insert/measure a whole dashboard on the first horizontal move.
+  private park() {
+    const parent = this.parents.get(this.props.trail.at(-2) ?? '');
+    if (!parent || this.props.reduced || innerWidth > 1000) return;
+    if (this.standby !== parent) this.standby?.remove();
+    this.standby = parent;
+    parent.className = 'q-standby';
+    parent.style.transform = sectionPose(0, innerWidth).back;
+    if (!parent.isConnected) {
+      document.body.append(parent);
+      syncAmbient(parent);
+    }
+  }
+
+  // WebKit can paint a newly mounted <img> one frame after the route
+  // commits. Keep the decoded parent over that paint, never over a different
+  // banner. The inert cover cannot intercept a tap or delay navigation.
+  private coverBanner(base: HTMLElement) {
+    const selector = '.card-home img[data-card-banner]';
+    const old = base.querySelector<HTMLImageElement>(selector);
+    const fresh = this.root.current?.querySelector<HTMLImageElement>(selector);
+    if (!old || !fresh || old.src !== fresh.src || !old.naturalWidth)
+      return false;
+    base.dataset.handoff = '';
+    let raf = 0;
+    const finish = () => {
+      if (this.uncover !== finish) return;
+      this.uncover = undefined;
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      base.remove();
+    };
+    this.uncover = finish;
+    const timer = window.setTimeout(finish, 350);
+    const painted = () => {
+      if (this.uncover !== finish) return;
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(finish);
+      });
+    };
+    void fresh.decode().then(painted, painted);
+    return true;
+  }
   private offsets = new Map<string, number>();
 
   // Only keep the two parent surfaces, never edit forms or login pages.
@@ -227,24 +258,27 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       if (live) {
         live.style.setProperty('--q-edge-scroll', window.scrollY + 'px');
         live.dataset.edgeTracking = 'true';
-        base.classList.add('q-section-base');
-        document.body.append(base);
+        if (!base.isConnected) {
+          base.className = 'q-standby';
+          document.body.append(base);
+          syncAmbient(base);
+        }
       } else {
-        base.classList.add('q-return-layer', 'q-edge-base');
+        base.className = 'q-return-layer q-edge-base';
         base.inert = true;
         face.classList.add('q-edge-face');
         document.body.append(base, face);
         syncAmbient(face);
+        if (parent) syncAmbient(base);
       }
-      if (parent) syncAmbient(base);
     }
     let distance = 0;
     let timer: number | undefined;
     let motion: Animation | undefined;
     let background: Animation | undefined;
-    const pose = (x: number) => `translate3d(${x}px,0,0)`;
-    const behind = (x: number) => pose((x - width) * 0.18);
-    const dispose = () => {
+    const pose = (x: number) => sectionPose(x, width).front;
+    const behind = (x: number) => sectionPose(x, width).back;
+    const dispose = (committed = false) => {
       if (this.gesture !== gesture) return;
       this.gesture = undefined;
       window.clearTimeout(timer);
@@ -255,9 +289,18 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
         live.style.removeProperty('--q-edge-scroll');
         delete live.dataset.edgeTracking;
       } else face?.remove();
-      base.remove();
       base.style.removeProperty('transform');
-      base.classList.remove('q-section-base', 'q-edge-base');
+      if (this.standby === base) this.standby = undefined;
+      if (committed && live && path === '/dashboard' && this.coverBanner(base))
+        return;
+      if (
+        !committed &&
+        parent &&
+        this.props.trail.at(-2) === path &&
+        !this.props.reduced
+      ) {
+        this.park();
+      } else base.remove();
     };
     const settle = (to: number, velocity: number, done: () => void) => {
       if (!face?.isConnected || Math.abs(to - distance) < 1) return done();
@@ -288,7 +331,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     const finish = (commit: boolean) => {
       window.clearTimeout(timer);
       gesture.waiting = false;
-      if (commit && live) return dispose();
+      if (commit && live) return dispose(true);
       if (commit && !parent) base.remove();
       settle(commit ? width : 0, 0, dispose);
     };
@@ -350,12 +393,10 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       if (home) recoverHomeOrnament(home);
       this.parents.delete(path);
     }
-    const origin = this.pending;
-    this.pending = null;
+
     if (!this.props.trail.length) {
       this.parents.clear();
       this.offsets.clear();
-      this.origins.clear();
     }
     const mobile =
       !reduced &&
@@ -363,24 +404,21 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!kind && this.props.trail.at(-2) === prev.path) {
       this.offsets.set(prev.path, window.scrollY);
-      const shell = scene?.querySelector<HTMLElement>('.dashboard-shell');
-      this.origins.delete(path);
+      const shell = scene?.querySelector<HTMLElement>(
+        '.dashboard-shell, main[data-pro]',
+      );
+
       if (
         mobile &&
         shell &&
         !shell.querySelector('.workspace-loading-reserve')
       ) {
         const parent = freeze(shell, 'section');
+        if (prev.path === '/dashboard')
+          parent.sheetScroll = keepEditSheet(parent.layer);
         if (prev.path === '/dashboard/menu' || prev.path === '/dashboard')
           this.parents.set(prev.path, parent.layer);
-        if (
-          origin &&
-          origin.source === prev.path &&
-          new URL(origin.href).pathname === path
-        ) {
-          this.origins.set(path, origin);
-          return { ...parent, opening: origin };
-        }
+        return { ...parent, opening: true };
       }
     }
     if (this.gesture?.waiting) return null;
@@ -410,6 +448,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       return;
     const progress =
       this.openingMotion?.effect?.getComputedTiming().progress ?? 1;
+    this.uncover?.();
     this.release?.();
     const path = this.props.path;
     if (
@@ -423,26 +462,34 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     }
     if (this.gesture?.waiting && path !== prev.path) {
       this.gesture.finish(true);
+      this.park();
       haptic('light');
       return;
     }
     if (path !== prev.path && prev.trail.slice(0, -1).includes(path))
       haptic('soft');
     this.gesture?.dispose();
+    this.standby?.remove();
+    this.standby = undefined;
     if (!frame) return;
     const { layer, kind, face, opening } = frame;
     const scene = this.root.current!.querySelector<HTMLElement>(
       ':scope > .qard-scene',
     )!;
-    const origin = this.origins.get(prev.path);
+    const sliding =
+      window.innerWidth <= 1000 &&
+      (kind === 'avatar' || kind === 'section') &&
+      (path.startsWith('/dashboard') || opening);
     if (opening) {
-      // Keep the previous screen under the live destination. The header
-      // and the content share the same clipping rectangle, even on Suspense.
       if (!location.hash && window.scrollY)
         window.scrollTo({ top: 0, behavior: 'instant' });
       scene.dataset.sectionOpening = path;
       layer.classList.add('q-section-base');
       layer.removeAttribute('data-return-kind');
+    }
+    if (sliding) {
+      scene.dataset.sectionSliding = '';
+      scene.style.setProperty('--q-edge-scroll', window.scrollY + 'px');
     }
     const avatar =
       kind === 'avatar'
@@ -454,51 +501,65 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       ? `${avatar.left + avatar.width / 2}px ${avatar.top + avatar.height / 2}px`
       : '8% 5%';
     document.body.append(layer);
+    // Detached scroll containers cannot take a scroll offset.
+    if (frame.sheetScroll) {
+      const body = layer.querySelector(
+        '[data-sheet-origin] .card-actions-body',
+      );
+      if (body) body.scrollTop = frame.sheetScroll;
+    }
     syncAmbient(layer);
     const target =
       kind === 'sheet' || kind === 'recovery'
         ? (face.querySelector<HTMLElement>('section') ?? face)
         : layer;
-    const landing =
-      !opening && window.innerWidth <= 1000
-        ? origin?.source === path
-          ? resolveOrigin(scene, origin)
-          : path === '/dashboard/menu'
-            ? accountTarget(scene, prev.path)
-            : null
-        : null;
-    const motion = opening
-      ? animateSection(scene, opening.box, false)
-      : landing
-        ? animateSection(target, landing, true, progress)
-        : closeSection(target, kind, anchor);
-
+    const pair = sliding
+      ? slideSection(
+          opening ? scene : layer,
+          opening ? layer : scene,
+          !!opening,
+          progress,
+        )
+      : null;
+    const motion = pair?.motion ?? closeSection(target, kind, anchor);
     if (opening) this.openingMotion = motion;
-    const cleanup = () => {
+    const cleanup = (finished = false) => {
       if (this.release !== cleanup) return;
       this.openingMotion = undefined;
-      layer.remove();
+      if (sliding) {
+        delete scene.dataset.sectionSliding;
+        scene.style.removeProperty('--q-edge-scroll');
+      }
       if (opening) {
         delete scene.dataset.sectionOpening;
         layer.classList.remove('q-section-base');
+        layer.querySelector('[data-sheet-origin]')?.remove();
       }
       motion.cancel();
+      pair?.under.cancel();
       this.release = undefined;
+      if (finished && sliding) this.park();
+      if (this.standby !== layer) layer.remove();
     };
     this.release = cleanup;
-    void motion.finished.then(cleanup, cleanup);
+    void motion.finished.then(
+      () => cleanup(true),
+      () => cleanup(),
+    );
   }
   componentWillUnmount() {
+    this.uncover?.();
     this.unbind?.();
     this.gesture?.dispose();
     this.release?.();
+    this.standby?.remove();
   }
   render() {
     return (
       <div
         ref={this.root}
         className="q-route-root"
-        onClickCapture={this.remember}
+        data-stack={this.props.trail.length > 1 || undefined}
       >
         <SectionParent.Provider value={this.props.trail.at(-2)}>
           {this.props.children}

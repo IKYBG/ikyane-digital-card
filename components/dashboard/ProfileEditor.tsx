@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { ProfileChapters } from './ProfileChapters';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { SurfaceLight } from '@/components/qard/SurfaceLight';
@@ -594,7 +595,9 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   <input
                     aria-label="Publier la Qard"
                     type="checkbox"
-                    {...register('published')}
+                    {...register('published', {
+                      onChange: () => haptic('selection'),
+                    })}
                   />
                 </label>
                 <label className="toggle-row">
@@ -610,11 +613,12 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     aria-label="Afficher la signature Qard"
                     type="checkbox"
                     checked={values.show_branding}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      haptic('selection');
                       setValue('show_branding', e.target.checked, {
                         shouldDirty: true,
-                      })
-                    }
+                      });
+                    }}
                     disabled={data.profile.plan === 'free'}
                   />
                 </label>

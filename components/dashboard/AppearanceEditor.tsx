@@ -251,6 +251,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                       aria-expanded={allMotifs}
                       aria-controls={`${uid}-motifs`}
                       onClick={() => {
+                        haptic('selection');
                         setAllMotifs((value) => !value);
                         if (allMotifs)
                           requestAnimationFrame(() => {

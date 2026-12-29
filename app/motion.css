@@ -524,7 +524,8 @@ html:has(.dashboard-shell) {
 .q-route-root {
   display: contents;
 }
-.q-return-layer {
+.q-return-layer,
+.q-standby {
   position: fixed;
   inset: 0;
   overflow: clip;
@@ -533,9 +534,9 @@ html:has(.dashboard-shell) {
   pointer-events: none;
   contain: strict;
 }
-.q-return-layer *,
-.q-return-layer *::before,
-.q-return-layer *::after {
+:is(.q-return-layer, .q-standby) *,
+:is(.q-return-layer, .q-standby) *::before,
+:is(.q-return-layer, .q-standby) *::after {
   pointer-events: none !important;
   animation-play-state: paused !important;
   transition: none !important;
@@ -574,12 +575,33 @@ html:has(.dashboard-shell) {
 }
 
 /* These two layers share the viewport. Only the live surface is interactive. */
+.q-standby,
 .q-return-layer.q-section-base {
   z-index: 0;
 }
+@media (width > 1000px) {
+  .q-standby {
+    display: none;
+  }
+}
+.q-standby[data-handoff] {
+  z-index: 180;
+}
+@media (max-width: 1000px) {
+  .q-route-root[data-stack] {
+    display: block;
+    overflow: clip;
+  }
+  .q-route-root[data-stack] > .qard-scene {
+    position: relative;
+    z-index: 1;
+  }
+}
 /* A translated child can expand WebKit's layout viewport and resize
    fixed layers (including the card under the finger) until release. */
-.q-route-root:has(> .qard-scene[data-edge-tracking]) {
+.q-route-root:has(
+  > .qard-scene:is([data-edge-tracking], [data-section-sliding])
+) {
   display: block;
   overflow: clip;
 }
@@ -591,14 +613,14 @@ html:has(.dashboard-shell) {
 .qard-scene[data-edge-tracking] {
   will-change: transform;
 }
-.qard-scene[data-edge-tracking]
+.qard-scene:is([data-edge-tracking], [data-section-sliding])
   :is(.dashboard-shell, main[data-pro])
   > [data-ambient-light] {
   top: var(--q-edge-scroll);
   height: 100dvh;
 }
 html:not([data-motion-paused='true'])
-  .q-return-layer
+  :is(.q-return-layer, .q-standby)
   [data-ambient-light]
   > span {
   animation-play-state: running !important;

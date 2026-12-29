@@ -213,6 +213,40 @@ it('restores the menu snapshot when the texture expires during a long visit', as
   expect(s.revoke).toHaveBeenCalledOnce();
   returning.abort();
 });
+it('keeps the home frame visible while Style releases its own texture', async () => {
+  const home = surfaceFixture();
+  const first = new AbortController();
+  await preparePreviewSurface(home.root, first.signal);
+  const target = { ...home.canvas, style: {}, dataset: {} };
+  const snapshot = {
+    ...home.canvas,
+    isConnected: true,
+    cloneNode: () => target,
+  } as unknown as HTMLCanvasElement;
+  copyOrnament(home.canvas as unknown as HTMLCanvasElement, snapshot);
+  first.abort();
+  const style = surfaceFixture();
+  style.svg.clientWidth = 290;
+  vi.stubGlobal(
+    'XMLSerializer',
+    class {
+      serializeToString(node: unknown) {
+        return node === style.clone ? '<svg width="1044"/>' : '<svg/>';
+      }
+    },
+  );
+  const editing = new AbortController();
+  await preparePreviewSurface(style.root, editing.signal);
+  recoverHomeOrnament({
+    querySelector: () => snapshot,
+  } as unknown as HTMLElement);
+  editing.abort();
+  const returning = new AbortController();
+  await preparePreviewSurface(home.root, returning.signal, { cacheOnly: true });
+  expect(home.svg.after).toHaveBeenLastCalledWith(target);
+  expect(snapshot.width).toBeGreaterThan(0);
+  returning.abort();
+});
 it('does not reuse lighting after the palette or geometry changes', async () => {
   const s = surfaceFixture();
   const first = new AbortController();

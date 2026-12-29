@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowDown, Asterisk, Check, WifiOff } from 'lucide-react';
@@ -58,6 +59,7 @@ export function PullToRefresh() {
         return;
       }
       observedPending.current = false;
+      haptic('light');
       change('refreshing');
       startTransition(() => router.refresh());
     };

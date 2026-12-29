@@ -288,7 +288,10 @@ export function QRManager({
                 type="button"
                 className={styles.close}
                 aria-label="Fermer le QR agrandi"
-                onClick={() => setExpanded(false)}
+                onClick={() => {
+                  haptic('soft');
+                  setExpanded(false);
+                }}
               >
                 <X size={21} />
               </button>

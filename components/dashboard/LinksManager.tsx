@@ -703,6 +703,7 @@ export function LinksManager({
               aria-pressed={organizing}
               disabled={links.length < 2}
               onClick={() => {
+                haptic('selection');
                 setOrganizing((current) => !current);
                 showList(true);
                 setExpandedContactId(null);
@@ -797,6 +798,7 @@ export function LinksManager({
                 type="button"
                 aria-expanded={allLinks}
                 onClick={() => {
+                  haptic('selection');
                   showList(!allLinks);
                   setExpandedContactId(null);
                 }}

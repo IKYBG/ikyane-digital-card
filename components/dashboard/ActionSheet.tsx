@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { QardDialog } from '@/components/qard/QardDialog';
@@ -33,7 +34,14 @@ export function ActionSheet({
       />
       <header>
         <h2>{title}</h2>
-        <button aria-label="Fermer" onClick={close} disabled={busy}>
+        <button
+          aria-label="Fermer"
+          onClick={() => {
+            haptic('soft');
+            close();
+          }}
+          disabled={busy}
+        >
           <X size={18} />
         </button>
       </header>

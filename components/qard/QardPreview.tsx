@@ -321,6 +321,8 @@ export const QardPreview = memo(function QardPreview({
                   <Image
                     src={visual}
                     alt={`Bannière de ${fullName}`}
+                    data-card-banner=""
+                    decoding="sync"
                     fill
                     priority
                     sizes={bannerSizes}
