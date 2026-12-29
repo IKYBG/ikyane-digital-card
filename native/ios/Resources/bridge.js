@@ -8,14 +8,16 @@
   if (!handler) return;
   const hapticKinds = new Set(['selection', 'soft', 'light', 'success', 'warning', 'error']);
   let lastHaptic = -Infinity;
-  Object.defineProperty(window, 'qardHaptics', { value: (kind) => {
+  Object.defineProperty(window, 'qardHaptics', { value: (kind, context) => {
     // Async confirmations are allowed after interaction, never on a passive load.
     if (!hapticKinds.has(kind) || document.visibilityState !== 'visible' ||
         !navigator.userActivation?.hasBeenActive) return;
     const now = performance.now();
     if (now - lastHaptic < 180) return;
     lastHaptic = now;
-    Promise.resolve(handler.postMessage({ action: 'haptic', kind })).catch(() => {});
+    const message = { action: 'haptic', kind };
+    if (context === 'card' && (kind === 'soft' || kind === 'light')) message.context = 'card';
+    Promise.resolve(handler.postMessage(message)).catch(() => {});
   }});
   const maxBytes = 8 * 1024 * 1024;
   const types = new Set(['image/png', 'image/jpeg', 'application/pdf', 'application/json', 'text/vcard']);

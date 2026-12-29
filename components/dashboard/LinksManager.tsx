@@ -15,6 +15,7 @@ import { LinkEditorSheet } from './LinkEditorSheet';
 import { findEditorPlatforms, overviewLinks } from '@/lib/qard/link-editor';
 import { useRouter } from 'next/navigation';
 import { useFeedback } from '@/components/qard/useFeedback';
+import { haptic } from '@/lib/qard/haptics';
 import { useState, useId, useRef, useEffect, useLayoutEffect } from 'react';
 import * as motion from 'motion/react-m';
 import {
@@ -420,6 +421,8 @@ export function LinksManager({
       position,
     }));
     setLinks(reordered);
+    // Tactile feedback marks the drop. Only the server confirms the save.
+    haptic('soft');
     const supabase = createClient();
     try {
       const results = await Promise.all(

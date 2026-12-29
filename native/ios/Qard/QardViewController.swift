@@ -295,10 +295,11 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
                 replyHandler(["status": "ignored"], nil); return
             }
             lastHaptic = now
+            let cardGesture = (body["context"] as? String) == "card"
             switch kind {
             case "selection": selectionFeedback.selectionChanged()
-            case "soft": softFeedback.impactOccurred(intensity: 0.45)
-            case "light": lightFeedback.impactOccurred(intensity: 0.5)
+            case "soft": softFeedback.impactOccurred(intensity: cardGesture ? 0.55 : 0.45)
+            case "light": lightFeedback.impactOccurred(intensity: cardGesture ? 0.60 : 0.50)
             case "success": notificationFeedback.notificationOccurred(.success)
             case "warning": notificationFeedback.notificationOccurred(.warning)
             case "error": notificationFeedback.notificationOccurred(.error)

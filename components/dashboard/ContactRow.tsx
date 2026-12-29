@@ -2,6 +2,7 @@
 import { useId, useRef, useEffect, useState } from 'react';
 import { Collapse } from './Collapse';
 import { useSortable } from '@dnd-kit/sortable';
+import { useReducedMotion } from 'motion/react';
 import { CSS } from '@dnd-kit/utilities';
 import {
   Eye,
@@ -39,6 +40,7 @@ export function ContactRow({
   onExpand: () => void;
   isNew?: boolean;
 }) {
+  const reduced = useReducedMotion();
   const {
     attributes,
     listeners,
@@ -47,7 +49,13 @@ export function ContactRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: link.id, disabled: !organizing });
+  } = useSortable({
+    id: link.id,
+    disabled: !organizing,
+    transition: reduced
+      ? null
+      : { duration: 230, easing: 'cubic-bezier(.22,.7,.25,1)' },
+  });
   const uid = useId();
   const options = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);

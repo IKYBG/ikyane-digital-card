@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   i: 0,
   r: 0,
   insert: vi.fn(),
+  haptic: vi.fn(),
   single: vi.fn(),
   refresh: vi.fn(),
 }));
@@ -39,8 +40,16 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/qard/useFeedback', () => ({
   useFeedback: () => [null, () => {}],
 }));
+vi.mock('@/lib/qard/haptics', () => ({ haptic: h.haptic }));
 vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({ from: () => ({ insert: h.insert }) }),
+  createClient: () => ({
+    from: () => ({
+      insert: h.insert,
+      update: () => ({
+        eq: () => ({ select: () => ({ single: h.single }) }),
+      }),
+    }),
+  }),
 }));
 import { LinksManager } from './LinksManager';
 type N = ReactElement<Record<string, any>>;
@@ -102,6 +111,18 @@ beforeEach(() => {
     },
     error: null,
   });
+});
+it('signals only a changed drop, once even while saving', async () => {
+  const tree = render([originalLink, { ...originalLink, id: 'two' }]);
+  const drop = nodes(tree).find((n) => n.props.onDragEnd)!.props.onDragEnd;
+  const active = { id: 'one' };
+  await drop({ active, over: null });
+  await drop({ active, over: active });
+  expect(h.haptic).not.toHaveBeenCalled();
+  const event = { active, over: { id: 'two' } };
+  await Promise.all([drop(event), drop(event)]);
+  expect(h.haptic).toHaveBeenCalledExactlyOnceWith('soft');
+  expect(h.refresh).toHaveBeenCalledOnce();
 });
 it('blocks an existing account while preserving input and permitting another account', async () => {
   choose('instagram');

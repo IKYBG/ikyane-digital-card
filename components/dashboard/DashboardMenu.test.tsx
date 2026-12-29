@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   i: 0,
   r: 0,
   copy: vi.fn(),
+  haptic: vi.fn(),
   fetch: vi.fn(),
   replace: vi.fn(),
 }));
@@ -48,16 +49,24 @@ function render() {
 }
 const action = (className: string) =>
   nodes(render()).find((n) => n.props.className === className)!;
-const copy = () =>
-  nodes(render())
-    .find((n) => n.type === 'button' && !n.props.className)!
-    .props.onClick();
+const copy = () => {
+  const button = nodes(render()).find(
+    (n) => n.type === 'button' && !n.props.className,
+  )!;
+  // The tree walker has no DOM to attach the button ref.
+  button.props.ref.current = button;
+  button.props.onClick();
+  return button.props.ref;
+};
 beforeEach(() => {
   vi.clearAllMocks();
   h.states = [];
   h.refs = [];
   vi.stubGlobal('navigator', { clipboard: { writeText: h.copy } });
-  vi.stubGlobal('window', { location: { replace: h.replace } });
+  vi.stubGlobal('window', {
+    location: { replace: h.replace },
+    qardHaptics: h.haptic,
+  });
   vi.stubGlobal('fetch', h.fetch);
   h.copy.mockResolvedValue(undefined);
 });
@@ -68,17 +77,28 @@ const settle = async () => {
 };
 it('copies the public URL and keeps an accessible success confirmation', async () => {
   copy();
+  copy();
+  expect(h.haptic).not.toHaveBeenCalled();
   await settle();
+  expect(h.copy).toHaveBeenCalledOnce();
+  expect(h.haptic).toHaveBeenCalledExactlyOnceWith('light');
   expect(h.copy).toHaveBeenCalledWith(expect.stringMatching(/\/u\/camille$/));
   expect(
     nodes(render()).find((n) => n.props['aria-live'] === 'polite')!.props
       .children,
   ).toBe('Lien copié');
 });
+it('stays quiet if the menu closed before the clipboard responded', async () => {
+  const ref = copy();
+  ref.current = null;
+  await settle();
+  expect(h.haptic).not.toHaveBeenCalled();
+});
 it('announces a clipboard failure without claiming success', async () => {
   h.copy.mockRejectedValue(new Error('denied'));
   copy();
   await settle();
+  expect(h.haptic).not.toHaveBeenCalled();
   expect(
     nodes(render()).find((n) => n.props.role === 'alert')!.props.children,
   ).toContain('Sélectionnez votre lien');

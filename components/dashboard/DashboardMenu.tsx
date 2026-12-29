@@ -1,5 +1,6 @@
 'use client';
 import { useFeedback } from '@/components/qard/useFeedback';
+import { haptic } from '@/lib/qard/haptics';
 import { ShareFallback } from './ShareFallback';
 import { LivingWave } from '@/components/qard/LivingWave';
 import { useRef, useState } from 'react';
@@ -8,7 +9,6 @@ import Link from 'next/link';
 import {
   BarChart3,
   ArrowRight,
-  Check,
   Eye,
   Link2,
   Loader2,
@@ -25,18 +25,28 @@ export function DashboardMenu({ data }: { data: QardData }) {
   const [feedback, flash] = useFeedback();
   const copied = feedback === 'Lien copié';
   const [copyFailed, setCopyFailed] = useState(false);
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const copying = useRef(false);
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const leaving = useRef(false);
   async function copyLink() {
+    if (copying.current) return;
+    copying.current = true;
     try {
       await navigator.clipboard.writeText(getPublicProfileUrl(profile.slug));
+      if (!copyButton.current) return;
       flash('Lien copié');
+      haptic('light');
       setCopyFailed(false);
       setError('');
     } catch {
+      if (!copyButton.current) return;
+      flash('');
       setCopyFailed(true);
       setError('Sélectionnez votre lien ci-dessous pour le copier.');
+    } finally {
+      copying.current = false;
     }
   }
   async function signOut() {
@@ -105,8 +115,30 @@ export function DashboardMenu({ data }: { data: QardData }) {
             <span>Aperçu</span>
             <ArrowRight size={22} />
           </QardPreviewDialog>
-          <button type="button" onClick={() => void copyLink()}>
-            {copied ? <Check size={25} /> : <Link2 size={25} />}
+          <button
+            ref={copyButton}
+            type="button"
+            onClick={() => void copyLink()}
+          >
+            <span
+              className="menu-copy-icon"
+              data-copied={copied}
+              aria-hidden="true"
+            >
+              <Link2 size={25} />
+              <svg
+                width="25"
+                height="25"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 12.5 9 17.5 20 6.5" pathLength="1" />
+              </svg>
+            </span>
             <span aria-live="polite">
               {copied ? 'Lien copié' : 'Copier le lien'}
             </span>

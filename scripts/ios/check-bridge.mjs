@@ -71,6 +71,23 @@ test('haptics are bounded, quiet before interaction and absent outside the app o
   assert.equal(env.calls.length, 1);
   assert.equal(env.calls[0].kind, 'selection');
 });
+test('only explicit card impacts carry the card context, never a custom intensity', () => {
+  for (const kind of ['light', 'soft']) {
+    const card = install();
+    card.window.qardHaptics(kind, 'card');
+    card.window.qardHaptics(kind, 'card');
+    assert.equal(card.calls.length, 1);
+    assert.equal(card.calls[0].context, 'card');
+    const normal = install();
+    normal.window.qardHaptics(kind);
+    assert.equal(normal.calls[0].context, undefined);
+  }
+  for (const [kind, context] of [['selection', 'card'], ['success', 'card'], ['soft', 1]]) {
+    const env = install();
+    env.window.qardHaptics(kind, context);
+    assert.deepEqual({ ...env.calls[0] }, { action: 'haptic', kind });
+  }
+});
 test('a rejected native haptic does not reject the user action', async () => {
   const env = install({ reply: async () => { throw new Error('unavailable'); } });
   assert.doesNotThrow(() => env.window.qardHaptics('success'));
