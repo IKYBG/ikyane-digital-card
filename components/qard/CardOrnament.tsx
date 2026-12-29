@@ -42,6 +42,7 @@ export const CardOrnament = memo(function CardOrnament({
   } | null>(null);
   useEffect(() => {
     if (kind === 'none') return;
+    if (!thumbnail && cachedTrace(kind)) return;
     let active = true;
     const load = () => {
       void loadTrace(kind)

@@ -61,25 +61,26 @@ export function CardContacts({
   useEffect(() => {
     const node = frame.current;
     if (!node) return;
-    const measure = () => {
-      const next = cardContactCapacity(node.clientHeight, links.length);
+    const observer = new ResizeObserver(([entry]) => {
+      const next = cardContactCapacity(
+        Math.round(entry.contentRect.height),
+        links.length,
+      );
       setCapacity((previous) =>
         previous.featured === next.featured &&
         previous.shortcuts === next.shortcuts
           ? previous
           : next,
       );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
+    });
     observer.observe(node);
     return () => observer.disconnect();
   }, [links.length]);
   useEffect(() => {
-    if (active) return;
+    if (active || !open) return;
     const frameId = requestAnimationFrame(() => setOpen(false));
     return () => cancelAnimationFrame(frameId);
-  }, [active]);
+  }, [active, open]);
 
   function attributes(link: CardContact) {
     return {

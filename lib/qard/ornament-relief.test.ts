@@ -95,3 +95,28 @@ it('disposes late results without painting a closed card and stops idle workers'
   vi.advanceTimersByTime(15000);
   expect(stop).toHaveBeenCalledOnce();
 });
+
+it('keeps every channel identical when the main thread tints in strips', () => {
+  const width = 39,
+    height = 155;
+  const colors = Uint8ClampedArray.from(
+    { length: 20 },
+    (_, i) => (i * 31) % 256,
+  );
+  const whole = Uint8ClampedArray.from(
+    { length: width * height * 4 },
+    (_, i) => (i * 11) % 251,
+  );
+  const split = whole.slice();
+  tintRelief(whole, width, height, colors);
+  for (let row = 0; row < height; row += 64) {
+    tintRelief(
+      split.subarray(row * width * 4, (row + 64) * width * 4),
+      width,
+      height,
+      colors,
+      row,
+    );
+  }
+  expect(split).toEqual(whole);
+});

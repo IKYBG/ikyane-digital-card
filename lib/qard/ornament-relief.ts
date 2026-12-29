@@ -1,4 +1,4 @@
-import { paintRelief } from './tint-relief';
+import { paintLocalRelief } from './tint-relief';
 import { tintOffThread, warmThread } from './relief-thread';
 import { ornamentId, type OrnamentId } from './ornaments';
 
@@ -71,6 +71,7 @@ export async function renderRelief(
   width: number,
   height: number,
   signal: AbortSignal,
+  workerOnly = false,
 ) {
   const motif = ornamentId(svg.dataset.ornament);
   const ready = warmRelief(motif);
@@ -99,6 +100,7 @@ export async function renderRelief(
     const painted = await tintOffThread(motif, canvas, source, palette, signal);
     if (signal.aborted || !svg.isConnected || svg.closest('[data-closing]'))
       return;
+    if (!painted && workerOnly) return;
     if (!painted) {
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
@@ -106,7 +108,9 @@ export async function renderRelief(
       try {
         if (signal.aborted || !svg.isConnected || svg.closest('[data-closing]'))
           return;
-        paintRelief(ctx, image, palette);
+        await paintLocalRelief(ctx, image, palette, signal);
+        if (signal.aborted || !svg.isConnected || svg.closest('[data-closing]'))
+          return;
       } finally {
         image.close();
       }

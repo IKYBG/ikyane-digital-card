@@ -73,29 +73,33 @@ export function QardDialog({
       dialog?.showModal();
       dialog?.focus({ preventScroll: true });
     } else dialog?.show();
-    // showModal has already put the card in the top layer. Measuring the
-    // SVG on the next frame resolves its layout. Avoid two more frame queues.
+    // showModal puts the card in the top layer. Capture the starting
+    // style once before revealing it, even when the texture is cached.
     let frame = 0;
     const preparation = new AbortController();
-    if (surfaceMotion === true || sheetMotion)
-      frame = requestAnimationFrame(() => {
-        if (!dialog || dialog.dataset.closing) return;
-        if (compositorMotion || sheetMotion) {
-          // Commit the initial top-layer style before starting its transition.
-          // showModal and the first frame can otherwise be coalesced by WebKit.
-          void dialog.offsetWidth;
-          dialog.dataset.entered = 'true';
-        }
-        if (surfaceMotion !== true) return;
-        void preparePreviewSurface(dialog, preparation.signal, {
-          cacheOnly: !prepareBeforeReveal,
-        })
-          .catch(() => {})
-          .then(() => {
-            if (!preparation.signal.aborted && !dialog.dataset?.closing)
-              setShown(true);
-          });
-      });
+    const enter = () => {
+      if (!dialog || dialog.dataset.closing) return;
+      if (compositorMotion || sheetMotion) {
+        // Commit the initial top-layer style before starting its transition.
+        // showModal and the first frame can otherwise be coalesced by WebKit.
+        void dialog.offsetWidth;
+        dialog.dataset.entered = 'true';
+      }
+      if (surfaceMotion !== true) return;
+      void preparePreviewSurface(dialog, preparation.signal, {
+        cacheOnly: !prepareBeforeReveal,
+      })
+        .catch(() => {})
+        .then(() => {
+          if (!preparation.signal.aborted && !dialog.dataset?.closing)
+            setShown(true);
+        });
+    };
+    // showModal + the initial layout read above establish the starting style.
+    // The preview can begin preparing in this same frame.
+    if (compositorMotion && prepareBeforeReveal) enter();
+    else if (surfaceMotion === true || sheetMotion)
+      frame = requestAnimationFrame(enter);
     const dismiss = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element) || dialog?.contains(target)) return;

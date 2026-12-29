@@ -259,6 +259,7 @@ export const QardPreview = memo(function QardPreview({
         onPointerDown={handleGestureStart}
         onPointerMove={(event) => {
           if (
+            event.pointerType !== 'mouse' ||
             turningRef.current ||
             !event.isPrimary ||
             blocksCardGesture(event.target as Element, event.currentTarget)
@@ -266,7 +267,6 @@ export const QardPreview = memo(function QardPreview({
             return;
           // Touch gestures never tilt the card. Avoid a forced layout on every
           // swipe sample while the compositor is preparing the turn.
-          if (event.pointerType !== 'mouse') return;
           const rect = shellRef.current?.getBoundingClientRect();
           if (rect) tilt.follow(event.clientX, event.clientY, rect, false);
         }}

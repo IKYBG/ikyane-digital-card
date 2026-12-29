@@ -15,7 +15,13 @@ import { bindSwipe, completesSwipe, edgeTiming } from '@/lib/qard/swipe';
 import { syncAmbient } from './ambientWindows';
 import { copyOrnament, recoverHomeOrnament } from '@/lib/qard/preview-surface';
 import { haptic } from '@/lib/qard/haptics';
-import { sectionPose, slideSection } from '@/lib/qard/section-motion';
+import {
+  animateSection,
+  homeShortcut,
+  sectionPose,
+  slideSection,
+  type Box,
+} from '@/lib/qard/section-motion';
 
 const SectionParent = createContext<string | undefined>(undefined);
 export const useSectionParent = () => useContext(SectionParent);
@@ -28,6 +34,7 @@ type Props = {
 type Frame = {
   opening?: boolean;
   sheetScroll?: number;
+  shortcut?: Box | null;
   kind: ReturnMotion;
   layer: HTMLDivElement;
   face: HTMLElement;
@@ -38,6 +45,9 @@ let snapshotId = 0;
 // locally, even while the live card is mounting with the same React IDs.
 function isolateArtwork(copy: HTMLElement) {
   const prefix = 'q-frame-' + ++snapshotId + '-';
+  // Most controls use plain icons. Only SVGs containing local references
+  // need traversal and ID rewriting.
+  if (!copy.querySelector('svg [id]')) return;
   copy.querySelectorAll('svg').forEach((svg) => {
     const ids = svg.querySelectorAll('[id]');
     if (!ids.length) return;
@@ -99,6 +109,15 @@ function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
       canvas.style.animation = 'none';
       canvas.style.transform = getComputedStyle(original).transform;
     });
+  // Once rasterized, its original vector is display:none. It can contain
+  // hundreds of KB of path data and is never needed by an inert snapshot.
+  copy.querySelectorAll<SVGSVGElement>('svg[data-ornament]').forEach((svg) => {
+    if (
+      svg.style.display === 'none' &&
+      svg.nextElementSibling?.matches('canvas[data-ornament-texture]')
+    )
+      svg.remove();
+  });
   isolateFrame(copy);
   copy
     .querySelectorAll<HTMLImageElement>('.account-profile img,.card-home img')
@@ -414,8 +433,11 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
         !shell.querySelector('.workspace-loading-reserve')
       ) {
         const parent = freeze(shell, 'section');
-        if (prev.path === '/dashboard')
+        if (prev.path === '/dashboard') {
           parent.sheetScroll = keepEditSheet(parent.layer);
+          if (parent.sheetScroll === undefined)
+            parent.shortcut = homeShortcut(shell, path);
+        }
         if (prev.path === '/dashboard/menu' || prev.path === '/dashboard')
           this.parents.set(prev.path, parent.layer);
         return { ...parent, opening: true };
@@ -476,7 +498,13 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     const scene = this.root.current!.querySelector<HTMLElement>(
       ':scope > .qard-scene',
     )!;
+    const shortcut =
+      frame.shortcut ??
+      (!opening && path === '/dashboard' && innerWidth <= 1000
+        ? homeShortcut(scene, prev.path)
+        : null);
     const sliding =
+      !shortcut &&
       window.innerWidth <= 1000 &&
       (kind === 'avatar' || kind === 'section') &&
       (path.startsWith('/dashboard') || opening);
@@ -492,7 +520,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       scene.style.setProperty('--q-edge-scroll', window.scrollY + 'px');
     }
     const avatar =
-      kind === 'avatar'
+      kind === 'avatar' && !shortcut && !sliding
         ? this.root.current
             ?.querySelector('.card-home header .card-round')
             ?.getBoundingClientRect()
@@ -521,7 +549,9 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
           progress,
         )
       : null;
-    const motion = pair?.motion ?? closeSection(target, kind, anchor);
+    const motion = shortcut
+      ? animateSection(opening ? scene : target, shortcut, !opening, progress)
+      : (pair?.motion ?? closeSection(target, kind, anchor));
     if (opening) this.openingMotion = motion;
     const cleanup = (finished = false) => {
       if (this.release !== cleanup) return;
@@ -538,7 +568,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       motion.cancel();
       pair?.under.cancel();
       this.release = undefined;
-      if (finished && sliding) this.park();
+      if (finished && (sliding || shortcut)) this.park();
       if (this.standby !== layer) layer.remove();
     };
     this.release = cleanup;

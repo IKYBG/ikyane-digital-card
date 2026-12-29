@@ -9,8 +9,10 @@ import { BannerScene } from './BannerScene';
 import type { BannerColour } from '@/lib/qard/banner-palette';
 import { warmImage, bannerSizes, avatarSizes } from '@/lib/qard/preview-images';
 import { warmRelief } from '@/lib/qard/ornament-relief';
-import { sampleBanner } from '@/lib/qard/banner-sample';
-import { loadTrace } from '@/lib/qard/ornament-traces';
+import { cardTheme, resolveAppearance } from '@/lib/qard/appearance';
+import { PreviewPrimer } from './PreviewPrimer';
+import { cachedBannerColour, sampleBanner } from '@/lib/qard/banner-sample';
+import { cachedTrace, loadTrace } from '@/lib/qard/ornament-traces';
 import { preparePreviewAssets } from '@/lib/qard/preview-assets';
 import { ornamentId } from '@/lib/qard/ornaments';
 import type { QardData } from '@/types/database';
@@ -89,8 +91,17 @@ export function QardPreviewDialog({
   const banner = data.profile.banner_url;
   const avatar = data.profile.avatar_url;
   const showBanner = data.appearance.show_banner;
+  const material = cardTheme(data.appearance);
+  const accent = resolveAppearance(data.appearance).accent;
+  const [prime, setPrime] = useState<BannerColour | null>();
+  const finishPrime = useCallback(() => setPrime(undefined), []);
   const prepare = useCallback(() => {
-    void requestCard(motif, banner).catch(() => {});
+    if (
+      !readyPreview ||
+      (motif !== 'none' && !cachedTrace(motif)) ||
+      (banner && cachedBannerColour(banner) === undefined)
+    )
+      void requestCard(motif, banner).catch(() => {});
     if (showBanner) warmImage(banner, bannerSizes);
     warmImage(avatar, avatarSizes);
   }, [motif, banner, showBanner, avatar]);
@@ -100,18 +111,55 @@ export function QardPreviewDialog({
     const timer = setTimeout(() => {
       if (trigger.current?.getClientRects().length) prepare();
     }, 180);
+    const primeWhenIdle = () => {
+      if (
+        motif === 'none' ||
+        document.hidden ||
+        opening.current ||
+        !trigger.current?.getClientRects().length ||
+        typeof Worker === 'undefined' ||
+        typeof OffscreenCanvas === 'undefined' ||
+        typeof createImageBitmap === 'undefined' ||
+        document.querySelector('dialog.q-preview-dialog[open]')
+      )
+        return;
+      const colour = banner ? cachedBannerColour(banner) : null;
+      if (colour !== undefined) setPrime(colour);
+    };
+    let idle: number | undefined;
+    const delay = setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function')
+        idle = window.requestIdleCallback(primeWhenIdle, { timeout: 800 });
+      else primeWhenIdle();
+    }, 550);
     return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      clearTimeout(delay);
       mounted.current = false;
       invalidateOpening();
       clearTimeout(timer);
     };
-  }, [prepare, invalidateOpening]);
+  }, [prepare, invalidateOpening, motif, banner, material, accent]);
   const showPreview = async () => {
     if (opening.current) return;
     opening.current = true;
     const current = ++attempt.current;
-    setPreparing(true);
     setFailed(false);
+    const colour = banner ? cachedBannerColour(banner) : null;
+    // Keep an already prepared preview in the original click update.
+    if (
+      readyPreview &&
+      colour !== undefined &&
+      (motif === 'none' || cachedTrace(motif))
+    ) {
+      setPreview(() => readyPreview);
+      setInitialColour(colour);
+      setOpen(true);
+      opening.current = false;
+      haptic('soft');
+      return;
+    }
+    setPreparing(true);
     try {
       const { Component, initialColour } = await requestCard(motif, banner);
       if (mounted.current && current === attempt.current) {
@@ -154,6 +202,15 @@ export function QardPreviewDialog({
           </>
         )}
       </button>
+      {prime !== undefined && (
+        <PreviewPrimer
+          motif={motif}
+          material={material}
+          accent={accent}
+          colour={prime}
+          done={finishPrime}
+        />
+      )}
       {failed && <p role="alert">L’aperçu n’a pas pu se charger. Réessayez.</p>}
       <AnimatePresence
         onExitComplete={() =>

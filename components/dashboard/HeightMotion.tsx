@@ -18,12 +18,22 @@ export function HeightMotion({
     const inner = content.current;
     if (!outer || !inner) return;
     let animation: Animation | undefined;
-    let previous = inner.getBoundingClientRect().height;
-    outer.style.height = `${previous}px`;
-    const observer = new ResizeObserver(() => {
-      const next = inner.getBoundingClientRect().height;
+    let previous: number | undefined;
+    // The observer reports layout pixels even inside a scaled route. Use
+    // natural height until its first delivery, without forcing a layout.
+    const observer = new ResizeObserver(([entry]) => {
+      const next =
+        entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+      if (previous === undefined) {
+        previous = next;
+        outer.style.height = `${next}px`;
+        return;
+      }
       if (Math.abs(next - previous) < 0.5) return;
-      const from = outer.getBoundingClientRect().height;
+      const from =
+        animation?.playState === 'running'
+          ? parseFloat(getComputedStyle(outer).height) || previous
+          : previous;
       animation?.cancel();
       outer.style.height = `${next}px`;
       previous = next;

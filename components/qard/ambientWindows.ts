@@ -19,6 +19,7 @@ let observer: IntersectionObserver | undefined;
 let frame = 0;
 let timer = 0;
 let followUntil = 0;
+const painted = new WeakMap<HTMLElement, { images: string; sizes: string }>();
 
 function schedule() {
   if (!frame && visible.size && !document.hidden)
@@ -33,8 +34,16 @@ function paint(now: number) {
     timer = window.setTimeout(schedule, 120);
     return;
   }
+  const modal = document.querySelector('dialog[open]');
+  const targets = Array.from(visible).filter(
+    (icon) => !modal || modal.contains(icon),
+  );
+  if (!targets.length) {
+    timer = window.setTimeout(schedule, 160);
+    return;
+  }
   const scene = document.querySelector<HTMLElement>(
-    '.dashboard-shell > [data-ambient-light]',
+    '.qard-scene .dashboard-shell > [data-ambient-light]',
   );
   if (!scene) return;
   const lights = Array.from(scene.children)
@@ -48,16 +57,20 @@ function paint(now: number) {
   const sizes = lights
     .map(({ box }) => `${box.width}px ${box.height}px`)
     .join(', ');
-  const modal = document.querySelector('dialog[open]');
-  const icons = Array.from(visible)
-    .filter((icon) => !modal || modal.contains(icon))
-    .map((icon) => ({ icon, rect: icon.getBoundingClientRect() }));
+  const icons = targets.map((icon) => ({
+    icon,
+    rect: icon.getBoundingClientRect(),
+  }));
   if (document.querySelector('.links-ledger [data-dragging]'))
     followUntil = now + 450;
   for (const { icon, rect } of icons) {
-    if (icon.style.backgroundImage !== images)
-      icon.style.backgroundImage = images;
-    if (icon.style.backgroundSize !== sizes) icon.style.backgroundSize = sizes;
+    // CSSOM may reserialize the same gradients differently on WebKit.
+    const last = painted.get(icon);
+    if (last?.images !== images || last.sizes !== sizes) {
+      if (last?.images !== images) icon.style.backgroundImage = images;
+      if (last?.sizes !== sizes) icon.style.backgroundSize = sizes;
+      painted.set(icon, { images, sizes });
+    }
     icon.style.backgroundPosition = lights
       .map(({ box }) => `${box.left - rect.left}px ${box.top - rect.top}px`)
       .join(', ');

@@ -165,6 +165,50 @@ async function waitForPalette(svg: SVGSVGElement, signal: AbortSignal) {
   });
 }
 
+function textureSpec(svg: SVGSVGElement, onlyRelief = false) {
+  const width = svg.clientWidth * 1.2,
+    height = svg.clientHeight * 1.2;
+  if (!width || !height) return;
+  const size = ornamentTextureSize(width, height, window.devicePixelRatio || 1);
+  const palette = reliefPalette(svg);
+  if (!palette && onlyRelief) return;
+  const key = palette
+    ? JSON.stringify([
+        svg.dataset.ornament,
+        size.width,
+        size.height,
+        ...palette,
+      ])
+    : serializeOrnament(svg, size.width, size.height);
+
+  return { key, palette, size };
+}
+
+// Speculative painting is worker-only. Reuse the single expiring slot and
+// never evict a live card's texture or attach the probe to a dialog.
+let priming: { key: string; task: Promise<void> } | undefined;
+export async function primePreviewSurface(
+  svg: SVGSVGElement,
+  signal: AbortSignal,
+) {
+  if (signal.aborted || priming || !svg.isConnected) return;
+  const spec = textureSpec(svg, true);
+  if (!spec?.palette || cached?.key === spec.key) return;
+  const { size, palette, key } = spec;
+  const previous = cached;
+  const task = renderRelief(svg, palette, size.width, size.height, signal, true)
+    .then((canvas) => {
+      if (canvas && !signal.aborted && cached === previous) retain(key, canvas);
+    })
+    .catch(() => {});
+  priming = { key, task };
+  try {
+    await task;
+  } finally {
+    if (priming?.task === task) priming = undefined;
+  }
+}
+
 /** Reuse lighting immediately, or prepare it once after the entrance settles. */
 export async function preparePreviewSurface(
   root: HTMLElement,
@@ -187,26 +231,13 @@ export async function preparePreviewSurface(
           svg.style.display === 'none'
         )
           return;
-        if (!cacheOnly) await waitForPalette(svg, signal);
+        if (!cacheOnly && svg.closest('[data-palette-ready="false"]'))
+          await waitForPalette(svg, signal);
         if (signal.aborted || svg.closest('[data-palette-ready="false"]'))
           return;
-        const width = svg.clientWidth * 1.2,
-          height = svg.clientHeight * 1.2;
-        if (!width || !height || signal.aborted) return;
-        const size = ornamentTextureSize(
-          width,
-          height,
-          window.devicePixelRatio || 1,
-        );
-        const palette = reliefPalette(svg);
-        const key = palette
-          ? JSON.stringify([
-              svg.dataset.ornament,
-              size.width,
-              size.height,
-              ...palette,
-            ])
-          : serializeOrnament(svg, size.width, size.height);
+        const spec = textureSpec(svg);
+        if (!spec) return;
+        const { key, palette, size } = spec;
         const attach = (canvas: HTMLCanvasElement) => {
           lightingKeys.set(canvas, key);
           canvas.className = svg.getAttribute('class') || '';
@@ -232,6 +263,13 @@ export async function preparePreviewSurface(
             retain(key, canvas);
           });
         };
+        // A tap may coincide with the last milliseconds of the worker job.
+        // Never paint that texture twice or block a synchronous cache check.
+        if (!cacheOnly && priming?.key === key) {
+          await priming.task;
+          if (signal.aborted || root.dataset?.closing || !svg.isConnected)
+            return;
+        }
         const reusable = take(key);
         if (reusable) {
           attach(reusable);

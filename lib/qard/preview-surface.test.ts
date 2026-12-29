@@ -1,7 +1,9 @@
+import * as relief from './ornament-relief';
 import { describe, expect, it } from 'vitest';
 import {
   ornamentTextureSize,
   preparePreviewSurface,
+  primePreviewSurface,
   copyOrnament,
   recoverHomeOrnament,
 } from './preview-surface';
@@ -55,6 +57,7 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   vi.advanceTimersByTime(60_000);
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 function surfaceFixture(fails = false) {
@@ -283,5 +286,55 @@ it('never starts a lighting pass while the dialog is closing', async () => {
   await preparePreviewSurface(s.root, controller.signal);
   expect(s.svg.after).not.toHaveBeenCalled();
   expect(s.revoke).not.toHaveBeenCalled();
+  controller.abort();
+});
+
+it('joins an idle worker paint if the preview opens before its texture is ready', async () => {
+  const view = surfaceFixture();
+  const controller = new AbortController();
+  const probe = new AbortController();
+  vi.spyOn(relief, 'reliefPalette').mockReturnValue(['a', 'b', 'c', 'd', 'e']);
+  let finish!: (canvas: HTMLCanvasElement) => void;
+  const worker = vi.spyOn(relief, 'renderRelief').mockImplementation(
+    () =>
+      new Promise<HTMLCanvasElement>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const warm = primePreviewSurface(
+    view.svg as unknown as SVGSVGElement,
+    probe.signal,
+  );
+  const open = preparePreviewSurface(view.root, controller.signal);
+  expect(worker).toHaveBeenCalledOnce();
+  expect(worker.mock.calls[0].at(-1)).toBe(true);
+  expect(view.svg.after).not.toHaveBeenCalled();
+  finish(view.canvas as unknown as HTMLCanvasElement);
+  await Promise.all([warm, open]);
+  expect(view.svg.after).toHaveBeenCalledWith(view.canvas);
+  expect(worker).toHaveBeenCalledOnce();
+  controller.abort();
+  probe.abort();
+});
+
+it('does not attach a late idle texture after a cancelled preview', async () => {
+  const view = surfaceFixture();
+  vi.spyOn(relief, 'reliefPalette').mockReturnValue(['1', '2', '3', '4', '5']);
+  const worker = vi
+    .spyOn(relief, 'renderRelief')
+    .mockResolvedValue(view.canvas as unknown as HTMLCanvasElement);
+  const probe = new AbortController();
+  const warm = primePreviewSurface(
+    view.svg as unknown as SVGSVGElement,
+    probe.signal,
+  );
+  probe.abort();
+  await warm;
+  const controller = new AbortController();
+  await preparePreviewSurface(view.root, controller.signal, {
+    cacheOnly: true,
+  });
+  expect(worker).toHaveBeenCalledOnce();
+  expect(view.svg.after).not.toHaveBeenCalled();
   controller.abort();
 });
