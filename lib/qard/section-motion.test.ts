@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { sectionFrames } from './section-motion';
+import { describe, expect, it, vi } from 'vitest';
+import { sectionFrames, accountTarget } from './section-motion';
 import { sectionTrail } from './route-motion';
 
 describe('paired dashboard movement', () => {
@@ -17,6 +17,33 @@ describe('paired dashboard movement', () => {
     }
     expect(sectionTrail([], qr)).toEqual([home, menu, qr]);
     expect(sectionTrail([home, menu, stats], '/login')).toEqual([]);
+  });
+  it('finds the visible row after a direct visit without a stored origin', () => {
+    vi.stubGlobal('innerHeight', 844);
+    vi.stubGlobal('getComputedStyle', () => ({ scale: 'none' }));
+    try {
+      const row = (pathname: string, top: number) => ({
+        pathname,
+        getBoundingClientRect: () => ({
+          top,
+          left: 18,
+          width: 354,
+          height: 50,
+        }),
+      });
+      const menuRoot = {
+        querySelectorAll: (selector: string) =>
+          selector === '.account-actions a[href]'
+            ? [row('/dashboard/editor', 221), row(qr, 436), row(stats, -100)]
+            : [],
+      } as unknown as Element;
+      expect(accountTarget(menuRoot, qr)?.top).toBe(436);
+      expect(accountTarget(menuRoot, '/dashboard/editor')?.top).toBe(221);
+      expect(accountTarget(menuRoot, stats)).toBeNull();
+      expect(accountTarget(menuRoot, '/missing')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   const view = { width: 390, height: 844, left: 0, top: 0 };
   it.each([

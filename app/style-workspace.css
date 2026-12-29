@@ -145,3 +145,9 @@
     opacity: 1;
   }
 }
+
+/* The returning card already displayed this texture under the gesture.
+   Replaying the entrance here would blink the metal off for 160ms. */
+.card-home .live-ornament:has(canvas[data-ornament-texture='restored']) {
+  transition: none;
+}

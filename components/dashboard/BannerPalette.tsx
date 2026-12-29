@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { bannerTokens, type BannerColour } from '@/lib/qard/banner-palette';
-import { sampleBanner } from '@/lib/qard/banner-sample';
+import { cachedBannerColour, sampleBanner } from '@/lib/qard/banner-sample';
 
 const keys = Object.keys(bannerTokens(0));
 const changeEvent = 'qard:banner-saved';
@@ -49,7 +49,7 @@ function fadeBackdrop() {
 /** The layout owns the palette across pages, including portals. */
 export function BannerPalette({ banner }: { banner: string | null }) {
   const update = useRef<(url: string | null) => void>(() => {});
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const previous = keys.map((key) => root.style.getPropertyValue(key));
     let current: string | null | undefined;
@@ -86,8 +86,11 @@ export function BannerPalette({ banner }: { banner: string | null }) {
             delete root.dataset.qardPalettePhase;
           }, 350);
       };
-      if (!url) apply(null);
-      else
+      // Pricing and the workspace remount this owner. Apply a known
+      // banner in the same commit, before any neutral frame can paint.
+      const warm = url ? cachedBannerColour(url) : null;
+      if (warm !== undefined) apply(warm);
+      else if (url)
         void sampleBanner(url).then(apply, () => {
           // Keep the last working palette. A later refresh can retry the sample.
           if (request === revision) current = undefined;
@@ -110,7 +113,7 @@ export function BannerPalette({ banner }: { banner: string | null }) {
       delete root.dataset.qardPalettePhase;
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     update.current(banner);
   }, [banner]);
   return null;

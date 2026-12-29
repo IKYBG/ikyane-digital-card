@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, type RefObject } from 'react';
+import { useLayoutEffect, type RefObject } from 'react';
 import { preparePreviewSurface } from '@/lib/qard/preview-surface';
 
 /** Bake the existing metal lighting once, outside the route/choice transition.
@@ -9,7 +9,7 @@ export function usePreviewTexture(
   ref: RefObject<HTMLElement | null>,
   revision: unknown,
 ) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
     let task: AbortController | undefined;
@@ -92,7 +92,14 @@ export function usePreviewTexture(
       attributes: true,
       attributeFilter: ['style'],
     });
-    prepare();
+    // The texture cache attaches a matching canvas synchronously, before
+    // the returning card paints. Cold rasterisation stays off this path.
+    if (root.querySelector('svg[data-ornament]')) {
+      task = new AbortController();
+      void preparePreviewSurface(root, task.signal, { cacheOnly: true });
+    }
+    if (root.querySelector('canvas[data-ornament-texture]')) dirty = false;
+    else prepare();
     return () => {
       clearTimeout(timer);
       resize.disconnect();

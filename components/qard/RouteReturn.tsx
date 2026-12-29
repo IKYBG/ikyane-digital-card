@@ -12,12 +12,15 @@ import {
   returnMotion,
   type ReturnMotion,
 } from '@/lib/qard/route-motion';
-import { bindSwipe, completesSwipe } from '@/lib/qard/swipe';
+import { bindSwipe, completesSwipe, edgeTiming } from '@/lib/qard/swipe';
+import { syncAmbient } from './ambientWindows';
+import { copyOrnament, recoverHomeOrnament } from '@/lib/qard/preview-surface';
 import { haptic } from '@/lib/qard/haptics';
 import {
   animateSection,
   captureOrigin,
   resolveOrigin,
+  accountTarget,
   type Origin,
 } from '@/lib/qard/section-motion';
 
@@ -36,6 +39,29 @@ type Frame = {
   face: HTMLElement;
 };
 
+let snapshotId = 0;
+// Cloned SVG masks, material gradients and <use> references must resolve
+// locally, even while the live card is mounting with the same React IDs.
+function isolateArtwork(copy: HTMLElement) {
+  const prefix = 'q-frame-' + ++snapshotId + '-';
+  copy.querySelectorAll('svg').forEach((svg) => {
+    const ids = svg.querySelectorAll('[id]');
+    if (!ids.length) return;
+    ids.forEach((el) => {
+      el.id = prefix + el.id;
+    });
+    svg
+      .querySelectorAll('[href],[fill],[stroke],[mask],[filter],[clip-path]')
+      .forEach((el) => {
+        for (const attr of Array.from(el.attributes)) {
+          if (attr.localName === 'href' && attr.value.startsWith('#'))
+            attr.value = '#' + prefix + attr.value.slice(1);
+          else if (attr.value.includes('url(#'))
+            attr.value = attr.value.replaceAll('url(#', 'url(#' + prefix);
+        }
+      });
+  });
+}
 function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
   // This inert visual layer never owns listeners, focus or a form submission.
   // Exclude secrets, IDs and hidden Next segments before it enters the DOM.
@@ -57,19 +83,32 @@ function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
       el.value = '';
     }
   });
-  const lights = source.querySelectorAll('[data-ambient-light] > span');
+  // cloneNode copies canvas dimensions but leaves its bitmap blank.
+  // Transfer only the baked ornament, never form or upload canvases.
+  const artwork = source.querySelectorAll<HTMLCanvasElement>(
+    'canvas[data-ornament-texture]',
+  );
   copy
-    .querySelectorAll<HTMLElement>('[data-ambient-light] > span')
-    .forEach((el, i) => {
-      if (!lights[i]) return;
-      el.style.animation = 'none';
-      el.style.transform = getComputedStyle(lights[i]).transform;
+    .querySelectorAll<HTMLCanvasElement>('canvas[data-ornament-texture]')
+    .forEach((canvas, i) => {
+      const original = artwork[i];
+      if (!original?.width || !original.height) return;
+      copyOrnament(original, canvas);
+      canvas.style.animation = 'none';
+      canvas.style.transform = getComputedStyle(original).transform;
     });
   copy.querySelectorAll('[id],[autofocus],[name]').forEach((el) => {
-    el.removeAttribute('id');
+    if (!(el instanceof SVGElement)) el.removeAttribute('id');
     el.removeAttribute('name');
     el.removeAttribute('autofocus');
   });
+  isolateArtwork(copy);
+  copy
+    .querySelectorAll<HTMLImageElement>('.account-profile img,.card-home img')
+    .forEach((img) => {
+      img.loading = 'eager';
+      img.decoding = 'sync';
+    });
   const layer = document.createElement('div');
   layer.className = 'q-return-layer';
   layer.dataset.returnKind = kind;
@@ -170,100 +209,132 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       matchMedia('(prefers-reduced-motion: reduce)').matches;
     const path = back instanceof HTMLAnchorElement ? back.pathname : '';
     const parent = this.parents.get(path);
-    const under = document.createElement('div');
-    under.className = 'q-return-layer q-edge-base';
-    under.inert = true;
-    under.setAttribute('aria-hidden', 'true');
-    const layer = reduced ? null : freeze(source, 'section').layer;
-    if (layer) {
+    const scene = root.querySelector<HTMLElement>(':scope > .qard-scene');
+    // A cached parent is already a complete, inert screen. Move the actual
+    // foreground over it instead of rebuilding both screens on touchmove.
+    // Forms with a leave guard must stay visible until the user confirms.
+    const live =
+      !reduced &&
+      parent &&
+      scene &&
+      !source.querySelector('[data-guard-return]')
+        ? scene
+        : null;
+    const face = reduced ? null : (live ?? freeze(source, 'section').layer);
+    const base = parent ?? document.createElement('div');
+    if (face) {
       this.release?.();
-      if (parent) under.append(parent);
-      layer.classList.add('q-edge-face');
-      document.body.append(under, layer);
+      if (live) {
+        live.style.setProperty('--q-edge-scroll', window.scrollY + 'px');
+        live.dataset.edgeTracking = 'true';
+        base.classList.add('q-section-base');
+        document.body.append(base);
+      } else {
+        base.classList.add('q-return-layer', 'q-edge-base');
+        base.inert = true;
+        face.classList.add('q-edge-face');
+        document.body.append(base, face);
+        syncAmbient(face);
+      }
+      if (parent) syncAmbient(base);
     }
     let distance = 0;
     let timer: number | undefined;
-    let animation: Animation | undefined;
-    function pose(x: number) {
-      return `translate3d(${x}px,0,0)`;
-    }
+    let motion: Animation | undefined;
+    let background: Animation | undefined;
+    const pose = (x: number) => `translate3d(${x}px,0,0)`;
+    const behind = (x: number) => pose((x - width) * 0.18);
     const dispose = () => {
+      if (this.gesture !== gesture) return;
+      this.gesture = undefined;
       window.clearTimeout(timer);
-      layer?.remove();
-      parent?.remove();
-      under.remove();
-      animation?.cancel();
-      if (this.gesture === gesture) this.gesture = undefined;
+      motion?.cancel();
+      background?.cancel();
+      if (live) {
+        live.style.removeProperty('transform');
+        live.style.removeProperty('--q-edge-scroll');
+        delete live.dataset.edgeTracking;
+      } else face?.remove();
+      base.remove();
+      base.style.removeProperty('transform');
+      base.classList.remove('q-section-base', 'q-edge-base');
+    };
+    const settle = (to: number, velocity: number, done: () => void) => {
+      if (!face?.isConnected || Math.abs(to - distance) < 1) return done();
+      const timing = edgeTiming(Math.abs(to - distance), velocity);
+      motion?.cancel();
+      background?.cancel();
+      const current = face.animate(
+        [{ transform: pose(distance) }, { transform: pose(to) }],
+        timing,
+      );
+      motion = current;
+      if (parent)
+        background = base.animate(
+          [{ transform: behind(distance) }, { transform: behind(to) }],
+          timing,
+        );
+      void current.finished.then(
+        () => {
+          if (this.gesture !== gesture || motion !== current) return;
+          distance = to;
+          done();
+        },
+        () => {
+          if (motion === current) dispose();
+        },
+      );
     };
     const finish = (commit: boolean) => {
       window.clearTimeout(timer);
       gesture.waiting = false;
-      if (!layer || !layer.isConnected) return dispose();
-      if (commit && !parent) under.remove();
-      const remaining = commit ? width - distance : distance;
-      const duration = Math.min(250, 125 + remaining * 0.32);
-      animation = layer.animate(
-        [
-          { transform: pose(distance) },
-          { transform: pose(commit ? width + 18 : 0) },
-        ],
-        {
-          duration,
-          easing: 'cubic-bezier(.2,.72,.24,1)',
-          fill: 'forwards',
-        },
-      );
-      if (parent)
-        parent.animate(
-          [
-            { transform: parent.style.transform },
-            { transform: pose(commit ? 0 : -width * 0.18) },
-          ],
-          { duration, easing: 'cubic-bezier(.2,.72,.24,1)' },
-        );
-      void animation.finished.then(dispose, dispose);
+      if (commit && live) return dispose();
+      if (commit && !parent) base.remove();
+      settle(commit ? width : 0, 0, dispose);
     };
     const gesture = { finish, dispose, waiting: false };
     this.gesture = gesture;
+    const canReturn = () =>
+      back.isConnected &&
+      !back.matches(':disabled') &&
+      !document.querySelector('dialog[open]');
+    const activate = () => {
+      if (!canReturn()) return finish(false);
+      // Use the real control, preserving validation, drafts and router history.
+      gesture.waiting = true;
+      let reached = false;
+      const activated = () => {
+        reached = true;
+      };
+      back.addEventListener('click', activated, { once: true });
+      back.click();
+      back.removeEventListener('click', activated);
+      if (this.gesture !== gesture || !gesture.waiting) return;
+      if (!reached) return finish(false);
+      if (back.hasAttribute('data-step-back')) {
+        haptic('soft');
+        return finish(true);
+      }
+      timer = window.setTimeout(
+        () => finish(false),
+        document.querySelector('dialog[open]') ? 0 : 1200,
+      );
+    };
     return {
       move: (x: number) => {
+        if (this.gesture !== gesture || !face) return;
         distance = Math.min(x, width);
-        if (!layer) return;
-        layer.style.transform = pose(distance);
-        if (parent) parent.style.transform = pose((distance - width) * 0.18);
+        face.style.transform = pose(distance);
+        if (parent) base.style.transform = behind(distance);
       },
       end: (x: number, speed: number, cancelled: boolean) => {
         if (this.gesture !== gesture) return;
-        if (
-          cancelled ||
-          !completesSwipe(x, width, speed) ||
-          !back.isConnected ||
-          back.matches(':disabled') ||
-          document.querySelector('dialog[open]')
-        )
-          return finish(false);
-        // Activate the real control so draft guards, validation and router
-        // prefetch all take exactly the same path as an ordinary tap.
-        gesture.waiting = true;
-        let reached = false;
-        const activated = () => {
-          reached = true;
-        };
-        back.addEventListener('click', activated, { once: true });
-        back.click();
-        back.removeEventListener('click', activated);
-        if (this.gesture !== gesture || !gesture.waiting) return;
-        // A draft guard can stop propagation before React mounts its dialog.
-        if (!reached) return finish(false);
-        if (back.hasAttribute('data-step-back')) {
-          haptic('soft');
-          return finish(true);
-        }
-        // A guarded or failed navigation must release the surface as well.
-        timer = window.setTimeout(
-          () => finish(false),
-          document.querySelector('dialog[open]') ? 0 : 550,
-        );
+        if (cancelled || !completesSwipe(x, width, speed) || !canReturn())
+          return settle(0, cancelled ? 0 : -speed, dispose);
+        // Glide immediately. Mounting the destination in the middle of
+        // this animation would consume its last frames on slower devices.
+        if (live) settle(width, speed, activate);
+        else activate();
       },
     };
   }
@@ -274,6 +345,11 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     const kind =
       returnMotion(prev.path, path) ??
       (prev.trail.slice(0, -1).includes(path) ? 'section' : null);
+    if (path === '/dashboard') {
+      const home = this.parents.get(path);
+      if (home) recoverHomeOrnament(home);
+      this.parents.delete(path);
+    }
     const origin = this.pending;
     this.pending = null;
     if (!this.props.trail.length) {
@@ -347,9 +423,11 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     }
     if (this.gesture?.waiting && path !== prev.path) {
       this.gesture.finish(true);
-      haptic('soft');
+      haptic('light');
       return;
     }
+    if (path !== prev.path && prev.trail.slice(0, -1).includes(path))
+      haptic('soft');
     this.gesture?.dispose();
     if (!frame) return;
     const { layer, kind, face, opening } = frame;
@@ -376,14 +454,23 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
       ? `${avatar.left + avatar.width / 2}px ${avatar.top + avatar.height / 2}px`
       : '8% 5%';
     document.body.append(layer);
+    syncAmbient(layer);
     const target =
       kind === 'sheet' || kind === 'recovery'
         ? (face.querySelector<HTMLElement>('section') ?? face)
         : layer;
+    const landing =
+      !opening && window.innerWidth <= 1000
+        ? origin?.source === path
+          ? resolveOrigin(scene, origin)
+          : path === '/dashboard/menu'
+            ? accountTarget(scene, prev.path)
+            : null
+        : null;
     const motion = opening
       ? animateSection(scene, opening.box, false)
-      : origin?.source === path && window.innerWidth <= 1000
-        ? animateSection(target, resolveOrigin(scene, origin), true, progress)
+      : landing
+        ? animateSection(target, landing, true, progress)
         : closeSection(target, kind, anchor);
 
     if (opening) this.openingMotion = motion;

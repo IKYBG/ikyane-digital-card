@@ -1,3 +1,15 @@
+// All instances share the document clock, including surfaces restored
+// from detached navigation layers. CSS owns the subsequent frames.
+export function syncAmbient(root: ParentNode) {
+  if (document.hidden) return;
+  for (const light of root.querySelectorAll('[data-ambient-light] > span')) {
+    for (const animation of light.getAnimations()) {
+      if (animation.playState === 'running' && animation.startTime !== 0)
+        animation.startTime = 0;
+    }
+  }
+}
+
 // A logo shows the portion of the dashboard light directly behind it.
 // Share the actual painted gradient rectangles (including the current CSS
 // transforms), rather than running a second slowed or scaled animation per logo.
@@ -17,6 +29,10 @@ function paint(now: number) {
   frame = 0;
   clearTimeout(timer);
   if (!visible.size || document.hidden) return;
+  if (document.querySelector('[data-edge-tracking]')) {
+    timer = window.setTimeout(schedule, 120);
+    return;
+  }
   const scene = document.querySelector<HTMLElement>(
     '.dashboard-shell > [data-ambient-light]',
   );

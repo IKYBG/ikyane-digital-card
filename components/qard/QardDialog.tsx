@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as motion from 'motion/react-m';
@@ -210,7 +211,10 @@ export function QardDialog({
               );
               panel.style.removeProperty('translate');
             }
-            if (dismiss) close.current();
+            if (dismiss) {
+              haptic('soft');
+              close.current();
+            }
           },
         };
       };

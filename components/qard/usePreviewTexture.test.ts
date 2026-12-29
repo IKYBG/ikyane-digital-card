@@ -4,7 +4,7 @@ const h = vi.hoisted(() => ({
   prepare: vi.fn(async (_root: HTMLElement, _signal: AbortSignal) => () => {}),
 }));
 vi.mock('react', () => ({
-  useEffect: (fn: () => () => void) => {
+  useLayoutEffect: (fn: () => () => void) => {
     h.effect = fn;
   },
 }));
@@ -12,7 +12,7 @@ vi.mock('@/lib/qard/preview-surface', () => ({
   preparePreviewSurface: h.prepare,
 }));
 import { usePreviewTexture } from './usePreviewTexture';
-function TextureFixture() {
+function TextureFixture(warm = false) {
   vi.useFakeTimers();
   let visibility: (entries: unknown[]) => void = () => {};
   let resize: (entries: unknown[]) => void = () => {};
@@ -63,7 +63,7 @@ function TextureFixture() {
     {
       current: {
         dataset: {},
-        querySelector: () => null,
+        querySelector: () => (warm ? new ElementStub() : null),
       } as unknown as HTMLElement,
     },
     {},
@@ -83,6 +83,16 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   h.prepare.mockClear();
+});
+it('keeps a warm ornament in place from the first render', () => {
+  const s = TextureFixture(true);
+  expect(h.prepare).toHaveBeenCalledOnce();
+  const signal = h.prepare.mock.calls[0][1] as AbortSignal;
+  vi.advanceTimersByTime(450);
+  expect(h.prepare).toHaveBeenCalledOnce();
+  expect(signal.aborted).toBe(false);
+  s.cleanup();
+  expect(signal.aborted).toBe(true);
 });
 it('coalesces the initial resize into the first frame and ignores its own canvas insertion', () => {
   const s = TextureFixture();

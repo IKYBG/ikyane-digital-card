@@ -16,6 +16,21 @@ export function completesSwipe(
   );
 }
 
+// Match release velocity to the initial slope of the timing curve. Both
+// surfaces use the same clock, including when a reversal cancels the gesture.
+export function edgeTiming(remaining: number, velocity: number) {
+  const speed = Math.max(0, velocity);
+  const duration = Math.round(
+    Math.min(295, Math.max(126, (125 + remaining * 0.62) / (1 + speed * 0.32))),
+  );
+  const slope = Math.min(3.2, (speed * duration) / Math.max(1, remaining));
+  return {
+    duration,
+    easing: `cubic-bezier(.25,${slope * 0.25},.32,1)`,
+    fill: 'both' as const,
+  };
+}
+
 export function atScrollStart(target: Element, panel: HTMLElement) {
   for (
     let node: Element | null = target;

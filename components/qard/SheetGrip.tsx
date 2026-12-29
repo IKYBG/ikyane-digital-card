@@ -1,4 +1,5 @@
 'use client';
+import { haptic } from '@/lib/qard/haptics';
 import { useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { atScrollStart, bindSwipe, completesSwipe } from '@/lib/qard/swipe';
 
@@ -30,7 +31,10 @@ function pull(panel: HTMLElement, close: () => void) {
     },
     end(distance: number, speed: number, cancelled: boolean) {
       const dismiss = !cancelled && completesSwipe(distance, height, speed);
-      if (dismiss) close();
+      if (dismiss) {
+        haptic('soft');
+        close();
+      }
       delete panel.dataset.tracking;
       panel.style.removeProperty('transform');
       if (!dismiss || !dialog?.hasAttribute('data-closing')) {

@@ -36,6 +36,17 @@ export function captureOrigin(
     index: controls(root, link.href).indexOf(link),
   };
 }
+// A deep link or restored history entry may have no click measurement.
+// Prefer the named row: the portrait also links to the identity editor.
+export function accountTarget(root: Element, path: string) {
+  const links = root.querySelectorAll<HTMLAnchorElement>(
+    '.account-actions a[href]',
+  );
+  for (const link of links) {
+    if (link.pathname === path) return bounds(link);
+  }
+  return null;
+}
 export function resolveOrigin(root: Element, origin: Origin) {
   const button = controls(root, origin.href)[origin.index];
   // Links inside a dismissed sheet no longer exist. Reuse the measured
@@ -85,10 +96,10 @@ export function sectionFrames(
       transformOrigin: `${cx - view.left}px ${cy - view.top}px`,
       transform: `translate3d(${dx}px,${dy}px,0) scale(${zoom})`,
       // Hide the last sliver of cropped text as the real control takes over.
-      opacity: Math.min(1, p / 0.23),
+      opacity: Math.min(1, p / 0.085),
     };
   };
-  const path = [0, 0.12, 0.23, 0.5, 0.75, 1].filter((p) => p < progress);
+  const path = [0, 0.085, 0.23, 0.5, 0.75, 1].filter((p) => p < progress);
   path.push(progress);
   return (closing ? path.reverse() : path).map((p) => ({
     ...frame(p),
@@ -110,9 +121,9 @@ export function animateSection(
   );
   return playAfterLayout(
     node.animate(frames, {
-      duration: closing ? 285 * Math.sqrt(progress) : 365,
+      duration: closing ? 310 * Math.sqrt(progress) : 365,
       easing: closing
-        ? 'cubic-bezier(.32,.08,.28,1)'
+        ? 'cubic-bezier(.3,.06,.24,1)'
         : 'cubic-bezier(.2,.72,.2,1)',
       fill: 'both',
     }),

@@ -102,8 +102,7 @@ html:has(dialog:modal)
     .qard-scene-atmosphere i,
     .auth-photo-layer,
     .landing-photograph,
-    [data-ornament],
-    [data-ambient-light] > span
+    [data-ornament]
   ) {
   animation-play-state: paused !important;
 }

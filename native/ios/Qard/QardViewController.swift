@@ -298,8 +298,8 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
             let cardGesture = (body["context"] as? String) == "card"
             switch kind {
             case "selection": selectionFeedback.selectionChanged()
-            case "soft": softFeedback.impactOccurred(intensity: cardGesture ? 0.55 : 0.45)
-            case "light": lightFeedback.impactOccurred(intensity: cardGesture ? 0.60 : 0.50)
+            case "soft": softFeedback.impactOccurred(intensity: cardGesture ? 0.60 : 0.50)
+            case "light": lightFeedback.impactOccurred(intensity: cardGesture ? 0.65 : 0.55)
             case "success": notificationFeedback.notificationOccurred(.success)
             case "warning": notificationFeedback.notificationOccurred(.warning)
             case "error": notificationFeedback.notificationOccurred(.error)
@@ -327,7 +327,7 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
                 prepared.cleanUp()
                 replyHandler(["status": error != nil ? "error" : completed ? "shared" : "cancelled"], nil)
             }
-            softFeedback.impactOccurred(intensity: 0.45)
+            softFeedback.impactOccurred(intensity: 0.50)
             present(sheet, animated: true)
         } catch { replyHandler(nil, "Contenu de partage invalide ou trop volumineux.") }
     }

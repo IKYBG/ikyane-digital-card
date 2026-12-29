@@ -1,4 +1,6 @@
-import { observeAmbientWindow } from './ambientWindows';
+'use client';
+import { useLayoutEffect, useRef } from 'react';
+import { observeAmbientWindow, syncAmbient } from './ambientWindows';
 import styles from './LivingBackground.module.css';
 
 /** Shared across dashboard routes; colours come from BannerPalette's image sample. */
@@ -7,6 +9,10 @@ export function LivingBackground({
 }: {
   compact?: boolean | 'icon';
 }) {
+  const light = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (light.current) syncAmbient(light.current);
+  }, [compact]);
   if (compact === 'icon')
     return (
       <span
@@ -18,6 +24,7 @@ export function LivingBackground({
   return (
     <div
       className={`${styles.background}${compact ? ` ${styles.dock}` : ''}`}
+      ref={light}
       data-ambient-light=""
       aria-hidden="true"
     >

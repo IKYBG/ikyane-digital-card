@@ -19,6 +19,7 @@ import { publicAuthArrival } from '@/lib/auth/motion';
 import { PullToRefresh } from './PullToRefresh';
 import { usePressFeedback } from './usePressFeedback';
 import { sectionTrail } from '@/lib/qard/route-motion';
+import { syncAmbient } from './ambientWindows';
 import { RouteReturn } from './RouteReturn';
 import { NativeViewport } from './NativeViewport';
 
@@ -81,6 +82,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const sync = () => {
       document.documentElement.dataset.motionPaused = String(document.hidden);
+      if (!document.hidden) syncAmbient(document);
     };
     sync();
     document.addEventListener('visibilitychange', sync);

@@ -80,6 +80,32 @@ export function serializeOrnament(
   return markup;
 }
 
+// Only track the identity of pixels already held by navigation. The
+// snapshot owns its lifetime and no extra decoded image is kept here.
+const lightingKeys = new WeakMap<HTMLCanvasElement, string>();
+export function copyOrnament(
+  source: HTMLCanvasElement,
+  target: HTMLCanvasElement,
+) {
+  const ctx = target.getContext('2d');
+  if (!ctx || !source.width || !source.height) return;
+  ctx.drawImage(source, 0, 0);
+  const key = lightingKeys.get(source);
+  if (key) lightingKeys.set(target, key);
+}
+
+// A long visit to another section can outlive the one-minute texture
+// cache. Hand the saved home ornament back before the card mounts. The
+// normal key check still rejects changed motifs, colours and screen sizes.
+export function recoverHomeOrnament(frame: HTMLElement) {
+  const canvas = frame.querySelector<HTMLCanvasElement>(
+    '.card-home canvas[data-ornament-texture]',
+  );
+  if (!canvas) return;
+  const key = lightingKeys.get(canvas);
+  if (key && cached?.key !== key) retain(key, canvas);
+}
+
 // A single detached surface, at most 3 MP, expires after one minute. Taking it
 // transfers ownership to the dialog; active and cached canvases never overlap.
 let cached: { key: string; canvas: HTMLCanvasElement } | undefined;
@@ -167,6 +193,7 @@ export async function preparePreviewSurface(
             ])
           : serializeOrnament(svg, size.width, size.height);
         const attach = (canvas: HTMLCanvasElement) => {
+          lightingKeys.set(canvas, key);
           canvas.className = svg.getAttribute('class') || '';
           canvas.style.cssText = svg.style.cssText;
           Object.assign(canvas.style, {
@@ -180,7 +207,7 @@ export async function preparePreviewSurface(
             svg.dataset.animationEnabled === 'true'
               ? 'living'
               : (svg.dataset.motion ?? 'still');
-          canvas.dataset.ornamentTexture = 'ready';
+          canvas.dataset.ornamentTexture = cacheOnly ? 'restored' : 'ready';
           const display = svg.style.display;
           svg.after(canvas);
           svg.style.display = 'none';

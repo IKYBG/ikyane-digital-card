@@ -577,9 +577,31 @@ html:has(.dashboard-shell) {
 .q-return-layer.q-section-base {
   z-index: 0;
 }
+/* A translated child can expand WebKit's layout viewport and resize
+   fixed layers (including the card under the finger) until release. */
+.q-route-root:has(> .qard-scene[data-edge-tracking]) {
+  display: block;
+  overflow: clip;
+}
+.qard-scene[data-edge-tracking],
 .qard-scene[data-section-opening] {
   position: relative;
   z-index: 1;
+}
+.qard-scene[data-edge-tracking] {
+  will-change: transform;
+}
+.qard-scene[data-edge-tracking]
+  :is(.dashboard-shell, main[data-pro])
+  > [data-ambient-light] {
+  top: var(--q-edge-scroll);
+  height: 100dvh;
+}
+html:not([data-motion-paused='true'])
+  .q-return-layer
+  [data-ambient-light]
+  > span {
+  animation-play-state: running !important;
 }
 .qard-scene[data-section-opening] [data-ambient-light] {
   height: 100dvh;

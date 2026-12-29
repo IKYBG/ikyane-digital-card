@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completesSwipe, atScrollStart } from './swipe';
+import { completesSwipe, edgeTiming, atScrollStart } from './swipe';
 import { returnMotion, sectionParent } from './route-motion';
 
 describe('interactive navigation', () => {
@@ -9,6 +9,14 @@ describe('interactive navigation', () => {
     expect(completesSwipe(90, 390, 0.03)).toBe(false);
     expect(completesSwipe(130, 390, 0)).toBe(true);
     expect(completesSwipe(176, 390, -0.6)).toBe(false);
+  });
+  it('coasts in the release direction without overshooting on short flings', () => {
+    const slow = edgeTiming(220, 0);
+    const flick = edgeTiming(220, 1.3);
+    expect(flick.duration).toBeLessThan(slow.duration);
+    expect(edgeTiming(200, -1)).toEqual(edgeTiming(200, 0));
+    expect(edgeTiming(0, 20).duration).toBeGreaterThan(0);
+    expect(edgeTiming(0, 20).easing).not.toContain('Infinity');
   });
   it('does not steal a scroll or a nested modal gesture', () => {
     const panel = {

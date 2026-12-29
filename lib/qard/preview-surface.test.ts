@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ornamentTextureSize, preparePreviewSurface } from './preview-surface';
+import {
+  ornamentTextureSize,
+  preparePreviewSurface,
+  copyOrnament,
+  recoverHomeOrnament,
+} from './preview-surface';
 
 describe('prepared preview texture', () => {
   it('retains native phone sharpness without unbounded DPR allocations', () => {
@@ -185,6 +190,29 @@ it('does no decoding on the opening path and reuses the prepared texture', async
   reopened.abort();
 });
 
+it('restores the menu snapshot when the texture expires during a long visit', async () => {
+  const s = surfaceFixture();
+  const original = new AbortController();
+  await preparePreviewSurface(s.root, original.signal);
+  const snapshot = {
+    ...s.canvas,
+    style: {},
+    dataset: {},
+  } as unknown as HTMLCanvasElement;
+  copyOrnament(s.canvas as unknown as HTMLCanvasElement, snapshot);
+  original.abort();
+  vi.advanceTimersByTime(61_000);
+  expect(s.canvas.width).toBe(0);
+  recoverHomeOrnament({
+    querySelector: () => snapshot,
+  } as unknown as HTMLElement);
+  const returning = new AbortController();
+  await preparePreviewSurface(s.root, returning.signal, { cacheOnly: true });
+  expect(s.svg.after).toHaveBeenLastCalledWith(snapshot);
+  expect(snapshot.dataset.ornamentTexture).toBe('restored');
+  expect(s.revoke).toHaveBeenCalledOnce();
+  returning.abort();
+});
 it('does not reuse lighting after the palette or geometry changes', async () => {
   const s = surfaceFixture();
   const first = new AbortController();

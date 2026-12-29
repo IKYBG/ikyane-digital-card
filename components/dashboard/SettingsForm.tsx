@@ -238,7 +238,10 @@ export function SettingsForm({
     ) : null;
   }
   return (
-    <div className="qsettings">
+    <div
+      className="qsettings"
+      data-guard-return={profileDirty || accountDirty || undefined}
+    >
       <AnimatePresence>
         {leavingHref && (
           <QardDialog
