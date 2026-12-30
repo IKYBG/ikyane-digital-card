@@ -47,8 +47,10 @@ workflows:
     environment:
       xcode: latest
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: app.myqard.ios
+        provisioning_profiles:
+          - qard_app_store_push
+        certificates:
+          - qard_distribution
       vars:
         QARD_HOST: myqard.vercel.app
         QARD_TEAM_ID: 3S7Y9WUM42
