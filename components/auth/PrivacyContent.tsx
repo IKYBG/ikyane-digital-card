@@ -3,7 +3,7 @@ export function PrivacyContent() {
     <article className="legal-copy">
       <span>Confidentialité</span>
       <h1>Votre Qard vous appartient.</h1>
-      <p>Dernière mise à jour : 5 septembre 2026.</p>
+      <p>Dernière mise à jour : 30 décembre 2026.</p>
       <h2>Données traitées</h2>
       <p>
         Qard traite les informations de compte nécessaires à l’authentification,
@@ -16,6 +16,16 @@ export function PrivacyContent() {
         Une Qard publiée peut afficher votre nom, votre photo, votre bio, vos
         coordonnées et vos réseaux. Vous contrôlez ces informations depuis le
         tableau de bord et vous pouvez masquer votre Qard à tout moment.
+      </p>
+      <h2>Amis</h2>
+      <p>
+        Vos invitations et votre liste d’amis restent privées. Une invitation
+        présente votre nom, votre photo et votre identifiant publics à son
+        destinataire. Une visite ou un scan ne crée aucun lien d’amitié.
+        Après acceptation, chaque personne choisit si ses amis peuvent ouvrir
+        sa carte depuis Amis. Cette option est désactivée par défaut.
+        La désactiver ne retire pas les liens déjà transmis. Vous pouvez
+        masquer votre carte, retirer un ami ou bloquer ses invitations.
       </p>
       <h2>Analytics</h2>
       <p>

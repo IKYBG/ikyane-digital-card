@@ -375,6 +375,7 @@ it.each([
   ['/dashboard/menu', '/dashboard'],
   ['/dashboard/settings', '/dashboard/menu'],
   ['/dashboard/analytics', '/dashboard'],
+  ['/dashboard/friends', '/dashboard'],
 ])('leaves the destination still on %s → %s', (from, to) => {
   const s = setup(false, from, 3, false, to);
   s.paint();

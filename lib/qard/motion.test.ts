@@ -7,6 +7,7 @@ it.each([
   '/dashboard/qr',
   '/dashboard/links',
   '/dashboard/settings',
+  '/dashboard/friends',
   '/dashboard/analytics',
 ])('reveals %s without lateral travel', (path) => {
   const animate = vi.fn();

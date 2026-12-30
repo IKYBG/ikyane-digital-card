@@ -146,6 +146,15 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      qard_friends: {
+        Args: {
+          p_user: string;
+          p_action: string;
+          p_id?: string;
+          p_slug?: string;
+        };
+        Returns: import('@/lib/qard/friends').FriendResult;
+      };
       qard_email_exists: {
         Args: { p_email: string };
         Returns: boolean;

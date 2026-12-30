@@ -1,0 +1,377 @@
+.page,
+.sheet {
+  color: white;
+  font-family: 'Qard Sans', Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.page .tools,
+.sheet,
+.sheet form {
+  display: grid;
+  gap: 14px;
+}
+.page button,
+.sheet button,
+.add {
+  touch-action: manipulation;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.page button:disabled,
+.sheet button:disabled {
+  cursor: default;
+}
+.sheet button:disabled {
+  opacity: 0.55;
+}
+.page .add,
+.sheet button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 99px;
+  background: var(--account-control);
+  border: 1px solid var(--account-stroke);
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.page .add,
+.sheet form button,
+.sheet > button:first-of-type {
+  background: #f8f8f5;
+  color: var(--q-personal-card-ink, #29202d);
+}
+.permission,
+.rows,
+.empty {
+  background: var(--account-pane);
+  border: 1px solid var(--account-stroke);
+  border-radius: 26px;
+}
+.permission {
+  padding: 8px 18px 16px;
+}
+.permission button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  min-height: 46px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.permission i {
+  position: relative;
+  display: block;
+  margin-left: auto;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 30px;
+  background: #ffffff38;
+}
+.permission i::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #0002;
+}
+.permission [aria-checked='true'] i {
+  background: #26895b;
+}
+.permission [aria-checked='true'] i::after {
+  transform: translateX(18px);
+}
+.permission p,
+.group p,
+.empty p,
+.loading {
+  color: var(--account-soft);
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 2px 0 0;
+}
+.empty {
+  text-align: center;
+  margin-top: 20px;
+  padding: 34px 20px;
+}
+.empty svg {
+  margin: 0 auto 15px;
+}
+.empty h2,
+.group h2 {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  margin: 0 0 9px;
+  color: inherit;
+}
+.empty p {
+  max-width: 34ch;
+  margin: auto;
+}
+.loading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 24px;
+}
+.group {
+  margin-top: 24px;
+}
+.group h2 {
+  padding-inline: 6px;
+}
+.group h2 span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--account-soft);
+  margin-left: 4px;
+}
+.search,
+.sheet input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 46px;
+  width: 100%;
+  margin-bottom: 12px;
+  border: 1px solid var(--account-stroke);
+  border-radius: 24px;
+  background: var(--account-control);
+  color: white;
+}
+.search:focus-within {
+  border-color: #fffc;
+}
+.search input,
+.sheet input {
+  font: inherit;
+  font-size: 16px;
+  min-width: 0;
+  flex: 1;
+}
+.search input {
+  outline: none;
+  background: none;
+  border: 0;
+  width: 100%;
+  color: white;
+}
+.search input::placeholder,
+.sheet input::placeholder {
+  color: #ffffffba;
+}
+.search button {
+  min-width: 42px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 0 14px;
+}
+.rows:empty,
+.notice:empty {
+  display: none;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+}
+.rows li + li {
+  border-top: 1px solid var(--account-stroke);
+}
+.rows .person {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 12px 4px 12px 0;
+}
+.person > span + span {
+  flex: 1;
+  min-width: 0;
+}
+.person strong,
+.person small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+.person strong {
+  font-weight: 600;
+  font-size: 16px;
+}
+.person small {
+  color: var(--account-soft);
+  font-size: 13px;
+}
+.person small svg {
+  display: inline;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--account-control);
+  font-size: 20px;
+  border: 1px solid var(--account-stroke);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rows .more,
+.rows .accept,
+.rows .cancel {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.rows .cancel {
+  font-size: 14px;
+  padding: 0 8px;
+}
+.rows .accept {
+  background: #ffffffed;
+  border-radius: 50%;
+  color: var(--q-personal-card-ink, #29202d);
+}
+.sheet input {
+  margin: 8px 0 0;
+  min-height: 52px;
+}
+.sheet label {
+  display: block;
+  font-size: 15px;
+  text-align: left;
+}
+.sheet p {
+  color: var(--account-soft);
+}
+.alert,
+.notice {
+  position: relative;
+  text-align: center;
+  border-radius: 18px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+  background: var(--account-pane);
+  color: white;
+  line-height: 1.5;
+}
+.alert button {
+  display: inline;
+  min-height: 44px;
+  width: 100%;
+  padding: 0;
+  text-decoration: underline;
+  color: white;
+  background: none;
+  border: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page button,
+  .sheet button,
+  .add,
+  .permission i,
+  .permission i::after {
+    transition:
+      transform 240ms var(--q-rise),
+      background-color 180ms ease,
+      opacity 150ms ease;
+  }
+  .page button:active:not(:disabled),
+  .sheet button:active:not(:disabled),
+  .add:active {
+    transform: scale(0.975);
+    transition-duration: 80ms;
+  }
+  .permission button:active:not(:disabled) {
+    transform: none;
+  }
+  .notice,
+  .alert {
+    animation: feedback 240ms var(--q-rise);
+  }
+  @keyframes feedback {
+    from {
+      transform: translateY(-4px);
+      opacity: 0;
+    }
+  }
+}
+@media (hover: hover) {
+  .rows button:hover:not(:disabled),
+  .add:hover {
+    opacity: 0.84;
+  }
+}
+.notice {
+  display: block;
+}
+/* Override the light dashboard field styles, including WebKit's text fill. */
+:global(.dashboard-shell) .page .group .search {
+  color: var(--account-soft);
+  --q-ink: white;
+}
+:global(.dashboard-shell) .page .group .search input[aria-label] {
+  border: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: white;
+  caret-color: white;
+  -webkit-text-fill-color: white;
+}
+:global(.dashboard-shell) .page .group .search input::placeholder {
+  -webkit-text-fill-color: var(--account-soft);
+}
+.page .notice {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin: auto;
+  width: fit-content;
+  max-width: min(90vw, 460px);
+  z-index: 12;
+  pointer-events: none;
+  background: color-mix(
+    in srgb,
+    var(--q-personal-backdrop, #302435) 92%,
+    black
+  );
+  border: 1px solid var(--account-stroke);
+  box-shadow: 0 6px 26px #0002;
+}

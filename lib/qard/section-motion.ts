@@ -59,7 +59,7 @@ function bounds(node: HTMLElement): Box | null {
 // Only the two round home shortcuts expand from their original bounds.
 // The same URL reached through a list or sheet keeps its horizontal slide.
 export function homeShortcut(root: Element, path: string) {
-  if (path !== '/dashboard/menu' && path !== '/dashboard/analytics')
+  if (path !== '/dashboard/menu' && path !== '/dashboard/friends')
     return null;
   const link = root.querySelector<HTMLElement>(
     '.card-home header .card-round[href="' + path + '"]',

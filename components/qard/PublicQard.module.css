@@ -17,3 +17,22 @@
 .page .brand :global(.qard-logo) {
   font-size: 24px !important;
 }
+.page .connect {
+  position: absolute;
+  z-index: 2;
+  top: calc(10px + env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  color: white;
+  background: var(--account-pane);
+  border: 1px solid var(--account-stroke);
+  border-radius: 99px;
+  font-size: 14px;
+}
+:global(body:has(.q-context-return)) .page .connect {
+  display: none;
+}

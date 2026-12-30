@@ -13,6 +13,7 @@ import { qardMotion } from '@/lib/qard/motion';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import {
   BarChart3,
+  UsersRound,
   Eye,
   Home,
   UserRound,
@@ -53,6 +54,12 @@ const items = [
     icon: Palette,
   },
   {
+    href: '/dashboard/friends',
+    label: 'Amis',
+    shortLabel: 'Amis',
+    icon: UsersRound,
+  },
+  {
     href: '/dashboard/analytics',
     label: 'Statistiques',
     shortLabel: 'Stats',
@@ -82,6 +89,7 @@ export function DashboardNav({
     '/dashboard/appearance': 'Style',
     '/dashboard/settings': 'Paramètres',
     '/dashboard/qr': 'Mon QR code',
+    '/dashboard/friends': 'Amis',
     '/dashboard/analytics': 'Statistiques',
   };
   const period = useSearchParams().get('period');

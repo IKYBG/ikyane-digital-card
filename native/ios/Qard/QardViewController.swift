@@ -64,6 +64,9 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         webView.isOpaque = false
         webView.backgroundColor = view.backgroundColor
         webView.scrollView.backgroundColor = view.backgroundColor
+        // Qard handles pull-to-refresh. Never expose the host behind the page.
+        webView.scrollView.bounces = false
+        webView.scrollView.alwaysBounceVertical = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.keyboardDismissMode = .interactive
         webView.allowsBackForwardNavigationGestures = false // Qard owns horizontal gestures.
@@ -78,6 +81,7 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         recovery.navigationDelegate = self
         recovery.isOpaque = false
         recovery.backgroundColor = view.backgroundColor
+        recovery.scrollView.bounces = false
         recovery.scrollView.contentInsetAdjustmentBehavior = .never
         install(recovery)
         if let url = Bundle.main.url(forResource: "Recovery", withExtension: "html") {
@@ -280,6 +284,12 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         }
         if body["action"] as? String == "chrome", let light = body["light"] as? Bool {
             chromeStyle = light ? .lightContent : .darkContent
+            let canvas = light ? UIColor(red: 0.13, green: 0.14, blue: 0.16, alpha: 1)
+                               : UIColor(white: 250.0 / 255.0, alpha: 1)
+            view.backgroundColor = canvas
+            webView.backgroundColor = canvas
+            webView.scrollView.backgroundColor = canvas
+            webView.underPageBackgroundColor = canvas
             setNeedsStatusBarAppearanceUpdate()
             replyHandler(["status": "updated"], nil)
             return

@@ -10,6 +10,7 @@ import { sectionTrail } from './route-motion';
 describe('paired dashboard movement', () => {
   const home = '/dashboard';
   const menu = home + '/menu';
+  const friends = home + '/friends';
   const stats = home + '/analytics';
   const qr = home + '/qr';
   it('unwinds QR, then analytics, to the actual parent', () => {
@@ -61,18 +62,19 @@ describe('paired dashboard movement', () => {
         querySelector: (sel: string) =>
           sel.startsWith('.card-home header .card-round') ? node : null,
       } as unknown as Element;
-      for (const path of [menu, stats])
+      for (const path of [menu, friends])
         expect(homeShortcut(root, path)).toEqual({
           left: 20,
           top: 30,
           width: 40,
           height: 40,
         });
+      expect(homeShortcut(root, stats)).toBeNull();
       expect(homeShortcut(root, qr)).toBeNull();
       expect(
         homeShortcut(
           { querySelector: () => null } as unknown as Element,
-          stats,
+          friends,
         ),
       ).toBeNull();
     } finally {

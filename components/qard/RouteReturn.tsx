@@ -269,7 +269,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
     const { path, reduced, trail } = this.props;
     const base = this.standby;
     if (
-      (path !== '/dashboard/menu' && path !== '/dashboard/analytics') ||
+      (path !== '/dashboard/menu' && path !== '/dashboard/friends') ||
       trail.at(-2) !== '/dashboard' ||
       !base?.isConnected ||
       base !== this.parents.get('/dashboard') ||

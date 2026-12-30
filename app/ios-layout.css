@@ -1,3 +1,10 @@
+/* Keep the document inside the screen at both edges. Inner scroll views,
+   horizontal gestures and Qard's own pull-to-refresh keep their handlers. */
+html:root,
+html:root body {
+  overscroll-behavior-y: none;
+}
+
 /* The iOS host fills the display. Insets protect controls, not backgrounds. */
 html[data-native-ios] {
   background: var(--q-personal-backdrop, #202328);

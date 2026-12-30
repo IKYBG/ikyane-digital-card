@@ -1,5 +1,5 @@
 .enabled {
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: none;
 }
 .indicator {
   --pull: 0px;

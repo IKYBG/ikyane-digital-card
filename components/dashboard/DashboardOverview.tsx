@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence } from 'motion/react';
 import {
-  BarChart3,
+  UsersRound,
   Pencil,
   Share,
   UserRound,
@@ -103,11 +103,11 @@ export function DashboardOverview({
           prefetch={true}
           onNavigate={() => haptic('selection')}
           className="card-round"
-          href="/dashboard/analytics"
+          href="/dashboard/friends"
           scroll={false}
-          aria-label="Statistiques"
+          aria-label="Amis"
         >
-          <BarChart3 size={21} />
+          <UsersRound size={21} />
         </Link>
       </header>
       <p data-workspace-arrival className="card-status">
