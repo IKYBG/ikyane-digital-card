@@ -78,7 +78,6 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     }),
     [],
   );
-  const progress = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const sync = () => {
       document.documentElement.dataset.motionPaused = String(document.hidden);
@@ -88,48 +87,6 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener('visibilitychange', sync);
     return () => document.removeEventListener('visibilitychange', sync);
   }, []);
-  useEffect(() => {
-    if (progress.current) progress.current.dataset.pending = 'false';
-    let timer: ReturnType<typeof setTimeout>;
-    const start = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const a = (event.target as Element).closest('a[href]');
-      if (
-        !(a instanceof HTMLAnchorElement) ||
-        a.target ||
-        a.hasAttribute('download')
-      )
-        return;
-      const next = new URL(a.href);
-      if (
-        next.origin !== location.origin ||
-        next.pathname === location.pathname
-      )
-        return;
-      clearTimeout(timer);
-      // A local draft guard may cancel navigation after this capture listener.
-      timer = setTimeout(() => {
-        if (!progress.current || document.querySelector('dialog[open]')) return;
-        progress.current.dataset.pending = 'true';
-        timer = setTimeout(() => {
-          if (progress.current) progress.current.dataset.pending = 'false';
-        }, 12000);
-      }, 180);
-    };
-    document.addEventListener('click', start, true);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('click', start, true);
-    };
-  }, [path]);
   useEffect(() => {
     const observer = new IntersectionObserver((entries) =>
       entries.forEach((entry) => {
@@ -149,11 +106,6 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
         <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
           <NativeViewport />
           <PullToRefresh />
-          <div
-            className="navigation-progress"
-            ref={progress}
-            aria-hidden="true"
-          />
           <RouteReturn path={path} reduced={reduced} trail={navigation.trail}>
             <div
               key={scene(path)}

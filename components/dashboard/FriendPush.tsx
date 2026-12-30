@@ -92,7 +92,7 @@ export function useFriendPush(available: boolean) {
         const result = await native(true);
         if (result.status === 'denied') {
           setMessage(
-            'Autorisez Qard dans Réglages → Notifications, puis réessayez.',
+            'Autorisez Qard dans Réglages → Notifications → Qard, puis réessayez.',
           );
           return;
         }
@@ -124,17 +124,19 @@ export function PushSetting({
         type="button"
         disabled={busy}
         role="switch"
+        aria-busy={busy}
         aria-checked={!!enabled}
         aria-describedby="push-info"
         onClick={() => void toggle()}
       >
-        {busy ? <Loader2 size={20} className="spin" /> : <Bell size={20} />}{' '}
+        <Bell size={20} />
         Notifications d’amis
-        <i aria-hidden="true" />
+        <i aria-hidden="true">
+          {busy && <Loader2 size={15} className="spin" />}
+        </i>
       </button>
       <output id="push-info">
-        {message ||
-          'Recevoir les demandes sur cet iPhone, même quand Qard est fermée.'}
+        {message || 'Être prévenu sur cet iPhone, même si Qard est fermée.'}
       </output>
     </div>
   );

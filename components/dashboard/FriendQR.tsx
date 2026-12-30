@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { Copy, Loader2, Share } from 'lucide-react';
+import { Check, Copy, Loader2, Share } from 'lucide-react';
 import { prepareQR, type QRAsset } from '@/lib/qard/qr-asset';
 import { getPublicProfileUrl } from '@/lib/qard/url';
 import { haptic } from '@/lib/qard/haptics';
@@ -21,6 +21,12 @@ export function FriendQR({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState('');
+  const copied = notice === 'Lien copié.';
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setNotice(''), 2200);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const [manual, setManual] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -101,10 +107,10 @@ export function FriendQR({
           </button>
         )}
         <button disabled={busy} onClick={() => void share(true)}>
-          <Copy size={18} />
-          Copier le lien
+          {copied ? <Check size={18} /> : <Copy size={18} />}
+          <span aria-live="polite">{copied ? notice : 'Copier le lien'}</span>
         </button>
-        {notice && <output>{notice}</output>}
+        {manual && <output>{notice}</output>}
         {manual && (
           <input
             readOnly

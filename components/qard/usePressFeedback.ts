@@ -65,7 +65,7 @@ export function usePressFeedback(reduced: boolean | null) {
       finish(true);
       const node = control.querySelector('.mobile-nav-icon') ?? control;
       const row = control.matches(
-        '.account-actions > *, .card-menu-list > a, .contact-line-identity, .contact-line-options > button, .q-disclosure-trigger, summary',
+        '[data-friend-row], .account-actions > *, .card-menu-list > a, .contact-line-identity, .contact-line-options > button, .q-disclosure-trigger, summary',
       );
       const compact =
         node !== control ||

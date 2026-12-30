@@ -1,6 +1,14 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
+import * as motion from 'motion/react-m';
+import {
+  AnimatePresence,
+  LazyMotion,
+  domMax,
+  useReducedMotion,
+} from 'motion/react';
+import { createPortal } from 'react-dom';
+import { qardMotion } from '@/lib/qard/motion';
 import {
   Ban,
   Check,
@@ -30,7 +38,7 @@ import s from './FriendsView.module.css';
 
 type Sheet =
   | { kind: 'add' }
-  | { kind: 'manage' | 'remove' | 'block'; person: Friend };
+  | { kind: 'private' | 'manage' | 'remove' | 'block'; person: Friend };
 type Preview = { id: string; card: QardData; origin: DOMRect; qr: boolean };
 const labels = {
   invite: 'Invitation envoyée.',
@@ -67,6 +75,10 @@ export function FriendsView({
   profile: Profile;
   initialSlug: string | null;
 }) {
+  const reduced = useReducedMotion();
+  const search = useRef<HTMLInputElement>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [qrPending, setQrPending] = useState(false);
   const [book, setBook] = useState<Friends | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const preset = useRef(initialSlug);
@@ -79,6 +91,7 @@ export function FriendsView({
   const [notice, setNotice] = useState('');
   const active = useRef<AbortController | null>(null);
   const mutation = useRef(false);
+  const queuedRead = useRef(false);
   const openId = useRef<{ id: string; slug: string } | null>(null);
   const closeCard = useCallback(() => {
     openId.current = null;
@@ -87,18 +100,26 @@ export function FriendsView({
   const run = useCallback(
     async function run(command: FriendCommand, origin?: DOMRect, qr = false) {
       const read = command.action === 'list';
-      if (mutation.current) return;
-      active.current?.abort();
+      if (mutation.current || (read && active.current)) {
+        // Coalesce invalidations without interrupting an invitation or a card lookup.
+        if (read) queuedRead.current = true;
+        return;
+      }
+      if (active.current) {
+        queuedRead.current = true;
+        active.current.abort();
+      }
       const controller = new AbortController();
       active.current = controller;
       mutation.current = !read;
       const timeout = setTimeout(() => controller.abort(), 12000);
       if (!read) {
+        setQrPending(qr);
         setBusy(command);
         setNotice('');
+        setError('');
+        setRetry(false);
       }
-      setError('');
-      setRetry(false);
       let refresh = false;
       try {
         const data = await request(command, controller.signal);
@@ -107,6 +128,7 @@ export function FriendsView({
           if (read) {
             closeCard();
             setBook(null);
+            setSheet(null);
           }
           if (
             data.code === 'stale' ||
@@ -127,6 +149,19 @@ export function FriendsView({
           }
         } else {
           setBook(data);
+          if (read) {
+            setSheet((old) => {
+              if (!old || old.kind === 'add') return old;
+              const latest = data.people.find((p) => p.id === old.person.id);
+              return latest &&
+                latest.status === old.person.status &&
+                !(old.kind === 'private' && latest.available)
+                ? { ...old, person: latest }
+                : null;
+            });
+          }
+          setError('');
+          setRetry(false);
           window.dispatchEvent(
             new CustomEvent('qard:invitations-read', {
               detail: {
@@ -182,7 +217,9 @@ export function FriendsView({
         closeCard();
         setRetry(true);
         setError(
-          'Connexion interrompue. Actualisez la liste pour vérifier le dernier changement.',
+          read
+            ? 'Connexion interrompue. La liste n’a pas pu être actualisée.'
+            : 'Connexion interrompue. Actualisez la liste pour vérifier le dernier changement.',
         );
         if (!read) haptic('error');
       } finally {
@@ -191,7 +228,11 @@ export function FriendsView({
           active.current = null;
           mutation.current = false;
           setBusy(null);
-          if (refresh) void run({ action: 'list' });
+          setRefreshing(false);
+          if (refresh || queuedRead.current) {
+            queuedRead.current = false;
+            void run({ action: 'list' });
+          }
         }
       }
     },
@@ -201,21 +242,19 @@ export function FriendsView({
     const reload = () => {
       if (!document.hidden) void run({ action: 'list' });
     };
-    const changed = () => {
-      if (!active.current) reload();
-    };
-    window.addEventListener('qard:invitations-changed', changed);
+    window.addEventListener('qard:invitations-changed', reload);
     reload();
     document.addEventListener('visibilitychange', reload);
     window.addEventListener('pageshow', reload);
     window.addEventListener('online', reload);
     return () => {
-      window.removeEventListener('qard:invitations-changed', changed);
+      window.removeEventListener('qard:invitations-changed', reload);
       document.removeEventListener('visibilitychange', reload);
       window.removeEventListener('pageshow', reload);
       window.removeEventListener('online', reload);
       active.current?.abort();
       active.current = null;
+      queuedRead.current = false;
       mutation.current = false;
     };
   }, [run, profile]);
@@ -228,7 +267,10 @@ export function FriendsView({
   }, [preview, run]);
   useEffect(() => {
     if (!notice) return;
-    const id = setTimeout(() => setNotice(''), 4200);
+    const id = setTimeout(
+      () => setNotice(''),
+      notice.length > 40 ? 3800 : 2400,
+    );
     return () => clearTimeout(id);
   }, [notice]);
 
@@ -237,7 +279,10 @@ export function FriendsView({
     setNotice('');
     preset.current = null;
     setSheet(next);
-    if (next) haptic('soft');
+    if (next)
+      haptic(
+        next.kind === 'remove' || next.kind === 'block' ? 'selection' : 'soft',
+      );
   }
   const people = book?.people ?? [];
   const accepted = people.filter((p) => p.status === 'accepted');
@@ -247,18 +292,23 @@ export function FriendsView({
   );
   const person = sheet && 'person' in sheet ? sheet.person : null;
   const published = book?.published ?? profile.published;
+  const switchBusy = busy?.action === 'enable' || busy?.action === 'disable';
+  const move = reduced ? false : ('position' as const);
+  const timing = { duration: 0.3, ease: qardMotion.ease };
   const alert = error && (
     <div role="alert" className={s.alert}>
       {error}{' '}
       {(!sheet || retry) && (
         <button
           type="button"
+          disabled={refreshing || !!busy}
           onClick={() => {
+            setRefreshing(true);
             setSheet(null);
             void run({ action: 'list' });
           }}
         >
-          Actualiser
+          {refreshing ? 'Actualisation…' : 'Actualiser'}
         </button>
       )}
     </div>
@@ -276,6 +326,7 @@ export function FriendsView({
   );
   const groups = [
     ['received', 'Invitations reçues'],
+    ['settings', 'Préférences Amis'],
     ['accepted', 'Mes amis'],
     ['sent', 'Invitations envoyées'],
     ['blocked', 'Profils bloqués'],
@@ -283,7 +334,7 @@ export function FriendsView({
   return (
     <div className={'account-page ' + s.page}>
       <DashboardHeader title="Amis" />
-      <section className={s.tools} data-workspace-arrival>
+      <div className={s.actions} data-workspace-arrival>
         {published ? (
           add
         ) : (
@@ -291,29 +342,26 @@ export function FriendsView({
             Publier ma carte
           </Link>
         )}
-        <div className={s.permission}>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={book?.sharing ?? false}
-            aria-describedby="friends-info"
-            disabled={!book || !!busy || (!book.sharing && !published)}
-            onClick={() =>
-              void run({ action: book?.sharing ? 'disable' : 'enable' })
-            }
-          >
-            <Eye size={20} /> Montrer ma carte <i aria-hidden="true" />
-          </button>
-          <p id="friends-info">
-            {!published
-              ? 'Carte masquée. Publiez-la pour envoyer ou accepter une invitation.'
-              : 'Vos amis pourront montrer votre carte et partager son QR code. Les liens déjà partagés restent publics.'}
-          </p>
-        </div>
-        <NotificationSetting />
-      </section>
+      </div>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {notice && (
+              <motion.output
+                key={notice}
+                className={s.notice}
+                initial={reduced ? false : { y: 10, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.24, ease: qardMotion.ease }}
+                exit={reduced ? { opacity: 0 } : { y: 6, opacity: 0 }}
+              >
+                {notice}
+              </motion.output>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
       {!sheet && alert}
-      <output className={s.notice}>{notice}</output>
       {!book && !error && (
         <output className={s.loading}>
           <Loader2 className="spin" size={18} />
@@ -321,160 +369,254 @@ export function FriendsView({
         </output>
       )}
       {book && (
-        <div data-workspace-arrival>
-          {!accepted.length &&
-            !people.some(
-              (p) => p.status === 'received' || p.status === 'sent',
-            ) && (
-              <div className={s.empty}>
-                <UsersRound size={32} strokeWidth={1.6} />
-                <h2>Retrouvez vos proches</h2>
-                <p>
-                  Invitez quelqu’un avec son @identifiant ou son lien Qard. Une
-                  fois l’invitation acceptée, vous pourrez montrer sa carte si
-                  cette personne l’autorise.
-                </p>
-              </div>
-            )}
-          {groups.map(([status, title]) => {
-            const group =
-              status === 'accepted'
-                ? accepted
-                : people.filter((p) => p.status === status);
-            if (!group.length) return null;
-            const rows = status === 'accepted' ? visible : group;
-            return (
-              <section className={s.group} key={status} aria-label={title}>
-                <h2>
-                  {title} <span>{group.length}</span>
-                </h2>
-                {status === 'accepted' && (accepted.length >= 4 || query) && (
-                  <div className={s.search}>
-                    <Search size={18} />
-                    <input
-                      aria-label="Rechercher un ami"
-                      placeholder="Nom ou @identifiant"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                    {query && (
+        <LazyMotion features={domMax}>
+          <div className={s.book}>
+            {groups.map(([status, title]) => {
+              if (status === 'settings')
+                return (
+                  <motion.section
+                    key={status}
+                    layout={move}
+                    transition={timing}
+                    className={s.tools}
+                    aria-label="Préférences Amis"
+                  >
+                    <div className={s.permission}>
                       <button
-                        aria-label="Effacer la recherche"
-                        onClick={() => setQuery('')}
+                        type="button"
+                        role="switch"
+                        aria-checked={book.sharing}
+                        aria-describedby="friends-info"
+                        aria-busy={switchBusy}
+                        disabled={!!busy || (!book.sharing && !published)}
+                        onClick={() =>
+                          void run({
+                            action: book.sharing ? 'disable' : 'enable',
+                          })
+                        }
                       >
-                        <X size={17} />
+                        <Eye size={20} /> Montrer ma carte{' '}
+                        <i aria-hidden="true">
+                          {switchBusy && <Loader2 className="spin" size={15} />}
+                        </i>
                       </button>
-                    )}
-                  </div>
-                )}
-                {!rows.length && (
-                  <p>Aucun ami trouvé. Essayez son identifiant.</p>
-                )}
-                <ul className={s.rows}>
-                  {rows.map((p) => {
-                    const name = p.name || 'Profil masqué';
-                    const pending = busy && 'id' in busy && busy.id === p.id;
-                    const manage = () => show({ kind: 'manage', person: p });
-                    return (
-                      <li key={p.id}>
+                      <p id="friends-info">
+                        {!published
+                          ? 'Carte masquée. Publiez-la pour envoyer ou accepter une invitation.'
+                          : 'Autoriser mes amis à partager ma carte et son QR. Les liens déjà envoyés restent publics.'}
+                      </p>
+                    </div>
+                    <NotificationSetting />
+                  </motion.section>
+                );
+              const group =
+                status === 'accepted'
+                  ? accepted
+                  : people.filter((p) => p.status === status);
+              if (!group.length) return null;
+              const rows = status === 'accepted' ? visible : group;
+              return (
+                <motion.section
+                  layout={move}
+                  transition={timing}
+                  className={s.group}
+                  key={status}
+                  aria-label={title}
+                >
+                  <h2>
+                    {title}{' '}
+                    <span>
+                      {status === 'accepted' && needle
+                        ? rows.length + ' / '
+                        : ''}
+                      {group.length}
+                    </span>
+                  </h2>
+                  {status === 'accepted' && (accepted.length >= 4 || query) && (
+                    <div className={s.search}>
+                      <Search size={18} />
+                      <input
+                        ref={search}
+                        enterKeyHint="search"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        aria-label="Rechercher un ami"
+                        placeholder="Nom ou @identifiant"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                      {query && (
                         <button
-                          className={s.person}
-                          disabled={!!busy}
-                          aria-haspopup="dialog"
-                          onClick={(e) =>
-                            p.available
-                              ? void run(
-                                  { action: 'card', id: p.id },
-                                  e.currentTarget.getBoundingClientRect(),
-                                )
-                              : manage()
-                          }
+                          aria-label="Effacer la recherche"
+                          onClick={() => {
+                            setQuery('');
+                            search.current?.focus();
+                          }}
                         >
-                          <span className={s.avatar}>
-                            {p.avatar ? (
-                              <Image
-                                src={p.avatar}
-                                width={44}
-                                height={44}
-                                alt=""
-                              />
-                            ) : (
-                              name[0]
-                            )}
-                          </span>
-                          <span>
-                            <strong>{name}</strong>
-                            <small>
-                              {status === 'accepted' && !p.available ? (
-                                <>
-                                  <LockKeyhole size={12} /> Carte non partagée
-                                </>
-                              ) : p.slug ? (
-                                '@' + p.slug
-                              ) : (
-                                'Carte hors ligne'
-                              )}
-                            </small>
-                          </span>
-                          {pending && <Loader2 size={18} className="spin" />}
+                          <X size={17} />
                         </button>
-                        {p.available && (
+                      )}
+                    </div>
+                  )}
+                  {!rows.length && (
+                    <p aria-live="polite">
+                      Aucun résultat. Essayez un nom ou un @identifiant.
+                    </p>
+                  )}
+                  <ul className={s.rows}>
+                    {rows.map((p) => {
+                      const name = p.name || 'Profil masqué';
+                      const pending = busy && 'id' in busy && busy.id === p.id;
+                      const manage = () => show({ kind: 'manage', person: p });
+                      return (
+                        <motion.li
+                          layout={rows.length <= 30 ? move : false}
+                          transition={timing}
+                          key={p.id}
+                        >
                           <button
-                            className={s.qrButton}
+                            className={s.person}
+                            data-friend-row
                             disabled={!!busy}
                             aria-haspopup="dialog"
-                            aria-label={'QR code de ' + name}
+                            aria-busy={!!pending && !qrPending}
                             onClick={(e) =>
-                              void run(
-                                { action: 'card', id: p.id },
-                                e.currentTarget.getBoundingClientRect(),
-                                true,
-                              )
+                              p.available
+                                ? void run(
+                                    { action: 'card', id: p.id },
+                                    e.currentTarget.getBoundingClientRect(),
+                                  )
+                                : p.status === 'accepted'
+                                  ? show({ kind: 'private', person: p })
+                                  : manage()
                             }
                           >
-                            <QrCode size={21} />
+                            <span className={s.avatar}>
+                              {p.avatar ? (
+                                <Image
+                                  src={p.avatar}
+                                  width={44}
+                                  height={44}
+                                  alt=""
+                                />
+                              ) : (
+                                name[0]
+                              )}
+                            </span>
+                            <span>
+                              <strong>{name}</strong>
+                              <small>
+                                {status === 'accepted' && !p.available ? (
+                                  <>
+                                    <LockKeyhole size={12} /> Carte non partagée
+                                  </>
+                                ) : p.slug ? (
+                                  '@' + p.slug
+                                ) : (
+                                  'Carte hors ligne'
+                                )}
+                              </small>
+                            </span>
+                            {pending &&
+                              !qrPending &&
+                              busy.action === 'card' && (
+                                <Loader2
+                                  aria-label="Ouverture de la carte"
+                                  size={18}
+                                  className="spin"
+                                />
+                              )}
                           </button>
-                        )}
-                        {status === 'received' && p.slug && published && (
-                          <button
-                            disabled={!!busy}
-                            className={s.accept}
-                            aria-label={'Accepter ' + name}
-                            onClick={() =>
-                              void run({ action: 'accept', id: p.id })
-                            }
-                          >
-                            <Check size={19} />
-                          </button>
-                        )}
-                        {status === 'sent' ? (
-                          <button
-                            className={s.cancel}
-                            disabled={!!busy}
-                            onClick={() =>
-                              void run({ action: 'cancel', id: p.id })
-                            }
-                          >
-                            Annuler
-                          </button>
-                        ) : (
-                          <button
-                            aria-label={'Options de ' + name}
-                            disabled={!!busy}
-                            className={s.more}
-                            onClick={manage}
-                          >
-                            <Ellipsis size={20} />
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+                          {p.available && (
+                            <button
+                              className={s.qrButton}
+                              disabled={!!busy}
+                              aria-haspopup="dialog"
+                              aria-label={'QR code de ' + name}
+                              aria-busy={!!pending && qrPending}
+                              onClick={(e) =>
+                                void run(
+                                  { action: 'card', id: p.id },
+                                  e.currentTarget.getBoundingClientRect(),
+                                  true,
+                                )
+                              }
+                            >
+                              {pending && qrPending ? (
+                                <Loader2
+                                  size={20}
+                                  className="spin"
+                                  aria-label="Préparation du QR code"
+                                />
+                              ) : (
+                                <QrCode size={21} />
+                              )}
+                            </button>
+                          )}
+                          {status === 'received' && p.slug && published && (
+                            <button
+                              disabled={!!busy}
+                              className={s.accept}
+                              aria-label={'Accepter ' + name}
+                              onClick={() =>
+                                void run({ action: 'accept', id: p.id })
+                              }
+                            >
+                              {pending && busy.action === 'accept' ? (
+                                <Loader2 size={19} className="spin" />
+                              ) : (
+                                <Check size={19} />
+                              )}
+                            </button>
+                          )}
+                          {status === 'sent' ? (
+                            <button
+                              className={s.cancel}
+                              disabled={!!busy}
+                              onClick={() =>
+                                void run({ action: 'cancel', id: p.id })
+                              }
+                            >
+                              {pending ? (
+                                <Loader2 size={18} className="spin" />
+                              ) : (
+                                'Annuler'
+                              )}
+                            </button>
+                          ) : (
+                            <button
+                              aria-label={'Options de ' + name}
+                              disabled={!!busy}
+                              className={s.more}
+                              onClick={manage}
+                            >
+                              <Ellipsis size={20} />
+                            </button>
+                          )}
+                        </motion.li>
+                      );
+                    })}
+                  </ul>
+                </motion.section>
+              );
+            })}
+            {!accepted.length &&
+              !people.some(
+                (p) => p.status === 'received' || p.status === 'sent',
+              ) && (
+                <div className={s.empty}>
+                  <UsersRound size={32} strokeWidth={1.6} />
+                  <h2>Retrouvez vos proches</h2>
+                  <p>
+                    {published
+                      ? 'Touchez « Ajouter un ami » et indiquez son @identifiant ou collez son lien Qard.'
+                      : 'Publiez votre carte pour inviter un ami.'}
+                  </p>
+                </div>
+              )}
+          </div>
+        </LazyMotion>
       )}
       <AnimatePresence>
         {sheet && (
@@ -492,7 +634,7 @@ export function FriendsView({
             onClose={() => show(null)}
             busy={!!busy}
           >
-            <div className={s.sheet}>
+            <div className={s.sheet} data-step={sheet.kind} aria-busy={!!busy}>
               {sheet.kind === 'add' && (
                 <form
                   onSubmit={(e) => {
@@ -505,6 +647,9 @@ export function FriendsView({
                     <input
                       value={input}
                       placeholder="@identifiant"
+                      enterKeyHint="send"
+                      aria-invalid={!!error}
+                      aria-describedby="friend-hint"
                       maxLength={512}
                       required
                       autoCorrect="off"
@@ -516,14 +661,29 @@ export function FriendsView({
                       }}
                     />
                   </label>
-                  <p>
-                    Votre nom, votre photo et votre identifiant seront visibles
-                    dans l’invitation.
+                  <p
+                    id="friend-hint"
+                    className={s.hint}
+                    aria-live="polite"
+                    data-error={!!error}
+                  >
+                    {error && !retry
+                      ? error
+                      : 'Votre ami verra votre nom, votre photo et votre @identifiant.'}
                   </p>
                   <button disabled={!!busy || !input.trim() || !published}>
                     {busy ? 'Envoi en cours…' : 'Envoyer l’invitation'}
                   </button>
                 </form>
+              )}
+              {person && sheet.kind === 'private' && (
+                <>
+                  <p>
+                    Cette personne ne partage pas sa carte ni son QR code. Vous
+                    restez amis.
+                  </p>
+                  <button onClick={() => show(null)}>Compris</button>
+                </>
               )}
               {person && sheet.kind === 'manage' && (
                 <>
@@ -538,7 +698,15 @@ export function FriendsView({
                         void run({ action: 'cancel', id: person.id })
                       }
                     >
-                      Annuler l’invitation
+                      {busy?.action === 'cancel' ? (
+                        <Loader2
+                          className="spin"
+                          size={18}
+                          aria-label="En cours"
+                        />
+                      ) : (
+                        'Annuler l’invitation'
+                      )}
                     </button>
                   )}
                   {person.status === 'received' && person.slug && published && (
@@ -548,7 +716,15 @@ export function FriendsView({
                         void run({ action: 'accept', id: person.id })
                       }
                     >
-                      Accepter l’invitation
+                      {busy?.action === 'accept' ? (
+                        <Loader2
+                          className="spin"
+                          size={18}
+                          aria-label="En cours"
+                        />
+                      ) : (
+                        'Accepter l’invitation'
+                      )}
                     </button>
                   )}
                   {person.status === 'received' && (
@@ -558,12 +734,21 @@ export function FriendsView({
                         void run({ action: 'decline', id: person.id })
                       }
                     >
-                      Refuser l’invitation
+                      {busy?.action === 'decline' ? (
+                        <Loader2
+                          className="spin"
+                          size={18}
+                          aria-label="En cours"
+                        />
+                      ) : (
+                        'Refuser l’invitation'
+                      )}
                     </button>
                   )}
                   {person.status === 'accepted' && (
                     <button
                       disabled={!!busy}
+                      className={s.remove}
                       onClick={() => show({ kind: 'remove', person })}
                     >
                       Retirer de mes amis
@@ -576,7 +761,15 @@ export function FriendsView({
                         void run({ action: 'unblock', id: person.id })
                       }
                     >
-                      Débloquer
+                      {busy?.action === 'unblock' ? (
+                        <Loader2
+                          className="spin"
+                          size={18}
+                          aria-label="En cours"
+                        />
+                      ) : (
+                        'Débloquer'
+                      )}
                     </button>
                   ) : (
                     <button
@@ -606,14 +799,27 @@ export function FriendsView({
                         })
                       }
                     >
-                      {sheet.kind === 'block' ? 'Bloquer' : 'Retirer'}
+                      {busy ? (
+                        <Loader2
+                          size={19}
+                          className="spin"
+                          aria-label="En cours"
+                        />
+                      ) : sheet.kind === 'block' ? (
+                        'Bloquer'
+                      ) : (
+                        'Retirer'
+                      )}
                     </button>
-                    <button disabled={!!busy} onClick={() => show(null)}>
+                    <button
+                      disabled={!!busy}
+                      onClick={() => show({ kind: 'manage', person })}
+                    >
                       Annuler
                     </button>
                   </>
                 )}
-              {alert}
+              {(sheet.kind !== 'add' || retry) && alert}
             </div>
           </ActionSheet>
         )}

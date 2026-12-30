@@ -53,7 +53,7 @@
   border-radius: 26px;
 }
 .permission {
-  padding: 8px 18px 16px;
+  padding: 4px 16px 12px;
 }
 .permission button {
   width: 100%;
@@ -130,7 +130,7 @@
   margin-top: 24px;
 }
 .group {
-  margin-top: 24px;
+  margin-top: 18px;
 }
 .group h2 {
   padding-inline: 6px;
@@ -312,16 +312,6 @@
       background-color 180ms ease,
       opacity 150ms ease;
   }
-  .page button:active:not(:disabled),
-  .sheet button:active:not(:disabled),
-  .add:active {
-    transform: scale(0.975);
-    transition-duration: 80ms;
-  }
-  .permission button:active:not(:disabled) {
-    transform: none;
-  }
-  .notice,
   .alert {
     animation: feedback 240ms var(--q-rise);
   }
@@ -359,14 +349,17 @@
 :global(.dashboard-shell) .page .group .search input::placeholder {
   -webkit-text-fill-color: var(--account-soft);
 }
-.page .notice {
+.notice {
+  font:
+    500 14px/1.45 'Qard Sans',
+    sans-serif;
   position: fixed;
   bottom: calc(16px + env(safe-area-inset-bottom));
   inset-inline: 0;
   margin: auto;
   width: fit-content;
   max-width: min(90vw, 460px);
-  z-index: 12;
+  z-index: 190;
   pointer-events: none;
   background: color-mix(
     in srgb,
@@ -445,14 +438,14 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .badge {
-    animation: badge-in 270ms var(--q-rise);
+    animation: badge-in 240ms var(--q-rise);
   }
   @keyframes badge-in {
     from {
-      transform: scale(0.62);
+      transform: scale(0.84);
     }
     70% {
-      transform: scale(1.055);
+      transform: scale(1.02);
     }
   }
 }
@@ -499,4 +492,108 @@
 }
 .permission output {
   display: block;
+}
+
+.actions .add {
+  width: 100%;
+}
+.book .tools {
+  margin-top: 16px;
+  gap: 10px;
+}
+.permission i svg {
+  position: absolute;
+  inset: 6px 2px auto auto;
+}
+.permission [aria-checked='true'] i svg {
+  left: 3px;
+  right: auto;
+}
+.permission button[aria-busy='true'] i {
+  background: #ffffff35;
+}
+.sheet form .hint {
+  min-height: 3em;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  text-align: left;
+}
+.sheet .hint[data-error='true'] {
+  color: #ffd2ce;
+}
+.sheet input[aria-invalid='true'] {
+  border-color: #ffbcbf;
+}
+.sheet[data-step='block'] > button:first-of-type,
+.sheet[data-step='remove'] > button:first-of-type {
+  background: #ffdcd9;
+  color: #7a1717;
+}
+.sheet[data-step='manage'] > button:last-of-type {
+  color: #ffd2ce;
+}
+.sheet[data-step='manage'] > button:only-of-type {
+  color: var(--q-personal-card-ink, #29202d);
+}
+.sheet[data-step='manage'] > p {
+  text-align: center;
+}
+.sheet[data-step='manage'] > p + p {
+  margin: 0;
+}
+.sheet[data-step='block'],
+.sheet[data-step='remove'] {
+  text-align: center;
+}
+.sheet[data-step='block'] p,
+.sheet[data-step='remove'] p {
+  min-height: 4.5em;
+  margin: 0;
+}
+.search {
+  padding-right: 4px;
+}
+.search button {
+  min-width: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book,
+  .empty {
+    animation: friend-appear 300ms var(--q-rise);
+  }
+  .badge span {
+    animation: count-in 170ms var(--q-rise);
+  }
+  .sheet[data-step='block'] > *,
+  .sheet[data-step='remove'] > * {
+    animation: confirm-in 220ms var(--q-ease);
+  }
+  @keyframes count-in {
+    from {
+      transform: translateY(2px);
+      opacity: 0.4;
+    }
+  }
+  @keyframes confirm-in {
+    from {
+      transform: translateX(10px);
+      opacity: 0.55;
+    }
+  }
+  @keyframes friend-appear {
+    from {
+      transform: translateY(9px);
+      opacity: 0.35;
+    }
+  }
+}
+
+.sheet[data-step='manage'] > button.remove {
+  background: var(--account-control);
+  color: inherit;
+}
+.sheet[data-step='private'] p {
+  text-align: center;
+  line-height: 1.5;
 }

@@ -10,7 +10,8 @@ import {
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { UserRoundPlus, X } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import * as motion from 'motion/react-m';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
 import { haptic } from '@/lib/qard/haptics';
 import { PushSetting, useFriendPush } from './FriendPush';
@@ -24,10 +25,9 @@ export function InvitationBadge() {
   return (
     <output
       className={s.badge}
-      key={n}
       aria-label={n + (n === 1 ? ' invitation reçue' : ' invitations reçues')}
     >
-      {n > 99 ? '99+' : n}
+      <span key={n}>{n > 99 ? '99+' : n}</span>
     </output>
   );
 }
@@ -159,7 +159,8 @@ export function FriendInbox({
             key="invitation"
             className={s.incoming}
             data-home={path === '/dashboard'}
-            initial={reduced ? false : { y: -18, scale: 0.97, opacity: 0 }}
+            initial={reduced ? false : { y: -12, scale: 0.94, opacity: 0 }}
+            style={{ transformOrigin: '92% 0%' }}
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={
               reduced ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }
@@ -179,7 +180,10 @@ export function FriendInbox({
             >
               <UserRoundPlus size={21} />
               <span>
-                Nouvelle demande d’ami<small>Voir les invitations</small>
+                {count > 1
+                  ? count + ' invitations en attente'
+                  : 'Nouvelle demande d’ami'}
+                <small>Voir les invitations</small>
               </span>
             </Link>
             <button

@@ -14,31 +14,6 @@
     transform: none !important;
   }
 }
-.navigation-progress {
-  position: fixed;
-  inset: 0 auto auto 0;
-  height: 3px;
-  width: 100%;
-  z-index: 200;
-  pointer-events: none;
-  background: #ededed;
-  transform: scaleX(0);
-  transform-origin: left;
-  opacity: 0;
-  transition: opacity 160ms;
-}
-.navigation-progress[data-pending='true'] {
-  opacity: 1;
-  animation: q-navigation-pending 1.8s var(--q-ease) infinite;
-}
-@keyframes q-navigation-pending {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
 /* Exactly five stationary targets; only one capsule travels between them. */
 .dashboard-sidebar nav {
   position: relative;
@@ -179,13 +154,6 @@
     inset-inline: 8px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .navigation-progress[data-pending='true'] {
-    animation: none;
-    transform: none;
-  }
-}
-
 /* Identity is a card above one paper surface, rather than stacked cream panels. */
 .q-identity-paper {
   position: relative;
