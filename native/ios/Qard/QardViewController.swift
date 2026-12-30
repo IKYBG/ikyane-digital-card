@@ -17,6 +17,13 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
                                 WKScriptMessageHandlerWithReply, WKDownloadDelegate {
     let configuration = AppConfiguration()
     var initialLink: URL?
+    var startsInFriends = false
+    private var friendsURL: URL { configuration.origin.appendingPathComponent("dashboard/friends") }
+    func openFriends() {
+        guard isViewLoaded else { startsInFriends = true; return }
+        if webView.url?.path != friendsURL.path { load(friendsURL) }
+    }
+
     private var webView: WKWebView!
     private var recovery: WKWebView!
     private var lastRequest: URLRequest?
@@ -53,8 +60,15 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
            let encoded = try? JSONSerialization.data(withJSONObject: [configuration.origin.absoluteString]),
            let json = String(data: encoded, encoding: .utf8) {
             let origin = String(json.dropFirst().dropLast())
+            #if QARD_FRIEND_PUSH
+            let pushEnabled = "true"
+            #else
+            let pushEnabled = "false"
+            #endif
+            let script = source.replacingOccurrences(of: "__QARD_ORIGIN_JSON__", with: origin)
+                .replacingOccurrences(of: "__QARD_PUSH_ENABLED__", with: pushEnabled)
             controller.addUserScript(WKUserScript(
-                source: source.replacingOccurrences(of: "__QARD_ORIGIN_JSON__", with: origin),
+                source: script,
                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         config.userContentController = controller
@@ -88,7 +102,7 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
             recovery.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
         let start = initialLink.flatMap { configuration.acceptsUniversalLink($0) ? $0 : nil } ?? configuration.origin
-        load(start)
+        load(startsInFriends ? friendsURL : start)
     }
 
     private func install(_ child: UIView) {
@@ -282,6 +296,13 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
               let body = message.body as? [String: Any] else {
             replyHandler(nil, "Origine ou action non autorisée."); return
         }
+        #if QARD_FRIEND_PUSH
+        if body["action"] as? String == "friendPush", let ask = body["ask"] as? Bool,
+           let app = UIApplication.shared.delegate as? AppDelegate {
+            app.friendPush(ask: ask, reply: replyHandler)
+            return
+        }
+        #endif
         if body["action"] as? String == "chrome", let light = body["light"] as? Bool {
             chromeStyle = light ? .lightContent : .darkContent
             let canvas = light ? UIColor(red: 0.13, green: 0.14, blue: 0.16, alpha: 1)

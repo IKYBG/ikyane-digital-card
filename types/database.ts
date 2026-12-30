@@ -146,6 +146,23 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      qard_pending_invitations: {
+        Args: { p_user: string };
+        Returns: string[];
+      };
+      qard_push_device: {
+        Args: {
+          p_user: string;
+          p_session: string;
+          p_action: string;
+          p_token?: string;
+        };
+        Returns: boolean;
+      };
+      qard_invite_devices: {
+        Args: { p_user: string; p_invite: string };
+        Returns: { session_id: string; user_id: string; token: string }[];
+      };
       qard_friends: {
         Args: {
           p_user: string;

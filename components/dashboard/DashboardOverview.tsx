@@ -1,4 +1,5 @@
 'use client';
+import { InvitationBadge } from './FriendInbox';
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -106,8 +107,10 @@ export function DashboardOverview({
           href="/dashboard/friends"
           scroll={false}
           aria-label="Amis"
+          style={{ position: 'relative', overflow: 'visible' }}
         >
           <UsersRound size={21} />
+          <InvitationBadge />
         </Link>
       </header>
       <p data-workspace-arrival className="card-status">

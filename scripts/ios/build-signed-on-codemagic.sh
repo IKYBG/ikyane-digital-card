@@ -40,11 +40,18 @@ if options.get('method') not in ('app-store', 'app-store-connect'):
 if 'app.myqard.ios' not in options.get('provisioningProfiles', {}):
     raise SystemExit('Profil de signature Qard absent : configurer le profil dans Codemagic.')
 PY
+push_args=""
+if [[ "${QARD_PUSH_ENABLED:-false}" == "true" ]]; then
+  # Preserve the associated domains and only require APNs with a renewed profile.
+  cp native/ios/Qard.entitlements native/ios/build/QardPush.entitlements
+  /usr/libexec/PlistBuddy -c 'Add :aps-environment string production' native/ios/build/QardPush.entitlements
+  push_args=" CODE_SIGN_ENTITLEMENTS=build/QardPush.entitlements SWIFT_ACTIVE_COMPILATION_CONDITIONS=QARD_FRIEND_PUSH"
+fi
 xcode-project build-ipa --project native/ios/Qard.xcodeproj --scheme Qard \
   --config Release --archive-directory native/ios/build/archive \
   --ipa-directory native/ios/build/ipa \
   --export-options-plist native/ios/build/export-options.plist \
-  --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$QARD_BUILD_NUMBER" \
+  --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$QARD_BUILD_NUMBER$push_args" \
   --no-show-build-settings 2>&1 | tee native/ios/build/signed-build.txt
 python3 - <<'PY'
 import json, os, plistlib, subprocess, zipfile
@@ -60,6 +67,10 @@ if info.get('CFBundleIdentifier') != 'app.myqard.ios' or info.get('CFBundleVersi
 apps = list(Path('native/ios/build/archive').glob('*.xcarchive/Products/Applications/Qard.app'))
 if len(apps) != 1: raise SystemExit('Archive Qard introuvable.')
 subprocess.run(['codesign', '--verify', '--deep', '--strict', str(apps[0])], check=True)
+if os.environ.get('QARD_PUSH_ENABLED') == 'true':
+    entitlements = subprocess.check_output(['codesign', '-d', '--entitlements', ':-', str(apps[0])])
+    if plistlib.loads(entitlements).get('aps-environment') != 'production':
+        raise SystemExit('Profil Apple sans notifications de production.')
 Path('native/ios/build/signed-context.json').write_text(json.dumps({
     'nativeRevision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
     'bundleIdentifier': info['CFBundleIdentifier'], 'buildNumber': info['CFBundleVersion'],

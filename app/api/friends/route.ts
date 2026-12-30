@@ -1,3 +1,5 @@
+import { after } from 'next/server';
+import { pushConfigured, sendInvitation } from '@/lib/server/friend-push';
 import { hasValidOrigin, reportServerError } from '@/lib/server/observability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -10,6 +12,23 @@ function reply(body: unknown, status = 200) {
     status,
     headers: { 'Cache-Control': 'private, no-store' },
   });
+}
+
+export async function GET() {
+  try {
+    const client = await createClient();
+    const { data } = await client.auth.getClaims();
+    const user = data?.claims.sub;
+    if (!user) return reply({ error: 'Session expirée.' }, 401);
+    const { data: ids, error } = await createAdminClient().rpc(
+      'qard_pending_invitations',
+      { p_user: user },
+    );
+    if (error || !ids) throw new Error('Inbox unavailable');
+    return reply({ ids });
+  } catch {
+    return reply({ error: 'Invitations indisponibles.' }, 503);
+  }
 }
 
 export async function POST(request: Request) {
@@ -64,7 +83,11 @@ export async function POST(request: Request) {
         );
       return reply({ card });
     }
-    return reply(result);
+    const { invitation, ...book } = result;
+    if (command.action === 'invite' && invitation && pushConfigured()) {
+      after(() => sendInvitation(user, invitation));
+    }
+    return reply(book);
   } catch (error) {
     reportServerError('friends.' + command.action, error);
     return reply(

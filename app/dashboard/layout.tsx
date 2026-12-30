@@ -1,3 +1,5 @@
+import { FriendInbox } from '@/components/dashboard/FriendInbox';
+import { pushConfigured } from '@/lib/server/friend-push';
 import { BannerPalette } from '@/components/dashboard/BannerPalette';
 import { LivingBackground } from '@/components/qard/LivingBackground';
 import { DashboardNav } from '@/components/dashboard/DashboardNav';
@@ -20,9 +22,15 @@ export default async function DashboardLayout({
       <DashboardNav slug={profile.slug} plan={profile.plan} data={data} />
       <section className="dashboard-main">
         <WorkspaceData snapshot={{ data, email: email ?? '' }}>
-          <WorkspaceStage skeleton={{ socialCount: data.links.length }}>
-            {children}
-          </WorkspaceStage>
+          <FriendInbox
+            key={profile.user_id}
+            user={profile.user_id}
+            pushAvailable={pushConfigured()}
+          >
+            <WorkspaceStage skeleton={{ socialCount: data.links.length }}>
+              {children}
+            </WorkspaceStage>
+          </FriendInbox>
         </WorkspaceData>
       </section>
     </main>

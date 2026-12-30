@@ -6,6 +6,13 @@
   if (location.origin !== origin || window.top !== window) return;
   const handler = window.webkit?.messageHandlers?.qard;
   if (!handler) return;
+  if ('__QARD_PUSH_ENABLED__' === 'true') {
+    Object.defineProperty(window, 'qardFriendPush', { value: async (ask = false) => {
+      if (document.visibilityState !== 'visible' ||
+          (ask && !navigator.userActivation?.isActive)) return { status: 'unavailable' };
+      return handler.postMessage({ action: 'friendPush', ask: ask === true });
+    }});
+  }
   const hapticKinds = new Set(['selection', 'soft', 'light', 'success', 'warning', 'error']);
   let lastHaptic = -Infinity;
   Object.defineProperty(window, 'qardHaptics', { value: (kind, context) => {

@@ -91,6 +91,7 @@
 .permission [aria-checked='true'] i::after {
   transform: translateX(18px);
 }
+.permission output,
 .permission p,
 .group p,
 .empty p,
@@ -374,4 +375,128 @@
   );
   border: 1px solid var(--account-stroke);
   box-shadow: 0 6px 26px #0002;
+}
+
+.badge {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: #d72f51;
+  color: white;
+  font:
+    700 12px/1 'Qard Sans',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 2px var(--q-personal-backdrop, #302435),
+    0 3px 9px #0002;
+  pointer-events: none;
+}
+.incoming {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  inset-inline: 0;
+  margin: auto;
+  z-index: 90;
+  width: min(92vw, 390px);
+  display: flex;
+  align-items: center;
+  padding: 6px 8px 6px 18px;
+  background: color-mix(
+    in srgb,
+    var(--q-personal-backdrop, #302435) 87%,
+    #141118
+  );
+  border: 1px solid #fff3;
+  color: white;
+  border-radius: 26px;
+  box-shadow: 0 10px 32px #0002;
+  font:
+    600 16px/1.35 'Qard Sans',
+    sans-serif;
+}
+.incoming a,
+.incoming button {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  min-height: 44px;
+}
+.incoming a {
+  flex: 1;
+  gap: 14px;
+  padding-block: 6px;
+}
+.incoming small {
+  display: block;
+  color: #fffc;
+  font-size: 14px;
+  font-weight: 400;
+}
+.incoming button {
+  width: 44px;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .badge {
+    animation: badge-in 270ms var(--q-rise);
+  }
+  @keyframes badge-in {
+    from {
+      transform: scale(0.62);
+    }
+    70% {
+      transform: scale(1.055);
+    }
+  }
+}
+.rows .qrButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--account-stroke);
+  background: var(--account-control);
+}
+.qrImage {
+  width: min(100%, 290px, 42dvh);
+  aspect-ratio: 1;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  color: #252a28;
+}
+.qrImage img {
+  width: 100%;
+  height: auto;
+}
+.qrImage button {
+  color: inherit;
+}
+.qrCaption {
+  text-align: center;
+  line-height: 1.45;
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qrImage img {
+    animation: feedback 200ms var(--q-rise);
+  }
+}
+
+.incoming[data-home='true'] {
+  top: calc(env(safe-area-inset-top) + 62px);
+}
+.permission output {
+  display: block;
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const source = (await readFile(new URL('../../native/ios/Resources/bridge.js', import.meta.url), 'utf8'))
   .replace('__QARD_ORIGIN_JSON__', JSON.stringify('https://qard.test'));
-function install({ origin = 'https://qard.test', child = false, active = true, visible = true, reply = async () => ({ status: 'shared' }) } = {}) {
+function install({ push = false, origin = 'https://qard.test', child = false, active = true, visible = true, reply = async () => ({ status: 'shared' }) } = {}) {
   const calls = [];
   const window = { webkit: { messageHandlers: { qard: { postMessage: (body) => { calls.push(body); return reply(body); } } } } };
   window.top = child ? {} : window;
@@ -13,7 +13,7 @@ function install({ origin = 'https://qard.test', child = false, active = true, v
   class FileReader {
     async readAsDataURL(blob) { this.result = `data:${blob.type};base64,${Buffer.from(await blob.arrayBuffer()).toString('base64')}`; this.onload(); }
   }
-  vm.runInNewContext(source, { window, navigator, location: { origin }, URL, Blob, FileReader, DOMException, document: { visibilityState: visible ? 'visible' : 'hidden' }, performance });
+  vm.runInNewContext(source.replace('__QARD_PUSH_ENABLED__', String(push)), { window, navigator, location: { origin }, URL, Blob, FileReader, DOMException, document: { visibilityState: visible ? 'visible' : 'hidden' }, performance });
   return { navigator, calls, window };
 }
 test('native bridge stays absent on another origin and in subframes', () => {
@@ -92,4 +92,17 @@ test('a rejected native haptic does not reject the user action', async () => {
   const env = install({ reply: async () => { throw new Error('unavailable'); } });
   assert.doesNotThrow(() => env.window.qardHaptics('success'));
   await new Promise(resolve => setImmediate(resolve));
+});
+
+test('invitation alerts require the signed capability, main origin and an explicit gesture', async () => {
+  assert.equal(install().window.qardFriendPush, undefined);
+  assert.equal(install({push:true, child:true}).window.qardFriendPush, undefined);
+  const inactive = install({push:true,active:false});
+  assert.equal((await inactive.window.qardFriendPush(true)).status, 'unavailable');
+  assert.equal(inactive.calls.length, 0);
+  await inactive.window.qardFriendPush(false);
+  assert.deepEqual({...inactive.calls[0]}, {action:'friendPush',ask:false});
+  const active = install({push:true});
+  await active.window.qardFriendPush(true);
+  assert.deepEqual({...active.calls[0]}, {action:'friendPush',ask:true});
 });

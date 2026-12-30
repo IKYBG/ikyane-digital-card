@@ -4,7 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import {
   Ban,
   Check,
-  ChevronRight,
+  QrCode,
   Ellipsis,
   Eye,
   Loader2,
@@ -22,6 +22,8 @@ import { QardPreview } from '@/components/qard/QardPreview';
 import { haptic } from '@/lib/qard/haptics';
 import type { Friend, FriendCommand, Friends } from '@/lib/qard/friends';
 import type { Profile, QardData } from '@/types/database';
+import { NotificationSetting } from './FriendInbox';
+import { FriendQR } from './FriendQR';
 import { ActionSheet } from './ActionSheet';
 import { DashboardHeader } from './DashboardHeader';
 import s from './FriendsView.module.css';
@@ -29,7 +31,7 @@ import s from './FriendsView.module.css';
 type Sheet =
   | { kind: 'add' }
   | { kind: 'manage' | 'remove' | 'block'; person: Friend };
-type Preview = { id: string; card: QardData; origin: DOMRect };
+type Preview = { id: string; card: QardData; origin: DOMRect; qr: boolean };
 const labels = {
   invite: 'Invitation envoyée.',
   accept: 'Invitation acceptée.',
@@ -77,13 +79,13 @@ export function FriendsView({
   const [notice, setNotice] = useState('');
   const active = useRef<AbortController | null>(null);
   const mutation = useRef(false);
-  const openId = useRef<string | null>(null);
+  const openId = useRef<{ id: string; slug: string } | null>(null);
   const closeCard = useCallback(() => {
     openId.current = null;
     setPreview(null);
   }, []);
   const run = useCallback(
-    async function run(command: FriendCommand, origin?: DOMRect) {
+    async function run(command: FriendCommand, origin?: DOMRect, qr = false) {
       const read = command.action === 'list';
       if (mutation.current) return;
       active.current?.abort();
@@ -120,11 +122,21 @@ export function FriendsView({
         } else if ('card' in data) {
           if (command.action === 'card' && origin) {
             haptic('soft');
-            openId.current = command.id;
-            setPreview({ id: command.id, card: data.card, origin });
+            openId.current = { id: command.id, slug: data.card.profile.slug };
+            setPreview({ id: command.id, card: data.card, origin, qr });
           }
         } else {
           setBook(data);
+          window.dispatchEvent(
+            new CustomEvent('qard:invitations-read', {
+              detail: {
+                user: profile.user_id,
+                ids: data.people
+                  .filter((p) => p.status === 'received')
+                  .map((p) => p.id),
+              },
+            }),
+          );
           if (preset.current && read) {
             const match = data.people.find((p) => p.slug === preset.current);
             if (!match && data.published) setSheet({ kind: 'add' });
@@ -145,7 +157,12 @@ export function FriendsView({
           }
           if (
             openId.current &&
-            !data.people.some((p) => p.id === openId.current && p.available)
+            !data.people.some(
+              (p) =>
+                p.id === openId.current?.id &&
+                p.slug === openId.current.slug &&
+                p.available,
+            )
           ) {
             closeCard();
             setNotice('Cette carte n’est plus accessible depuis Amis.');
@@ -178,17 +195,22 @@ export function FriendsView({
         }
       }
     },
-    [closeCard],
+    [closeCard, profile.user_id],
   );
   useEffect(() => {
     const reload = () => {
       if (!document.hidden) void run({ action: 'list' });
     };
+    const changed = () => {
+      if (!active.current) reload();
+    };
+    window.addEventListener('qard:invitations-changed', changed);
     reload();
     document.addEventListener('visibilitychange', reload);
     window.addEventListener('pageshow', reload);
     window.addEventListener('online', reload);
     return () => {
+      window.removeEventListener('qard:invitations-changed', changed);
       document.removeEventListener('visibilitychange', reload);
       window.removeEventListener('pageshow', reload);
       window.removeEventListener('online', reload);
@@ -285,9 +307,10 @@ export function FriendsView({
           <p id="friends-info">
             {!published
               ? 'Carte masquée. Publiez-la pour envoyer ou accepter une invitation.'
-              : 'Autorisez vos amis à présenter votre carte depuis Amis. Votre lien public reste inchangé.'}
+              : 'Vos amis pourront montrer votre carte et partager son QR code. Les liens déjà partagés restent publics.'}
           </p>
         </div>
+        <NotificationSetting />
       </section>
       {!sheet && alert}
       <output className={s.notice}>{notice}</output>
@@ -393,12 +416,25 @@ export function FriendsView({
                               )}
                             </small>
                           </span>
-                          {pending ? (
-                            <Loader2 size={18} className="spin" />
-                          ) : (
-                            p.available && <ChevronRight size={17} />
-                          )}
+                          {pending && <Loader2 size={18} className="spin" />}
                         </button>
+                        {p.available && (
+                          <button
+                            className={s.qrButton}
+                            disabled={!!busy}
+                            aria-haspopup="dialog"
+                            aria-label={'QR code de ' + name}
+                            onClick={(e) =>
+                              void run(
+                                { action: 'card', id: p.id },
+                                e.currentTarget.getBoundingClientRect(),
+                                true,
+                              )
+                            }
+                          >
+                            <QrCode size={21} />
+                          </button>
+                        )}
                         {status === 'received' && p.slug && published && (
                           <button
                             disabled={!!busy}
@@ -581,7 +617,14 @@ export function FriendsView({
             </div>
           </ActionSheet>
         )}
-        {preview && (
+        {preview?.qr && (
+          <FriendQR
+            key={'qr-' + preview.id}
+            profile={preview.card.profile}
+            close={closeCard}
+          />
+        )}
+        {preview && !preview.qr && (
           <QardDialog
             key={preview.id}
             label={'Carte de ' + preview.card.profile.display_name}

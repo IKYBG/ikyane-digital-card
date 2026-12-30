@@ -27,7 +27,7 @@ export const friendErrors = {
   invalid: 'Vérifiez votre saisie et réessayez.',
 };
 export type FriendResult =
-  | Friends
+  | (Friends & { invitation?: string })
   | { slug: string; profileId: string }
   | { error: keyof typeof friendErrors };
 

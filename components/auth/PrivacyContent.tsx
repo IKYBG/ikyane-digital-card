@@ -23,9 +23,15 @@ export function PrivacyContent() {
         présente votre nom, votre photo et votre identifiant publics à son
         destinataire. Une visite ou un scan ne crée aucun lien d’amitié.
         Après acceptation, chaque personne choisit si ses amis peuvent ouvrir
-        sa carte depuis Amis. Cette option est désactivée par défaut.
+        sa carte et partager son QR code depuis Amis. Cette option est désactivée par défaut.
         La désactiver ne retire pas les liens déjà transmis. Vous pouvez
         masquer votre carte, retirer un ami ou bloquer ses invitations.
+      </p>
+      <p>
+        Si vous activez les notifications sur iPhone, Qard associe un jeton
+        Apple à votre session pour vous signaler les demandes d’ami. Le message
+        ne contient aucun nom. Le jeton est supprimé lorsque vous désactivez
+        cette option dans Amis ou que votre session est supprimée.
       </p>
       <h2>Analytics</h2>
       <p>

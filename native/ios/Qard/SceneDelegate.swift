@@ -1,3 +1,4 @@
+import UserNotifications
 import UIKit
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -8,6 +9,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let controller = QardViewController()
+        controller.startsInFriends = AppDelegate.opensFriends(options.notificationResponse)
         controller.initialLink = options.userActivities.first?.webpageURL
         let window = UIWindow(windowScene: scene)
         window.rootViewController = controller
