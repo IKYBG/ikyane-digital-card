@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { bindBottomBounce, edgeOffset } from './edge-bounce';
+import { bindEdgeBounce, edgeOffset, releaseFrames } from './edge-bounce';
 class Content {
+  isConnected = true;
   parentElement = null;
   style = {
     translate: '',
@@ -10,7 +11,13 @@ class Content {
   };
   animate = vi.fn(() => ({ cancel: vi.fn(), onfinish: null }));
   closest(selector: string) {
-    return selector.includes('.workspace-content') ? this : null;
+    return selector === '.qard-scene' ? this : null;
+  }
+  matches() {
+    return false;
+  }
+  querySelector(selector: string) {
+    return selector === '.workspace-content' ? this : null;
   }
 }
 let target: Content;
@@ -47,12 +54,7 @@ beforeEach(() => {
   }));
   vi.stubGlobal('scrollY', 200);
   vi.stubGlobal('innerWidth', 390);
-  vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
-    fn();
-    return 1;
-  });
-  vi.stubGlobal('cancelAnimationFrame', vi.fn());
-  dispose = bindBottomBounce();
+  dispose = bindEdgeBounce();
 });
 afterEach(() => {
   dispose();
@@ -60,8 +62,8 @@ afterEach(() => {
 });
 it('resists progressively and caps overshoot', () => {
   expect(edgeOffset(-30)).toBe(0);
-  expect(edgeOffset(160)).toBeCloseTo(22.8, 1);
-  expect(edgeOffset(9999)).toBeLessThanOrEqual(28);
+  expect(edgeOffset(160)).toBeCloseTo(37.16, 1);
+  expect(edgeOffset(9999)).toBeLessThanOrEqual(72);
   expect(edgeOffset(160) - edgeOffset(80)).toBeLessThan(edgeOffset(80));
 });
 it('releases the foreground once without taking the native scroll gesture', () => {
@@ -72,15 +74,74 @@ it('releases the foreground once without taking the native scroll gesture', () =
   expect(target.style.translate).toBe('');
   expect(target.animate).toHaveBeenCalledOnce();
 });
-it.each(['horizontal', 'reduced', 'middle', 'cancelled'])(
+it.each(['horizontal', 'reduced', 'middle', 'keyboard'])(
   'does not settle on %s',
   (scenario) => {
     reduced = scenario === 'reduced';
+    if (scenario === 'keyboard')
+      document.documentElement.dataset.nativeKeyboard = 'true';
     if (scenario === 'middle') vi.stubGlobal('scrollY', 40);
     touch('touchstart', 10, 600);
     touch('touchmove', scenario === 'horizontal' ? 300 : 10, 500);
-    touch(scenario === 'cancelled' ? 'touchcancel' : 'touchend', 0, 0);
+    touch('touchend', 0, 0);
     expect(target.animate).not.toHaveBeenCalled();
     expect(target.style.translate).toBe('');
   },
 );
+it('follows a short page in either direction and through neutral', () => {
+  Object.defineProperty(document.documentElement, 'scrollHeight', {
+    value: 844,
+  });
+  vi.stubGlobal('scrollY', 0);
+  touch('touchstart', 8, 320);
+  touch('touchmove', 8, 400);
+  expect(target.style.translate).toBe('0 ' + edgeOffset(80) + 'px');
+  touch('touchmove', 8, 220);
+  expect(target.style.translate).toBe('0 -' + edgeOffset(100) + 'px');
+  touch('touchend', 0, 0);
+  expect(target.animate).toHaveBeenCalledOnce();
+});
+it('counts only the part of a drag past the last scrollable pixel', () => {
+  vi.stubGlobal('scrollY', 160);
+  touch('touchstart', 110, 400);
+  touch('touchmove', 110, 390);
+  vi.stubGlobal('scrollY', 200);
+  touch('touchmove', 110, 330);
+  expect(target.style.translate).toBe('0 -' + edgeOffset(20) + 'px');
+});
+it('coasts to a soft stop when inertia reaches the bottom after release', () => {
+  vi.stubGlobal('scrollY', 129);
+  touch('touchstart', 110, 400);
+  touch('touchmove', 110, 310);
+  touch('touchend', 0, 0);
+  expect(target.animate).not.toHaveBeenCalled();
+  vi.stubGlobal('scrollY', 200);
+  document.dispatchEvent(new Event('scroll'));
+  expect(target.animate).toHaveBeenCalledOnce();
+});
+it.each(['touchcancel', 'touchstart'])(
+  'settles an interrupted drag once on %s',
+  (type) => {
+    touch('touchstart', 110, 400);
+    touch('touchmove', 110, 310);
+    touch(type, 111, 312);
+    expect(target.style.translate).toBe('');
+    expect(target.animate).toHaveBeenCalledOnce();
+    const animation = target.animate.mock.results[0].value;
+    touch('touchstart', 120, 350);
+    touch('touchend', 0, 0);
+    expect(animation.cancel).not.toHaveBeenCalled();
+    animation.onfinish();
+    expect(animation.cancel).toHaveBeenCalledOnce();
+  },
+);
+it('starts exactly at release, preserves momentum and settles without oscillation', () => {
+  const held = releaseFrames(35, 0);
+  expect(held[0]).toBe(35);
+  expect(held.at(-1)).toBe(0);
+  expect(held.every((v, i) => !i || v < held[i - 1])).toBe(true);
+  const flick = releaseFrames(35, 2);
+  expect(flick[1]).toBeGreaterThan(35);
+  expect(Math.max(...releaseFrames(69, 12))).toBeLessThan(72);
+  expect(Math.min(...releaseFrames(10, -12))).toBe(0);
+});

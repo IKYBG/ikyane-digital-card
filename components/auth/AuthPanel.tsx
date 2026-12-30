@@ -78,7 +78,7 @@ export function AuthPanel({ children }: { children: ReactNode }) {
   }, [path]);
 
   return (
-    <div ref={frame} className={styles.panel}>
+    <div ref={frame} className={styles.panel} data-edge-content>
       <div ref={content} className={styles.panelContent}>
         {children}
       </div>

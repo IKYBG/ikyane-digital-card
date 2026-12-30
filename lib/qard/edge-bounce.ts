@@ -1,168 +1,277 @@
-// Only move foreground content. The WKWebView and its painted backdrop stay put.
-export const edgeOffset = (travel: number) =>
-  28 * (1 - Math.exp(-Math.max(0, travel) / 95));
+// The root scroll view stays pinned. Only the foreground follows the finger.
+const limit = 72;
+export function edgeOffset(distance: number) {
+  return (limit * Math.max(0, distance)) / (150 + Math.max(0, distance));
+}
 
-export function bindBottomBounce() {
+const duration = 560;
+// Critically damped return, with speed in px/ms. A flick can coast a little
+// farther, but a held pull starts back at rest, without a change of direction.
+export function releaseFrames(position: number, speed: number) {
+  const velocity = Math.max(
+    -position * 0.016,
+    Math.min(0.95, speed, (limit - position) * 0.04),
+  );
+  return Array.from({ length: 35 }, (_, i) => {
+    const ms = (duration * i) / 34;
+    return i === 34
+      ? 0
+      : (position + (velocity + position * 0.016) * ms) * Math.exp(-0.016 * ms);
+  });
+}
+
+function foreground(scene: Element, direction: number) {
+  // A dashboard can also contain a public card preview. Never translate both.
+  const workspace = scene.querySelector<HTMLElement>('.workspace-content');
+  if (workspace) {
+    const frame = workspace.querySelector<HTMLElement>('.card-home-frame');
+    return [frame ?? workspace];
+  }
+  const selection = scene.querySelector('.qard-landing')
+    ? direction > 0
+      ? '.welcome-card > :not(.qard-logo), .landing-story'
+      : '.landing-how > *, .qard-landing > footer > *'
+    : '.legal-copy, [data-edge-content], .public-qard-shell [data-public-card], .global-error > *';
+  return Array.from(scene.querySelectorAll<HTMLElement>(selection));
+}
+
+type Contact = {
+  target: Element;
+  finger: number;
+  x: number;
+  y: number;
+  lastY: number;
+  lastTime: number;
+  speed: number;
+  bottom: number;
+  direction: number;
+  travel: number;
+  remaining: number;
+};
+
+export function bindEdgeBounce() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let drag:
+  let drag: Contact | undefined;
+  let layers: HTMLElement[] = [];
+  let animations: Animation[] = [];
+  let distance = 0;
+  let coast:
     | {
-        x: number;
-        y: number;
+        until: number;
         last: number;
-        travel: number;
-        finger: number;
-        target: Element;
+        y: number;
+        speed: number;
+        bottom: number;
+        scene: Element;
       }
     | undefined;
-  let layer: HTMLElement | null = null;
-  let settling: Animation | undefined;
-  let bottom = 0,
-    lastScroll = 0,
-    lastTime = 0,
-    released = 0;
-  let offset = 0,
-    frame = 0;
+
+  function clearMotion() {
+    for (const animation of animations) {
+      animation.onfinish = null;
+      animation.cancel();
+    }
+    for (const node of layers) node.style.removeProperty('translate');
+    layers = [];
+    animations = [];
+    distance = 0;
+  }
   function reset() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    settling?.cancel();
-    settling = undefined;
-    layer?.style.removeProperty('translate');
-    layer = null;
-    drag = undefined;
-    offset = released = 0;
+    drag = coast = undefined;
+    clearMotion();
   }
-  function settle(momentum = 0) {
-    const node = layer;
-    if (!node || (!offset && !momentum)) return reset();
-    cancelAnimationFrame(frame);
-    frame = 0;
-    const start = offset;
-    node.style.removeProperty('translate');
-    offset = released = 0;
-    const frames = momentum
-      ? [
-          { translate: '0 0', easing: 'cubic-bezier(.15,.55,.44,1)' },
-          {
-            translate: `0 -${momentum}px`,
-            offset: 0.26,
-            easing: 'cubic-bezier(.28,0,.24,1)',
-          },
-          { translate: '0 0' },
-        ]
-      : [
-          { translate: `0 -${start}px`, easing: 'cubic-bezier(.18,.65,.25,1)' },
-          { translate: '0 0' },
-        ];
-    settling = node.animate(frames, { duration: momentum ? 355 : 310 });
-    settling.onfinish = reset;
+  function release(direction: number, speed: number) {
+    if (!layers.length || (!distance && speed <= 0)) return clearMotion();
+    const frames = releaseFrames(distance, speed).map((value) => ({
+      translate: `0 ${direction * value}px`,
+    }));
+    animations = layers.map((node) => {
+      const animation = node.animate(frames, { duration, easing: 'linear' });
+      node.style.removeProperty('translate');
+      return animation;
+    });
+    const first = animations[0];
+    first.onfinish = () => {
+      if (first === animations[0]) clearMotion();
+    };
   }
-  function begin(e: TouchEvent) {
-    reset();
+  function start(e: TouchEvent) {
+    // A second finger can arrive without a touchcancel for the first one.
+    cancel();
     if (
       e.touches.length !== 1 ||
       reduce.matches ||
       innerWidth > 1000 ||
       !(e.target instanceof Element) ||
+      document.documentElement.dataset.nativeKeyboard === 'true' ||
       e.target.closest(
-        'input,textarea,select,dialog,[contenteditable=true],[role=slider],[data-no-swipe],[data-card-control],.drag-handle',
-      ) ||
-      document.documentElement.dataset.nativeKeyboard === 'true'
+        'input,textarea,select,dialog,[contenteditable=true],[role=slider],[data-no-swipe],[data-card-control],.drag-handle,[data-dragging=true]',
+      )
     )
       return;
-    const t = e.touches[0];
+    const touch = e.touches[0];
     drag = {
-      x: t.clientX,
-      y: t.clientY,
-      last: t.clientY,
-      travel: 0,
-      finger: t.identifier,
       target: e.target,
+      finger: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY,
+      lastY: touch.clientY,
+      lastTime: e.timeStamp,
+      speed: 0,
+      direction: 0,
+      travel: 0,
+      bottom: 0,
+      remaining: 0,
     };
   }
+
   function move(e: TouchEvent) {
-    if (!drag) return;
+    const d = drag;
+    if (!d) return;
     const t = e.touches[0];
     if (
-      e.defaultPrevented ||
       e.touches.length !== 1 ||
-      t.identifier !== drag.finger
+      t.identifier !== d.finger ||
+      e.defaultPrevented
     )
-      return reset();
-    if (!layer) {
-      const dy = drag.y - t.clientY,
-        dx = Math.abs(drag.x - t.clientX);
+      return cancel();
+    if (!d.direction) {
+      const dy = t.clientY - d.y,
+        dx = Math.abs(t.clientX - d.x);
       if (Math.max(Math.abs(dy), dx) < 6) return;
-      if (dy <= dx * 1.25 || document.querySelector('dialog[open]'))
-        return reset();
-      layer = drag.target.closest(
-        '.workspace-content, .legal-copy, .auth-form',
-      );
+      if (Math.abs(dy) < dx * 1.15 || document.querySelector('dialog[open]'))
+        return cancel();
+      const scene =
+        d.target.closest('.qard-scene') ??
+        document.querySelector('.q-route-root > .qard-scene');
       if (
-        !layer ||
-        layer.closest('[data-edge-tracking],[data-section-sliding]')
+        !scene ||
+        scene.matches('[data-edge-tracking],[data-section-sliding]')
       )
-        return reset();
+        return cancel();
+      // Inner scroll views, including sheets, own their own overscroll.
       for (
-        let n: Element | null = drag.target;
-        n && n !== document.body;
+        let n: Element | null = d.target;
+        n && n !== scene && n !== document.body;
         n = n.parentElement
       ) {
         if (
           n.scrollHeight > n.clientHeight + 1 &&
           /auto|scroll/.test(getComputedStyle(n).overflowY)
         )
-          return reset();
+          return cancel();
       }
-      bottom =
-        document.documentElement.scrollHeight -
-        document.documentElement.clientHeight;
-      if (bottom < 2) return reset();
-      lastScroll = scrollY;
-      lastTime = performance.now();
+      const root = document.documentElement;
+      const bottom = Math.max(0, root.scrollHeight - root.clientHeight);
+      let direction = Math.sign(dy);
+      const nodes = foreground(scene, direction);
+      if (!nodes.length) return cancel();
+      // Re-grab the current rendered position instead of jumping to rest.
+      let held = 0;
+      if (animations.length && layers[0] === nodes[0]) {
+        const y = parseFloat(
+          getComputedStyle(nodes[0]).translate.split(' ')[1],
+        );
+        if (Number.isFinite(y) && Math.abs(y) > 0.5) {
+          direction = Math.sign(y);
+          held = Math.abs(y);
+        }
+      }
+      clearMotion();
+      layers = nodes;
+      d.direction = direction;
+      d.bottom = bottom;
+      d.remaining = Math.max(0, direction > 0 ? scrollY : bottom - scrollY);
+      d.travel = (150 * held) / Math.max(1, limit - held);
     }
-    const delta = drag.last - t.clientY;
-    drag.last = t.clientY;
-    if (scrollY < bottom - 1 && !offset) return;
-    drag.travel = Math.max(0, drag.travel + delta);
-    offset = edgeOffset(drag.travel);
-    if (!frame)
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (layer) layer.style.translate = `0 -${offset}px`;
-      });
+    const step = (t.clientY - d.lastY) * d.direction;
+    const dt = Math.max(8, e.timeStamp - d.lastTime);
+    d.lastTime = e.timeStamp;
+    d.lastY = t.clientY;
+    d.speed = (0.6 * step) / dt + 0.4 * d.speed;
+    const remaining = Math.max(
+      0,
+      d.direction > 0 ? scrollY : d.bottom - scrollY,
+    );
+    // Only the part of the last movement beyond the page edge is elastic.
+    const extra = remaining <= 1 ? step - d.remaining : -d.travel;
+    d.remaining = remaining <= 1 ? 0 : remaining;
+    if (remaining > 1 && !distance) return;
+    d.travel += extra;
+    // Short pages can follow the same finger through neutral in either direction.
+    if (d.travel < 0 && d.bottom <= 1) {
+      d.direction *= -1;
+      d.speed *= -1;
+      d.travel *= -1;
+    }
+    d.travel = Math.max(0, d.travel);
+    distance = edgeOffset(d.travel);
+    for (const node of layers)
+      node.style.translate = `0 ${d.direction * distance}px`;
   }
-  // With momentum the finger may already be up when scrolling hits the edge.
-  function scroll() {
-    if (!layer || settling) return;
-    const now = performance.now();
-    const speed = (scrollY - lastScroll) / Math.max(8, now - lastTime);
-    lastScroll = scrollY;
-    lastTime = now;
-    if (!released) return;
-    if (now - released > 720 || document.querySelector('dialog[open]'))
-      return reset();
-    if (scrollY >= bottom - 1) settle(Math.min(14, Math.max(0, speed) * 13));
-  }
-  function end() {
+
+  function finish(e: TouchEvent) {
+    const d = drag;
     drag = undefined;
-    if (!layer) return;
-    if (offset) settle();
-    else if (scrollY < bottom - 1) released = performance.now();
-    else reset();
+    if (!d?.direction) return;
+    const speed = e.timeStamp - d.lastTime > 70 ? 0 : d.speed;
+    if (distance || d.remaining <= 1) {
+      const slope = (limit * 150) / (150 + d.travel) ** 2;
+      release(d.direction, speed * slope);
+    } else {
+      const scene = d.target.closest('.qard-scene');
+      clearMotion();
+      if (scene && speed > 0) {
+        const now = performance.now();
+        coast = {
+          scene,
+          until: now + 850,
+          last: now,
+          y: scrollY,
+          speed,
+          bottom: d.bottom,
+        };
+      }
+    }
   }
-  document.addEventListener('touchstart', begin, { passive: true });
+  function scroll() {
+    if (!coast) return;
+    const c = coast;
+    const now = performance.now();
+    if (now > c.until || !c.scene.isConnected || reduce.matches) {
+      coast = undefined;
+      return;
+    }
+    const dy = scrollY - c.y;
+    if (!dy) return;
+    const speed = Math.abs(dy) / Math.max(8, now - c.last);
+    c.speed = 0.55 * speed + 0.45 * c.speed;
+    c.last = now;
+    c.y = scrollY;
+    if (dy > 0 ? scrollY < c.bottom - 1 : scrollY > 1) return;
+    coast = undefined;
+    if (document.querySelector('dialog[open]') || c.speed < 0.08) return;
+    const direction = dy > 0 ? -1 : 1;
+    layers = foreground(c.scene, direction);
+    release(direction, c.speed * 0.42);
+  }
+  function cancel() {
+    const d = drag;
+    drag = coast = undefined;
+    if (d?.direction) release(d.direction, 0);
+  }
+  document.addEventListener('touchstart', start, { passive: true });
   document.addEventListener('touchmove', move, { passive: true });
-  document.addEventListener('touchend', end, { passive: true });
-  document.addEventListener('touchcancel', reset);
+  document.addEventListener('touchend', finish, { passive: true });
+  document.addEventListener('touchcancel', cancel);
   document.addEventListener('scroll', scroll, { passive: true });
   window.addEventListener('blur', reset);
   return () => {
     reset();
-    document.removeEventListener('touchstart', begin);
+    document.removeEventListener('touchstart', start);
     document.removeEventListener('touchmove', move);
-    document.removeEventListener('touchend', end);
-    document.removeEventListener('touchcancel', reset);
+    document.removeEventListener('touchend', finish);
+    document.removeEventListener('touchcancel', cancel);
     document.removeEventListener('scroll', scroll);
     window.removeEventListener('blur', reset);
   };

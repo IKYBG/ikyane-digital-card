@@ -73,7 +73,11 @@ export function PricingView({
         </Link>
       </header>
       <div className={styles.layout}>
-        <section className={styles.stage} aria-label="Exemple de carte">
+        <section
+          data-edge-content
+          className={styles.stage}
+          aria-label="Exemple de carte"
+        >
           <h1>Offres Qard</h1>
           <div className={styles.stack} aria-hidden="true">
             <div className={styles.card}>
@@ -111,7 +115,11 @@ export function PricingView({
         </section>
         <div className={styles.paper}>
           <LivingWave className={styles.wave} />
-          <section className={styles.panel} aria-label="Tarifs Qard">
+          <section
+            data-edge-content
+            className={styles.panel}
+            aria-label="Tarifs Qard"
+          >
             <fieldset className={styles.plans} aria-label="Comparer les offres">
               {(['free', 'pro'] as const).map((key) => (
                 <button
@@ -174,7 +182,7 @@ export function PricingView({
                   : 'Sans carte bancaire.'}
             </p>
           </section>
-          <footer className={styles.footer}>
+          <footer data-edge-content className={styles.footer}>
             <button
               type="button"
               onClick={() => {

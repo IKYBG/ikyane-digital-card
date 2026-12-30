@@ -76,7 +76,7 @@ export function bindSwipe(
   function start(event: TouchEvent) {
     cancel();
     const touch = event.touches[0];
-    if (!touch || (axis === 'right' && touch.clientX > 26)) return;
+    if (!touch || (axis === 'right' && touch.clientX > 44)) return;
     const target = event.target;
     if (
       event.touches.length !== 1 ||
@@ -108,7 +108,15 @@ export function bindSwipe(
     const [along, across] = axis === 'right' ? [dx, dy] : [dy, dx];
     if (!drag) {
       if (Math.max(Math.abs(along), Math.abs(across)) < 6) return;
-      if (along <= Math.abs(across) * 1.25) return cancel();
+      if (
+        axis === 'right' &&
+        along > 0 &&
+        Math.abs(across) < 12 &&
+        along <= Math.abs(across) * 1.15
+      )
+        return;
+      if (along <= Math.abs(across) * (axis === 'right' ? 1.15 : 1.25))
+        return cancel();
       drag = begin();
       if (!drag) return cancel();
     }

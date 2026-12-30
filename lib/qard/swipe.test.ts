@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { completesSwipe, edgeTiming, atScrollStart } from './swipe';
+import { describe, expect, it, vi } from 'vitest';
+import { bindSwipe, completesSwipe, edgeTiming, atScrollStart } from './swipe';
 import { returnMotion, sectionParent } from './route-motion';
 
 describe('interactive navigation', () => {
@@ -62,3 +62,45 @@ describe('interactive navigation', () => {
     expect(returnMotion('/dashboard', '/dashboard')).toBeNull();
   });
 });
+it.each([
+  [40, 170, 15, true],
+  [44, 155, 33, true],
+  [45, 165, 10, false],
+  [40, 14, 140, false],
+])(
+  'chooses the correct gesture from x=%i, dx=%i, dy=%i',
+  (x, dx, dy, claimed) => {
+    class Host extends EventTarget {
+      closest() {
+        return null;
+      }
+    }
+    const host = new Host();
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('Element', Host);
+    const drag = { move: vi.fn(), end: vi.fn() };
+    const dispose = bindSwipe(
+      host as unknown as HTMLElement,
+      'right',
+      () => () => drag,
+    );
+    function send(type: string, offset: number, height: number) {
+      const ev = new Event(type, { cancelable: true });
+      Object.defineProperty(ev, 'touches', {
+        value: [{ identifier: 1, clientX: x + offset, clientY: 240 + height }],
+      });
+      host.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    }
+    try {
+      send('touchstart', 0, 0);
+      expect(send('touchmove', 6, 7)).toBe(false);
+      expect(send('touchmove', dx, dy)).toBe(claimed);
+      send('touchend', dx, dy);
+      expect(drag.end).toHaveBeenCalledTimes(claimed ? 1 : 0);
+    } finally {
+      dispose();
+      vi.unstubAllGlobals();
+    }
+  },
+);

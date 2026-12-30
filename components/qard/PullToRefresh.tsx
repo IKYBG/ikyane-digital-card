@@ -3,7 +3,7 @@ import { haptic } from '@/lib/qard/haptics';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowDown, Asterisk, Check, WifiOff } from 'lucide-react';
-import { bindBottomBounce } from '@/lib/qard/edge-bounce';
+import { bindEdgeBounce } from '@/lib/qard/edge-bounce';
 import { bindPullRefresh, PULL_THRESHOLD } from '@/lib/qard/pull-refresh';
 import styles from './PullToRefresh.module.css';
 
@@ -11,7 +11,7 @@ type Phase = 'idle' | 'pulling' | 'ready' | 'refreshing' | 'done' | 'error';
 export function PullToRefresh() {
   const router = useRouter();
   const path = usePathname();
-  useEffect(bindBottomBounce, [path]);
+  useEffect(bindEdgeBounce, [path]);
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef<Phase>('idle');
   const indicator = useRef<HTMLDivElement>(null);
