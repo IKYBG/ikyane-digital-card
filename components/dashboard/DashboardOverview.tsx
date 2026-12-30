@@ -22,6 +22,7 @@ import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { haptic } from '@/lib/qard/haptics';
 import { publicContacts } from '@/lib/qard/contacts';
 import type { QardData } from '@/types/database';
+import { useHomeFace } from './WorkspaceData';
 import { AccountProfile } from './AccountProfile';
 import { QRManager } from './QRManager';
 import { ActionSheet } from './ActionSheet';
@@ -35,6 +36,7 @@ export function DashboardOverview({
   url: string;
 }) {
   const { profile } = data;
+  const [face, setFace] = useHomeFace();
   const [sheet, setSheet] = useState<'edit' | 'share' | null>(null);
   const count = publicContacts(profile, data.links).length;
   const status = profile.published ? 'En ligne' : 'Masquée';
@@ -118,7 +120,14 @@ export function DashboardOverview({
         {status} · @{profile.slug}
       </p>
       <div className="card-home-frame" data-workspace-arrival>
-        <QardPreview data={data} publicView previewOnly editable />
+        <QardPreview
+          data={data}
+          initialSide={face}
+          onSideChange={setFace}
+          publicView
+          previewOnly
+          editable
+        />
       </div>
       <div className="card-home-actions" data-workspace-arrival>
         <button aria-haspopup="dialog" onClick={() => open('edit')}>

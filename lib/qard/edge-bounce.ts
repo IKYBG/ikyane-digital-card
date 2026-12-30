@@ -1,22 +1,31 @@
 // The root scroll view stays pinned. Only the foreground follows the finger.
-const limit = 72;
+const limit = 114;
+const resistance = 178;
 export function edgeOffset(distance: number) {
-  return (limit * Math.max(0, distance)) / (150 + Math.max(0, distance));
+  const pull = Math.max(0, distance);
+  return (limit * pull) / (resistance + pull);
 }
 
-const duration = 560;
-// Critically damped return, with speed in px/ms. A flick can coast a little
-// farther, but a held pull starts back at rest, without a change of direction.
+// Damped spring in milliseconds, sampled once at release for the compositor.
+// At rest its first return crosses neutral at ~380 ms with a 1.5% rebound.
+// Match the finger velocity, limiting a fling near the end of the travel.
+const duration = 850;
+const decay = 0.0088;
+const frequency = 0.0066;
 export function releaseFrames(position: number, speed: number) {
   const velocity = Math.max(
-    -position * 0.016,
-    Math.min(0.95, speed, (limit - position) * 0.04),
+    -position * decay,
+    Math.min(0.82, speed, (limit - position) * 0.018),
   );
-  return Array.from({ length: 35 }, (_, i) => {
-    const ms = (duration * i) / 34;
-    return i === 34
-      ? 0
-      : (position + (velocity + position * 0.016) * ms) * Math.exp(-0.016 * ms);
+  const sine = (velocity + position * decay) / frequency;
+  const count = 51;
+  return Array.from({ length: count + 1 }, (_, i) => {
+    if (i === count) return 0;
+    const t = (duration * i) / count;
+    return (
+      Math.exp(-decay * t) *
+      (position * Math.cos(frequency * t) + sine * Math.sin(frequency * t))
+    );
   });
 }
 
@@ -24,8 +33,7 @@ function foreground(scene: Element, direction: number) {
   // A dashboard can also contain a public card preview. Never translate both.
   const workspace = scene.querySelector<HTMLElement>('.workspace-content');
   if (workspace) {
-    const frame = workspace.querySelector<HTMLElement>('.card-home-frame');
-    return [frame ?? workspace];
+    return [workspace];
   }
   const selection = scene.querySelector('.qard-landing')
     ? direction > 0
@@ -182,7 +190,7 @@ export function bindEdgeBounce() {
       d.direction = direction;
       d.bottom = bottom;
       d.remaining = Math.max(0, direction > 0 ? scrollY : bottom - scrollY);
-      d.travel = (150 * held) / Math.max(1, limit - held);
+      d.travel = (resistance * held) / Math.max(1, limit - held);
     }
     const step = (t.clientY - d.lastY) * d.direction;
     const dt = Math.max(8, e.timeStamp - d.lastTime);
@@ -216,7 +224,7 @@ export function bindEdgeBounce() {
     if (!d?.direction) return;
     const speed = e.timeStamp - d.lastTime > 70 ? 0 : d.speed;
     if (distance || d.remaining <= 1) {
-      const slope = (limit * 150) / (150 + d.travel) ** 2;
+      const slope = (limit * resistance) / (resistance + d.travel) ** 2;
       release(d.direction, speed * slope);
     } else {
       const scene = d.target.closest('.qard-scene');
@@ -253,7 +261,7 @@ export function bindEdgeBounce() {
     if (document.querySelector('dialog[open]') || c.speed < 0.08) return;
     const direction = dy > 0 ? -1 : 1;
     layers = foreground(c.scene, direction);
-    release(direction, c.speed * 0.42);
+    release(direction, c.speed * 0.5);
   }
   function cancel() {
     const d = drag;

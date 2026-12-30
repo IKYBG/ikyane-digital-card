@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { cardTilt, slideProgress, blocksCardGesture } from './card-interaction';
+import {
+  cardTilt,
+  slideProgress,
+  blocksCardGesture,
+  cardTurnGesture,
+} from './card-interaction';
 
 describe('card input geometry', () => {
+  it('distinguishes finger jitter, flicks, deliberate swipes and scrolling', () => {
+    expect(cardTurnGesture(3, -6, 90, 6)).toBe('tap');
+    expect(cardTurnGesture(-30, 2, 55, 30)).toBe('left');
+    expect(cardTurnGesture(30, 2, 360, 30)).toBeNull();
+    expect(cardTurnGesture(72, 10, 620, 79)).toBe('right');
+    expect(cardTurnGesture(-64, 82, 130, 82)).toBeNull();
+  });
+  it('cancels a swipe when the finger retreats before release', () => {
+    expect(cardTurnGesture(0, 0, 420, 120)).toBeNull();
+    expect(cardTurnGesture(-68, 0, 410, 110)).toBeNull();
+  });
   it('allows tilt inside a preview dialog but isolates contact-sheet portals and controls', () => {
     const container = {} as Element;
     const target = (contains: boolean, control: boolean) =>

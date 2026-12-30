@@ -21,7 +21,7 @@ export default async function DashboardLayout({
       <LivingBackground />
       <DashboardNav slug={profile.slug} plan={profile.plan} data={data} />
       <section className="dashboard-main">
-        <WorkspaceData snapshot={{ data, email: email ?? '' }}>
+        <WorkspaceData key={profile.id} snapshot={{ data, email: email ?? '' }}>
           <FriendInbox
             key={profile.user_id}
             user={profile.user_id}

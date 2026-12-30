@@ -546,55 +546,177 @@ dialog.card-actions-sheet,
   .ticket-stage {
     flex: 1;
     display: grid;
-    align-items: center;
-    width: min(100%, 395px);
-    padding: 38px 0;
+    place-content: center;
+    justify-items: center;
+    gap: clamp(16px, 3.8svh, 36px);
+    padding: 18px 0 0;
+    width: 100%;
+  }
+  .ticket-stage [data-sample='stellar'] {
+    --finish: #351d3b;
+    --tint: #e7a5ed;
+    --banner: linear-gradient(
+      119deg,
+      #ffcef7 5%,
+      #d167e3 38%,
+      #631781 72%,
+      #cc77e7
+    );
+  }
+  .ticket-stage [data-sample='branch'] {
+    --finish: #152e3b;
+    --tint: #b6f8ef;
+    --banner: linear-gradient(
+      119deg,
+      #c1fff4,
+      #54c7d7 38%,
+      #174283 72%,
+      #7faffa
+    );
+  }
+  .ticket-stage [data-sample='ribbon'] {
+    --finish: #43212c;
+    --tint: #ffcbaa;
+    --banner: linear-gradient(
+      119deg,
+      #ffe6bc,
+      #f39d78 38%,
+      #9f375c 72%,
+      #ffbfa2
+    );
   }
   .welcome-ticket {
-    display: flex;
+    width: clamp(194px, min(69vw, 34svh), 310px);
+    container-type: inline-size;
     position: relative;
-    flex-direction: column;
-    justify-content: space-between;
-    aspect-ratio: 1.78;
-    border-radius: 25px;
+    aspect-ratio: 0.94;
+    rotate: -7deg;
+    color: #fff;
+    background: #291a31;
+    border-radius: 10%;
+    box-shadow: 0 30px 44px -12px #10041575;
+    isolation: isolate;
+  }
+  .ticket-finish {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    --ornament-1: var(--tint);
+    --ornament-2: var(--finish);
+    --preview-accent: var(--tint);
+    background:
+      linear-gradient(155deg, #ffffff18, transparent 70%), var(--finish);
+    opacity: 0;
+  }
+  .ticket-finish[data-visible='true'] {
+    opacity: 1;
+  }
+  .ticket-cover {
+    height: 45%;
+    border-radius: 10cqw;
     background:
       radial-gradient(
         ellipse 96% 109% at 15% 144%,
-        #28132e 71%,
-        #a3409f 98%,
-        #ffc3ed 99%,
+        var(--finish) 68%,
+        var(--tint) 97%,
         transparent 100%
       ),
-      linear-gradient(119deg, #ffcef7 5%, #d167e3 38%, #631781 72%, #cc77e7);
-    color: white;
-    box-shadow:
-      0 30px 44px -12px #10041575,
-      inset 0 1px 2px #ffffff90;
-    padding: 6%;
-    rotate: -8deg;
+      var(--banner);
   }
-
-  .welcome-ticket .qard-logo {
-    font-size: 24px !important;
-  }
-  .welcome-ticket > div {
+  .ticket-identity,
+  .ticket-contacts {
     display: flex;
+    position: absolute;
+    inset-inline: 10%;
     align-items: center;
-    gap: 12px;
-    font-size: 17px;
-    font-weight: 600;
-    text-shadow: 0 1px 8px #17062099;
   }
-  .welcome-ticket img {
+  .ticket-identity {
+    top: 39%;
+    gap: 5cqw;
+    font-size: 6.4cqw;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .ticket-identity img {
+    width: 23cqw;
+    height: 23cqw;
     border-radius: 50%;
     object-fit: cover;
-    width: 50px;
-    height: 50px;
+    border: 1px solid #fff9;
   }
-  .welcome-ticket small {
+  .ticket-identity span {
+    padding-top: 8cqw;
+  }
+  .ticket-identity small {
     display: block;
+    font-size: 4.7cqw;
     font-weight: 400;
-    font-size: 13px;
+    letter-spacing: 0;
+    opacity: 0.85;
+  }
+  .ticket-contacts {
+    bottom: 12%;
+    justify-content: space-between;
+  }
+  .ticket-contacts span {
+    display: grid;
+    place-items: center;
+    width: 16cqw;
+    aspect-ratio: 1;
+    background: #ffffff0d;
+    border: 1px solid #ffffff59;
+    border-radius: 32%;
+  }
+  .ticket-contacts svg {
+    width: 8cqw;
+    height: 8cqw;
+  }
+  .ticket-samples {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+  }
+  .ticket-samples span {
+    margin-right: 6px;
+  }
+  .ticket-samples button {
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: white;
+    touch-action: manipulation;
+  }
+  .ticket-samples button::before {
+    content: '';
+    width: 25px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--banner);
+    outline: 1.5px solid transparent;
+    outline-offset: 3px;
+  }
+  .ticket-samples button[aria-pressed='true']::before {
+    outline-color: currentColor;
+  }
+  .ticket-samples button:focus-visible {
+    outline: 2px solid currentColor;
+  }
+  .welcome-card h1 span {
+    display: block;
+    margin-top: 10px;
+    font-weight: 400;
+    font-size: clamp(13px, 3.55vw, 16px);
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    color: #ffffffdb;
   }
   .welcome-card h1 {
     width: min(100%, 430px);
@@ -618,6 +740,40 @@ dialog.card-actions-sheet,
   .welcome-card > a:last-child {
     background: #ffffff1a;
     color: white;
+  }
+  @media (max-height: 740px) {
+    .qard-landing > .welcome-card {
+      padding-block: calc(env(safe-area-inset-top) + 3svh)
+        max(16px, env(safe-area-inset-bottom));
+      gap: 9px;
+    }
+    .ticket-stage {
+      padding-top: 12px;
+      gap: 15px;
+    }
+    .welcome-ticket {
+      width: min(65vw, 32svh);
+    }
+    .welcome-card h1 {
+      margin-bottom: 6px;
+    }
+  }
+  @media (max-height: 610px) {
+    .welcome-card > .qard-logo {
+      font-size: 34px !important;
+    }
+    .welcome-card > a {
+      min-height: 46px;
+    }
+    .welcome-card h1 {
+      font-size: 27px;
+    }
+    .welcome-card h1 span {
+      margin-top: 5px;
+    }
+    .welcome-ticket {
+      width: clamp(150px, 30svh, 190px);
+    }
   }
   .qard-landing > header {
     position: static;
@@ -777,6 +933,17 @@ dialog.card-actions-sheet,
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .ticket-finish {
+    transition: opacity 380ms var(--q-ease);
+  }
+  .ticket-samples button::before {
+    transition:
+      outline-color 220ms ease,
+      scale 340ms var(--q-rise);
+  }
+  .ticket-samples button:active::before {
+    scale: 0.88;
+  }
   .ticket-stage {
     animation: ticket-arrival 640ms var(--q-rise) both;
   }
@@ -1349,5 +1516,70 @@ dialog.card-actions-sheet,
 @media (width < 355px) {
   .card-decision {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Keep the sheet anchored when typing the first character or clearing a draft. */
+.q-links-sheet .link-entry-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  margin-block: -10px;
+  min-height: 44px;
+}
+.link-entry-meta .link-draft-discard {
+  flex: none;
+  font-weight: 500;
+}
+.link-entry-meta .link-draft-discard:disabled {
+  visibility: hidden;
+}
+.q-links-sheet .link-entry-form :is(input, select),
+.q-links-sheet .link-existing-account {
+  background: var(--account-control);
+  color: white;
+  border: 1px solid var(--account-stroke);
+  border-radius: 17px;
+  box-shadow: none;
+  color-scheme: dark;
+}
+.q-links-sheet .link-entry-form :is(input, select) {
+  font-size: 16px;
+  min-height: 48px;
+  caret-color: white;
+}
+.q-links-sheet .link-entry-form input::placeholder,
+.q-links-sheet .link-existing-account small {
+  color: #ffffffb8;
+  opacity: 1;
+}
+.q-links-sheet .link-entry-form :is(input, select):focus-visible {
+  outline: 2px solid #ffffffa6;
+  outline-offset: 1px;
+}
+.q-links-sheet .link-existing-account button {
+  min-height: 44px;
+  color: inherit;
+  border-color: #ffffff60;
+}
+.q-links-sheet .link-entry-error {
+  color: #ffdedc;
+  background: #ff8f8214;
+  border-color: #ffbcb961;
+}
+.q-links-sheet .link-entry-submit:disabled {
+  opacity: 1;
+  background: #ffffff20;
+  color: #ffffffaf;
+}
+.media-remove-dialog .q-dialog-content footer .button[data-remove-image] {
+  background: #ffdedb;
+  color: #651c20;
+}
+@media (max-width: 1000px) {
+  .dashboard-shell:has(.card-home),
+  main.qard-site.legal-site {
+    overflow: clip;
   }
 }

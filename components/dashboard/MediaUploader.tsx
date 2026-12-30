@@ -51,6 +51,8 @@ export function MediaUploader({
   const pathname = usePathname();
   const [editingImage, setEditingImage] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const removalTitle =
+    bucket === 'avatars' ? 'Supprimer la photo ?' : 'Supprimer la bannière ?';
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<UploadStep | null>(null);
   const lastVariant = useRef(-1);
@@ -392,7 +394,7 @@ export function MediaUploader({
         )}
         {confirmRemoval && (
           <QardDialog
-            label={`Supprimer ${label} ?`}
+            label={removalTitle}
             className="q-preview-dialog media-remove-dialog"
             onClose={() => {
               if (!loading) {
@@ -404,7 +406,7 @@ export function MediaUploader({
             surfaceMotion="panel"
           >
             <section>
-              <h2>Supprimer {label.toLowerCase()} ?</h2>
+              <h2>{removalTitle}</h2>
               <p>
                 Votre carte utilisera son visuel par défaut. Vous pourrez
                 ajouter une autre image ensuite.
@@ -426,6 +428,7 @@ export function MediaUploader({
                   type="button"
                   className="button"
                   disabled={loading}
+                  data-remove-image=""
                   onClick={() => {
                     void remove();
                   }}

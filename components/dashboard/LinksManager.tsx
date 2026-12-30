@@ -1052,24 +1052,28 @@ export function LinksManager({
                         }
                       />
                     </label>
-                    <small
-                      id={`${dndId}-input-help`}
-                      className="link-input-help"
-                    >
-                      {['phone', 'whatsapp'].includes(platform)
-                        ? normalizePhone(value, phoneCountry)
-                          ? `Numéro utilisé : ${normalizePhone(value, phoneCountry)}`
-                          : 'Choisissez le pays ou saisissez le numéro avec +indicatif.'
-                        : platform === 'discord'
-                          ? 'Collez un lien discord.com ou discord.gg.'
-                          : platform === 'spotify'
-                            ? 'Collez le lien complet depuis Spotify.'
-                            : ['email', 'website', 'custom'].includes(platform)
-                              ? 'Ce contact sera accessible depuis votre Qard.'
-                              : 'Votre identifiant ou le lien complet de votre profil.'}
-                    </small>
-                    {value && !busy && (
+                    <div className="link-entry-meta">
+                      <small
+                        id={`${dndId}-input-help`}
+                        className="link-input-help"
+                      >
+                        {['phone', 'whatsapp'].includes(platform)
+                          ? normalizePhone(value, phoneCountry)
+                            ? `Numéro utilisé : ${normalizePhone(value, phoneCountry)}`
+                            : 'Choisissez le pays ou saisissez le numéro avec +indicatif.'
+                          : platform === 'discord'
+                            ? 'Collez un lien discord.com ou discord.gg.'
+                            : platform === 'spotify'
+                              ? 'Collez le lien complet depuis Spotify.'
+                              : ['email', 'website', 'custom'].includes(
+                                    platform,
+                                  )
+                                ? 'Ce contact sera accessible depuis votre Qard.'
+                                : 'Votre identifiant ou le lien complet de votre profil.'}
+                      </small>
+
                       <button
+                        disabled={!value || busy}
                         className="link-draft-discard"
                         type="button"
                         onClick={() => {
@@ -1079,9 +1083,9 @@ export function LinksManager({
                           setEntryError('');
                         }}
                       >
-                        Effacer cette saisie
+                        Effacer la saisie
                       </button>
-                    )}
+                    </div>
                     <label>
                       Libellé (facultatif)
                       <input

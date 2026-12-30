@@ -162,7 +162,7 @@
   border-top: 1px solid #d9dad7;
 }
 .links-workspace .contact-line-main {
-  grid-template-columns: 31px minmax(0, 1fr) 32px;
+  grid-template-columns: 31px minmax(0, 1fr) 44px;
   min-height: 48px;
   gap: 12px;
 }
@@ -205,8 +205,8 @@
   overflow-wrap: anywhere;
 }
 .links-workspace .contact-line .contact-line-tool {
-  width: 32px;
-  min-width: 32px;
+  width: 44px;
+  min-width: 44px;
   height: 44px;
   padding: 0;
   color: #161817;
@@ -269,17 +269,14 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .link-actions-anchor .contact-line-options {
-    clip-path: inset(0 round 20px);
     transition:
-      clip-path 260ms var(--q-rise),
-      transform 260ms var(--q-rise),
+      transform 320ms var(--q-rise),
       opacity 135ms ease-out;
   }
   .link-actions-anchor
     .contact-line-options:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
-    clip-path: inset(0 0 58% 32% round 20px);
-    transform: scale(0.97);
+    transform: translateY(-4px) scale(0.88);
   }
   .link-actions-anchor .contact-line-options[data-ending-style] {
     transition-duration: 165ms;
@@ -539,12 +536,19 @@
   position: relative;
 }
 .link-sheet-grip {
+  position: relative;
+  touch-action: none;
   display: block;
   margin: 0 auto 13px;
   width: 38px;
   height: 5px;
   border-radius: 99px;
   background: #c4c5c2;
+}
+.link-sheet-grip::after {
+  content: '';
+  position: absolute;
+  inset: -12px -48px;
 }
 .link-sheet-header {
   display: flex;

@@ -2,7 +2,7 @@
 import { haptic } from '@/lib/qard/haptics';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowDown, Asterisk, Check, WifiOff } from 'lucide-react';
+import { ArrowDown, Check, WifiOff } from 'lucide-react';
 import { bindEdgeBounce } from '@/lib/qard/edge-bounce';
 import { bindPullRefresh, PULL_THRESHOLD } from '@/lib/qard/pull-refresh';
 import styles from './PullToRefresh.module.css';
@@ -16,13 +16,22 @@ export function PullToRefresh() {
   const phaseRef = useRef<Phase>('idle');
   const indicator = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
+  const began = useRef(0);
   const observedPending = useRef(false);
   useEffect(() => {
     if (pending) observedPending.current = true;
     else if (observedPending.current && phaseRef.current === 'refreshing') {
-      observedPending.current = false;
-      phaseRef.current = 'done';
-      setPhase('done');
+      // Let the ring finish its first sweep without delaying the refreshed data.
+      const timer = window.setTimeout(
+        () => {
+          if (phaseRef.current !== 'refreshing') return;
+          observedPending.current = false;
+          phaseRef.current = 'done';
+          setPhase('done');
+        },
+        Math.max(0, 360 - (performance.now() - began.current)),
+      );
+      return () => clearTimeout(timer);
     }
   }, [pending]);
   useEffect(() => {
@@ -37,13 +46,15 @@ export function PullToRefresh() {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
+        indicator.current?.toggleAttribute('data-in-header', distance >= 22);
         indicator.current?.style.setProperty('--pull', `${distance}px`);
         indicator.current?.style.setProperty(
           '--progress',
-          `${Math.min(1, distance / PULL_THRESHOLD) * 360}deg`,
+          String(Math.min(1, distance / PULL_THRESHOLD)),
         );
       });
     };
+    observedPending.current = false;
     change('idle');
     indicator.current?.style.setProperty('--pull', '0px');
     const root = document.documentElement;
@@ -54,13 +65,14 @@ export function PullToRefresh() {
         document.querySelector('dialog[open]')
       )
         return;
-      distance = 88;
+      distance = 59;
       paint();
       if (!navigator.onLine) {
         change('error');
         return;
       }
       observedPending.current = false;
+      began.current = performance.now();
       haptic('light');
       change('refreshing');
       startTransition(() => router.refresh());
@@ -77,6 +89,7 @@ export function PullToRefresh() {
         if (armed) refresh();
         else {
           distance = 0;
+          observedPending.current = false;
           change('idle');
           paint();
         }
@@ -99,7 +112,7 @@ export function PullToRefresh() {
         if (next === 'idle')
           indicator.current?.style.setProperty('--pull', '0px');
       },
-      phase === 'refreshing' ? 12000 : phase === 'error' ? 3200 : 1400,
+      phase === 'refreshing' ? 12000 : phase === 'error' ? 3200 : 760,
     );
     return () => clearTimeout(timer);
   }, [phase]);
@@ -121,17 +134,19 @@ export function PullToRefresh() {
       aria-hidden={phase === 'idle'}
     >
       <span className={styles.ring} aria-hidden="true">
-        {phase === 'done' ? (
-          <Check size={19} />
-        ) : phase === 'error' ? (
-          <WifiOff size={19} />
-        ) : phase === 'refreshing' ? (
-          <Asterisk className={styles.spin} size={24} />
-        ) : (
-          <ArrowDown size={19} />
-        )}
+        <svg className={styles.arc} viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="16" pathLength="1" />
+        </svg>
+        <ArrowDown className={styles.arrow} size={17} />
+        {phase === 'done' && <Check className={styles.result} size={20} />}
+        {phase === 'error' && <WifiOff className={styles.result} size={19} />}
       </span>
-      <output aria-live="polite">{phase === 'idle' ? '' : message}</output>
+      <output
+        className={phase === 'error' ? styles.error : 'sr-only'}
+        aria-live="polite"
+      >
+        {phase === 'idle' ? '' : message}
+      </output>
     </div>
   );
 }

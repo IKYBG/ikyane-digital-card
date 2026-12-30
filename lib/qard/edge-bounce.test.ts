@@ -62,8 +62,8 @@ afterEach(() => {
 });
 it('resists progressively and caps overshoot', () => {
   expect(edgeOffset(-30)).toBe(0);
-  expect(edgeOffset(160)).toBeCloseTo(37.16, 1);
-  expect(edgeOffset(9999)).toBeLessThanOrEqual(72);
+  expect(edgeOffset(160)).toBeCloseTo(53.96, 1);
+  expect(edgeOffset(9999)).toBeLessThanOrEqual(114);
   expect(edgeOffset(160) - edgeOffset(80)).toBeLessThan(edgeOffset(80));
 });
 it('releases the foreground once without taking the native scroll gesture', () => {
@@ -135,13 +135,16 @@ it.each(['touchcancel', 'touchstart'])(
     expect(animation.cancel).toHaveBeenCalledOnce();
   },
 );
-it('starts exactly at release, preserves momentum and settles without oscillation', () => {
+it('starts exactly at release, preserves momentum and settles with one small rebound', () => {
   const held = releaseFrames(35, 0);
   expect(held[0]).toBe(35);
   expect(held.at(-1)).toBe(0);
-  expect(held.every((v, i) => !i || v < held[i - 1])).toBe(true);
+  expect(held[12]).toBeGreaterThan(8);
+  expect(Math.min(...held)).toBeLessThan(0);
+  expect(Math.min(...held)).toBeGreaterThan(-0.7);
+  expect(held.slice(24).every((v) => v <= 0)).toBe(true);
   const flick = releaseFrames(35, 2);
   expect(flick[1]).toBeGreaterThan(35);
-  expect(Math.max(...releaseFrames(69, 12))).toBeLessThan(72);
-  expect(Math.min(...releaseFrames(10, -12))).toBe(0);
+  expect(Math.max(...releaseFrames(111, 12))).toBeLessThan(114);
+  expect(Math.min(...releaseFrames(10, -12))).toBeGreaterThan(-0.5);
 });

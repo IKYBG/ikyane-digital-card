@@ -20,7 +20,10 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { turnCard } from '@/lib/qard/card-turn';
-import { blocksCardGesture } from '@/lib/qard/card-interaction';
+import {
+  blocksCardGesture,
+  cardTurnGesture,
+} from '@/lib/qard/card-interaction';
 import * as motion from 'motion/react-m';
 import { useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
@@ -72,9 +75,12 @@ export const QardPreview = memo(function QardPreview({
   const fullName = profile.display_name.trim() || structuredName.join(' ');
   const cardRef = useRef<HTMLDivElement>(null);
   const dragFlippedRef = useRef(false);
-  const gestureRef = useRef<{ x: number; y: number; time: number } | null>(
-    null,
-  );
+  const gestureRef = useRef<{
+    x: number;
+    y: number;
+    time: number;
+    peak: number;
+  } | null>(null);
   const reducedMotion = useReducedMotion();
   const tilt = useCardTilt(
     Boolean(reducedMotion) || !appearance.animation_enabled,
@@ -190,6 +196,7 @@ export const QardPreview = memo(function QardPreview({
       x: event.clientX,
       y: event.clientY,
       time: performance.now(),
+      peak: 0,
     };
   };
   const handleGestureEnd = (event: PointerEvent<HTMLDivElement>) => {
@@ -198,18 +205,15 @@ export const QardPreview = memo(function QardPreview({
     if (!start) return;
     if ((event.target as HTMLElement).closest('a, button, [data-card-control]'))
       return;
-    const distance = event.clientX - start.x;
-    const verticalDistance = event.clientY - start.y;
-    const duration = Math.max(1, performance.now() - start.time);
-    const velocity = (distance / duration) * 1000;
-    const isClick = Math.abs(distance) < 8 && Math.abs(verticalDistance) < 8;
-    const isHorizontalDrag =
-      Math.abs(distance) > Math.abs(verticalDistance) * 1.4 &&
-      (Math.abs(distance) >= 38 ||
-        (Math.abs(distance) > 22 && Math.abs(velocity) > 420));
-    if (!isClick && !isHorizontalDrag) return;
+    const gesture = cardTurnGesture(
+      event.clientX - start.x,
+      event.clientY - start.y,
+      performance.now() - start.time,
+      start.peak,
+    );
+    if (!gesture) return;
     dragFlippedRef.current = true;
-    void flip(isHorizontalDrag ? (distance > 0 ? 'right' : 'left') : undefined);
+    void flip(gesture === 'tap' ? undefined : gesture);
     if (gestureTimer.current !== null) clearTimeout(gestureTimer.current);
     gestureTimer.current = setTimeout(() => {
       dragFlippedRef.current = false;
@@ -258,6 +262,14 @@ export const QardPreview = memo(function QardPreview({
         }}
         onPointerDown={handleGestureStart}
         onPointerMove={(event) => {
+          const start = gestureRef.current;
+          if (start && event.isPrimary) {
+            start.peak = Math.max(
+              start.peak,
+              Math.abs(event.clientX - start.x),
+              Math.abs(event.clientY - start.y),
+            );
+          }
           if (
             event.pointerType !== 'mouse' ||
             turningRef.current ||

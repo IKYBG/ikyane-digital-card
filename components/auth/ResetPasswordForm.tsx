@@ -67,8 +67,10 @@ export function ResetPasswordForm({
   if (success)
     return (
       <section className="auth-form auth-form-card">
-        <h1>Mot de passe modifié</h1>
-        <p>Votre nouveau mot de passe est enregistré.</p>
+        <div className="auth-heading">
+          <h1>Mot de passe modifié</h1>
+          <p>Votre nouveau mot de passe est enregistré.</p>
+        </div>
         <div className="auth-actions">
           <Link href="/dashboard/settings" className="button">
             Continuer vers les paramètres
@@ -79,12 +81,12 @@ export function ResetPasswordForm({
   if (!authorized)
     return (
       <section className="auth-form auth-form-card">
-        <span className="eyebrow">Votre compte</span>
-        <h1>Un nouveau lien est nécessaire.</h1>
-        <p>
-          Le lien a expiré ou cette page a été ouverte directement. Demandez un
-          nouveau lien pour choisir votre mot de passe.
-        </p>
+        <div className="auth-heading">
+          <h1>Lien indisponible</h1>
+          <p>
+            Demandez un nouveau lien par e-mail pour choisir votre mot de passe.
+          </p>
+        </div>
         <div className="auth-actions">
           <Link className="button" href="/forgot-password">
             Recevoir un nouveau lien
@@ -100,9 +102,8 @@ export function ResetPasswordForm({
       noValidate
       aria-busy={loading}
     >
-      <div>
-        <span className="eyebrow">Qard</span>
-        <h1>Nouveau mot de passe.</h1>
+      <div className="auth-heading">
+        <h1>Nouveau mot de passe</h1>
         <p>Choisissez un mot de passe unique d’au moins huit caractères.</p>
       </div>
       <label>

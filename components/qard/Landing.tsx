@@ -1,5 +1,9 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
+import { haptic } from '@/lib/qard/haptics';
+import { CardOrnament } from './CardOrnament';
+import { SocialIcon } from './SocialIcon';
 import Image, { getImageProps } from 'next/image';
 import { ArrowRight, QrCode, UserRound, Link2 } from 'lucide-react';
 import * as motion from 'motion/react-m';
@@ -30,26 +34,12 @@ export function Landing() {
     <main className="qard-landing">
       <section className="welcome-card">
         <QardLogo linked={false} />
-        <div className="ticket-stage">
-          <div className="welcome-ticket" aria-hidden="true">
-            <QardLogo linked={false} />
-            <div>
-              <Image
-                src="/qard-demo-avatar.jpg"
-                width={52}
-                height={52}
-                alt=""
-              />
-              <span>
-                Camille Morel<small>Designer produit</small>
-              </span>
-            </div>
-          </div>
-        </div>
+        <WelcomeCard />
         <h1>
           Une carte qui
           <br />
           vous ressemble.
+          <span>Vos coordonnées et réseaux réunis sur une Qard.</span>
         </h1>
         <Link href="/signup">Créer un compte</Link>
         <Link href="/login">Me connecter</Link>
@@ -146,5 +136,64 @@ export function Landing() {
         </nav>
       </footer>
     </main>
+  );
+}
+
+// A local sample only. The visitor can compare finishes without creating
+// a profile or changing preferences on a signed-in device.
+const samples = [
+  ['stellar', 'Étoile'],
+  ['branch', 'Rameaux'],
+  ['ribbon', 'Ruban'],
+] as const;
+function WelcomeCard() {
+  const [selected, select] = useState(0);
+  return (
+    <div className="ticket-stage">
+      <div className="welcome-ticket" aria-hidden="true">
+        {samples.map(([motif], index) => (
+          <div
+            className="ticket-finish"
+            key={motif}
+            data-sample={motif}
+            data-visible={index === selected}
+          >
+            <div className="ticket-cover" />
+            <CardOrnament motif={motif} still thumbnail />
+          </div>
+        ))}
+        <div className="ticket-identity">
+          <Image src="/qard-demo-avatar.jpg" width={72} height={72} alt="" />
+          <span>
+            Camille Morel<small>Designer produit</small>
+          </span>
+        </div>
+        <div className="ticket-contacts">
+          {['instagram', 'linkedin', 'phone', 'email'].map((platform) => (
+            <span key={platform}>
+              <SocialIcon platform={platform} size={20} />
+            </span>
+          ))}
+        </div>
+      </div>
+      <fieldset className="ticket-samples" aria-label="Essayer un motif">
+        <span>Motifs</span>
+        {samples.map(([motif, name], index) => (
+          <button
+            type="button"
+            key={motif}
+            data-sample={motif}
+            aria-label={'Motif ' + name}
+            aria-pressed={selected === index}
+            onClick={() => {
+              if (index !== selected) {
+                select(index);
+                haptic('selection');
+              }
+            }}
+          />
+        ))}
+      </fieldset>
+    </div>
   );
 }

@@ -680,6 +680,8 @@
 .root .identityFacts {
   flex: 1;
   min-height: 0;
+  /* The browser resolves touch-action up to this nested scroll container. */
+  touch-action: pan-y pinch-zoom;
   overflow-y: auto;
   overscroll-behavior: contain;
   margin: 3cqw 0 4cqw;
