@@ -115,7 +115,9 @@ export function ServicePanel({
                 }
               >
                 <span className={s.photo}>
-                  <ServicePhoto item={item} />
+                  {/* The single service fills the entire row. Portrait thumbnails
+                      can be less than 100px wide after resizing. */}
+                  <ServicePhoto item={item} full={items.length === 1} />
                   {all && <b>+{items.length - 2}</b>}
                 </span>
                 <strong>{all ? 'Tout voir' : item.title}</strong>
