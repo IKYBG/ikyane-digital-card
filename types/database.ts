@@ -1,3 +1,4 @@
+import type { Catalog, Service } from '@/lib/qard/services';
 export type Profile = {
   id: string;
   user_id: string;
@@ -63,6 +64,7 @@ export type SlugAlias = {
   created_at: string;
 };
 export type QardData = {
+  services?: Catalog;
   profile: Profile;
   links: SocialLink[];
   appearance: Appearance;
@@ -71,6 +73,18 @@ export type QardData = {
 export type Database = {
   public: {
     Tables: {
+      qard_service_catalogs: {
+        Row: Catalog & { profile_id: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      qard_service_listings: {
+        Row: { profile_id: string; items: Service[] };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       qard_profiles: {
         Row: Profile;
         Insert: Partial<Profile> &
@@ -146,6 +160,22 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      qard_service_photo: {
+        Args: { p_photo: string; p_viewer: string | null; p_full: boolean };
+        Returns: string | null;
+      };
+      qard_save_services: {
+        Args: {
+          p_user: string;
+          p_revision: number;
+          p_visible: boolean;
+          p_items: Service[];
+          p_photo: string | null;
+          p_thumb: string | null;
+          p_image: string | null;
+        };
+        Returns: number;
+      };
       qard_address_free: { Args: { p_slug: string }; Returns: boolean };
       qard_begin_erasure: {
         Args: { p_user: string; p_session: string; p_dedicated: boolean };

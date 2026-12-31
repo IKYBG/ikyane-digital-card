@@ -1,0 +1,202 @@
+'use client';
+import { useState, type ReactNode } from 'react';
+import Image from 'next/image';
+import { AnimatePresence } from 'motion/react';
+import { ChevronRight } from 'lucide-react';
+import {
+  serviceImage,
+  servicePrice,
+  visibleServices,
+  type Catalog,
+  type Service,
+} from '@/lib/qard/services';
+import type { CardContact } from '@/lib/qard/card-contacts';
+import { haptic } from '@/lib/qard/haptics';
+import { ContactRows } from './CardContacts';
+import { CardSheet, sheetTint } from './CardSheet';
+import s from './ServicePanel.module.css';
+
+export function ServicePhoto({
+  item,
+  full = false,
+}: {
+  item: Service;
+  full?: boolean;
+}) {
+  const url = serviceImage(item.photo, full);
+  const [failed, setFailed] = useState('');
+  return failed === url ? (
+    <span className={s.unavailable}>Photo indisponible</span>
+  ) : (
+    <Image
+      src={url}
+      alt=""
+      width={full ? 960 : 210}
+      height={full ? 960 : 210}
+      unoptimized
+      loading="eager"
+      onError={() => setFailed(url)}
+    />
+  );
+}
+export function ServicePanel({
+  children,
+  catalog,
+  initialServices,
+  name,
+  links,
+  analytics,
+}: {
+  children: ReactNode;
+  catalog?: Catalog;
+  initialServices: boolean;
+  name: string;
+  links: CardContact[];
+  analytics: boolean;
+}) {
+  const [services, setServices] = useState(initialServices);
+  const [overlay, setOverlay] = useState<{
+    id?: string;
+    tint: string;
+    fromList: boolean;
+    contact?: boolean;
+  } | null>(null);
+  const items = visibleServices(catalog);
+  const selected = items.find((i) => i.id === overlay?.id);
+  const open = services && items.length > 0;
+  const more = items.length > 3;
+  function choose(value: boolean) {
+    if (value !== services) {
+      haptic('selection');
+      setServices(value);
+    }
+  }
+  function show(target: Element, id?: string) {
+    setOverlay({ id, tint: sheetTint(target), fromList: !id });
+    haptic('soft');
+  }
+  return (
+    <div className={s.panel}>
+      {items.length > 0 && (
+        <fieldset
+          className={s.tabs}
+          aria-label="Contenu de la carte"
+          data-services={open}
+        >
+          <button
+            type="button"
+            aria-pressed={!open}
+            onClick={() => choose(false)}
+          >
+            Profil
+          </button>
+          <button
+            type="button"
+            aria-pressed={open}
+            onClick={() => choose(true)}
+          >
+            Services <span>{items.length}</span>
+          </button>
+        </fieldset>
+      )}
+      {!open ? (
+        children
+      ) : (
+        <div className={s.gallery} key="services">
+          {items.slice(0, 3).map((item, i) => {
+            const all = more && i === 2;
+            return (
+              <button
+                type="button"
+                key={item.id}
+                aria-haspopup="dialog"
+                onClick={(e) =>
+                  show(e.currentTarget, all ? undefined : item.id)
+                }
+              >
+                <span className={s.photo}>
+                  <ServicePhoto item={item} />
+                  {all && <b>+{items.length - 2}</b>}
+                </span>
+                <strong>{all ? 'Tout voir' : item.title}</strong>
+                <small>
+                  {all ? items.length + ' services' : servicePrice(item)}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <AnimatePresence>
+        {overlay && open && (
+          <CardSheet
+            tint={overlay.tint}
+            title={
+              overlay.contact
+                ? 'Contacter ' + name
+                : (selected?.title ?? 'Mes services')
+            }
+            onClose={() => setOverlay(null)}
+            back={
+              overlay.contact
+                ? () => setOverlay({ ...overlay, contact: false })
+                : selected && overlay.fromList
+                  ? () => setOverlay({ ...overlay, id: undefined })
+                  : undefined
+            }
+          >
+            {selected ? (
+              overlay.contact ? (
+                <ContactRows
+                  links={links}
+                  analytics={analytics}
+                  subject={selected.title}
+                  expanded
+                />
+              ) : (
+                <div className={s.detail}>
+                  <div className={s.original}>
+                    <ServicePhoto key={selected.photo} item={selected} full />
+                  </div>
+                  <strong>{servicePrice(selected)}</strong>
+                  {selected.info && <p>{selected.info}</p>}
+                  {links.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptic('soft');
+                        setOverlay({ ...overlay, contact: true });
+                      }}
+                    >
+                      Contacter {name.split(' ')[0]}
+                    </button>
+                  )}
+                </div>
+              )
+            ) : (
+              <div className={s.list}>
+                {items.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    onClick={() => {
+                      haptic('selection');
+                      setOverlay({ ...overlay, id: item.id });
+                    }}
+                  >
+                    <ServicePhoto item={item} />
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>{servicePrice(item)}</small>
+                    </span>
+                    <ChevronRight size={18} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardSheet>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -1,0 +1,244 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  margin-bottom: 3.85cqw;
+  gap: 3.4cqw;
+}
+.tabs,
+.gallery {
+  box-shadow: var(--tray);
+  background: var(--recess);
+  display: flex;
+}
+.tabs {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  isolation: isolate;
+  border-radius: 999px;
+  height: 12.65cqw;
+  flex: none;
+}
+.tabs::before {
+  content: '';
+  position: absolute;
+  inset: 0.83cqw auto 0.83cqw 0.83cqw;
+  width: calc(50% - 0.83cqw);
+  z-index: -1;
+  background: var(--small-surface);
+  border-radius: inherit;
+  box-shadow: var(--small-edge);
+}
+.tabs[data-services='true']::before {
+  transform: translateX(100%);
+}
+.tabs button,
+.gallery button,
+.list button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+}
+.tabs button {
+  font-size: 4cqw;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.55cqw;
+  border-radius: inherit;
+}
+.tabs button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.tabs span {
+  height: 5.25cqw;
+  min-width: 5.25cqw;
+  border-radius: 50px;
+  background: #1a293911;
+  font-size: 3.1cqw;
+  line-height: 5.25cqw;
+}
+.gallery {
+  border-radius: 6cqw;
+  min-height: 0;
+  flex: 1;
+  padding: 3cqw;
+  align-items: center;
+  gap: 2.35cqw;
+}
+.gallery button {
+  padding: 0;
+  text-align: left;
+  border-radius: 4cqw;
+}
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: 25.85cqw;
+  border-radius: 4cqw;
+  background: #c9d4e5;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+  filter: saturate(0.58);
+}
+.photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(
+    in srgb,
+    var(--q-personal-card-ink, #23334c) 11%,
+    transparent
+  );
+}
+.photo b {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #15203975;
+  color: #fff;
+  font-size: 6cqw;
+}
+.gallery strong,
+.gallery small {
+  padding-left: 0.6cqw;
+  display: block;
+  font-size: 3.96cqw;
+  line-height: 1.27;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gallery strong {
+  margin-top: 1.35cqw;
+  font-weight: 600;
+}
+.gallery small {
+  color: var(--small-label);
+  margin-top: 0.6cqw;
+}
+.unavailable {
+  display: block;
+  font-size: 11px;
+  text-align: center;
+  padding: 5px;
+  line-height: 1.2;
+}
+.original {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #ffffff0b;
+  border-radius: 20px;
+  min-height: 100px;
+}
+.original img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 42dvh;
+  object-fit: contain;
+}
+.detail {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.detail strong {
+  font-size: 21px;
+}
+.detail p {
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: pre-line;
+  margin: 0;
+  color: #fffd;
+}
+.detail button {
+  border-radius: 40px;
+  padding: 14px 20px;
+  background: #fafbff;
+  color: #202633;
+  font:
+    600 16px/1.35 'Qard Sans',
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.list {
+  background: #ffffff13;
+  border-radius: 22px;
+  padding-inline: 14px;
+}
+.list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding-block: 11px;
+  gap: 14px;
+  text-align: left;
+}
+.list button + button {
+  border-top: 1px solid #fff2;
+}
+.list img,
+.list .unavailable {
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+  object-fit: cover;
+}
+.list button > span:last-of-type {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.list small {
+  color: #fffc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tabs::before {
+    transition: transform 340ms var(--q-rise);
+  }
+  .gallery,
+  .detail,
+  .list {
+    animation: appear 270ms var(--q-rise);
+  }
+  .panel button,
+  .detail button,
+  .list button {
+    transition: transform 260ms var(--q-ease);
+  }
+  .panel button:active,
+  .detail button:active,
+  .list button:active {
+    transform: scale(0.965);
+    transition-duration: 80ms;
+  }
+}
+@keyframes appear {
+  from {
+    transform: translateY(4px) scale(0.99);
+    opacity: 0.7;
+  }
+}

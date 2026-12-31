@@ -11,6 +11,7 @@ import {
   UserRound,
   Link2,
   Palette,
+  Images,
   ImageIcon,
   Eye,
   ChevronRight,
@@ -59,6 +60,12 @@ export function DashboardOverview({
       title: 'Mes liens',
       detail:
         count === 1 ? '1 lien sur la carte' : count + ' liens sur la carte',
+    },
+    {
+      icon: Images,
+      href: '/dashboard/services',
+      title: 'Mes services',
+      detail: 'Photos, descriptions et tarifs',
     },
     {
       icon: Palette,

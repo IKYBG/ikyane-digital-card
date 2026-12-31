@@ -62,6 +62,7 @@ export function QardPreviewDialog({
   label = 'Aperçu',
   primeStyle = false,
   triggerClassName,
+  initialServices = false,
   initialSide = 'front',
   focusLinkId,
   children,
@@ -70,6 +71,7 @@ export function QardPreviewDialog({
   label?: string;
   primeStyle?: boolean;
   triggerClassName?: string;
+  initialServices?: boolean;
   initialSide?: 'front' | 'back';
   focusLinkId?: string;
   children?: React.ReactNode;
@@ -271,6 +273,7 @@ export function QardPreviewDialog({
                 </button>
                 <Preview
                   data={data}
+                  initialServices={initialServices}
                   initialSide={initialSide}
                   focusLinkId={focusLinkId}
                   modalPreview

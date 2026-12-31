@@ -25,7 +25,7 @@ import {
   cardTurnGesture,
 } from '@/lib/qard/card-interaction';
 import * as motion from 'motion/react-m';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion, useTransform } from 'motion/react';
 import styles from './QardPreview.module.css';
 import { qardMotion } from '@/lib/qard/motion';
 import {
@@ -38,6 +38,7 @@ import type { QardData } from '@/types/database';
 import { CardDecoration } from './CardDecoration';
 import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
 import { isSafePublicUrl } from '@/lib/qard/social';
+import { ServicePanel } from './ServicePanel';
 import { CardContacts } from './CardContacts';
 import { SlideCommit } from './SlideCommit';
 import { useCardTilt } from './useCardTilt';
@@ -49,6 +50,7 @@ export const QardPreview = memo(function QardPreview({
   compact = false,
   analyticsAttributes = false,
   publicView = false,
+  initialServices = false,
   initialSide = 'front',
   focusLinkId,
   controllerRef,
@@ -61,6 +63,7 @@ export const QardPreview = memo(function QardPreview({
   compact?: boolean;
   analyticsAttributes?: boolean;
   publicView?: boolean;
+  initialServices?: boolean;
   initialSide?: 'front' | 'back';
   focusLinkId?: string;
   controllerRef?: Ref<CardPreviewController>;
@@ -85,6 +88,7 @@ export const QardPreview = memo(function QardPreview({
   const tilt = useCardTilt(
     Boolean(reducedMotion) || !appearance.animation_enabled,
   );
+  const reflection = useTransform(tilt.style.rotateY, [-9, 9], ['-7%', '7%']);
   const shellRef = useRef<HTMLDivElement>(null);
   const [side, setSide] = useState<'front' | 'back'>(initialSide);
   const sideRef = useRef(side);
@@ -293,16 +297,6 @@ export const QardPreview = memo(function QardPreview({
         }}
         onClickCapture={handleGestureClickCapture}
       >
-        <div
-          className={styles.ambientShadow}
-          aria-hidden="true"
-          style={{ opacity: 0.46 }}
-        />
-        <div
-          className={styles.groundShadow}
-          aria-hidden="true"
-          style={{ opacity: 0.52 }}
-        />
         <motion.div
           className={styles.stage}
           ref={cardRef}
@@ -310,6 +304,12 @@ export const QardPreview = memo(function QardPreview({
           style={tilt.style}
         >
           <div className={styles.flip} data-side={side} ref={flipRef}>
+            <div aria-hidden className={styles.glass}>
+              <motion.div
+                className={styles.reflection}
+                style={{ x: reflection }}
+              />
+            </div>
             {/* The metal belongs to the card, not to either face. Keeping one
                 continuously visible surface avoids revealing/rasterizing a
                 filtered SVG exactly at the narrow midpoint on Safari. */}
@@ -381,7 +381,7 @@ export const QardPreview = memo(function QardPreview({
                       data-card-control
                       aria-label="Modifier mon identité"
                     >
-                      <Pencil size={16} />
+                      <Pencil size={13} />
                     </Link>
                   )}
                   <div className={styles.nameRow}>
@@ -389,33 +389,41 @@ export const QardPreview = memo(function QardPreview({
                     {profile.headline && <p>{profile.headline}</p>}
                   </div>
                 </div>
-                <div className={styles.identityFacts}>
-                  {profile.job_title &&
-                    profile.job_title !== profile.headline && (
+                <ServicePanel
+                  catalog={data.services}
+                  initialServices={initialServices}
+                  name={fullName}
+                  links={displayLinks}
+                  analytics={analyticsAttributes}
+                >
+                  <div className={styles.identityFacts}>
+                    {profile.job_title &&
+                      profile.job_title !== profile.headline && (
+                        <p>
+                          <BriefcaseBusiness />
+                          <span>{profile.job_title}</span>
+                        </p>
+                      )}
+                    {profile.company && (
                       <p>
-                        <BriefcaseBusiness />
-                        <span>{profile.job_title}</span>
+                        <GraduationCap />
+                        <span>{profile.company}</span>
                       </p>
                     )}
-                  {profile.company && (
-                    <p>
-                      <GraduationCap />
-                      <span>{profile.company}</span>
-                    </p>
-                  )}
-                  {profile.location && (
-                    <p>
-                      <MapPin />
-                      <span>{profile.location}</span>
-                    </p>
-                  )}
-                  {profile.bio && (
-                    <p className={styles.bio}>
-                      <Waypoints />
-                      <span>{profile.bio}</span>
-                    </p>
-                  )}
-                </div>
+                    {profile.location && (
+                      <p>
+                        <MapPin />
+                        <span>{profile.location}</span>
+                      </p>
+                    )}
+                    {profile.bio && (
+                      <p className={styles.bio}>
+                        <Waypoints />
+                        <span>{profile.bio}</span>
+                      </p>
+                    )}
+                  </div>
+                </ServicePanel>
                 <SlideCommit
                   tabIndex={frontTabIndex}
                   label={
@@ -454,7 +462,7 @@ export const QardPreview = memo(function QardPreview({
                   </div>
                   <div className={styles.nameRow}>
                     <h2 title={fullName}>{fullName}</h2>
-                    {profile.headline && <p>{profile.headline}</p>}
+                    <p>@{profile.slug}</p>
                   </div>
                 </div>
                 <CardContacts
@@ -462,12 +470,12 @@ export const QardPreview = memo(function QardPreview({
                   active={side === 'back'}
                   focusLinkId={focusLinkId}
                   analyticsAttributes={analyticsAttributes}
-                  variables={vars}
                 />
                 <SlideCommit
                   tabIndex={backTabIndex}
-                  label={previewOnly ? 'Retour au recto' : 'Retour au profil'}
-                  onConfirm={(source) => flip('right', source)}
+                  reverse
+                  label="Retour au profil"
+                  onConfirm={(source) => flip('left', source)}
                 />
               </div>
             </section>

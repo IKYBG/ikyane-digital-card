@@ -10,6 +10,7 @@ export default function LinksPage() {
       <LinksManager
         profile={data.profile}
         initialLinks={data.links}
+        services={data.services}
         appearance={data.appearance}
       />
     </div>

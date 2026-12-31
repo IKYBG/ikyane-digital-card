@@ -1,0 +1,107 @@
+.sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  color: white;
+  background: transparent;
+  overflow: clip;
+  outline: none;
+  font:
+    400 14px/1.35 'Qard Sans',
+    Arial,
+    sans-serif;
+}
+.sheet[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet::backdrop {
+  background: transparent;
+}
+.sheet :global(.q-sheet-veil) {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 10 20 / calc(0.45 * var(--veil-strength, 1)));
+}
+.sheet > :global(.q-dialog-content) {
+  position: relative;
+  color: inherit;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: min(86dvh, 880px);
+  width: min(100%, 520px);
+  overflow: hidden;
+  border-radius: 32px 32px 0 0;
+  background:
+    linear-gradient(145deg, #fff1, transparent 83%),
+    color-mix(
+      in srgb,
+      var(--tint, var(--q-personal-card-ink, #253040)) 68%,
+      #242833
+    );
+  box-shadow:
+    inset 0 1px 1px #fff4,
+    0 -10px 38px #09142728;
+  transform: translate3d(0, calc(100% + 24px), 0);
+  transition: transform 230ms var(--q-leave);
+}
+.sheet[data-entered]:not([data-closing]) > :global(.q-dialog-content) {
+  transform: translate3d(0, 0, 0);
+  transition: transform 480ms var(--q-rise);
+}
+.handle {
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 10px;
+  background: #fff6;
+  margin: 13px auto 0;
+  flex: none;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 21px 10px;
+  flex: none;
+}
+.header h2 {
+  flex: 1;
+  max-height: 4.8em;
+  overflow: auto;
+  min-width: 0;
+  margin: 0;
+  font:
+    650 24px/1.2 'Qard Sans',
+    Arial,
+    sans-serif;
+  color: inherit;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.header button {
+  border: 0;
+  background: none;
+  color: #ffffffda;
+  font: inherit;
+  min-height: 44px;
+  cursor: pointer;
+}
+.body {
+  padding: 0 20px max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] > :global(.q-dialog-content) {
+    transition: none !important;
+  }
+}

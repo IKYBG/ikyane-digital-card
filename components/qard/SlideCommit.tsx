@@ -27,10 +27,12 @@ export function SlideCommit({
   label,
   onConfirm,
   tabIndex = 0,
+  reverse = false,
 }: {
   label: string;
   onConfirm: (source: 'slider' | 'button') => void | Promise<void>;
   tabIndex?: number;
+  reverse?: boolean;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
@@ -146,11 +148,20 @@ export function SlideCommit({
         ? length
         : Math.min(
             length,
-            Math.max(80, (rect.right - event.clientX) * ratio - 16),
+            Math.max(
+              80,
+              (reverse
+                ? event.clientX - rect.left
+                : rect.right - event.clientX) *
+                ratio -
+                16,
+            ),
           );
     grip.current = {
       id: event.pointerId,
-      x: event.clientX - (progress.get() * reach) / ratio,
+      x:
+        (reverse ? -event.clientX : event.clientX) -
+        (progress.get() * reach) / ratio,
       y: event.clientY,
       travel: length,
       ratio,
@@ -170,7 +181,8 @@ export function SlideCommit({
     event.stopPropagation();
     const active = grip.current;
     if (!active || active.id !== event.pointerId) return;
-    const distance = (event.clientX - active.x) * active.ratio;
+    const distance =
+      ((reverse ? -event.clientX : event.clientX) - active.x) * active.ratio;
     const vertical = Math.abs(event.clientY - active.y) * active.ratio;
     if (Math.abs(distance) > 7 || vertical > 7) active.moved = true;
     if (distance > 10 && distance > vertical * 1.2) active.horizontal = true;
@@ -245,7 +257,9 @@ export function SlideCommit({
       Math.min(
         1,
         progress.get() +
-          (['ArrowRight', 'ArrowUp'].includes(event.key) ? 0.1 : -0.1),
+          ([reverse ? 'ArrowLeft' : 'ArrowRight', 'ArrowUp'].includes(event.key)
+            ? 0.1
+            : -0.1),
       ),
     );
     x.set(value * measure());
@@ -257,6 +271,7 @@ export function SlideCommit({
       ref={track}
       className={styles.track}
       data-card-control="slide"
+      data-reverse={reverse || undefined}
       data-busy={busy || undefined}
     >
       <button

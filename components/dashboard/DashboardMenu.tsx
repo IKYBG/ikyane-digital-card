@@ -11,6 +11,7 @@ import {
   BarChart3,
   ChevronRight,
   Palette,
+  Images,
   UserRound,
   Eye,
   Link2,
@@ -106,6 +107,16 @@ export function DashboardMenu({ data }: { data: QardData }) {
           >
             <Link2 />
             <span>Mes liens</span>
+            <ChevronRight />
+          </Link>
+          <Link
+            prefetch
+            onNavigate={() => haptic('selection')}
+            scroll={false}
+            href="/dashboard/services"
+          >
+            <Images />
+            <span>Mes services</span>
             <ChevronRight />
           </Link>
           <Link

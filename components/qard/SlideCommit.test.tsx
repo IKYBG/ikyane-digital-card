@@ -44,9 +44,10 @@ type Thumb = {
   onPointerCancel: () => void;
   onKeyDown: (event: unknown) => void;
 };
-function setup(confirm = vi.fn<() => void | Promise<void>>()) {
+function setup(confirm = vi.fn<() => void | Promise<void>>(), reverse = false) {
   const view = SlideCommit({
     label: 'Retour au profil',
+    reverse,
     onConfirm: confirm,
   }) as ReactElement<View>;
   const control = view.props.children[2].props as Thumb;
@@ -73,6 +74,15 @@ function setup(confirm = vi.fn<() => void | Promise<void>>()) {
   return { view, control, event, confirm };
 }
 beforeEach(() => vi.clearAllMocks());
+it('commits only right to left on the reverse face', () => {
+  const s = setup(undefined, true);
+  s.control.onPointerDown(s.event(20));
+  s.control.onPointerUp(s.event(275));
+  expect(s.confirm).not.toHaveBeenCalled();
+  s.control.onPointerDown(s.event(275));
+  s.control.onPointerUp(s.event(20));
+  expect(s.confirm).toHaveBeenCalledExactlyOnceWith('slider');
+});
 
 it('commits exactly once after a complete drag, accounting for the tilted visual width', () => {
   const s = setup(

@@ -19,6 +19,7 @@ export async function GET() {
       { data: links, error: linksError },
       { data: appearance, error: appearanceError },
       { data: analytics, error: analyticsError },
+      { data: services, error: servicesError },
     ] = await Promise.all([
       supabase
         .from('qard_social_links')
@@ -35,7 +36,13 @@ export async function GET() {
         .select('*')
         .eq('profile_id', profile.id)
         .order('created_at'),
+      supabase
+        .from('qard_service_catalogs')
+        .select('visible,items')
+        .eq('profile_id', profile.id)
+        .maybeSingle(),
     ]);
+    if (servicesError) throw servicesError;
     if (linksError || appearanceError || analyticsError)
       throw linksError ?? appearanceError ?? analyticsError;
     return Response.json(
@@ -51,6 +58,7 @@ export async function GET() {
         publicContacts: publicContacts(profile, links ?? []),
         appearance,
         analytics,
+        services,
       },
       {
         headers: {

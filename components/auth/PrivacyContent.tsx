@@ -3,7 +3,7 @@ export function PrivacyContent() {
     <article className="legal-copy">
       <span>Confidentialité</span>
       <h1>Votre Qard vous appartient.</h1>
-      <p>Dernière mise à jour : 30 décembre 2026.</p>
+      <p>Dernière mise à jour : 31 décembre 2026.</p>
       <h2>Données traitées</h2>
       <p>
         Qard traite les informations de compte nécessaires à l’authentification,
@@ -16,6 +16,12 @@ export function PrivacyContent() {
         Une Qard publiée peut afficher votre nom, votre photo, votre bio, vos
         coordonnées et vos réseaux. Vous contrôlez ces informations depuis le
         tableau de bord et vous pouvez masquer votre Qard à tout moment.
+      </p>
+      <p>
+        Si vous activez « Mes services », les photos, descriptions et tarifs
+        des services visibles sont publics sur votre carte publiée. Vous
+        pouvez masquer un service ou toute la liste. Une personne ayant déjà
+        enregistré une image en conserve sa copie.
       </p>
       <h2>Amis</h2>
       <p>

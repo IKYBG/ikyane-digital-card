@@ -105,10 +105,12 @@ function contactInputType(platform: string) {
 export function LinksManager({
   profile,
   initialLinks,
+  services,
   appearance,
 }: {
   profile: Profile;
   initialLinks: SocialLink[];
+  services?: import('@/lib/qard/services').Catalog;
   appearance: Appearance;
 }) {
   const [savedContact, setSavedContact] = useState<{
@@ -588,7 +590,7 @@ export function LinksManager({
     observer.observe(heading);
     return () => observer.disconnect();
   }, []);
-  const data = { profile: legacyProfile, appearance, links };
+  const data = { profile: legacyProfile, appearance, links, services };
   const visibleCount = publicContacts(legacyProfile, links).length;
   const hiddenCount = links.filter((link) => !link.enabled).length;
   const invalidCount = links.filter(

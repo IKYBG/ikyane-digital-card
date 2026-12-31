@@ -22,7 +22,7 @@ html .dashboard-shell .dashboard-main:has(.card-home) {
 .card-home {
   --top: calc(env(safe-area-inset-top) + 10px);
   --room: calc(100svh - var(--top) - env(safe-area-inset-bottom));
-  --frame: min(680px, calc(var(--room) - 224px), 154cqw);
+  --frame: min(680px, calc(var(--room) - 210px), 160cqw);
   container-type: inline-size;
   width: min(100%, 500px);
   margin: auto;
@@ -92,9 +92,9 @@ html .dashboard-shell .dashboard-main:has(.card-home) {
   background: #69da9e;
 }
 .card-home-frame {
-  width: 86%;
+  width: 86.735%;
   margin: auto;
-  padding: 32px 0;
+  padding: clamp(14px, 3svh, 26px) 0;
 }
 .card-home-frame > article[data-public-card] {
   --card-space: var(--frame);
@@ -125,10 +125,7 @@ html .dashboard-shell .dashboard-main:has(.card-home) {
   top: 0;
   color: inherit;
 }
-.card-home-frame :has(> .card-pencil) {
-  position: relative;
-  padding-right: 38px;
-}
+
 .card-home-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

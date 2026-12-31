@@ -20,6 +20,7 @@ import {
   Link2,
   LogOut,
   Palette,
+  Images,
   QrCode,
   Settings,
 } from 'lucide-react';
@@ -46,6 +47,12 @@ const items = [
     label: 'Liens',
     shortLabel: 'Liens',
     icon: Link2,
+  },
+  {
+    href: '/dashboard/services',
+    label: 'Mes services',
+    shortLabel: 'Services',
+    icon: Images,
   },
   {
     href: '/dashboard/appearance',
@@ -86,6 +93,7 @@ export function DashboardNav({
   const titles: Record<string, string> = {
     '/dashboard/editor': 'Mon identité',
     '/dashboard/links': 'Mes liens',
+    '/dashboard/services': 'Mes services',
     '/dashboard/appearance': 'Style',
     '/dashboard/settings': 'Paramètres',
     '/dashboard/qr': 'Mon QR code',
@@ -169,6 +177,7 @@ export function DashboardNav({
             <QardPreviewDialog
               data={data}
               label="Aperçu"
+              initialServices={path === '/dashboard/services'}
               triggerClassName="card-round"
             >
               <Eye size={19} />
@@ -230,6 +239,7 @@ export function DashboardNav({
           <QardPreviewDialog
             data={data}
             label="Aperçu"
+            initialServices={path === '/dashboard/services'}
             triggerClassName="sidebar-preview"
           >
             <Eye size={17} /> Aperçu
