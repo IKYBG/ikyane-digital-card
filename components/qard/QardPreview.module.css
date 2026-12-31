@@ -7,87 +7,101 @@
   --card-space: calc(
     100svh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
   );
-  --paper: #172130;
-  --rule: #28364c22;
-
+  /* Fusion. Both faces share one painted layer. Dark ink belongs to the
+     frosted insets only, never to the exposed glass around them. */
+  --depth: color-mix(
+    in srgb,
+    var(--q-personal-scene-deep, #24202c) 72%,
+    #100e1a
+  );
+  --mist: var(--q-personal-accent-border, #a9a7b3);
+  --light: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour, #808288) 58%,
+    #fff
+  );
+  --pearl: var(--q-personal-accent-soft, #efeff1);
+  --paper: color-mix(in srgb, var(--q-personal-card-ink, #222431) 74%, #12101d);
+  --small-label: color-mix(in srgb, var(--paper) 89%, transparent);
+  --rule: color-mix(in srgb, var(--paper) 15%, transparent);
   --glass-face:
-    radial-gradient(115% 55% at 20% 35%, #eaf1fca8, transparent 58%),
+    radial-gradient(ellipse 66% 25% at 0% 26%, var(--light), transparent 82%),
+    radial-gradient(
+      ellipse 86% 44% at 114% 63%,
+      color-mix(in srgb, var(--light) 73%, transparent),
+      transparent 92%
+    ),
+    radial-gradient(
+      ellipse 60% 51% at 0 83%,
+      color-mix(
+        in srgb,
+        var(--q-personal-ambient-secondary, #777) 55%,
+        #ddd9ff
+      ),
+      transparent 85%
+    ),
     linear-gradient(
-      143deg,
-      #d9e3f0e6 0%,
-      #a7b9d1c9 47%,
-      #c9d4e4d6 78%,
-      #9caec0da
+      159deg,
+      var(--q-personal-scene-light, #646969) 12%,
+      color-mix(in srgb, var(--mist) 61%, var(--q-personal-accent, #303638)) 40%,
+      var(--q-personal-accent, #303638) 76%,
+      var(--depth)
     );
-  --recess: linear-gradient(128deg, #ffffff95, #edf4ffc0 75%, #edfffdaa);
+  --recess:
+    linear-gradient(
+      130deg,
+      #ffffff25,
+      transparent 34%,
+      transparent 61%,
+      #ffffff1d 73%,
+      transparent 74.4%
+    ),
+    radial-gradient(ellipse 66% 110% at 110% 107%, #c7fffa5e, transparent 80%),
+    radial-gradient(ellipse 105% 110% at 5% 2%, #ffffffb5, transparent 76%),
+    linear-gradient(
+      139deg,
+      color-mix(in srgb, var(--pearl) 78%, transparent),
+      color-mix(in srgb, var(--mist) 32%, #ffffffb2) 58%,
+      #ffffffb8
+    );
   --tray:
-    inset 0 0.25cqw 0.4cqw #ffffffdb, inset 0 0 0 1px #ffffff6e,
-    0 0.8cqw 2.8cqw -0.6cqw #10243d1c;
-  --small-surface: linear-gradient(160deg, #ffffff, #f2f7ffc2);
-  --small-edge:
-    0 0.45cqw 0.9cqw -0.17cqw #34507b22, inset 0 0.3cqw 0.44cqw #fff;
-  --avatar-ring: #eff5fff0;
-  --key-surface: linear-gradient(
-    145deg,
-    #ffffffdf 7%,
-    #edf6ffc7 62%,
-    #f3f9ffdc
+    inset 0 0 0 1px #fff8, inset 0.16cqw 0.32cqw 0.36cqw #ffffffc9,
+    inset 0 -0.5cqw 1cqw #ffffff1a,
+    0 1.12cqw 3.8cqw color-mix(in srgb, var(--depth) 19%, transparent);
+  --small-surface: linear-gradient(
+    140deg,
+    #ffffffee,
+    color-mix(in srgb, var(--pearl) 85%, transparent)
   );
-  --key-edge:
-    inset 0 0.25cqw 0.55cqw #fff, inset 0 0 0 1px #ffffff87,
-    0 1.1cqw 1.8cqw -0.68cqw #1d344c40;
-  --button-glow: linear-gradient(
-    155deg,
-    #36455c 2%,
-    #192434 45%,
-    #202a38 78%,
-    #314056 112%
-  );
+  --small-edge: inset 0 0.3cqw 0.36cqw #fffa, 0 0.38cqw 1.1cqw #11091814;
+  --button-glow:
+    linear-gradient(
+      153deg,
+      #fffc -90%,
+      #ffffff10 28%,
+      transparent 55%,
+      #0904101a 72%,
+      #ffffff10
+    ),
+    color-mix(
+      in srgb,
+      var(--paper) 69%,
+      color-mix(in srgb, var(--mist) 70%, transparent)
+    );
   --inside-glow:
-    inset 0.5cqw 0.45cqw 1.2cqw -0.24cqw #ffffff9e,
-    inset -0.6cqw -0.58cqw 1.5cqw -0.6cqw #ffffffac, inset 0 0 0 1px #ffffff28;
+    inset 0 0 0 0.34cqw #fff9, inset 0.55cqw -0.55cqw 1cqw #fffa,
+    inset -0.3cqw 0.15cqw 1.7cqw #fffa, inset -0.5cqw -1cqw 4cqw #fff2;
   --external-shadow:
-    0 5.2cqw 10.2cqw -4cqw #09162588, 0 0.34cqw 0.45cqw #06152229;
-  --sheen: linear-gradient(
-    123deg,
-    transparent 28%,
-    #ffffff33 35%,
-    #ffffffcf 41.5%,
-    #ffffff3b 42%,
-    #ffffff1c 48%,
-    #ffffff6b 51%,
-    transparent 62%
-  );
-  --sheen-level: 0.41;
-  --lens: linear-gradient(
-    132deg,
-    #cedfff2e 0%,
-    #d1e6ff07 30%,
-    transparent 62%,
-    #b5d4ff14 94%
-  );
-  --frost: 0.16;
-  --halo: 0.63;
-  --edge: 1.55px;
-  --edge-paint: linear-gradient(
-    127deg,
-    #fff 0%,
-    #dae5f860 19%,
-    #ffffff22 30%,
-    #fffffff2 42%,
-    #fcfdff40 52%,
-    #fff1 64%,
-    #ffffffdc 83%,
-    #fffffff9 92%,
-    #fff3 99%
-  );
-  --small-label: #37465c;
-  --tiny-ink: #283547;
+    0 4cqw 10cqw color-mix(in srgb, var(--depth) 46%, transparent),
+    0 1.2cqw 2.8cqw #0001;
 }
 .root[data-material='qard-light'] {
-  --glass-face:
-    radial-gradient(105% 62% at 20% 35%, #fff9, transparent 58%),
-    linear-gradient(143deg, #f6f9ffef, #d4e0eee0 52%, #edf4ffe8);
+  --mist: color-mix(
+    in srgb,
+    var(--q-personal-accent-border, #a9a7b3) 68%,
+    white
+  );
+  --pearl: #fff;
 }
 .compact {
   max-width: 380px;
@@ -142,60 +156,99 @@
 .flip[data-turning='true'] :global([data-ornament]) {
   animation-play-state: paused !important;
 }
+/* Prepare the single interactive plane and the two opacity cuts before a
+   touch. Small editor thumbnails do not need dedicated compositing layers. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .root:not(.compact) .flip {
+    transform: translateZ(0);
+    will-change: transform;
+  }
+  .root:not(.compact) .face {
+    will-change: opacity;
+  }
+}
 .glass,
 .face,
-.flip::before,
 .flip::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
 .glass {
+  isolation: isolate;
   overflow: hidden;
   pointer-events: none;
-  background:
-    var(--glass-face),
-    color-mix(in srgb, var(--q-personal-card-ink, #233040) 64%, #9fb5cf);
+  background: var(--glass-face);
 }
-.reflection {
-  position: absolute;
-  inset: -3% -24%;
-  background: var(--sheen);
-  opacity: var(--sheen-level);
-}
-.glass:after {
+/* Soft image echo from the cached 32px sample. No additional image,
+   live blur or moving backdrop filter during a turn. */
+.glass::before,
+.glass::after {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse at 12% 18%, #f0f7ffcc 0, transparent 31%),
-    radial-gradient(ellipse 36% 5% at 4% 103%, #f1ffff, transparent),
-    radial-gradient(ellipse 63% 6% at 83% 101%, #ffffffd6, transparent),
-    radial-gradient(ellipse 6% 33% at 101% 32%, #fff9, transparent),
-    radial-gradient(ellipse 5% 38% at -1% 47%, #fff9, transparent);
-  opacity: var(--halo);
 }
-.flip::before,
+.glass::before {
+  top: 30cqw;
+  height: 52cqw;
+  background: var(--q-personal-reflection, none);
+  mask-image: linear-gradient(#000 9%, #0007 37%, transparent 93%);
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass::before {
+    transition: opacity 240ms ease;
+  }
+  :global(.qard-banner-scene[data-palette-ready='false']) .glass::before {
+    opacity: 0;
+  }
+}
+.glass::after {
+  background: radial-gradient(
+    ellipse 79% 32% at 50% 38%,
+    color-mix(in srgb, var(--depth) 90%, transparent) 14%,
+    transparent 83%
+  );
+}
+.reflection {
+  position: absolute;
+  inset: 0 -8%;
+  z-index: 1;
+  background:
+    linear-gradient(
+      120deg,
+      transparent 11%,
+      #fff2 26%,
+      #ffffff32 34.7%,
+      #ffffff47 35%,
+      transparent 35.7%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 63%,
+      #ffffff0d 74.4%,
+      transparent 74.9%
+    ),
+    radial-gradient(ellipse 18% 52% at 6% 94%, #f0ffff54, transparent);
+}
 .flip::after {
   content: '';
   pointer-events: none;
   z-index: 2;
-}
-.flip::before {
-  padding: var(--edge);
-  background: var(--edge-paint);
-  mask:
-    linear-gradient(white 0 0) content-box,
-    linear-gradient(white 0 0);
-  mask-composite: exclude;
-}
-.flip::after {
   box-shadow: var(--inside-glow);
 }
 .front,
 .back {
   display: flex;
   flex-direction: column;
+}
+.back {
+  /* The links heading sits on exposed glass, just above the icons. */
+  background: linear-gradient(
+    transparent 54%,
+    color-mix(in srgb, var(--depth) 52%, transparent) 70%,
+    transparent 86%
+  );
 }
 .face[inert] {
   pointer-events: none;
@@ -210,14 +263,9 @@
   background: var(--preview-bg);
   box-shadow: 0 0.5cqw 0.92cqw -0.55cqw #0e203639;
 }
-.banner:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--lens);
-  pointer-events: none;
+.banner img {
+  object-position: 50% 40%;
 }
-.banner img{object-position:50% 40%}
 .banner img,
 .avatar img {
   object-fit: cover;
@@ -253,10 +301,10 @@
   width: 20.74cqw;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #c9d6e8;
+  background: var(--pearl);
   font-size: 9cqw;
   box-shadow:
-    0 0 0 0.92cqw var(--avatar-ring),
+    0 0 0 0.86cqw #fff9,
     0 1.15cqw 2.85cqw #0e162a36;
 }
 .identity :global(.card-pencil),
@@ -275,7 +323,7 @@
   content: '';
   inset: 7px;
   z-index: -1;
-  background: #2d394cf2;
+  background: var(--paper);
   border-radius: 50%;
   border: 1.5px solid white;
   box-shadow: 0 3px 6px #14213529;
@@ -295,7 +343,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--paper);
+  color: white;
+  text-shadow: 0 0.28cqw 1.1cqw #20112226;
   font:
     700 7.94cqw/1.1 'Qard Sans',
     Arial,
@@ -307,7 +356,7 @@
   line-height: 1.26;
   letter-spacing: -0.01em;
   font-weight: 400;
-  color: var(--small-label);
+  color: #fffffff6;
   margin-top: 0.7cqw;
 }
 .identityFacts {
@@ -347,7 +396,7 @@
   height: 5.1cqw;
   stroke-width: 1.7;
   flex: none;
-  color: var(--tiny-ink);
+  color: var(--paper);
 }
 .identityFacts .bio {
   flex-grow: 1.43;

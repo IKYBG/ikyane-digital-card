@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bannerColour, bannerHue, bannerTokens } from './banner-palette';
+import {
+  bannerColour,
+  bannerHue,
+  bannerReflection,
+  bannerTokens,
+  neutralBanner,
+} from './banner-palette';
 import { contrastRatio } from './qr';
 
 function hex(hsl: string) {
@@ -17,6 +23,40 @@ function hex(hsl: string) {
 }
 
 describe('banner palette', () => {
+  it('reflects the visible crop left to right without leaking transparent pixels', () => {
+    const pixels = Array.from({ length: 32 * 32 }, (_, i) => {
+      if (i < 32 * 12 || i >= 32 * 24) return [255, 255, 255, 255];
+      if (i % 32 < 10) return [124, 38, 102, 255];
+      if (i % 32 < 21) return [255, 0, 0, 0];
+      return [24, 67, 95, 255];
+    }).flat();
+    const reflection = bannerReflection(pixels, 32);
+    expect(reflection).toEqual([
+      'rgb(124 38 102)',
+      'transparent',
+      'rgb(24 67 95)',
+    ]);
+    expect(
+      bannerTokens({ ...neutralBanner, reflection })['--q-personal-reflection'],
+    ).toBe(
+      'linear-gradient(90deg, rgb(124 38 102), transparent, rgb(24 67 95))',
+    );
+    expect(bannerTokens(neutralBanner)['--q-personal-reflection']).toBe('none');
+  });
+
+  it('keeps monochrome reflections even when there is no dominant hue', () => {
+    for (const value of [0, 128, 255]) {
+      const pixels = Array.from({ length: 32 * 32 }, () => [
+        value,
+        value,
+        value,
+        255,
+      ]).flat();
+      expect(bannerReflection(pixels, 32)).toEqual(
+        Array(3).fill(`rgb(${value} ${value} ${value})`),
+      );
+    }
+  });
   it('uses a substantial second banner hue for a separate cloud without changing the existing scene palette', () => {
     const blue = [30, 60, 170, 255];
     const orange = [170, 60, 30, 255];

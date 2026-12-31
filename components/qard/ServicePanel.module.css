@@ -6,13 +6,16 @@
   margin-bottom: 3.85cqw;
   gap: 3.4cqw;
 }
-.tabs,
-.gallery {
-  box-shadow: var(--tray);
-  background: var(--recess);
-  display: flex;
-}
 .tabs {
+  display: flex;
+  color: white;
+  background:
+    linear-gradient(145deg, #ffffff28, #ffffff0e),
+    color-mix(in srgb, var(--depth) 62%, transparent);
+  box-shadow:
+    inset 0 0 0 1px #fff6,
+    inset 0.1cqw 0.3cqw 0.31cqw #fff4,
+    0 0.5cqw 1.25cqw #17091b14;
   min-width: 0;
   border: 0;
   padding: 0;
@@ -29,7 +32,7 @@
   inset: 0.83cqw auto 0.83cqw 0.83cqw;
   width: calc(50% - 0.83cqw);
   z-index: -1;
-  background: var(--small-surface);
+  background: linear-gradient(144deg, #fffe, #ffffff9c);
   border-radius: inherit;
   box-shadow: var(--small-edge);
 }
@@ -57,7 +60,11 @@
   border-radius: inherit;
 }
 .tabs button[aria-pressed='true'] {
+  color: var(--paper);
   font-weight: 650;
+}
+.tabs button[aria-pressed='false'] span {
+  background: #ffffff21;
 }
 .tabs span {
   height: 5.25cqw;
@@ -68,6 +75,9 @@
   line-height: 5.25cqw;
 }
 .gallery {
+  display: flex;
+  box-shadow: var(--tray);
+  background: var(--recess);
   border-radius: 6cqw;
   min-height: 0;
   flex: 1;
@@ -87,14 +97,14 @@
   overflow: hidden;
   height: 25.85cqw;
   border-radius: 4cqw;
-  background: #c9d4e5;
+  background: var(--pearl);
 }
 .photo img {
   width: 100%;
   height: 100%;
   position: absolute;
   object-fit: cover;
-  filter: saturate(0.58);
+  filter: saturate(0.67);
 }
 .photo::after {
   content: '';
@@ -102,7 +112,7 @@
   inset: 0;
   background: color-mix(
     in srgb,
-    var(--q-personal-card-ink, #23334c) 11%,
+    var(--q-personal-accent, #23334c) 15%,
     transparent
   );
 }
@@ -112,7 +122,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: #15203975;
+  background: color-mix(in srgb, var(--depth) 75%, transparent);
   color: #fff;
   font-size: 6cqw;
 }
@@ -174,8 +184,10 @@
 .detail button {
   border-radius: 40px;
   padding: 14px 20px;
-  background: #fafbff;
-  color: #202633;
+  background: var(--sheet-action);
+  box-shadow: var(--sheet-edge);
+  color: white;
+  border: 0;
   font:
     600 16px/1.35 'Qard Sans',
     Arial,
@@ -183,7 +195,8 @@
   cursor: pointer;
 }
 .list {
-  background: #ffffff13;
+  background: var(--sheet-glass);
+  box-shadow: var(--sheet-edge);
   border-radius: 22px;
   padding-inline: 14px;
 }

@@ -1,4 +1,10 @@
 .sheet {
+  --sheet-base: var(--tint, var(--q-personal-card-ink, #253040));
+  --sheet-glass: linear-gradient(139deg, #ffffff24, #ffffff0f 70%, #ffffff1a);
+  --sheet-edge: inset 0 0 0 1px #fff3, inset 0 1px 1px #fff4;
+  --sheet-action:
+    linear-gradient(138deg, #ffffff40, #ffffff15 60%, #ffffff24),
+    var(--sheet-base);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -41,11 +47,11 @@
   overflow: hidden;
   border-radius: 32px 32px 0 0;
   background:
-    linear-gradient(145deg, #fff1, transparent 83%),
-    color-mix(
-      in srgb,
-      var(--tint, var(--q-personal-card-ink, #253040)) 68%,
-      #242833
+    radial-gradient(ellipse at 5% 0%, #ffffff1c, transparent 65%),
+    linear-gradient(
+      145deg,
+      var(--sheet-base),
+      color-mix(in srgb, var(--sheet-base) 70%, #151321)
     );
   box-shadow:
     inset 0 1px 1px #fff4,

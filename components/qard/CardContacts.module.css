@@ -83,7 +83,7 @@
   padding-inline: 0.6cqw;
   height: 13.9cqw;
   font-size: 4cqw;
-  color: var(--small-label);
+  color: white;
 }
 .heading button {
   border: none;
@@ -91,7 +91,6 @@
   cursor: pointer;
   font: inherit;
   font-weight: 600;
-  color: var(--paper);
   height: 100%;
   padding-left: 12px;
 }
@@ -110,8 +109,7 @@
 .key {
   width: 16.8%;
   scroll-snap-align: start;
-  background: var(--key-surface);
-  box-shadow: var(--key-edge);
+  box-shadow: var(--tray);
 }
 .key svg {
   width: 47%;
@@ -125,7 +123,8 @@
 .list {
   border-radius: 22px;
   padding: 0 14px;
-  background: #ffffff16;
+  background: var(--sheet-glass);
+  box-shadow: var(--sheet-edge);
   --size: 39px;
   --gap: 14px;
   --small-label: #ffffffca;
@@ -152,6 +151,7 @@
   white-space: normal;
 }
 .empty {
+  color: white;
   font-size: 4cqw;
   text-align: center;
   margin: 10cqw 0;

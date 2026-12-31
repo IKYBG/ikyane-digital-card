@@ -7,7 +7,40 @@ export type BannerColour = {
   lightness: number;
   secondary?: { hue: number; saturation: number; lightness: number };
   ambientSecondary?: { hue: number; saturation: number; lightness: number };
+  reflection?: [string, string, string];
 };
+
+// Project three soft bands from the visible crop onto the glass. Reuse the
+// small palette readback instead of blurring another full-size image on iOS.
+export function bannerReflection(
+  pixels: ArrayLike<number>,
+  size: number,
+): NonNullable<BannerColour['reflection']> {
+  const band = (column: number) => {
+    let red = 0,
+      green = 0,
+      blue = 0,
+      count = 0;
+    for (let y = Math.floor(size * 0.4); y < size * 0.72; y++) {
+      for (
+        let x = Math.floor((column * size) / 3);
+        x < Math.floor(((column + 1) * size) / 3);
+        x++
+      ) {
+        const i = (y * size + x) * 4;
+        if (pixels[i + 3] < 180) continue;
+        red += pixels[i];
+        green += pixels[i + 1];
+        blue += pixels[i + 2];
+        count++;
+      }
+    }
+    return count
+      ? `rgb(${Math.round(red / count)} ${Math.round(green / count)} ${Math.round(blue / count)})`
+      : 'transparent';
+  };
+  return [band(0), band(1), band(2)];
+}
 
 /** Sample actual midtones, preserving their saturation instead of inventing a neon palette. */
 export function bannerColour(pixels: ArrayLike<number>): BannerColour | null {
@@ -241,6 +274,9 @@ export function bannerTokens(
     ambientGlow - 7,
   );
   return {
+    '--q-personal-reflection': sample.reflection
+      ? `linear-gradient(90deg, ${sample.reflection.join(', ')})`
+      : 'none',
     '--q-personal-ornament-colour': hsl(
       Math.min(90, metalS * 0.95),
       Math.max(46, l),
