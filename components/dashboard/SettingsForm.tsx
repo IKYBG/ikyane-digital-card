@@ -214,7 +214,9 @@ export function SettingsForm({
         setBusy(null);
         setStatusTone('error');
         return setStatus(
-          'Suppression impossible. Reconnectez-vous puis réessayez.',
+          response.status === 503
+            ? 'Suppression temporairement suspendue pour protéger vos données. Réessayez plus tard.'
+            : 'Suppression impossible. Reconnectez-vous puis réessayez.',
         );
       }
       router.push('/');
