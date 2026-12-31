@@ -13,23 +13,15 @@ export async function GET(
     );
   try {
     const admin = createAdminClient();
-    const [
-      { data: profile, error: profileError },
-      { data: alias, error: aliasError },
-    ] = await Promise.all([
-      admin
-        .from('qard_profiles')
-        .select('id')
-        .eq('slug', parsed.data)
-        .maybeSingle(),
-      admin
-        .from('qard_slug_aliases')
-        .select('profile_id')
-        .eq('slug', parsed.data)
-        .maybeSingle(),
-    ]);
-    if (profileError || aliasError) throw profileError ?? aliasError;
-    return Response.json({ available: !profile && !alias });
+    const { data: available, error } = await admin.rpc('qard_address_free', {
+      p_slug: parsed.data,
+    });
+    if (error || typeof available !== 'boolean')
+      throw error ?? new Error('Missing slug result');
+    return Response.json(
+      { available },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch {
     return Response.json(
       { available: false, error: 'Vérification indisponible' },

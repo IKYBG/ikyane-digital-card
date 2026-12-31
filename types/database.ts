@@ -146,6 +146,11 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      qard_address_free: { Args: { p_slug: string }; Returns: boolean };
+      qard_begin_erasure: {
+        Args: { p_user: string; p_session: string; p_dedicated: boolean };
+        Returns: 'ready' | 'reauth' | 'blocked';
+      };
       qard_pending_invitations: {
         Args: { p_user: string };
         Returns: string[];

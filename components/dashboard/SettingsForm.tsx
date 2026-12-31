@@ -210,17 +210,23 @@ export function SettingsForm({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ confirmation: deleteText }),
       });
-      if (!response.ok) {
+      if (response.status === 202) {
+        setDeleteText('');
+        setStatusTone('error');
+        return setStatus(
+          'Votre carte est masquée. La suppression reste incomplète. Réessayez ou écrivez à skylone.off@gmail.com.',
+        );
+      }
+      if (response.status !== 204) {
         setBusy(null);
         setStatusTone('error');
         return setStatus(
           response.status === 503
-            ? 'Suppression temporairement suspendue pour protéger vos données. Réessayez plus tard.'
-            : 'Suppression impossible. Reconnectez-vous puis réessayez.',
+            ? 'La suppression est suspendue par précaution. Réessayez plus tard.'
+            : 'Reconnectez-vous sur cet appareil, puis réessayez.',
         );
       }
-      router.push('/');
-      router.refresh();
+      window.location.replace('/');
     } catch {
       setStatusTone('error');
       setStatus('Suppression non confirmée. Reconnectez-vous pour vérifier.');
@@ -397,7 +403,7 @@ export function SettingsForm({
         </a>
       </section>
       <Disclosure
-        title="Fermer mon compte"
+        title="Supprimer mon compte"
         description="Supprimer votre carte et ses données"
         className="qsettings-delete"
       >
@@ -410,8 +416,10 @@ export function SettingsForm({
           aria-busy={busy === 'delete'}
         >
           <p>
-            Cette action est définitive : votre compte, votre Qard, vos liens,
-            vos images et vos statistiques seront supprimés.
+            La carte sera masquée dès la prise en charge. La suppression
+            définitive porte sur le compte Qard, ses liens, images, amis et
+            statistiques. Reconnectez-vous si votre dernière connexion date de
+            plus de 30 minutes sur cet appareil.
           </p>
           <label>
             Écrivez SUPPRIMER pour confirmer
