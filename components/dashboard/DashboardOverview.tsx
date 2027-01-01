@@ -23,7 +23,7 @@ import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { haptic } from '@/lib/qard/haptics';
 import { publicContacts } from '@/lib/qard/contacts';
 import type { QardData } from '@/types/database';
-import { useHomeFace } from './WorkspaceData';
+import { useHomeCard } from './WorkspaceData';
 import { AccountProfile } from './AccountProfile';
 import { QRManager } from './QRManager';
 import { ActionSheet } from './ActionSheet';
@@ -37,7 +37,7 @@ export function DashboardOverview({
   url: string;
 }) {
   const { profile } = data;
-  const [face, setFace] = useHomeFace();
+  const { face, setFace, tab, setTab } = useHomeCard();
   const [sheet, setSheet] = useState<'edit' | 'share' | null>(null);
   const count = publicContacts(profile, data.links).length;
   const status = profile.published ? 'En ligne' : 'Masquée';
@@ -131,6 +131,8 @@ export function DashboardOverview({
           data={data}
           initialSide={face}
           onSideChange={setFace}
+          initialServices={tab === 'services'}
+          onTabChange={setTab}
           publicView
           previewOnly
           editable

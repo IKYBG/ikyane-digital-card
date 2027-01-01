@@ -58,6 +58,7 @@ export const QardPreview = memo(function QardPreview({
   previewOnly = false,
   modalPreview = false,
   onSideChange,
+  onTabChange,
 }: {
   data: QardData;
   editable?: boolean;
@@ -71,6 +72,7 @@ export const QardPreview = memo(function QardPreview({
   previewOnly?: boolean;
   modalPreview?: boolean;
   onSideChange?: (side: 'front' | 'back') => void;
+  onTabChange?: (tab: FrontTab) => void;
 }) {
   const { profile, appearance } = data;
   const structuredName = [profile.first_name, profile.last_name]
@@ -393,7 +395,10 @@ export const QardPreview = memo(function QardPreview({
                 <ServicePanel
                   items={services}
                   tab={activeTab}
-                  onSelect={setFrontTab}
+                  onSelect={(tab) => {
+                    setFrontTab(tab);
+                    onTabChange?.(tab);
+                  }}
                   name={fullName}
                   links={displayLinks}
                   analytics={analyticsAttributes}

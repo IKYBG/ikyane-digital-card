@@ -59,6 +59,8 @@ export function ServicePanel({
     contact?: boolean;
   } | null>(null);
   const open = tab === 'services';
+  // An already selected tab is part of the returning screen, not a new tap.
+  const [switched, setSwitched] = useState(false);
   const swipe = useRef<{
     id: number;
     x: number;
@@ -70,6 +72,7 @@ export function ServicePanel({
   const more = items.length > 3;
   function choose(value: boolean) {
     if (value !== open) {
+      setSwitched(true);
       haptic('selection');
       onSelect(value ? 'services' : 'profile');
     }
@@ -143,7 +146,7 @@ export function ServicePanel({
           </button>
         </fieldset>
       )}
-      <div className={s.surface} data-switched={tab}>
+      <div className={s.surface} data-switched={switched ? tab : undefined}>
         {children}
         {/* The photo endpoint is private and no-store. Reuse mounted images
             only inside this card, and drop them if visibility is revoked. */}

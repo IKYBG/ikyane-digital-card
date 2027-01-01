@@ -77,9 +77,17 @@ it('opens services on demand and labels the reverse side with the actual return 
   expect(profile).toContain('Retour au profil');
   const services = render(true);
   expect(services).toContain('data-services="true"');
+  expect(services).not.toContain('data-switched');
   expect(services).toContain('Retour aux services');
   expect(services).toContain('/api/services/portrait?full=1');
   expect(services).not.toContain('/api/services/private');
+  const restored = renderToStaticMarkup(
+    <QardPreview data={data} editable initialServices initialSide="back" />,
+  );
+  expect(restored).toContain('data-side="back"');
+  expect(restored).toContain('data-services="true"');
+  expect(restored).toContain('Retour aux services');
+  expect(restored).not.toContain('data-switched');
   data.services!.visible = false;
   const hidden = render(true);
   expect(hidden).not.toContain('/api/services/');

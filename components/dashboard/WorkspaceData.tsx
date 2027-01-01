@@ -1,6 +1,7 @@
 'use client';
 import { prepareQR } from '@/lib/qard/qr-asset';
 import { getPublicProfileUrl } from '@/lib/qard/url';
+import type { FrontTab } from '@/components/qard/ServicePanel';
 import {
   useEffect,
   useState,
@@ -15,12 +16,17 @@ import type { QardData } from '@/types/database';
 type Snapshot = { data: QardData; email: string };
 const WorkspaceContext = createContext<Snapshot | null>(null);
 
-// Only the dashboard card shares its face across routes. Previews and
-// public cards start independently, including when a friend opens a card.
+// The dashboard remounts on return. Retain both choices in the account's
+// layout, without sharing them with previews, visitors or another account.
 type Face = 'front' | 'back';
-const HomeFace = createContext<[Face, (next: Face) => void] | null>(null);
-export function useHomeFace() {
-  const value = useContext(HomeFace);
+const HomeCard = createContext<{
+  face: Face;
+  setFace: (next: Face) => void;
+  tab: FrontTab;
+  setTab: (next: FrontTab) => void;
+} | null>(null);
+export function useHomeCard() {
+  const value = useContext(HomeCard);
   if (!value) throw new Error('Carte hors du tableau de bord.');
   return value;
 }
@@ -32,7 +38,8 @@ export function WorkspaceData({
   snapshot: Snapshot;
   children: ReactNode;
 }) {
-  const face = useState<Face>('front');
+  const [face, setFace] = useState<Face>('front');
+  const [tab, setTab] = useState<FrontTab>('profile');
   const slug = snapshot.data.profile.slug;
   useEffect(() => {
     // Leave the initial card animation and the first input frame alone.
@@ -53,7 +60,9 @@ export function WorkspaceData({
   }, [slug]);
   return (
     <WorkspaceContext.Provider value={snapshot}>
-      <HomeFace.Provider value={face}>{children}</HomeFace.Provider>
+      <HomeCard.Provider value={{ face, setFace, tab, setTab }}>
+        {children}
+      </HomeCard.Provider>
     </WorkspaceContext.Provider>
   );
 }
