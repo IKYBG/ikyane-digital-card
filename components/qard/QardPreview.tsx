@@ -28,12 +28,7 @@ import * as motion from 'motion/react-m';
 import { useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
 import { qardMotion } from '@/lib/qard/motion';
-import {
-  BriefcaseBusiness,
-  GraduationCap,
-  Waypoints,
-  MapPin,
-} from 'lucide-react';
+import { IdentityFacts } from './IdentityFacts';
 import type { QardData } from '@/types/database';
 import { CardDecoration } from './CardDecoration';
 import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
@@ -327,6 +322,7 @@ export const QardPreview = memo(function QardPreview({
             />
             <section
               data-card-face="front"
+              data-profile-only={services.length === 0 || undefined}
               className={`${styles.face} ${styles.front}`}
               aria-hidden={side !== 'front'}
               inert={side !== 'front'}
@@ -403,36 +399,10 @@ export const QardPreview = memo(function QardPreview({
                   links={displayLinks}
                   analytics={analyticsAttributes}
                 >
-                  <div
-                    className={styles.identityFacts}
+                  <IdentityFacts
+                    profile={profile}
                     hidden={activeTab === 'services'}
-                  >
-                    {profile.job_title &&
-                      profile.job_title !== profile.headline && (
-                        <p>
-                          <BriefcaseBusiness />
-                          <span>{profile.job_title}</span>
-                        </p>
-                      )}
-                    {profile.company && (
-                      <p>
-                        <GraduationCap />
-                        <span>{profile.company}</span>
-                      </p>
-                    )}
-                    {profile.location && (
-                      <p>
-                        <MapPin />
-                        <span>{profile.location}</span>
-                      </p>
-                    )}
-                    {profile.bio && (
-                      <p className={styles.bio}>
-                        <Waypoints />
-                        <span>{profile.bio}</span>
-                      </p>
-                    )}
-                  </div>
+                  />
                 </ServicePanel>
                 <SlideCommit
                   tabIndex={frontTabIndex}

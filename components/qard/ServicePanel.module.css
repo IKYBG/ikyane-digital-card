@@ -100,6 +100,11 @@
 .surface:has(> :first-child:empty:not([hidden])) {
   display: none;
 }
+/* Don't stretch a single detail, or a short bio, into a full-height tile. */
+.surface:only-child:not(:has(> div > p:nth-child(4))) {
+  flex: 0 1 auto;
+  margin-block: auto;
+}
 .gallery:not([hidden]) {
   display: flex;
   min-height: 0;

@@ -389,3 +389,33 @@
   flex-grow: 1.43;
   white-space: pre-line;
 }
+
+/* The tab row and its gap occupy 16.05 units of card width. When absent,
+   give 6.05 to the portrait and up to 10 to the cover. Long text can
+   reclaim that cover space before the facts start scrolling. */
+.front[data-profile-only] .banner {
+  flex: 1 1 37.22cqw;
+  min-height: 37.22cqw;
+  max-height: 47.22cqw;
+}
+.front[data-profile-only] .frontPanel {
+  flex: 0 1 auto;
+  min-height: calc(100% - 47.22cqw);
+}
+.front[data-profile-only] .identity {
+  height: 48.8cqw;
+  margin-top: -11.77cqw;
+}
+.front[data-profile-only] .avatar {
+  width: 23.54cqw;
+}
+.front[data-profile-only] .identity :global(.card-pencil) {
+  left: calc(50% + 8cqw - 22px);
+  top: calc(19.6cqw - 22px);
+}
+.front[data-profile-only] .nameRow {
+  margin-top: 3.85cqw;
+}
+.front[data-profile-only] .identityFacts:not(:has(> p:nth-child(4))) p {
+  min-height: 13.45cqw;
+}

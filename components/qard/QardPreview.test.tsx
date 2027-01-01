@@ -27,6 +27,7 @@ it('renders a QR landing card visibly before hydration, including its contact de
   expect(article).not.toContain('opacity:0');
   expect(html).toContain('https://example.com');
   expect(html).toContain('Camille');
+  expect(html).toContain('data-profile-only="true"');
   const back = renderToStaticMarkup(
     <QardPreview
       data={data}
@@ -73,6 +74,7 @@ it('opens services on demand and labels the reverse side with the actual return 
   const profile = render(false);
   expect(profile).toContain('data-card-control="tabs"');
   expect(profile).toContain('data-services="false"');
+  expect(profile).not.toContain('data-profile-only');
   expect(profile).not.toContain('/api/services/');
   expect(profile).toContain('Retour au profil');
   const services = render(true);
@@ -92,5 +94,10 @@ it('opens services on demand and labels the reverse side with the actual return 
   const hidden = render(true);
   expect(hidden).not.toContain('/api/services/');
   expect(hidden).not.toContain('Contenu de la carte');
+  expect(hidden).toContain('data-profile-only="true"');
+  data.services!.visible = true;
+  data.services!.items[0].enabled = false;
+  expect(render(false)).toContain('data-profile-only="true"');
+  expect(render(false)).not.toContain('data-card-control="tabs"');
   expect(hidden).toContain('Retour au profil');
 });

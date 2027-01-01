@@ -524,7 +524,7 @@ html:has(.dashboard-shell) {
 }
 .qard-scene[data-auth-arrival='return']
   .welcome-card
-  :is(h1, a, .welcome-ticket) {
+  :is(h1, a, [data-welcome-fan]) {
   animation: none;
 }
 .q-edge-base {

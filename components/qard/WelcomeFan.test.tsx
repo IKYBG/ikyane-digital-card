@@ -1,0 +1,24 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { WelcomeFan } from './WelcomeFan';
+
+it('opens on Sam with only the example photographer offering services', () => {
+  const html = renderToStaticMarkup(<WelcomeFan />);
+  expect(html).toContain('data-person="sam" data-slot="0"');
+  expect(html).toContain('data-person="lou" data-slot="1"');
+  expect(html).toContain('data-person="ikyane" data-slot="-1"');
+  expect(html.match(/data-profile-only="true"/g)).toHaveLength(2);
+  expect(html.match(/data-services="false"/g)).toHaveLength(1);
+  expect(html.match(/data-card-face="front" inert/g)).toHaveLength(1);
+  expect(html.match(/data-card-face="back" inert/g)).toHaveLength(2);
+  expect(html).toContain('Batterie &amp; son');
+  expect(html).toContain('Photographe');
+});
+
+it('keeps the samples local and only navigates to registration and login', () => {
+  const html = renderToStaticMarkup(<WelcomeFan />);
+  expect(
+    Array.from(html.matchAll(/<a [^>]*href="([^"]+)"/g), (match) => match[1]),
+  ).toEqual(['/signup', '/login']);
+  expect(html).not.toMatch(/\/api\/|\/u\/|mailto:|tel:/);
+});

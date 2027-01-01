@@ -1,0 +1,491 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+import { flushSync } from 'react-dom';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  ChevronsRight,
+} from 'lucide-react';
+import { turnCard } from '@/lib/qard/card-turn';
+import { haptic } from '@/lib/qard/haptics';
+import { QardLogo } from './QardLogo';
+import { IdentityFacts } from './IdentityFacts';
+import { SocialIcon } from './SocialIcon';
+import card from './QardPreview.module.css';
+import services from './ServicePanel.module.css';
+import contacts from './CardContacts.module.css';
+import slide from './SlideCommit.module.css';
+import s from './WelcomeFan.module.css';
+
+// These are local examples, never live profiles. In particular there are
+// no external links, analytics events or calls to the private photo API.
+const samples = [
+  {
+    id: 'ikyane',
+    name: 'Ikyane"',
+    headline: '@ikyane',
+    job_title: 'Étudiant',
+    company: 'Epita - Data Engineering School',
+    location: 'Lyon',
+    bio: 'Japonais (N5), muscu et dev',
+    handle: 'ikyane.hsb',
+    extra: ['website', 'tiktok', 'github', 'email', 'youtube'],
+  },
+  {
+    // Portrait by Corey Oconnell, https://unsplash.com/photos/96ZgYoYTBVg
+    id: 'sam',
+    name: 'Sam',
+    headline: '@sam.bpm',
+    job_title: 'Batterie & son',
+    company: 'Les Mardis',
+    location: 'Lille',
+    bio: 'En répète le mardi soir',
+    handle: 'sam.bpm',
+    extra: ['website'],
+  },
+  {
+    // Portrait by Sou Jest, https://unsplash.com/photos/6U_XleZV-Hk
+    id: 'lou',
+    name: 'Lou',
+    headline: '@lou.35mm',
+    job_title: 'Photographe',
+    company: 'ENSA Marseille',
+    location: 'Marseille',
+    bio: 'Argentique et concerts',
+    handle: 'lou.35mm',
+    extra: ['website', 'tiktok', 'github'],
+  },
+] as const;
+type Sample = (typeof samples)[number];
+
+const gallery = [
+  ['/design/eventail/portrait.webp', 'Portrait', 'Dès 150 €'],
+  ['/design/eventail/produit.webp', 'Produit', '240 €'],
+  ['/design/eventail/scene.webp', 'Concert', 'Sur devis'],
+];
+
+function SampleProfile({ sample, work }: { sample: Sample; work: boolean }) {
+  const tabs = sample.id === 'lou';
+  return (
+    <div className={services.panel}>
+      {tabs && (
+        <div className={services.tabs} data-services={work}>
+          <span className={s.segment} data-active={!work}>
+            Profil
+          </span>
+          <span className={s.segment} data-active={work}>
+            Services <small>3</small>
+          </span>
+        </div>
+      )}
+      <div
+        className={services.surface}
+        data-switched={tabs ? (work ? 'services' : 'profile') : undefined}
+      >
+        <IdentityFacts profile={sample} hidden={work} className={s.facts} />
+        {tabs && (
+          <div className={services.gallery} hidden={!work}>
+            {gallery.map(([photo, title, price]) => (
+              <div key={photo} className={s.service}>
+                <div
+                  className={services.photo}
+                  style={{
+                    backgroundImage: `url("${photo}")`,
+                    backgroundSize: 'cover',
+                  }}
+                />
+                <strong>{title}</strong>
+                <small>{price}</small>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SampleLinks({ sample }: { sample: Sample }) {
+  return (
+    <div className={contacts.root}>
+      <div className={contacts.featured}>
+        {['Instagram', 'Snapchat'].map((name) => (
+          <div className={contacts.row} key={name}>
+            <span className={contacts.icon}>
+              <SocialIcon platform={name.toLowerCase()} />
+            </span>
+            <div className={contacts.label}>
+              <strong>{name}</strong>
+              <small>{sample.handle}</small>
+            </div>
+            <ArrowUpRight />
+          </div>
+        ))}
+      </div>
+      <div className={contacts.heading}>
+        <span>
+          {sample.extra.length === 1
+            ? '1 autre lien'
+            : sample.extra.length + ' autres liens'}
+        </span>
+        <span className={s.all}>
+          Tout voir <ChevronRight />
+        </span>
+      </div>
+      <div className={contacts.strip}>
+        {sample.extra.map((platform) => (
+          <span key={platform} className={contacts.key}>
+            <SocialIcon platform={platform} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Share the actual faces and proportions. The deck has just one set of
+// gesture targets instead of six simultaneous sliders and editable cards.
+const Face = memo(function Face({
+  sample,
+  back,
+  active,
+  work,
+}: {
+  sample: Sample;
+  back: boolean;
+  active: boolean;
+  work: boolean;
+}) {
+  return (
+    <div
+      className={`${card.flip} ${back ? card.back : card.front} ${s.face}`}
+      data-profile-only={(!back && sample.id !== 'lou') || undefined}
+      data-card-face={back ? 'back' : 'front'}
+      inert={!active}
+    >
+      <div className={card.banner + ' ' + s.cover} />
+      <div className={card.frontPanel}>
+        <div className={card.identity}>
+          <div className={card.avatar + ' ' + s.portrait} />
+          <div className={card.nameRow}>
+            <h2>{sample.name}</h2>
+            <p>{sample.headline}</p>
+          </div>
+        </div>
+        {back ? (
+          <SampleLinks sample={sample} />
+        ) : (
+          <SampleProfile sample={sample} work={work} />
+        )}
+        <div className={slide.track}>
+          <div className={slide.action + ' ' + s.label}>
+            {!back
+              ? 'Entrer en contact'
+              : work
+                ? 'Retour aux services'
+                : 'Retour au profil'}
+            <ChevronsRight />
+          </div>
+          <div className={slide.thumb + ' ' + s.thumb}>
+            <ArrowRight />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+const wrap = (index: number) => (index + samples.length) % samples.length;
+const reduceMotion = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function WelcomeFan() {
+  const [index, setIndex] = useState(1);
+  const [reverse, setReverse] = useState([true, false, false]);
+  const [work, setWork] = useState(false);
+  const sample = samples[index],
+    back = reverse[index];
+  const turns = useRef(new Set<AbortController>());
+  useEffect(() => {
+    // Warm the three small thumbnails after hydration. The first opening
+    // of Services should not wait for a round trip or an image decode.
+    if (matchMedia('(max-width: 1000px)').matches) {
+      for (const [url] of gallery) {
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.src = url;
+        void image.decode().catch(() => {});
+      }
+    }
+    const active = turns.current;
+    return () => {
+      active.forEach((controller) => controller.abort());
+      active.clear();
+    };
+  }, []);
+  const stack = useRef<HTMLDivElement>(null);
+  const grip = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    axis?: 'x' | 'y';
+    reduced: boolean;
+    thumb: HTMLElement | null;
+    travel: number;
+  } | null>(null);
+  const suppress = useRef(false);
+  const previous = wrap(index - 1),
+    next = wrap(index + 1);
+
+  function show(n: number) {
+    if (index === n) return;
+    setIndex(n);
+    haptic('selection');
+  }
+  function flip() {
+    const plane = stack.current?.querySelector<HTMLElement>(
+      '[data-slot="0"] [data-back]',
+    );
+    if (!plane || plane.dataset.turning) return;
+    const controller = new AbortController();
+    turns.current.add(controller);
+    haptic('light', 'card');
+    // The real card swaps two faces on one plane. Nested 3D faces can
+    // leave the reverse side mirrored in WebKit after the turn.
+    void turnCard(plane, {
+      signal: controller.signal,
+      reducedMotion: reduceMotion(),
+      direction: back ? 'left' : 'right',
+      swap: () =>
+        flushSync(() =>
+          setReverse((sides) =>
+            sides.map((value, i) => (index === i ? !value : value)),
+          ),
+        ),
+      finish: () => turns.current.delete(controller),
+    });
+  }
+  function selectTab(value: boolean) {
+    if (value === work) return;
+    setWork(value);
+    haptic('selection');
+  }
+
+  function start(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppress.current = false;
+    const target = e.target as HTMLElement;
+    const stage = stack.current!;
+    const bounds = stage.getBoundingClientRect();
+    const slider =
+      target.classList.contains(s.turn) &&
+      e.clientY >= bounds.top + bounds.height * 0.84;
+    const thumb = slider
+      ? stage.querySelector<HTMLElement>(
+          `[data-slot="0"] [data-card-face]:not([inert]) .${slide.thumb}`,
+        )
+      : null;
+    grip.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      reduced: reduceMotion(),
+      thumb,
+      travel: bounds.width * 0.73,
+    };
+    target.setPointerCapture(e.pointerId);
+  }
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const g = grip.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x,
+      dy = e.clientY - g.y;
+    if (!g.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      g.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+      suppress.current = true;
+    }
+    if (g.axis === 'y' || g.reduced) return;
+    // Pointer moves only translate one layer. No React renders or geometry
+    // reads until the finger commits a new selection.
+    const x = g.thumb
+      ? (back ? -1 : 1) * Math.min(g.travel, Math.max(0, back ? -dx : dx))
+      : 16 * Math.tanh(dx / 90);
+    (g.thumb ?? stack.current!).style.transform =
+      'translate3d(' + x + 'px,0,0)';
+  }
+  function end(e: PointerEvent<HTMLDivElement>) {
+    const g = grip.current;
+    if (!g || g.id !== e.pointerId) return;
+    grip.current = null;
+    if (g.axis !== 'x') return;
+    const layer = g.thumb ?? stack.current!;
+    const from = layer.style.transform;
+    layer.style.transform = '';
+    const dx = e.clientX - g.x;
+    const commit = e.type === 'pointerup' && Math.abs(dx) >= 25;
+    const turn = g.thumb && commit && back === dx < 0;
+    if (from && !g.reduced) {
+      layer.animate(
+        [
+          { transform: from },
+          {
+            transform:
+              'translateX(' + (turn ? g.travel * (back ? -1 : 1) : 0) + 'px)',
+          },
+        ],
+        { duration: turn ? 220 : 280, easing: 'cubic-bezier(.2,.8,.25,1)' },
+      );
+    }
+    if (turn) flip();
+    else if (commit && !g.thumb) show(dx < 0 ? next : previous);
+  }
+  function navigate(e: KeyboardEvent<HTMLButtonElement>) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    show(e.key === 'ArrowRight' ? next : previous);
+    stack.current?.parentElement
+      ?.querySelector<HTMLButtonElement>('.' + s.turn)
+      ?.focus({ preventScroll: true });
+  }
+  return (
+    <section
+      className={`welcome-card ${s.welcome}`}
+      data-sample={sample.id}
+      aria-label="Bienvenue sur Qard"
+    >
+      <QardLogo linked={false} />
+      <div className={s.art} data-welcome-fan="">
+        <span className="sr-only" aria-live="polite">
+          Exemple de Qard de {sample.name}.{' '}
+          {back
+            ? 'Instagram et Snapchat, ' + sample.handle
+            : work && sample.id === 'lou'
+              ? 'Portrait, produit et concert'
+              : [
+                  sample.job_title,
+                  sample.company,
+                  sample.location,
+                  sample.bio,
+                ].join(', ')}
+        </span>
+        <div
+          className={s.gesture}
+          data-card-control="slide"
+          onPointerDown={start}
+          onPointerMove={move}
+          onPointerUp={end}
+          onPointerCancel={end}
+          onLostPointerCapture={end}
+          onClickCapture={(e) => {
+            if (suppress.current && e.detail) {
+              e.preventDefault();
+              e.stopPropagation();
+              suppress.current = false;
+            }
+          }}
+        >
+          <div className={s.stack} ref={stack} aria-hidden="true">
+            {samples.map((item, i) => (
+              <div
+                className={`${card.root} ${card.compact} ${s.leaf}`}
+                key={item.id}
+                data-person={item.id}
+                data-slot={i === index ? 0 : i === previous ? -1 : 1}
+              >
+                <div className={s.hinge} data-back={reverse[i]}>
+                  <Face
+                    sample={item}
+                    back={false}
+                    active={!reverse[i]}
+                    work={item.id === 'lou' && work}
+                  />
+                  <Face
+                    sample={item}
+                    back
+                    active={reverse[i]}
+                    work={item.id === 'lou' && work}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={s.prev}
+            onKeyDown={navigate}
+            aria-label={'Afficher la Qard de ' + samples[previous].name}
+            onClick={() => show(previous)}
+          />
+          <button
+            type="button"
+            className={s.turn}
+            onKeyDown={navigate}
+            aria-label={
+              sample.name +
+              (back
+                ? sample.id === 'lou' && work
+                  ? ' · Retour aux services'
+                  : ' · Retour au profil'
+                : ' · Voir les contacts')
+            }
+            onClick={flip}
+          />
+          {sample.id === 'lou' && !back && (
+            <div className={s.parts}>
+              <button
+                type="button"
+                aria-pressed={!work}
+                aria-label="Profil de Lou"
+                onClick={() => selectTab(false)}
+              />
+              <button
+                type="button"
+                aria-pressed={work}
+                aria-label="Services de Lou"
+                onClick={() => selectTab(true)}
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            className={s.next}
+            onKeyDown={navigate}
+            aria-label={'Afficher la Qard de ' + samples[next].name}
+            onClick={() => show(next)}
+          />
+        </div>
+        <div className={s.pages}>
+          {samples.map((item, i) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-label={item.name}
+              onKeyDown={navigate}
+              aria-pressed={i === index}
+              onClick={() => show(i)}
+            />
+          ))}
+        </div>
+      </div>
+      <h1>
+        Une carte qui
+        <br />
+        vous ressemble.
+        <span>Vos coordonnées et réseaux réunis sur une Qard.</span>
+      </h1>
+      <Link href="/signup">Créer un compte</Link>
+      <Link href="/login">Me connecter</Link>
+    </section>
+  );
+}

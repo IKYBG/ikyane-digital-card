@@ -1,0 +1,363 @@
+/* Keep the original desktop landing. Hidden sample art has no image requests. */
+@media (max-width: 1000px) {
+  :global(.qard-landing) > .welcome {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 3.054vw, 12px);
+    min-height: 100svh;
+    align-items: center;
+    padding-block: max(7svh, calc(env(safe-area-inset-top) + 10px))
+      max(6.1vw, env(safe-area-inset-bottom));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    font-family: 'Qard Sans', Arial, sans-serif;
+    color: white;
+    background:
+      radial-gradient(ellipse 75% 64% at 76% 20%, #8c40759e, transparent 90%),
+      radial-gradient(ellipse 97% 51% at 55% 60%, #8c40753b, transparent 95%),
+      linear-gradient(164deg, #291b2e 10%, #12111c 90%);
+  }
+  .welcome::before,
+  .welcome::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(ellipse at 68% 28%, #4c4a91, transparent 71%),
+      linear-gradient(170deg, #201d46, #11111b);
+  }
+  .welcome::after {
+    background:
+      radial-gradient(ellipse at 33% 21%, #85483d, transparent 69%),
+      linear-gradient(165deg, #361e25, #17131b);
+  }
+  .welcome[data-sample='sam']::before,
+  .welcome[data-sample='lou']::after {
+    opacity: 1;
+  }
+  .welcome > :global(.qard-logo) {
+    font-size: clamp(34px, 10.69vw, 44px) !important;
+    letter-spacing: -0.048em;
+  }
+  .welcome > h1,
+  .welcome > a {
+    width: min(87.8%, 430px);
+  }
+  .welcome > h1 {
+    font-size: clamp(27px, 8.5vw, 42px);
+    margin: 0 0 min(2.54vw, 10px);
+    line-height: 1.09;
+    letter-spacing: -0.048em;
+    font-weight: 600;
+  }
+  .welcome > h1 span {
+    display: block;
+    margin-top: min(2.55vw, 10px);
+    font-weight: 400;
+    font-size: clamp(11px, 3.55vw, 16px);
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    color: #ffffffe0;
+  }
+  .welcome > a {
+    display: grid;
+    place-items: center;
+    min-height: clamp(46px, 13.74vw, 54px);
+    background: white;
+    color: #1c1920;
+    font-size: clamp(14px, 4.07vw, 16px);
+    font-weight: 600;
+    border-radius: 40px;
+  }
+  .welcome > a:last-child {
+    background: #ffffff1a;
+    color: white;
+  }
+
+  .art {
+    width: min(100%, 500px);
+    /* A definite basis also gives container units a nonzero initial size. */
+    flex: 1 1 277px;
+    min-height: 277px;
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .gesture {
+    width: min(100%, max(232px, calc((100cqh - 48px) / 0.976)));
+    aspect-ratio: 1/0.976;
+    position: relative;
+    touch-action: pan-y pinch-zoom;
+  }
+  .art button {
+    appearance: none;
+    cursor: pointer;
+    display: block;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border-radius: 999px;
+    touch-action: pan-y pinch-zoom;
+  }
+  .stack,
+  .turn,
+  .prev,
+  .next,
+  .parts {
+    position: absolute;
+  }
+  .stack,
+  .turn {
+    inset: 0 19.5%;
+  }
+  .stack {
+    pointer-events: none;
+  }
+  .art .turn {
+    border-radius: 9.2%/5.75%;
+  }
+  .prev,
+  .next {
+    inset: 10% auto 0 0;
+    width: 19.5%;
+  }
+  .next {
+    left: auto;
+    right: 0;
+  }
+  .gesture .parts {
+    top: 46.5%;
+    left: 23%;
+    width: 54%;
+    height: 44px;
+    transform: translateY(-50%);
+    display: flex;
+  }
+  .parts button {
+    flex: 1;
+  }
+  .pages {
+    display: flex;
+    position: relative;
+  }
+  .pages button {
+    width: 44px;
+    height: 44px;
+  }
+  .pages button::before {
+    content: '';
+    display: block;
+    margin: auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #ffffff65;
+  }
+  .pages button[aria-pressed='true']::before {
+    background: white;
+    width: 23px;
+  }
+  .stack .leaf {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border-radius: 9.2%/5.75%;
+    box-shadow: 0 3cqw 6cqw -1cqw #09041877;
+    transform: translate3d(0, 0, 0) rotate(0) scale(1);
+  }
+  .leaf[data-slot='0'] {
+    z-index: 2;
+    box-shadow: 0 3cqw 6.7cqw -0.8cqw #0904189c;
+  }
+  .leaf[data-slot='-1'] {
+    transform: translate3d(-19%, 3%, 0) rotate(-14deg) scale(0.92);
+  }
+  .leaf[data-slot='1'] {
+    transform: translate3d(19%, 3%, 0) rotate(14deg) scale(0.92);
+  }
+  .hinge {
+    position: absolute;
+    inset: 0;
+  }
+  .hinge .face {
+    position: absolute;
+    inset: 0;
+    box-shadow: none;
+  }
+  .hinge .face[inert] {
+    opacity: 0;
+  }
+  /* Pre-sampled with the same banner palette as published cards. No canvas
+     reads, full-size photos or palette changes during a gesture. */
+  .leaf[data-person='sam'] {
+    --cover: url('/design/eventail/concert.webp');
+    --photo: url('/design/eventail/sam.jpg') 42% 43% / 268%;
+    --q-personal-backdrop: #222544;
+    --q-personal-card-ink: #212336;
+    --q-personal-ambient-glow: #5e66b0;
+    --q-personal-ambient-secondary: #696c86;
+    --q-personal-scene-deep: #1a1c33;
+    --q-personal-portrait-left: #4a56ca;
+    --q-personal-portrait-right: #6570d2;
+    --q-personal-card-pearl: #dadefb;
+  }
+  .leaf[data-person='lou'] {
+    --cover: url('/design/eventail/argile.webp');
+    --photo: url('/design/eventail/lou.jpg') 42% 62% / 154%;
+    --q-personal-backdrop: #442422;
+    --q-personal-card-ink: #352221;
+    --q-personal-ambient-glow: #a65854;
+    --q-personal-ambient-secondary: #6967a2;
+    --q-personal-scene-deep: #321b1a;
+    --q-personal-portrait-left: #605cb7;
+    --q-personal-portrait-right: #d06c67;
+    --q-personal-card-pearl: #fbdcda;
+    --q-personal-accent: #502c2b;
+  }
+  .leaf[data-person='ikyane'] {
+    --cover: url('/design/eventail/samourai.webp');
+    --photo: url('/design/eventail/ikyane.webp') center / cover;
+    --q-personal-backdrop: #422440;
+    --q-personal-card-ink: #342234;
+    --q-personal-ambient-glow: #9b5597;
+    --q-personal-ambient-secondary: #7c657b;
+    --q-personal-scene-deep: #311b30;
+    --q-personal-portrait-left: #c053bb;
+    --q-personal-portrait-right: #ca6dc6;
+    --q-personal-card-pearl: #fbdafa;
+  }
+  .leaf .cover {
+    background: var(--cover) 50% 40%/cover;
+  }
+  .leaf .portrait {
+    background: var(--photo) no-repeat;
+  }
+  .leaf .facts p {
+    font-size: 4.04cqw;
+    letter-spacing: -0.014em;
+  }
+  .leaf .facts {
+    --icon-gap: 3.72cqw;
+    overflow: hidden;
+  }
+  .leaf .segment {
+    background: none;
+    display: flex;
+    height: auto;
+    width: 50%;
+    align-items: center;
+    justify-content: center;
+    gap: 1.55cqw;
+    font-size: 4.06cqw;
+    font-weight: 490;
+    color: #fffc;
+  }
+  .leaf .segment[data-active='true'] {
+    color: white;
+    font-weight: 690;
+  }
+  .leaf .segment small {
+    display: block;
+    line-height: 5.25cqw;
+    width: 5.25cqw;
+    border-radius: 50%;
+    background: #ffffff1a;
+    text-align: center;
+    font-size: 3.23cqw;
+  }
+  .service {
+    flex: 1;
+    min-width: 0;
+  }
+  .leaf .service strong {
+    font-size: 4.2cqw;
+  }
+  .all {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--detail);
+  }
+  .all svg {
+    width: 4cqw;
+    height: 4cqw;
+  }
+  .leaf .label {
+    font-size: 4.32cqw;
+  }
+  .leaf .label svg {
+    right: 3.5cqw;
+    width: 5.3cqw;
+  }
+  .leaf .thumb {
+    inset: 1.18cqw auto 1.18cqw 1.18cqw;
+  }
+  .leaf .thumb svg {
+    width: 5.6cqw;
+    height: auto;
+  }
+  .face[data-card-face='back'] .thumb {
+    left: auto;
+    right: 1.18cqw;
+  }
+  .face[data-card-face='back'] .thumb svg,
+  .face[data-card-face='back'] .label svg {
+    rotate: 180deg;
+  }
+  .face[data-card-face='back'] .label svg {
+    right: auto;
+    left: 3.5cqw;
+  }
+}
+@media (max-height: 740px) and (max-width: 1000px) {
+  :global(.qard-landing) > .welcome {
+    padding-block: max(3svh, calc(env(safe-area-inset-top) + 8px))
+      max(16px, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  .welcome > h1 {
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 610px) and (max-width: 1000px) {
+  .welcome > :global(.qard-logo) {
+    font-size: 34px !important;
+  }
+  .welcome > a {
+    min-height: 46px;
+  }
+  .welcome > h1 {
+    font-size: 27px;
+  }
+  .welcome > h1 span {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  .welcome::before,
+  .welcome::after {
+    transition: opacity 0.55s;
+  }
+  .leaf {
+    transition: transform 0.49s cubic-bezier(0.18, 0.79, 0.19, 1);
+  }
+  .pages button::before {
+    transition:
+      width 0.26s var(--q-ease),
+      background-color 0.2s;
+  }
+  .gesture:has(.turn:active) .leaf[data-slot='0'] .thumb {
+    scale: 0.93;
+  }
+}
