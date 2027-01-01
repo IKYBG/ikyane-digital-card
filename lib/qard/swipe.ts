@@ -76,7 +76,14 @@ export function bindSwipe(
   function start(event: TouchEvent) {
     cancel();
     const touch = event.touches[0];
-    if (!touch || (axis === 'right' && touch.clientX > 44)) return;
+    if (!touch) return;
+    // Let the thumb land inside the first quarter on phones. Only the
+    // starting area changes, not direction locking or release thresholds.
+    if (
+      axis === 'right' &&
+      touch.clientX > Math.min(104, Math.round(window.innerWidth / 4))
+    )
+      return;
     const target = event.target;
     if (
       event.touches.length !== 1 ||

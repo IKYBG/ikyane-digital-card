@@ -251,7 +251,7 @@ export class RouteReturn extends Component<Props, object, Frame | null> {
         this.gesture ||
         document.querySelector('dialog[open]') ||
         target.closest(
-          '.sortable-link,[data-card-control],[data-card-contacts],[data-no-pull-refresh], [role=tablist]',
+          '.sortable-link,[data-card-face],[data-card-control],[data-card-contacts],[data-no-pull-refresh], [role=tablist]',
         )
       )
         return null;

@@ -65,7 +65,13 @@ describe('interactive navigation', () => {
 it.each([
   [40, 170, 15, true],
   [44, 155, 33, true],
-  [45, 165, 10, false],
+  [45, 165, 10, true],
+  [84, 165, 12, true],
+  [98, 128, 28, true],
+  [99, 165, 10, false],
+  [184, 155, 12, false],
+  [86, 14, 140, false],
+  [86, -90, 8, false],
   [40, 14, 140, false],
 ])(
   'chooses the correct gesture from x=%i, dx=%i, dy=%i',
@@ -76,7 +82,10 @@ it.each([
       }
     }
     const host = new Host();
-    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal(
+      'window',
+      Object.assign(new EventTarget(), { innerWidth: 390 }),
+    );
     vi.stubGlobal('Element', Host);
     const drag = { move: vi.fn(), end: vi.fn() };
     const dispose = bindSwipe(
