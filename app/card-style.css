@@ -40,6 +40,9 @@
 .qard-banner-scene {
   position: relative;
   isolation: isolate;
+  /* The ornament canvas has transparent bleed on both sides. Keep it
+     inside the scene without creating a second scroll container in WebKit. */
+  overflow-x: clip;
   /* Recompute locally so portals/public cards inherit their own sampled palette. */
   --q-banner-gradient:
     radial-gradient(
@@ -48,9 +51,14 @@
       transparent 75%
     ),
     var(--q-personal-scene-color);
-  --public-background: var(--q-banner-gradient);
+  /* Match the smoked card without tinting other dashboard screens. */
+  --public-background: color-mix(
+    in srgb,
+    var(--q-personal-card-ink) 40%,
+    #19191e
+  );
   --public-ink: #f7f9fc;
-  background: var(--q-banner-gradient);
+  background: var(--public-background);
   color: #f7f9fc;
   transition:
     --q-personal-ornament-colour 240ms ease,
@@ -74,21 +82,20 @@
   position: absolute;
   inset: -12%;
   background: radial-gradient(
-    ellipse at 26% 25%,
-    var(--q-personal-scene-light),
-    transparent 62%
+    ellipse 94% 60% at 12% 14%,
+    color-mix(in srgb, var(--q-personal-scene-light) 40%, #58565f),
+    transparent 86%
   );
-  opacity: 0.8;
   animation: q-scene-drift 28s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   animation-play-state: paused;
 }
 .qard-scene-atmosphere i + i {
   background: radial-gradient(
-    ellipse at 76% 72%,
-    var(--q-personal-scene-deep),
-    transparent 65%
+    ellipse 87% 68% at 92% 42%,
+    color-mix(in srgb, var(--q-personal-ambient-light) 56%, #aba8af),
+    transparent
   );
-  opacity: 0.7;
+  opacity: 0.16;
   animation: none;
 }
 .qard-banner-scene[data-scene-active='true'] > .qard-scene-atmosphere i {

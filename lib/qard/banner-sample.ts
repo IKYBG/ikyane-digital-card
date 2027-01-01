@@ -1,9 +1,5 @@
 import { getImageProps } from 'next/image';
-import {
-  bannerColour,
-  bannerReflection,
-  type BannerColour,
-} from './banner-palette';
+import { bannerColour, type BannerColour } from './banner-palette';
 
 // Dashboard, live preview and public card share one decode per image URL.
 const colours = new Map<string, BannerColour | null>();
@@ -50,9 +46,7 @@ export function readBannerColour(source: CanvasImageSource) {
   if (!context) throw new Error('Image sampling unavailable');
   context.drawImage(source, 0, 0, size, size);
   const pixels = context.getImageData(0, 0, size, size).data;
-  const colour = bannerColour(pixels);
-  if (colour) colour.reflection = bannerReflection(pixels, size);
-  return colour;
+  return bannerColour(pixels);
 }
 
 export function rememberBannerColour(

@@ -39,3 +39,47 @@ it('renders a QR landing card visibly before hydration, including its contact de
   expect(back).not.toContain('/api/vcard/');
   expect(back).toContain('Retour au profil');
 });
+
+it('opens services on demand and labels the reverse side with the actual return tab', () => {
+  const data = {
+    profile: { display_name: 'Camille', slug: 'camille' },
+    appearance: { theme: 'qard-dark' },
+    links: [],
+    services: {
+      revision: 1,
+      visible: true,
+      items: [
+        {
+          id: 'one',
+          title: 'Portrait',
+          photo: 'portrait',
+          kind: 'quote',
+          enabled: true,
+        },
+        {
+          id: 'two',
+          title: 'Privé',
+          photo: 'private',
+          kind: 'quote',
+          enabled: false,
+        },
+      ],
+    },
+  } as unknown as QardData;
+  const render = (initialServices: boolean) =>
+    renderToStaticMarkup(
+      <QardPreview data={data} publicView initialServices={initialServices} />,
+    );
+  const profile = render(false);
+  expect(profile).not.toContain('/api/services/');
+  expect(profile).toContain('Retour au profil');
+  const services = render(true);
+  expect(services).toContain('Retour aux services');
+  expect(services).toContain('/api/services/portrait?full=1');
+  expect(services).not.toContain('/api/services/private');
+  data.services!.visible = false;
+  const hidden = render(true);
+  expect(hidden).not.toContain('/api/services/');
+  expect(hidden).not.toContain('Contenu de la carte');
+  expect(hidden).toContain('Retour au profil');
+});

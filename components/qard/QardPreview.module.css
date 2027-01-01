@@ -7,101 +7,103 @@
   --card-space: calc(
     100svh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
   );
-  /* Fusion. Both faces share one painted layer. Dark ink belongs to the
-     frosted insets only, never to the exposed glass around them. */
-  --depth: color-mix(
+  /* Halo fumé. All layers share the existing, locally sampled banner palette.
+     Keep the neutral floor independent of the photograph's luminance. */
+  --depth: var(--q-personal-scene-deep, #191920);
+  --paper: color-mix(in srgb, var(--q-personal-card-ink, #28282d) 40%, #19191e);
+  --silver: color-mix(
     in srgb,
-    var(--q-personal-scene-deep, #24202c) 72%,
-    #100e1a
+    var(--q-personal-accent-soft, #efeff1) 48%,
+    #ecedf2
   );
-  --mist: var(--q-personal-accent-border, #a9a7b3);
-  --light: color-mix(
+  --highlight: color-mix(
     in srgb,
-    var(--q-personal-ornament-colour, #808288) 58%,
+    var(--q-personal-ornament-colour, #808288) 50%,
     #fff
   );
-  --pearl: var(--q-personal-accent-soft, #efeff1);
-  --paper: color-mix(in srgb, var(--q-personal-card-ink, #222431) 74%, #12101d);
-  --small-label: color-mix(in srgb, var(--paper) 89%, transparent);
-  --rule: color-mix(in srgb, var(--paper) 15%, transparent);
-  --glass-face:
-    radial-gradient(ellipse 66% 25% at 0% 26%, var(--light), transparent 82%),
-    radial-gradient(
-      ellipse 86% 44% at 114% 63%,
-      color-mix(in srgb, var(--light) 73%, transparent),
-      transparent 92%
-    ),
-    radial-gradient(
-      ellipse 60% 51% at 0 83%,
-      color-mix(
-        in srgb,
-        var(--q-personal-ambient-secondary, #777) 55%,
-        #ddd9ff
-      ),
-      transparent 85%
-    ),
-    linear-gradient(
-      159deg,
-      var(--q-personal-scene-light, #646969) 12%,
-      color-mix(in srgb, var(--mist) 61%, var(--q-personal-accent, #303638)) 40%,
-      var(--q-personal-accent, #303638) 76%,
-      var(--depth)
-    );
-  --recess:
-    linear-gradient(
-      130deg,
-      #ffffff25,
-      transparent 34%,
-      transparent 61%,
-      #ffffff1d 73%,
-      transparent 74.4%
-    ),
-    radial-gradient(ellipse 66% 110% at 110% 107%, #c7fffa5e, transparent 80%),
-    radial-gradient(ellipse 105% 110% at 5% 2%, #ffffffb5, transparent 76%),
-    linear-gradient(
-      139deg,
-      color-mix(in srgb, var(--pearl) 78%, transparent),
-      color-mix(in srgb, var(--mist) 32%, #ffffffb2) 58%,
-      #ffffffb8
-    );
-  --tray:
-    inset 0 0 0 1px #fff8, inset 0.16cqw 0.32cqw 0.36cqw #ffffffc9,
-    inset 0 -0.5cqw 1cqw #ffffff1a,
-    0 1.12cqw 3.8cqw color-mix(in srgb, var(--depth) 19%, transparent);
-  --small-surface: linear-gradient(
-    140deg,
-    #ffffffee,
-    color-mix(in srgb, var(--pearl) 85%, transparent)
+  /* Use the two frame colours, independent of the animated room lighting. */
+  --metal: color-mix(
+    in srgb,
+    var(--q-personal-ornament-colour, #808288) 55%,
+    var(--q-personal-ornament-shade, #43434b)
   );
-  --small-edge: inset 0 0.3cqw 0.36cqw #fffa, 0 0.38cqw 1.1cqw #11091814;
-  --button-glow:
+  --bloom: color-mix(in srgb, var(--highlight) 56%, #aba8af);
+  --detail: color-mix(in srgb, var(--bloom) 26%, var(--silver));
+  --small-label: #ffffffeb;
+  --rule: color-mix(in srgb, var(--silver) 14%, transparent);
+  --on-glass: #fafbff;
+  --glass-face:
+    radial-gradient(
+      ellipse 66% 40% at 2% 21%,
+      color-mix(in srgb, var(--bloom) 40%, transparent),
+      transparent 94%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 105% 32%,
+      color-mix(in srgb, var(--ornament-1) 34%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 85% 50% at 108% 103%,
+      color-mix(in srgb, var(--bloom) 12%, transparent),
+      transparent 93%
+    ),
     linear-gradient(
-      153deg,
-      #fffc -90%,
-      #ffffff10 28%,
-      transparent 55%,
-      #0904101a 72%,
-      #ffffff10
+      color-mix(in srgb, var(--q-personal-scene-light, #615f68) 40%, #58565f),
+      color-mix(in srgb, var(--q-personal-accent, #323239) 54%, #313137) 24%,
+      color-mix(in srgb, var(--depth) 40%, #17171d) 45%,
+      color-mix(in srgb, var(--q-personal-scene-color, #404046) 10%, #0e0e14)
+        81%,
+      var(--paper)
+    );
+  --wash: color-mix(
+    in srgb,
+    var(--q-personal-accent-border, #a9a7b3) 15%,
+    #55545e
+  );
+  --recess:
+    radial-gradient(
+      ellipse 75% 90% at 0% 0%,
+      color-mix(in srgb, var(--silver) 11%, transparent),
+      transparent 89%
+    ),
+    radial-gradient(
+      ellipse 73% 110% at 104% 113%,
+      color-mix(in srgb, var(--bloom) 6%, transparent),
+      transparent 78%
+    ),
+    color-mix(in srgb, var(--wash) 17%, transparent);
+  --tray:
+    inset 0 0 0 0.27cqw color-mix(in srgb, var(--silver) 19%, transparent),
+    inset 0 0.32cqw 0.38cqw #fff1, 0 1.1cqw 3cqw #0a091715;
+  --button-glow: linear-gradient(
+    90deg,
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--highlight) 42%, #b5b4be) 21%,
+      transparent
     ),
     color-mix(
       in srgb,
-      var(--paper) 69%,
-      color-mix(in srgb, var(--mist) 70%, transparent)
-    );
+      color-mix(in srgb, var(--metal) 42%, #828089) 17.64%,
+      transparent
+    )
+  );
   --inside-glow:
-    inset 0 0 0 0.34cqw #fff9, inset 0.55cqw -0.55cqw 1cqw #fffa,
-    inset -0.3cqw 0.15cqw 1.7cqw #fffa, inset -0.5cqw -1cqw 4cqw #fff2;
+    inset 0 0 0 0.28cqw #fff6, inset 0.55cqw -0.15cqw 2.4cqw #ffffff1a,
+    inset -0.45cqw 0 2cqw #ffffff13;
   --external-shadow:
     0 4cqw 10cqw color-mix(in srgb, var(--depth) 46%, transparent),
     0 1.2cqw 2.8cqw #0001;
 }
+.root[data-material] {
+  --ornament-1: color-mix(in srgb, var(--metal) 56%, #676470);
+  --ornament-2: color-mix(in srgb, var(--highlight) 56%, #cdcbd3);
+}
 .root[data-material='qard-light'] {
-  --mist: color-mix(
-    in srgb,
-    var(--q-personal-accent-border, #a9a7b3) 68%,
-    white
-  );
-  --pearl: #fff;
+  --silver: #f7f8fa;
+  --wash: color-mix(in srgb, var(--bloom) 40%, #a4a4b0);
+  --ornament-2: var(--highlight);
 }
 .compact {
   max-width: 380px;
@@ -146,7 +148,9 @@
   isolation: isolate;
   aspect-ratio: 5/8;
   transform-origin: center;
-  color: var(--paper);
+  /* Paint the glass once on the same plane as the turn. */
+  background: var(--glass-face);
+  color: var(--on-glass);
   border-radius: 9.2cqw;
   box-shadow: var(--external-shadow);
 }
@@ -167,69 +171,11 @@
     will-change: opacity;
   }
 }
-.glass,
 .face,
 .flip::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-}
-.glass {
-  isolation: isolate;
-  overflow: hidden;
-  pointer-events: none;
-  background: var(--glass-face);
-}
-/* Soft image echo from the cached 32px sample. No additional image,
-   live blur or moving backdrop filter during a turn. */
-.glass::before,
-.glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.glass::before {
-  top: 30cqw;
-  height: 52cqw;
-  background: var(--q-personal-reflection, none);
-  mask-image: linear-gradient(#000 9%, #0007 37%, transparent 93%);
-  opacity: 0.6;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .glass::before {
-    transition: opacity 240ms ease;
-  }
-  :global(.qard-banner-scene[data-palette-ready='false']) .glass::before {
-    opacity: 0;
-  }
-}
-.glass::after {
-  background: radial-gradient(
-    ellipse 79% 32% at 50% 38%,
-    color-mix(in srgb, var(--depth) 90%, transparent) 14%,
-    transparent 83%
-  );
-}
-.reflection {
-  position: absolute;
-  inset: 0 -8%;
-  z-index: 1;
-  background:
-    linear-gradient(
-      120deg,
-      transparent 11%,
-      #fff2 26%,
-      #ffffff32 34.7%,
-      #ffffff47 35%,
-      transparent 35.7%
-    ),
-    linear-gradient(
-      118deg,
-      transparent 63%,
-      #ffffff0d 74.4%,
-      transparent 74.9%
-    ),
-    radial-gradient(ellipse 18% 52% at 6% 94%, #f0ffff54, transparent);
 }
 .flip::after {
   content: '';
@@ -242,14 +188,6 @@
   display: flex;
   flex-direction: column;
 }
-.back {
-  /* The links heading sits on exposed glass, just above the icons. */
-  background: linear-gradient(
-    transparent 54%,
-    color-mix(in srgb, var(--depth) 52%, transparent) 70%,
-    transparent 86%
-  );
-}
 .face[inert] {
   pointer-events: none;
   opacity: 0;
@@ -261,7 +199,6 @@
   border-radius: 9.2cqw 9.2cqw 6.7cqw 6.7cqw;
   overflow: hidden;
   background: var(--preview-bg);
-  box-shadow: 0 0.5cqw 0.92cqw -0.55cqw #0e203639;
 }
 .banner img {
   object-position: 50% 40%;
@@ -301,11 +238,12 @@
   width: 20.74cqw;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--pearl);
+  background: var(--silver);
+  color: var(--paper);
   font-size: 9cqw;
   box-shadow:
     0 0 0 0.86cqw #fff9,
-    0 1.15cqw 2.85cqw #0e162a36;
+    0 0.65cqw 1.5cqw #130c1619;
 }
 .identity :global(.card-pencil),
 .front :global(.card-camera) {
@@ -366,11 +304,9 @@
   flex-direction: column;
   overflow: auto;
   scrollbar-width: thin;
-  padding: 0 4.3cqw;
+  padding: 0 4cqw;
   overscroll-behavior: contain;
   border-radius: 6cqw;
-  background: var(--recess);
-  box-shadow: var(--tray);
 }
 .identityFacts:empty {
   display: none;
@@ -378,13 +314,15 @@
 .identityFacts p {
   display: flex;
   align-items: center;
-  gap: 3.75cqw;
+  gap: 3.55cqw;
   color: inherit;
   margin: 0;
-  font-size: 4.12cqw;
+  font-size: max(10.75px, 4.04cqw);
+  font-weight: 450;
+  letter-spacing: -0.014em;
   line-height: 1.26;
   min-height: 10.85cqw;
-  padding: 1.9cqw 0.3cqw;
+  padding: 1.6cqw 0;
   flex: 1 0 auto;
   overflow-wrap: anywhere;
 }
@@ -394,9 +332,9 @@
 .identityFacts svg {
   width: 5.1cqw;
   height: 5.1cqw;
-  stroke-width: 1.7;
+  stroke-width: 1.6;
   flex: none;
-  color: var(--paper);
+  color: var(--detail);
 }
 .identityFacts .bio {
   flex-grow: 1.43;

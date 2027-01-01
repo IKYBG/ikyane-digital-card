@@ -25,7 +25,7 @@ import {
   cardTurnGesture,
 } from '@/lib/qard/card-interaction';
 import * as motion from 'motion/react-m';
-import { useReducedMotion, useTransform } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import styles from './QardPreview.module.css';
 import { qardMotion } from '@/lib/qard/motion';
 import {
@@ -38,7 +38,8 @@ import type { QardData } from '@/types/database';
 import { CardDecoration } from './CardDecoration';
 import { resolveAppearance, cardTheme } from '@/lib/qard/appearance';
 import { isSafePublicUrl } from '@/lib/qard/social';
-import { ServicePanel } from './ServicePanel';
+import { visibleServices } from '@/lib/qard/services';
+import { ServicePanel, type FrontTab } from './ServicePanel';
 import { CardContacts } from './CardContacts';
 import { SlideCommit } from './SlideCommit';
 import { useCardTilt } from './useCardTilt';
@@ -88,9 +89,15 @@ export const QardPreview = memo(function QardPreview({
   const tilt = useCardTilt(
     Boolean(reducedMotion) || !appearance.animation_enabled,
   );
-  const reflection = useTransform(tilt.style.rotateY, [-9, 9], ['-7%', '7%']);
   const shellRef = useRef<HTMLDivElement>(null);
   const [side, setSide] = useState<'front' | 'back'>(initialSide);
+  const services = visibleServices(data.services);
+  // Until the first visit, leave the gallery unmounted so a profile view
+  // makes no requests for service photos.
+  const [frontTab, setFrontTab] = useState<FrontTab | undefined>(
+    initialServices ? 'services' : undefined,
+  );
+  const activeTab = services.length ? frontTab : undefined;
   const sideRef = useRef(side);
   const turnPromise = useRef<Promise<void>>(Promise.resolve());
   const turningRef = useRef(false);
@@ -304,12 +311,6 @@ export const QardPreview = memo(function QardPreview({
           style={tilt.style}
         >
           <div className={styles.flip} data-side={side} ref={flipRef}>
-            <div aria-hidden className={styles.glass}>
-              <motion.div
-                className={styles.reflection}
-                style={{ x: reflection }}
-              />
-            </div>
             {/* The metal belongs to the card, not to either face. Keeping one
                 continuously visible surface avoids revealing/rasterizing a
                 filtered SVG exactly at the narrow midpoint on Safari. */}
@@ -390,8 +391,9 @@ export const QardPreview = memo(function QardPreview({
                   </div>
                 </div>
                 <ServicePanel
-                  catalog={data.services}
-                  initialServices={initialServices}
+                  items={services}
+                  tab={activeTab}
+                  onSelect={setFrontTab}
                   name={fullName}
                   links={displayLinks}
                   analytics={analyticsAttributes}
@@ -474,7 +476,11 @@ export const QardPreview = memo(function QardPreview({
                 <SlideCommit
                   tabIndex={backTabIndex}
                   reverse
-                  label="Retour au profil"
+                  label={
+                    activeTab === 'services'
+                      ? 'Retour aux services'
+                      : 'Retour au profil'
+                  }
                   onConfirm={(source) => flip('left', source)}
                 />
               </div>

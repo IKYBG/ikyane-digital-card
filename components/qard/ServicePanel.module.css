@@ -9,13 +9,8 @@
 .tabs {
   display: flex;
   color: white;
-  background:
-    linear-gradient(145deg, #ffffff28, #ffffff0e),
-    color-mix(in srgb, var(--depth) 62%, transparent);
-  box-shadow:
-    inset 0 0 0 1px #fff6,
-    inset 0.1cqw 0.3cqw 0.31cqw #fff4,
-    0 0.5cqw 1.25cqw #17091b14;
+  background: color-mix(in srgb, var(--depth) 36%, transparent);
+  box-shadow: inset 0 0 0 0.27cqw #ffffff45;
   min-width: 0;
   border: 0;
   padding: 0;
@@ -32,9 +27,9 @@
   inset: 0.83cqw auto 0.83cqw 0.83cqw;
   width: calc(50% - 0.83cqw);
   z-index: -1;
-  background: linear-gradient(144deg, #fffe, #ffffff9c);
+  background: color-mix(in srgb, var(--silver) 74%, transparent);
   border-radius: inherit;
-  box-shadow: var(--small-edge);
+  box-shadow: var(--tray);
 }
 .tabs[data-services='true']::before {
   transform: translateX(100%);
@@ -51,17 +46,25 @@
   flex: 1;
 }
 .tabs button {
-  font-size: 4cqw;
-  font-weight: 500;
+  position: relative;
+  font-size: max(11px, 4.02cqw);
+  font-weight: 530;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 1.55cqw;
   border-radius: inherit;
 }
+.tabs button::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  height: max(44px, 100%);
+}
 .tabs button[aria-pressed='true'] {
   color: var(--paper);
-  font-weight: 650;
+  font-weight: 690;
 }
 .tabs button[aria-pressed='false'] span {
   background: #ffffff21;
@@ -74,11 +77,21 @@
   font-size: 3.1cqw;
   line-height: 5.25cqw;
 }
-.gallery {
+.surface {
   display: flex;
+  flex-direction: column;
   box-shadow: var(--tray);
   background: var(--recess);
   border-radius: 6cqw;
+  min-height: 0;
+  flex: 1;
+  overflow: clip;
+}
+.surface:has(> :first-child:empty) {
+  display: none;
+}
+.gallery:not([hidden]) {
+  display: flex;
   min-height: 0;
   flex: 1;
   padding: 3cqw;
@@ -97,14 +110,14 @@
   overflow: hidden;
   height: 25.85cqw;
   border-radius: 4cqw;
-  background: var(--pearl);
+  background: var(--paper);
 }
 .photo img {
   width: 100%;
   height: 100%;
   position: absolute;
   object-fit: cover;
-  filter: saturate(0.67);
+  filter: saturate(0.76);
 }
 .photo::after {
   content: '';
@@ -137,11 +150,12 @@
   text-overflow: ellipsis;
 }
 .gallery strong {
-  margin-top: 1.35cqw;
+  margin-top: 1.55cqw;
+  font-size: max(12px, 4.2cqw);
   font-weight: 600;
 }
 .gallery small {
-  color: var(--small-label);
+  color: var(--detail);
   margin-top: 0.6cqw;
 }
 .unavailable {
@@ -230,9 +244,14 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .tabs::before {
-    transition: transform 340ms var(--q-rise);
+    transition: transform 320ms cubic-bezier(0.19, 0.77, 0.24, 1.02);
   }
-  .gallery,
+  .surface[data-switched] > :not([hidden]) {
+    animation: switchTab 300ms cubic-bezier(0.17, 0.78, 0.29, 1);
+  }
+  .gallery {
+    --tab-offset: 12px;
+  }
   .detail,
   .list {
     animation: appear 270ms var(--q-rise);
@@ -247,6 +266,12 @@
   .list button:active {
     transform: scale(0.965);
     transition-duration: 80ms;
+  }
+}
+@keyframes switchTab {
+  from {
+    transform: translateX(var(--tab-offset, -12px));
+    opacity: 0.48;
   }
 }
 @keyframes appear {

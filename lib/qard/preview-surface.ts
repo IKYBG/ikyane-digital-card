@@ -241,6 +241,28 @@ export async function preparePreviewSurface(
           await waitForPalette(svg, signal);
         if (signal.aborted || svg.closest('[data-palette-ready="false"]'))
           return;
+        // A desktop scene may still be interpolating the freshly sampled
+        // colours. Never cache an intermediate tint. Touch scenes have no
+        // colour transitions and a warm reveal stays synchronous.
+        if (!cacheOnly) {
+          const scene = svg.closest('[data-palette-ready]');
+          const tint = scene
+            ?.getAnimations()
+            .filter(
+              (animation) =>
+                'transitionProperty' in animation &&
+                String(animation.transitionProperty).startsWith(
+                  '--q-personal-ornament-',
+                ),
+            );
+          if (tint?.length) {
+            await Promise.allSettled(
+              tint.map((animation) => animation.finished),
+            );
+            if (signal.aborted || root.dataset?.closing || !svg.isConnected)
+              return;
+          }
+        }
         const spec = textureSpec(svg);
         if (!spec) return;
         const { key, palette, size } = spec;

@@ -3,18 +3,14 @@ import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { AnimatePresence } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
-import {
-  serviceImage,
-  servicePrice,
-  visibleServices,
-  type Catalog,
-  type Service,
-} from '@/lib/qard/services';
+import { serviceImage, servicePrice, type Service } from '@/lib/qard/services';
 import type { CardContact } from '@/lib/qard/card-contacts';
 import { haptic } from '@/lib/qard/haptics';
 import { ContactRows } from './CardContacts';
 import { CardSheet, sheetTint } from './CardSheet';
 import s from './ServicePanel.module.css';
+
+export type FrontTab = 'profile' | 'services';
 
 export function ServicePhoto({
   item,
@@ -41,34 +37,34 @@ export function ServicePhoto({
 }
 export function ServicePanel({
   children,
-  catalog,
-  initialServices,
+  items,
+  tab,
+  onSelect,
   name,
   links,
   analytics,
 }: {
   children: ReactNode;
-  catalog?: Catalog;
-  initialServices: boolean;
+  items: Service[];
+  tab?: FrontTab;
+  onSelect: (tab: FrontTab) => void;
   name: string;
   links: CardContact[];
   analytics: boolean;
 }) {
-  const [services, setServices] = useState(initialServices);
   const [overlay, setOverlay] = useState<{
     id?: string;
     tint: string;
     fromList: boolean;
     contact?: boolean;
   } | null>(null);
-  const items = visibleServices(catalog);
+  const open = tab === 'services';
   const selected = items.find((i) => i.id === overlay?.id);
-  const open = services && items.length > 0;
   const more = items.length > 3;
   function choose(value: boolean) {
-    if (value !== services) {
+    if (value !== open) {
       haptic('selection');
-      setServices(value);
+      onSelect(value ? 'services' : 'profile');
     }
   }
   function show(target: Element, id?: string) {
@@ -99,36 +95,39 @@ export function ServicePanel({
           </button>
         </fieldset>
       )}
-      {!open ? (
-        children
-      ) : (
-        <div className={s.gallery} key="services">
-          {items.slice(0, 3).map((item, i) => {
-            const all = more && i === 2;
-            return (
-              <button
-                type="button"
-                key={item.id}
-                aria-haspopup="dialog"
-                onClick={(e) =>
-                  show(e.currentTarget, all ? undefined : item.id)
-                }
-              >
-                <span className={s.photo}>
-                  {/* The single service fills the entire row. Portrait thumbnails
+      <div className={s.surface} data-switched={tab}>
+        {!open && children}
+        {/* The photo endpoint is private and no-store. Reuse mounted images
+            only inside this card, and drop them if visibility is revoked. */}
+        {tab && (
+          <div className={s.gallery} key="services" hidden={!open}>
+            {items.slice(0, 3).map((item, i) => {
+              const all = more && i === 2;
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  aria-haspopup="dialog"
+                  onClick={(e) =>
+                    show(e.currentTarget, all ? undefined : item.id)
+                  }
+                >
+                  <span className={s.photo}>
+                    {/* The single service fills the entire row. Portrait thumbnails
                       can be less than 100px wide after resizing. */}
-                  <ServicePhoto item={item} full={items.length === 1} />
-                  {all && <b>+{items.length - 2}</b>}
-                </span>
-                <strong>{all ? 'Tout voir' : item.title}</strong>
-                <small>
-                  {all ? items.length + ' services' : servicePrice(item)}
-                </small>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                    <ServicePhoto item={item} full={items.length === 1} />
+                    {all && <b>+{items.length - 2}</b>}
+                  </span>
+                  <strong>{all ? 'Tout voir' : item.title}</strong>
+                  <small>
+                    {all ? items.length + ' services' : servicePrice(item)}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
       <AnimatePresence>
         {overlay && open && (
           <CardSheet

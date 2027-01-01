@@ -56,7 +56,12 @@ export function usePreviewTexture(
     });
     // Trace chunks can arrive after the card. Ignore our own canvas insertion
     // and style writes, otherwise preparing the surface would prepare it again.
-    const rootStyle = document.documentElement.style;
+    // An editor or a friend's card can own a palette independently of
+    // the dashboard. Observe only the owner of this ornament.
+    const owner =
+      root.closest<HTMLElement>('[data-palette-ready]') ??
+      document.documentElement;
+    const rootStyle = owner.style;
     const tokens = () =>
       [
         rootStyle?.getPropertyValue('--q-personal-ornament-colour'),
@@ -66,7 +71,9 @@ export function usePreviewTexture(
     const traces = new MutationObserver((records) => {
       // Native safe-area and keyboard updates also write to :root.
       // Keep the prepared canvas attached when its colours have not changed.
-      const current = tokens();
+      // Keep the last frame while a replacement photograph is decoding.
+      const current =
+        owner.dataset.paletteReady === 'false' ? palette : tokens();
       const changed = current !== palette;
       palette = current;
       if (
@@ -86,11 +93,9 @@ export function usePreviewTexture(
     });
     resize.observe(root);
     traces.observe(root, { childList: true, subtree: true });
-    // Banner sampling writes inherited colour tokens to the document root.
-    // A slow image must not leave the first neutral palette baked into metal.
-    traces.observe(document.documentElement, {
+    traces.observe(owner, {
       attributes: true,
-      attributeFilter: ['style'],
+      attributeFilter: ['style', 'data-palette-ready'],
     });
     // The texture cache attaches a matching canvas synchronously, before
     // the returning card paints. Cold rasterisation stays off this path.

@@ -12,12 +12,15 @@ vi.mock('@/lib/qard/preview-surface', () => ({
   preparePreviewSurface: h.prepare,
 }));
 import { usePreviewTexture } from './usePreviewTexture';
-function TextureFixture(warm = false) {
+function TextureFixture(warm = false, local = false) {
   vi.useFakeTimers();
   let visibility: (entries: unknown[]) => void = () => {};
   let resize: (entries: unknown[]) => void = () => {};
   let mutate: (records: unknown[]) => void = () => {};
   class ElementStub {
+    dataset = { paletteReady: 'true' };
+    colour = 'silver';
+    style = { getPropertyValue: () => this.colour };
     matches() {
       return false;
     }
@@ -28,7 +31,9 @@ function TextureFixture(warm = false) {
   class SvgStub extends ElementStub {}
   vi.stubGlobal('Element', ElementStub);
   vi.stubGlobal('SVGElement', SvgStub);
-  vi.stubGlobal('document', { documentElement: new ElementStub() });
+  const dashboard = new ElementStub();
+  const scene = new ElementStub();
+  vi.stubGlobal('document', { documentElement: dashboard });
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -63,6 +68,7 @@ function TextureFixture(warm = false) {
     {
       current: {
         dataset: {},
+        closest: () => (local ? scene : null),
         querySelector: () => (warm ? new ElementStub() : null),
       } as unknown as HTMLElement,
     },
@@ -71,6 +77,12 @@ function TextureFixture(warm = false) {
   const cleanup = h.effect!();
   return {
     cleanup,
+    palette: (colour: string, ready = true) => {
+      const owner = local ? scene : dashboard;
+      owner.colour = colour;
+      owner.dataset.paletteReady = String(ready);
+      mutate([{ target: owner, addedNodes: [] }]);
+    },
     visible: (isIntersecting: boolean) => visibility([{ isIntersecting }]),
     resize: (width: number) =>
       resize([{ contentRect: { width, height: 500 } }]),
@@ -83,6 +95,23 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   h.prepare.mockClear();
+});
+it('retints a local frame once per new banner, skipping pending and repeated colours', () => {
+  const s = TextureFixture(true, true);
+  const first = h.prepare.mock.calls[0][1] as AbortSignal;
+  s.palette('neutral', false);
+  vi.advanceTimersByTime(450);
+  expect(first.aborted).toBe(false);
+  s.palette('rose');
+  vi.advanceTimersByTime(450);
+  expect(first.aborted).toBe(true);
+  s.palette('rose');
+  vi.advanceTimersByTime(450);
+  expect(h.prepare).toHaveBeenCalledTimes(2);
+  s.palette('blue');
+  vi.advanceTimersByTime(450);
+  expect(h.prepare).toHaveBeenCalledTimes(3);
+  s.cleanup();
 });
 it('keeps a warm ornament in place from the first render', () => {
   const s = TextureFixture(true);

@@ -8,11 +8,8 @@
   border-radius: 999px;
   background: var(--button-glow);
   color: white;
-  box-shadow:
-    inset 0 0 0 1px #ffffff56,
-    inset 0.17cqw 0.31cqw 0.34cqw #fffa,
-    inset -0.23cqw -0.29cqw 0.45cqw #0002,
-    0 0.66cqw 2.4cqw #160d2121;
+  box-shadow: inset 0 0 0 0.26cqw
+    color-mix(in srgb, var(--silver) 29%, transparent);
   isolation: isolate;
   touch-action: pan-y;
 }
@@ -37,7 +34,7 @@
   position: absolute;
   right: 12px;
   width: 18px;
-  opacity: 0.75;
+  opacity: 0.57;
 }
 .fill {
   position: absolute;
@@ -56,10 +53,8 @@
   place-items: center;
   border-radius: 50%;
   color: inherit;
-  background: #ffffff29;
-  box-shadow:
-    inset 0 0.32cqw 0.4cqw #ffffff63,
-    0 0.32cqw 1.3cqw #0002;
+  background: color-mix(in srgb, var(--silver) 18%, transparent);
+  box-shadow: inset 0 0.28cqw 0.3cqw #ffffff23;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -94,7 +89,7 @@
 }
 .thumb:focus-visible,
 .action:focus-visible {
-  outline: 2px solid var(--preview-accent);
+  outline: 2px solid var(--silver);
   outline-offset: 3px;
 }
 .track[data-busy] {

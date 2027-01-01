@@ -2,7 +2,7 @@
   flex: 1;
   min-height: 0;
   margin-bottom: 3.85cqw;
-  color: var(--paper);
+  color: var(--on-glass);
 }
 .featured,
 .list {
@@ -34,8 +34,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  background: var(--small-surface);
-  box-shadow: var(--small-edge);
+  background: color-mix(in srgb, var(--bloom) 14%, transparent);
+  box-shadow: 0 0.4cqw 1.3cqw #19071709;
   width: var(--size);
   aspect-ratio: 1;
   border-radius: 24%;
@@ -69,7 +69,7 @@
 .row > svg {
   width: 5.8cqw;
   stroke-width: 1.65;
-  color: var(--small-label);
+  color: var(--detail, var(--small-label));
 }
 .heading,
 .heading button {
@@ -87,6 +87,7 @@
 }
 .heading button {
   border: none;
+  color: var(--detail);
   background: none;
   cursor: pointer;
   font: inherit;
@@ -108,6 +109,7 @@
 }
 .key {
   width: 16.8%;
+  background: var(--recess);
   scroll-snap-align: start;
   box-shadow: var(--tray);
 }
@@ -129,7 +131,10 @@
   --gap: 14px;
   --small-label: #ffffffca;
   --rule: #ffffff24;
-  --small-surface: #fff2;
+}
+.list .icon {
+  background: #fff2;
+  box-shadow: none;
 }
 .list .row {
   min-height: 64px;

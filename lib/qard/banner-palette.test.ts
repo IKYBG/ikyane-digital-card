@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   bannerColour,
   bannerHue,
-  bannerReflection,
   bannerTokens,
   neutralBanner,
 } from './banner-palette';
@@ -23,40 +22,25 @@ function hex(hsl: string) {
 }
 
 describe('banner palette', () => {
-  it('reflects the visible crop left to right without leaking transparent pixels', () => {
-    const pixels = Array.from({ length: 32 * 32 }, (_, i) => {
-      if (i < 32 * 12 || i >= 32 * 24) return [255, 255, 255, 255];
-      if (i % 32 < 10) return [124, 38, 102, 255];
-      if (i % 32 < 21) return [255, 0, 0, 0];
-      return [24, 67, 95, 255];
-    }).flat();
-    const reflection = bannerReflection(pixels, 32);
-    expect(reflection).toEqual([
-      'rgb(124 38 102)',
-      'transparent',
-      'rgb(24 67 95)',
-    ]);
-    expect(
-      bannerTokens({ ...neutralBanner, reflection })['--q-personal-reflection'],
-    ).toBe(
-      'linear-gradient(90deg, rgb(124 38 102), transparent, rgb(24 67 95))',
-    );
-    expect(bannerTokens(neutralBanner)['--q-personal-reflection']).toBe('none');
-  });
-
-  it('keeps monochrome reflections even when there is no dominant hue', () => {
+  it('does not tint the glass from transparent pixels or black and white banners', () => {
+    expect(bannerColour([250, 40, 100, 0])).toBeNull();
     for (const value of [0, 128, 255]) {
-      const pixels = Array.from({ length: 32 * 32 }, () => [
-        value,
-        value,
-        value,
-        255,
-      ]).flat();
-      expect(bannerReflection(pixels, 32)).toEqual(
-        Array(3).fill(`rgb(${value} ${value} ${value})`),
-      );
+      const colour = bannerColour([value, value, value, 255, 255, 0, 0, 0]);
+      expect(colour).toEqual(neutralBanner);
+      const tokens = bannerTokens(colour!);
+      for (const key of [
+        'accent',
+        'accent-soft',
+        'accent-border',
+        'scene-deep',
+        'card-ink',
+        'ornament-colour',
+      ]) {
+        expect(tokens['--q-personal-' + key]).toContain(' 0.00% ');
+      }
     }
   });
+
   it('uses a substantial second banner hue for a separate cloud without changing the existing scene palette', () => {
     const blue = [30, 60, 170, 255];
     const orange = [170, 60, 30, 255];

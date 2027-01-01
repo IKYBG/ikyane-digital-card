@@ -4,10 +4,7 @@ import { SheetGrip } from './SheetGrip';
 import { QardDialog } from './QardDialog';
 import s from './CardSheet.module.css';
 export function sheetTint(node: Element) {
-  return (
-    getComputedStyle(node).getPropertyValue('--q-personal-card-ink').trim() ||
-    '#252e3d'
-  );
+  return getComputedStyle(node).getPropertyValue('--paper').trim() || '#252e3d';
 }
 export function CardSheet({
   title,
