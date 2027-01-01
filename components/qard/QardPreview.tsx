@@ -45,7 +45,7 @@ export type CardPreviewController = {
 
 export const QardPreview = memo(function QardPreview({
   data,
-  editable = false,
+  editable,
   compact = false,
   analyticsAttributes = false,
   publicView = false,
@@ -61,7 +61,7 @@ export const QardPreview = memo(function QardPreview({
 }: {
   guide?: { banner: () => void; link: () => void };
   data: QardData;
-  editable?: boolean;
+  editable?: { banner: () => void };
   compact?: boolean;
   analyticsAttributes?: boolean;
   publicView?: boolean;
@@ -372,30 +372,20 @@ export const QardPreview = memo(function QardPreview({
                   <div className={styles.bannerPlaceholder} />
                 )}
               </div>
-              {guide && (
+              {(guide || editable) && (
                 <button
                   type="button"
-                  onClick={guide.banner}
+                  onClick={guide?.banner ?? editable?.banner}
                   tabIndex={frontTabIndex}
                   className="card-camera"
                   data-card-control
-                  aria-label="Choisir une bannière"
+                  aria-haspopup="dialog"
+                  aria-label={
+                    guide ? 'Choisir une bannière' : 'Changer de bannière'
+                  }
                 >
-                  <Camera size={13} />
+                  <Camera size={guide ? 13 : 17} />
                 </button>
-              )}
-              {editable && (
-                <Link
-                  onNavigate={() => haptic('selection')}
-                  href="/dashboard/editor#banner"
-                  scroll={false}
-                  tabIndex={frontTabIndex}
-                  className="card-camera"
-                  data-card-control
-                  aria-label="Changer de bannière"
-                >
-                  <Camera size={17} />
-                </Link>
               )}
               <div className={styles.frontPanel}>
                 <div className={styles.identity}>

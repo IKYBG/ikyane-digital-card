@@ -1,6 +1,9 @@
 'use client';
 import { InvitationBadge } from './FriendInbox';
 import { useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { withBanner } from './banners';
+import steps from './FirstSteps.module.css';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence } from 'motion/react';
@@ -30,24 +33,40 @@ import { QRManager } from './QRManager';
 import { ActionSheet } from './ActionSheet';
 import { ShareActions } from './ShareActions';
 
+const loadPicker = () => import('./BannerPicker');
+const BannerPicker = dynamic(loadPicker, {
+  loading: () => <output className={steps.wait}>Ouverture…</output>,
+});
+
 export function DashboardOverview({
   data,
   url,
   onGuide,
+  onSaved,
 }: {
+  onSaved: (next: QardData) => void;
   onGuide?: () => void;
   data: QardData;
   url: string;
 }) {
   const { profile } = data;
-  const openGuide = useRef(false);
+  const afterEdit = useRef<'guide' | 'banner' | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
   const { face, setFace, tab, setTab } = useHomeCard();
-  const [sheet, setSheet] = useState<'edit' | 'share' | null>(null);
+  const [sheet, setSheet] = useState<'edit' | 'share' | 'banner' | null>(null);
   const count = publicContacts(profile, data.links).length;
   const status = profile.published ? 'En ligne' : 'Masquée';
-  function open(next: 'edit' | 'share') {
+  function open(next: 'edit' | 'share' | 'banner') {
+    if (sheet || afterEdit.current) return;
     haptic('soft');
     setSheet(next);
+  }
+  function fromEdit(next: 'guide' | 'banner') {
+    if (afterEdit.current) return;
+    haptic('selection');
+    if (next === 'banner') void loadPicker().catch(() => {});
+    afterEdit.current = next;
+    setSheet(null);
   }
   const entries = [
     {
@@ -79,7 +98,7 @@ export function DashboardOverview({
     },
     {
       icon: ImageIcon,
-      href: '/dashboard/editor#banner',
+      href: null,
       title: 'Changer de bannière',
     },
     {
@@ -132,14 +151,14 @@ export function DashboardOverview({
       </p>
       <div className="card-home-frame" data-workspace-arrival>
         <QardPreview
-          data={data}
+          data={banner ? withBanner(data, banner) : data}
           initialSide={face}
           onSideChange={setFace}
           initialServices={tab === 'services'}
           onTabChange={setTab}
           publicView
           previewOnly
-          editable
+          editable={{ banner: () => open('banner') }}
         />
       </div>
       <div className="card-home-actions" data-workspace-arrival>
@@ -152,12 +171,22 @@ export function DashboardOverview({
           Partager
         </button>
       </div>
+      {sheet === 'banner' && (
+        <BannerPicker
+          data={data}
+          banner={banner}
+          setBanner={setBanner}
+          saved={onSaved}
+          allowRecrop
+          close={() => setSheet(null)}
+        />
+      )}
       <AnimatePresence
         onExitComplete={() => {
-          if (openGuide.current) {
-            openGuide.current = false;
-            onGuide?.();
-          }
+          const next = afterEdit.current;
+          afterEdit.current = null;
+          if (next === 'guide') onGuide?.();
+          if (next === 'banner') setSheet('banner');
         }}
       >
         {sheet === 'edit' && (
@@ -170,22 +199,38 @@ export function DashboardOverview({
               <AccountProfile profile={profile} />
             </div>
             <nav className="card-menu-list" aria-label="Modifier ma carte">
-              {entries.map(({ icon: Icon, href, title, detail }) => (
-                <Link
-                  prefetch={true}
-                  onNavigate={() => haptic('selection')}
-                  key={href}
-                  href={href}
-                  scroll={false}
-                >
-                  <Icon size={20} />
-                  <span>
-                    {title}
-                    {detail && <small>{detail}</small>}
-                  </span>
-                  <ChevronRight size={16} />
-                </Link>
-              ))}
+              {entries.map(({ icon: Icon, href, title, detail }) => {
+                const content = (
+                  <>
+                    <Icon size={20} />
+                    <span>
+                      {title}
+                      {detail && <small>{detail}</small>}
+                    </span>
+                    <ChevronRight size={16} />
+                  </>
+                );
+                return href ? (
+                  <Link
+                    prefetch={true}
+                    onNavigate={() => haptic('selection')}
+                    key={href}
+                    href={href}
+                    scroll={false}
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    key={title}
+                    aria-haspopup="dialog"
+                    onClick={() => fromEdit('banner')}
+                  >
+                    {content}
+                  </button>
+                );
+              })}
               {onGuide && (
                 <Link
                   href="/dashboard?bienvenue=1"
@@ -193,9 +238,7 @@ export function DashboardOverview({
                   scroll={false}
                   onNavigate={(event) => {
                     event.preventDefault();
-                    haptic('selection');
-                    openGuide.current = true;
-                    setSheet(null);
+                    fromEdit('guide');
                   }}
                 >
                   <Compass size={20} />

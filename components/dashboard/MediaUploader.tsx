@@ -70,6 +70,8 @@ export function MediaUploader({
   value,
   onChange,
   onComplete,
+  onChoose,
+  recropSource,
   disabled = false,
   label,
   maxMb = 5,
@@ -83,6 +85,9 @@ export function MediaUploader({
   maxMb?: number;
   variant?: 'card' | 'guide';
   onComplete?: () => void;
+  onChoose?: () => void;
+  // The image being tried may differ from the saved one used for upload cleanup.
+  recropSource?: string | null;
   disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -127,6 +132,11 @@ export function MediaUploader({
       ? null
       : decodeURIComponent(url.slice(index + marker.length).split('?')[0]);
   }
+  function choose() {
+    setError('');
+    if (onChoose) onChoose();
+    else input.current?.click();
+  }
   function select(file?: File) {
     if (!file) return;
     if (
@@ -146,16 +156,23 @@ export function MediaUploader({
     setSelection(null);
     if (input.current) input.current.value = '';
   }
+  const cropRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => cropRequest.current?.abort(), [recropSource, value]);
   async function recrop() {
-    if (!value || loading) return;
+    const source = recropSource ?? value;
+    if (!source || loading || disabled) return;
+    const controller = new AbortController();
+    cropRequest.current = controller;
+    const timer = setTimeout(() => controller.abort('timeout'), 10000);
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(value, {
-        signal: AbortSignal.timeout(10000),
+      const response = await fetch(source, {
+        signal: controller.signal,
       });
       if (!response.ok) throw new Error('image');
       const blob = await response.blob();
+      if (controller.signal.aborted) return;
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) {
         setError(
           'Cette animation doit être remplacée pour changer son cadrage.',
@@ -165,8 +182,13 @@ export function MediaUploader({
       select(new File([blob], 'image-actuelle', { type: blob.type }));
       setEditingImage(false);
     } catch {
-      setError('Image indisponible. Réessayez ou choisissez une autre photo.');
+      if (!controller.signal.aborted || controller.signal.reason === 'timeout')
+        setError(
+          'Image indisponible. Réessayez ou choisissez une autre photo.',
+        );
     } finally {
+      clearTimeout(timer);
+      cropRequest.current = null;
       setLoading(false);
     }
   }
@@ -309,8 +331,9 @@ export function MediaUploader({
             type="button"
             className="media-image-action"
             aria-label={`Changer ${label}`}
-            disabled={loading}
-            onClick={() => input.current?.click()}
+            disabled={disabled || loading}
+            aria-haspopup={onChoose ? 'dialog' : undefined}
+            onClick={choose}
           />
         )}
       </div>
@@ -338,10 +361,12 @@ export function MediaUploader({
         aria-label={
           variant === 'guide' ? 'Choisir une photo' : `Modifier ${label}`
         }
+        aria-haspopup={onChoose ? 'dialog' : undefined}
         onClick={() => {
-          setError('');
-          if (value && variant !== 'guide') setEditingImage(true);
-          else input.current?.click();
+          if (value && variant !== 'guide' && !onChoose) {
+            setError('');
+            setEditingImage(true);
+          } else choose();
         }}
       >
         {loading ? (
@@ -363,6 +388,18 @@ export function MediaUploader({
               ? 'Remplacer'
               : 'Ajouter'}
       </button>
+      {variant === 'guide' &&
+        recropSource &&
+        !/\.gif(?:[?#]|$)/i.test(recropSource) && (
+          <button
+            type="button"
+            aria-label="Recadrer"
+            disabled={disabled || loading}
+            onClick={() => void recrop()}
+          >
+            Recadrer
+          </button>
+        )}
       {value && variant !== 'guide' && (
         <button
           type="button"

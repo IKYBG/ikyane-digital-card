@@ -59,6 +59,33 @@ describe('identity image edit targets', () => {
       expect(onChange).not.toHaveBeenCalled();
     },
   );
+  it.each([null, '/previous.webp'])(
+    'opens banner previews from either target without launching the file chooser (%s)',
+    (value) => {
+      const onChoose = vi.fn();
+      const onChange = vi.fn();
+      const tree = nodes(
+        MediaUploader({
+          bucket: 'banners',
+          variant: 'card',
+          value,
+          userId: 'test',
+          label: 'Bannière',
+          onChange,
+          onChoose,
+        }),
+      );
+      for (const label of ['Changer Bannière', 'Modifier Bannière']) {
+        tree.find((n) => n.props['aria-label'] === label)!.props.onClick!();
+      }
+      expect(onChoose).toHaveBeenCalledTimes(2);
+      expect(h.click).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(
+        tree.some((n) => n.props['aria-label'] === 'Supprimer Bannière'),
+      ).toBe(Boolean(value));
+    },
+  );
   it('disables both entry points while an image is saving', () => {
     h.loading = true;
     const tree = nodes(

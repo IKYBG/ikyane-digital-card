@@ -84,8 +84,16 @@ it('opens services on demand and labels the reverse side with the actual return 
   expect(services).toContain('/api/services/portrait?full=1');
   expect(services).not.toContain('/api/services/private');
   const restored = renderToStaticMarkup(
-    <QardPreview data={data} editable initialServices initialSide="back" />,
+    <QardPreview
+      data={data}
+      editable={{ banner: () => {} }}
+      initialServices
+      initialSide="back"
+    />,
   );
+  expect(restored).toContain('aria-label="Changer de bannière"');
+  expect(restored).not.toContain('/dashboard/editor#banner');
+  expect(profile).not.toContain('aria-label="Changer de bannière"');
   expect(restored).toContain('data-side="back"');
   expect(restored).toContain('data-services="true"');
   expect(restored).toContain('Retour aux services');

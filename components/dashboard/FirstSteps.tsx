@@ -19,6 +19,7 @@ import { cardTheme, themeFields } from '@/lib/qard/appearance';
 import { haptic } from '@/lib/qard/haptics';
 import { visibleServices } from '@/lib/qard/services';
 import type { QardData } from '@/types/database';
+import { withBanner } from './banners';
 import { serviceStep } from './first-steps';
 import { useHomeCard } from './WorkspaceData';
 import s from './FirstSteps.module.css';
@@ -71,11 +72,7 @@ export function FirstSteps({
     step === 'theme'
       ? { ...data, appearance: { ...data.appearance, ...themeFields(theme) } }
       : step === 'banner' && banner
-        ? {
-            ...data,
-            profile: { ...data.profile, banner_url: banner },
-            appearance: { ...data.appearance, show_banner: true },
-          }
+        ? withBanner(data, banner)
         : data;
 
   useEffect(() => {

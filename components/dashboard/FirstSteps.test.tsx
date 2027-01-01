@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { QardData } from '@/types/database';
 import { SERVICE_LIMIT } from '@/lib/qard/services';
-import { starterBanners, serviceStep } from './first-steps';
+import { starterBanners, withBanner } from './banners';
+import { serviceStep } from './first-steps';
 import { completedSteps } from './FirstSteps';
 import { themeFields } from '@/lib/qard/appearance';
 
@@ -102,8 +103,15 @@ describe('Guide shortcuts', () => {
       const bytes = readFileSync('public' + url);
       expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
       const data = account();
-      data.profile.banner_url = url;
-      expect(completedSteps(data)).toMatchObject({
+      data.appearance.show_banner = false;
+      const preview = withBanner(data, url);
+      expect(preview.profile.banner_url).toBe(url);
+      expect(preview.appearance.show_banner).toBe(true);
+      expect(preview.profile.published).toBe(false);
+      expect(preview.appearance.ornament).toEqual(data.appearance.ornament);
+      expect(data.profile.banner_url).toBeNull();
+      expect(data.appearance.show_banner).toBe(false);
+      expect(completedSteps(preview)).toMatchObject({
         banner: true,
         service: false,
       });

@@ -278,7 +278,7 @@ dialog.card-actions-sheet,
 .card-menu-list {
   margin-bottom: 20px;
 }
-.card-menu-list a,
+.card-menu-list :is(a, button),
 .account-actions > :is(a, button) {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) 18px;
@@ -295,12 +295,12 @@ dialog.card-actions-sheet,
   border-top: 1px solid #ffffff12;
   color: inherit;
 }
-.card-menu-list a:nth-child(4),
+.card-menu-list :is(a, button):nth-child(4),
 .account-actions > :nth-child(4) {
   margin-top: 14px;
   border-radius: 22px 22px 0 0;
 }
-.card-menu-list a:nth-child(3),
+.card-menu-list :is(a, button):nth-child(3),
 .account-actions > :nth-child(3) {
   border-radius: 0 0 22px 22px;
 }
@@ -680,7 +680,7 @@ dialog.card-actions-sheet,
 
 @media (prefers-reduced-motion: no-preference) {
   .account-actions > :is(a, button),
-  .card-menu-list a,
+  .card-menu-list :is(a, button),
   .card-home-actions button {
     transition: background-color 170ms ease;
   }
@@ -694,7 +694,7 @@ dialog.card-actions-sheet,
   .card-home-actions button:first-child:hover {
     background: #ffffff2e;
   }
-  .card-menu-list a:hover {
+  .card-menu-list :is(a, button):hover {
     background: #ffffff2e;
   }
 }
@@ -1207,12 +1207,12 @@ dialog.card-actions-sheet,
 
 /* The press belongs to the row, not just its text or chevron. */
 .account-actions > :is(a, button):active,
-.card-menu-list a:active {
+.card-menu-list :is(a, button):active {
   background: #ffffff22;
 }
 @media (prefers-reduced-motion: no-preference) {
   .account-actions > :is(a, button),
-  .card-menu-list a {
+  .card-menu-list :is(a, button) {
     transition: background-color 155ms var(--q-ease);
   }
 }

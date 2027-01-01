@@ -87,13 +87,16 @@ export default function DashboardPage() {
       for (const animation of controls) animation.cancel();
     };
   }, [guide]);
+  function saved(next: QardData) {
+    setConfirmed({ source: snapshot, data: next });
+  }
   return (
     <>
       <WorkspaceReady route="/dashboard" />
       {guide ? (
         <FirstSteps
           data={data}
-          onSaved={(next) => setConfirmed({ source: snapshot, data: next })}
+          onSaved={saved}
           onExit={() => switchView(false)}
         />
       ) : (
@@ -101,6 +104,7 @@ export default function DashboardPage() {
           data={data}
           url={getPublicProfileUrl(data.profile.slug)}
           onGuide={() => switchView(true)}
+          onSaved={saved}
         />
       )}
     </>

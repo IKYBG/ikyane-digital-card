@@ -35,6 +35,8 @@ import {
   saveProfileMedia,
 } from './MediaUploader';
 import { z } from 'zod';
+import { withBanner } from './banners';
+import BannerPicker from './BannerPicker';
 
 const QardPreview = dynamic(
   () =>
@@ -90,6 +92,8 @@ export function ProfileEditor({ data }: { data: QardData }) {
     };
   }, []);
   const [banner, setBanner] = useState(data.profile.banner_url);
+  const [choosingBanner, setChoosingBanner] = useState(false);
+  const [trial, setTrial] = useState<string | null>(null);
   const [showBanner, setShowBanner] = useState(data.appearance.show_banner);
   const router = useRouter();
   const [status, setStatus] = useState<
@@ -223,7 +227,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [data.profile.id]);
-  const preview = useMemo<QardData>(
+  const current = useMemo<QardData>(
     () => ({
       ...data,
       links: deferredLinks,
@@ -240,6 +244,8 @@ export function ProfileEditor({ data }: { data: QardData }) {
     }),
     [data, deferredValues, avatar, banner, deferredLinks, showBanner],
   );
+
+  const preview = trial ? withBanner(current, trial) : current;
 
   async function persistMedia(
     field: 'avatar_url' | 'banner_url',
@@ -300,8 +306,10 @@ export function ProfileEditor({ data }: { data: QardData }) {
               <h1>Mon identité</h1>
             </div>
             <div className={`save-state ${status}`} aria-live="polite">
-              <Save size={14} />
-              {status === 'dirty' ? (
+              {trial ? <Pencil size={14} /> : <Save size={14} />}
+              {trial ? (
+                'Aperçu de la bannière'
+              ) : status === 'dirty' ? (
                 'Modifications…'
               ) : status === 'saving' ? (
                 'Enregistrement…'
@@ -364,7 +372,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 bucket="banners"
                 variant="card"
                 userId={data.profile.user_id}
-                value={banner}
+                value={preview.profile.banner_url}
+                onChoose={() => {
+                  haptic('soft');
+                  setChoosingBanner(true);
+                }}
                 onChange={(next) => persistMedia('banner_url', next)}
                 label="Bannière"
                 maxMb={8}
@@ -611,6 +623,19 @@ export function ProfileEditor({ data }: { data: QardData }) {
           </section>
         </form>
       </section>
+      {choosingBanner && (
+        <BannerPicker
+          data={current}
+          banner={trial}
+          setBanner={setTrial}
+          saved={(next) => {
+            setBanner(next.profile.banner_url);
+            setShowBanner(next.appearance.show_banner);
+          }}
+          allowRecrop
+          close={() => setChoosingBanner(false)}
+        />
+      )}
       <aside className="editor-preview editor-live-card">
         <BannerScene
           banner={preview.profile.banner_url}
