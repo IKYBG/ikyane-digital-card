@@ -6,7 +6,7 @@ import { bannerSizes } from '@/lib/qard/preview-images';
 import { bannerSaved } from './BannerPalette';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence } from 'motion/react';
-import { Check } from 'lucide-react';
+import { Check, RefreshCw } from 'lucide-react';
 import { CardSheet } from '@/components/qard/CardSheet';
 import { themeFields } from '@/lib/qard/appearance';
 import { haptic } from '@/lib/qard/haptics';
@@ -54,6 +54,7 @@ export default function FirstStepsEditors({
   const restore = useRef<{ url: string | null } | null>(null);
   const choice = useRef(0);
   const [pending, setPending] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<Record<string, boolean>>({});
   function revert() {
     ++choice.current;
     if (restore.current) {
@@ -148,12 +149,22 @@ export default function FirstStepsEditors({
   const canApply =
     banner && (!appearance.show_banner || banner !== profile.banner_url);
   async function tryBanner(url: string, image: HTMLImageElement | null) {
-    if (!image || writing.current || (url === selected && !pending)) return;
+    if (
+      !image ||
+      writing.current ||
+      (url === selected && !pending && !unavailable[url])
+    )
+      return;
     const token = ++choice.current;
     setError('');
     setPending(url);
     try {
+      // Reassigning src retries the same responsive resource only on demand.
+      if (image.complete && !image.naturalWidth)
+        image.src = image.currentSrc || url;
       if (!image.complete || !image.naturalWidth) await image.decode();
+      if (unavailable[url])
+        setUnavailable((previous) => ({ ...previous, [url]: false }));
       if (token !== choice.current) return;
       restore.current ??= { url: profile.banner_url };
       setBanner(url);
@@ -161,7 +172,7 @@ export default function FirstStepsEditors({
       haptic('selection');
     } catch {
       if (token === choice.current)
-        setError('Ce fond est indisponible. Essayez-en un autre.');
+        setError('Fond indisponible. Essayez-en un autre.');
     } finally {
       if (token === choice.current) setPending(null);
     }
@@ -273,6 +284,9 @@ export default function FirstStepsEditors({
                   <button
                     type="button"
                     key={url}
+                    aria-label={
+                      unavailable[url] ? 'Réessayer le fond ' + name : undefined
+                    }
                     aria-pressed={selected === url}
                     disabled={busy}
                     aria-busy={pending === url}
@@ -286,18 +300,26 @@ export default function FirstStepsEditors({
                     <span>
                       <Image
                         src={url}
+                        className={unavailable[url] ? s.unavailable : undefined}
+                        onError={() =>
+                          setUnavailable((previous) => ({
+                            ...previous,
+                            [url]: true,
+                          }))
+                        }
                         alt=""
                         sizes={bannerSizes}
                         fill
                         loading="eager"
                       />
-                      {selected === url && (
+                      {unavailable[url] && <RefreshCw size={18} aria-hidden />}
+                      {selected === url && !unavailable[url] && (
                         <i aria-hidden>
                           <Check size={14} />
                         </i>
                       )}
                     </span>
-                    {name}
+                    {unavailable[url] ? 'Réessayer' : name}
                   </button>
                 ))}
               </div>

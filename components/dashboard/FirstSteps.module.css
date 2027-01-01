@@ -193,6 +193,13 @@
   box-shadow: 0 6px currentColor;
   opacity: 0.72;
 }
+.choices + [role='alert'],
+.themes + [role='alert'] {
+  margin: 14px 0 0;
+  color: #ffddd7;
+  font-size: 14px;
+  line-height: 1.4;
+}
 .choices {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -200,6 +207,8 @@
 }
 .choices button {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 7px;
   min-width: 0;
   background: none;
@@ -210,6 +219,8 @@
   text-align: center;
 }
 .choices span {
+  display: grid;
+  place-items: center;
   width: 100%;
   aspect-ratio: 1.13;
   border-radius: 17px;
@@ -219,6 +230,9 @@
 }
 .choices img {
   object-fit: cover;
+}
+.choices img.unavailable {
+  visibility: hidden;
 }
 .choices span::after {
   content: '';
