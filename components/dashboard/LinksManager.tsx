@@ -102,6 +102,15 @@ function contactInputType(platform: string) {
     return 'url';
   return 'text';
 }
+export type LinkDrafts = Map<
+  string,
+  {
+    value: string;
+    label: string;
+    country: 'FR' | 'international';
+  }
+>;
+
 export function LinksManager({
   profile,
   initialLinks,
@@ -109,7 +118,11 @@ export function LinksManager({
   appearance,
   quick,
 }: {
-  quick?: { saved: (link: SocialLink) => void; close: () => void };
+  quick?: {
+    drafts: LinkDrafts;
+    saved: (link: SocialLink) => void;
+    close: () => void;
+  };
   profile: Profile;
   initialLinks: SocialLink[];
   services?: import('@/lib/qard/services').Catalog;
@@ -145,7 +158,7 @@ export function LinksManager({
   const [links, setLinks] = useState(() =>
     managedContacts(profile, initialLinks),
   );
-  const drafts = useRef(new Map<string, { value: string; label: string }>());
+  const drafts = useRef<LinkDrafts>(quick?.drafts ?? new Map());
   const [phoneCountry, setPhoneCountry] = useState<'FR' | 'international'>(
     'FR',
   );
@@ -651,11 +664,21 @@ export function LinksManager({
   const sheetTitle = choosing
     ? 'Ajouter un lien'
     : `${editingId ? 'Modifier' : 'Ajouter'} ${platformLabels[platform] ?? 'un lien'}`;
+  function rememberDraft() {
+    // Don't overwrite the previous entry with the empty picker on remount.
+    if (!choosing)
+      drafts.current.set(editingId ?? platform, {
+        value,
+        label,
+        country: phoneCountry,
+      });
+  }
   function choose(next: string) {
     if (saving.current) return;
-    drafts.current.set(editingId ?? platform, { value, label });
+    rememberDraft();
     setEditingId(null);
     const draft = drafts.current.get(next);
+    setPhoneCountry(draft?.country ?? 'FR');
     setValue(draft?.value ?? '');
     setLabel(draft?.label ?? platformLabels[next] ?? '');
     setEntryError('');
@@ -665,7 +688,7 @@ export function LinksManager({
   }
   function closeSheet() {
     if (!saving.current) {
-      drafts.current.set(editingId ?? platform, { value, label });
+      rememberDraft();
       setSheetOpen(false);
     }
   }
@@ -917,6 +940,7 @@ export function LinksManager({
                     aria-label="Toutes les plateformes"
                     disabled={busy}
                     onClick={() => {
+                      rememberDraft();
                       setChoosing(true);
                       setEntryError('');
                     }}

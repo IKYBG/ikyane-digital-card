@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { QardData } from '@/types/database';
+import { SERVICE_LIMIT } from '@/lib/qard/services';
+import { starterBanners, serviceStep } from './first-steps';
 import { completedSteps } from './FirstSteps';
 import { themeFields } from '@/lib/qard/appearance';
 
@@ -72,6 +75,39 @@ describe('À mon rythme', () => {
       expect(data.appearance.ornament).toBe('stellar');
       expect(data.profile.published).toBe(false);
       expect(themeFields(theme)).not.toHaveProperty('show_banner');
+    },
+  );
+});
+
+describe('Guide shortcuts', () => {
+  it('only offers a new service when it can be shown and there is room', () => {
+    const catalog = account().services!;
+    expect(serviceStep(undefined)).toBe('service');
+    expect(serviceStep(catalog)).toBe('service');
+    expect(serviceStep({ ...catalog, visible: false })).toBe('manage');
+    catalog.items = Array.from(
+      { length: SERVICE_LIMIT - 1 },
+      () => ({ enabled: false }) as (typeof catalog.items)[number],
+    );
+    const opening = serviceStep(catalog);
+    catalog.items.push(catalog.items[0]);
+    expect(opening).toBe('service');
+    expect(serviceStep(catalog)).toBe('manage');
+  });
+
+  it.each(starterBanners)(
+    'ships %s as a usable local banner without requiring a service or publication',
+    (_, url) => {
+      expect(url).toMatch(/^\/design\//);
+      const bytes = readFileSync('public' + url);
+      expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
+      const data = account();
+      data.profile.banner_url = url;
+      expect(completedSteps(data)).toMatchObject({
+        banner: true,
+        service: false,
+      });
+      expect(data.profile.published).toBe(false);
     },
   );
 });

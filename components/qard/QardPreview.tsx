@@ -5,7 +5,7 @@ import { publicContacts } from '@/lib/qard/contacts';
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
 import Image from 'next/image';
 import Link from 'next/link';
-import { Camera, Pencil, Rotate3D } from 'lucide-react';
+import { Camera, Link2, Pencil, Rotate3D } from 'lucide-react';
 import { bannerSizes, avatarSizes } from '@/lib/qard/preview-images';
 import {
   memo,
@@ -171,7 +171,11 @@ export const QardPreview = memo(function QardPreview({
   ) => {
     const element = flipRef.current;
     if (turningRef.current || !element) return turnPromise.current;
-    if (addFirstLink && sideRef.current === 'front' && source !== 'automatic') {
+    if (
+      addFirstLink &&
+      sideRef.current === 'front' &&
+      (source === 'button' || source === 'slider')
+    ) {
       addFirstLink();
       return Promise.resolve();
     }
@@ -509,12 +513,24 @@ export const QardPreview = memo(function QardPreview({
                     <p>@{profile.slug}</p>
                   </div>
                 </div>
-                <CardContacts
-                  links={displayLinks}
-                  active={side === 'back'}
-                  focusLinkId={focusLinkId}
-                  analyticsAttributes={analyticsAttributes}
-                />
+                {addFirstLink ? (
+                  <button
+                    type="button"
+                    className={styles.firstContact}
+                    tabIndex={backTabIndex}
+                    data-card-control
+                    onClick={addFirstLink}
+                  >
+                    <Link2 size={16} aria-hidden /> Ajouter un lien
+                  </button>
+                ) : (
+                  <CardContacts
+                    links={displayLinks}
+                    active={side === 'back'}
+                    focusLinkId={focusLinkId}
+                    analyticsAttributes={analyticsAttributes}
+                  />
+                )}
                 <SlideCommit
                   tabIndex={backTabIndex}
                   reverse

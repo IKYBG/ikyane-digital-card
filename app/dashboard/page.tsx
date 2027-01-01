@@ -39,6 +39,7 @@ export default function DashboardPage() {
       ?.querySelector<HTMLElement>('h1, header a')
       ?.focus({ preventScroll: true });
     if (
+      !home ||
       !card ||
       !end?.width ||
       !start.width ||
@@ -57,7 +58,34 @@ export default function DashboardPage() {
       ],
       { duration: 415, easing: 'cubic-bezier(.18,.79,.19,1)' },
     );
-    return () => motion.cancel();
+    // The logo stays fixed while controls settle around the resizing card.
+    // Avoid animating the wrapper that supplies the card's measured position.
+    const controls = Array.from(
+      home.querySelectorAll<HTMLElement>(
+        ':scope > header .card-round, :scope > [data-workspace-arrival]:not(header)',
+      ),
+    )
+      .filter((el) => !el.contains(card))
+      .map((el) => {
+        const above =
+          el.closest('header') || el.classList.contains('card-status');
+        return el.animate(
+          [
+            {
+              transform: above
+                ? 'translate3d(0,-8px,0)'
+                : 'translate3d(0,14px,0)',
+              opacity: 0,
+            },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 330, easing: 'cubic-bezier(.18,.79,.19,1)' },
+        );
+      });
+    return () => {
+      motion.cancel();
+      for (const animation of controls) animation.cancel();
+    };
   }, [guide]);
   return (
     <>

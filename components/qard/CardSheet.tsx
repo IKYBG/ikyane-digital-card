@@ -18,6 +18,7 @@ export function CardSheet({
   tint,
   back,
   busy = false,
+  preview = false,
 }: {
   title: string;
   children: ReactNode;
@@ -25,6 +26,7 @@ export function CardSheet({
   tint?: string;
   back?: () => void;
   busy?: boolean;
+  preview?: boolean;
 }) {
   const body = useRef<HTMLDivElement>(null);
   const scroll = useRef(new Map<string, number>());
@@ -63,7 +65,7 @@ export function CardSheet({
   return (
     <QardDialog
       label={title}
-      className={s.sheet}
+      className={preview ? s.sheet + ' ' + s.preview : s.sheet}
       onClose={onClose}
       style={tint ? ({ '--tint': tint } as CSSProperties) : undefined}
       sheetMotion="full"

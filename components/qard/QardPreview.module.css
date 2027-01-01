@@ -487,3 +487,31 @@
     transition: color 220ms ease;
   }
 }
+
+.firstContact {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  width: 100%;
+  min-height: 44px;
+  padding: 2cqw;
+  font:
+    600 clamp(11px, 5.3cqw, 14px)/1.25 'Qard Sans',
+    Arial,
+    sans-serif;
+  color: inherit;
+  border-radius: 6cqw;
+  background: var(--recess);
+  box-shadow: var(--tray);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .firstContact {
+    transition: transform 270ms var(--q-rise);
+  }
+  .firstContact:active {
+    transform: scale(0.97);
+    transition-duration: 80ms;
+  }
+}

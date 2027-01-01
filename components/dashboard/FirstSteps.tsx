@@ -8,7 +8,7 @@ import {
   Link2,
   Palette,
 } from 'lucide-react';
-import Link from 'next/link';
+import type { LinkDrafts } from './LinksManager';
 import { QardLogo } from '@/components/qard/QardLogo';
 import {
   QardPreview,
@@ -17,8 +17,9 @@ import {
 import { publicContacts } from '@/lib/qard/contacts';
 import { cardTheme, themeFields } from '@/lib/qard/appearance';
 import { haptic } from '@/lib/qard/haptics';
-import { SERVICE_LIMIT, visibleServices } from '@/lib/qard/services';
+import { visibleServices } from '@/lib/qard/services';
 import type { QardData } from '@/types/database';
+import { serviceStep } from './first-steps';
 import { useHomeCard } from './WorkspaceData';
 import s from './FirstSteps.module.css';
 
@@ -30,7 +31,7 @@ const tasks = [
   ['theme', 'Choisir un thème', Palette],
   ['service', 'Présenter un service', Images],
 ] as const;
-export type Step = (typeof tasks)[number][0];
+export type Step = (typeof tasks)[number][0] | 'manage';
 export type Theme = ReturnType<typeof cardTheme>;
 
 // Existing contacts (including the one from signup) count. A fallback colour
@@ -61,17 +62,21 @@ export function FirstSteps({
 }) {
   const { face, setFace, tab, setTab } = useHomeCard();
   const controller = useRef<CardPreviewController>(null);
+  const [linkDrafts] = useState<LinkDrafts>(() => new Map());
+  const [banner, setBanner] = useState<string | null>(null);
   const [step, setStep] = useState<Step | null>(null);
   const [theme, setTheme] = useState<Theme>(cardTheme(data.appearance));
   const finished = completedSteps(data);
-  const count = Object.values(finished).filter(Boolean).length;
-  const catalog = data.services;
-  const manageServices =
-    catalog && (!catalog.visible || catalog.items.length >= SERVICE_LIMIT);
   const preview =
     step === 'theme'
       ? { ...data, appearance: { ...data.appearance, ...themeFields(theme) } }
-      : data;
+      : step === 'banner' && banner
+        ? {
+            ...data,
+            profile: { ...data.profile, banner_url: banner },
+            appearance: { ...data.appearance, show_banner: true },
+          }
+        : data;
 
   useEffect(() => {
     // Keep editors off normal dashboard visits, but warm them before the
@@ -83,15 +88,16 @@ export function FirstSteps({
     if (step) return;
     haptic('soft');
     if (next === 'theme') setTheme(cardTheme(data.appearance));
-    if (next === 'banner' || next === 'theme')
-      void controller.current?.showFront();
-    setStep(next);
+    if (next === 'banner') setBanner(null);
+    // Resolve once on entry. Saving the final free slot must close the editor,
+    // not replace it mid-dismissal with a second sheet.
+    setStep(next === 'service' ? serviceStep(data.services) : next);
   }
   function save(next: QardData) {
     onSaved(next);
     if (step === 'link' && completedSteps(next).link)
       void controller.current?.showBack();
-    if (step === 'service' && completedSteps(next).service)
+    if (step === 'service' && next.services?.items.at(-1)?.enabled)
       void controller.current?.showFront('services');
   }
   return (
@@ -115,18 +121,28 @@ export function FirstSteps({
       <div className={s.tasks} data-workspace-arrival>
         <div className={s.title}>
           <h1 tabIndex={-1}>À vous de jouer</h1>
-          <output aria-atomic="true">
-            {count} / {tasks.length}
-            <span className="sr-only"> étapes terminées</span>
-          </output>
+          <span>Tout est facultatif</span>
         </div>
         <div className={s.list}>
           {tasks.map(([key, title, Icon]) => {
             const done = finished[key];
-            const row = (
-              <>
+            const manage =
+              key === 'service' && serviceStep(data.services) === 'manage';
+            return (
+              <button
+                type="button"
+                key={key}
+                aria-haspopup="dialog"
+                onClick={() => open(key)}
+              >
                 <Icon size={19} strokeWidth={1.7} aria-hidden />
-                <span>{title}</span>
+                <span>
+                  {manage
+                    ? data.services?.visible
+                      ? 'Gérer mes services'
+                      : 'Services masqués'
+                    : title}
+                </span>
                 {done ? (
                   <i aria-hidden>
                     <Check size={14} strokeWidth={2.5} />
@@ -135,25 +151,6 @@ export function FirstSteps({
                   <ChevronRight size={17} strokeWidth={1.6} aria-hidden />
                 )}
                 {done && <span className="sr-only">Terminé</span>}
-              </>
-            );
-            return key === 'service' && manageServices ? (
-              <Link
-                key={key}
-                href="/dashboard/services"
-                scroll={false}
-                onNavigate={() => haptic('selection')}
-              >
-                {row}
-              </Link>
-            ) : (
-              <button
-                type="button"
-                key={key}
-                aria-haspopup="dialog"
-                onClick={() => open(key)}
-              >
-                {row}
               </button>
             );
           })}
@@ -173,6 +170,9 @@ export function FirstSteps({
         <Suspense fallback={<output className={s.wait}>Ouverture…</output>}>
           <Editors
             data={data}
+            linkDrafts={linkDrafts}
+            banner={banner}
+            setBanner={setBanner}
             step={step}
             theme={theme}
             setTheme={setTheme}

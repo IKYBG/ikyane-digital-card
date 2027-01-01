@@ -70,6 +70,7 @@ export function MediaUploader({
   value,
   onChange,
   onComplete,
+  disabled = false,
   label,
   maxMb = 5,
   variant,
@@ -82,6 +83,7 @@ export function MediaUploader({
   maxMb?: number;
   variant?: 'card' | 'guide';
   onComplete?: () => void;
+  disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const paletteRef = useRef<HTMLSpanElement>(null);
@@ -325,11 +327,14 @@ export function MediaUploader({
         type="file"
         hidden
         accept="image/jpeg,image/png,image/webp,image/gif"
-        onChange={(event) => select(event.target.files?.[0])}
+        onChange={(event) => {
+          select(event.target.files?.[0]);
+          event.target.value = '';
+        }}
       />
       <button
         type="button"
-        disabled={loading}
+        disabled={disabled || loading}
         aria-label={
           variant === 'guide' ? 'Choisir une photo' : `Modifier ${label}`
         }

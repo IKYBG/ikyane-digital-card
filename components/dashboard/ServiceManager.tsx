@@ -162,6 +162,7 @@ async function resize(source: File) {
 }
 
 function Editor({
+  optional,
   initial,
   busy,
   error,
@@ -170,6 +171,7 @@ function Editor({
   close,
   stale,
 }: {
+  optional: boolean;
   initial: Draft;
   busy: boolean;
   error: string;
@@ -196,6 +198,8 @@ function Editor({
 
   const [photo, setPhoto] = useState<{ url: string; file: File }>();
   const [reading, setReading] = useState(false);
+  const changed =
+    Boolean(photo) || JSON.stringify(initial) !== JSON.stringify(item);
   const photoRequest = useRef(0);
   useEffect(
     () => () => {
@@ -245,10 +249,7 @@ function Editor({
           setDiscard(false);
           return;
         }
-        if (
-          !stale &&
-          (photo || JSON.stringify(initial) !== JSON.stringify(item))
-        ) {
+        if (!stale && changed) {
           setDiscard(true);
           return;
         }
@@ -472,16 +473,34 @@ function Editor({
               Recharger la liste
             </button>
           )}
-          <button className={s.save} disabled={reading || busy || stale}>
-            {busy ? (
-              <>
-                <Loader2 className="spin" size={18} />
-                Enregistrement…
-              </>
-            ) : (
-              'Enregistrer'
-            )}
-          </button>
+          {optional && !changed ? (
+            <button
+              type="button"
+              className={s.save}
+              disabled={reading || busy}
+              onClick={() => {
+                haptic('soft');
+                close();
+              }}
+            >
+              Passer cette étape
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className={s.save}
+              disabled={reading || busy || stale}
+            >
+              {busy ? (
+                <>
+                  <Loader2 className="spin" size={18} />
+                  Enregistrement…
+                </>
+              ) : (
+                'Enregistrer'
+              )}
+            </button>
+          )}
           {initial.photo && (
             <button
               type="button"
@@ -598,6 +617,7 @@ export function ServiceManager({
     <AnimatePresence onExitComplete={quick?.close}>
       {draft && (
         <Editor
+          optional={Boolean(quick)}
           initial={draft.item}
           busy={busy}
           error={error}
