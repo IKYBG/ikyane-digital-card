@@ -7,14 +7,17 @@
   --card-space: calc(
     100svh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
   );
-  /* Relief uses the same sampled colours as LivingBackground. Keep the
-     lighting fixed on the shared plane, including during a card turn. */
+  /* Contre-jour uses the existing banner sample. Both faces and Services
+     share the same glass, including during a turn. */
   --relief-base: color-mix(
     in srgb,
     var(--q-personal-backdrop, #272b2c) 87%,
     #101216
   );
   --depth: color-mix(in srgb, var(--relief-base) 70%, #06090e);
+  --shade: color-mix(in srgb, var(--q-personal-card-ink) 24%, #020209);
+  --fog: var(--q-personal-ambient-glow, #707779);
+  --ambient: var(--q-personal-ambient-secondary, #777373);
   --mid: color-mix(in srgb, var(--relief-base) 77%, #36383e);
   --paper: color-mix(in srgb, var(--depth) 72%, #15171a);
   --portrait-left: color-mix(
@@ -55,39 +58,40 @@
       transparent
     ),
     radial-gradient(
-      ellipse 90% 62% at 109% 93%,
-      color-mix(
-        in srgb,
-        var(--q-personal-ambient-secondary, #777373) 33%,
-        transparent
-      ),
-      transparent 86%
+      ellipse 75% 48% at 0% 40%,
+      color-mix(in srgb, var(--fog) 27%, transparent),
+      transparent
     ),
     radial-gradient(
-      ellipse 80% 47% at -5% 63%,
-      color-mix(
-        in srgb,
-        var(--q-personal-ambient-glow, #707779) 19%,
-        transparent
-      ),
-      transparent 85%
+      ellipse 95% 58% at 120% 104%,
+      color-mix(in srgb, var(--ambient) 28%, transparent),
+      transparent
     ),
     linear-gradient(
-      159deg,
-      var(--relief-base) 19%,
-      var(--depth) 59%,
-      var(--mid)
+      157deg,
+      var(--relief-base) 20%,
+      color-mix(in srgb, var(--q-personal-scene-deep) 68%, #12141c) 64%,
+      var(--paper)
     );
-  --recess: linear-gradient(144deg, #ffffff1c, #ffffff0d);
-  --tray: inset 0 0 0 0.24cqw #ffffff12, inset 0 0.38cqw 0.32cqw #ffffff08;
+  --recess: linear-gradient(
+    139deg,
+    color-mix(in srgb, var(--portrait-key) 22%, #ffffff0a),
+    #ffffff1c
+  );
+  --tray:
+    inset 0 0 0 0.27cqw #ffffff26, inset 0 0.45cqw 0.5cqw #ffffff0f,
+    0 1.7cqw 3.2cqw #05080e22;
   --button-glow: linear-gradient(
-    104deg,
-    color-mix(in srgb, var(--portrait-key) 35%, var(--mid)),
-    color-mix(in srgb, var(--glint) 19%, var(--mid))
+    112deg,
+    color-mix(in srgb, var(--fog) 50%, var(--depth)),
+    color-mix(in srgb, var(--ambient) 35%, var(--paper))
   );
   --inside-glow:
-    inset 0 0 0 0.26cqw #ffffff36, inset 0 -0.5cqw 2.4cqw #ffffff09;
-  --external-shadow: 0 2cqw 6cqw #07111521;
+    inset 0 0 0 0.28cqw color-mix(in srgb, var(--glint) 48%, transparent),
+    inset 0.6cqw 0.4cqw 2.6cqw #ffffff08;
+  --external-shadow:
+    0 5.5cqw 10.5cqw -3cqw color-mix(in srgb, var(--shade) 64%, transparent),
+    0 1cqw 3cqw -1cqw color-mix(in srgb, var(--shade) 35%, transparent);
   /* The selected decorative frame retains its own material palette. */
   --highlight: color-mix(
     in srgb,
@@ -142,6 +146,29 @@
   touch-action: pan-y pinch-zoom;
   perspective: 1200px;
   perspective-origin: 50% 45%;
+}
+/* The lights stay behind the rotating plane. A border-image outset paints
+   beyond the card without extending the scroll area or the gesture target. */
+.root:not(.compact) .shell::before,
+.root:not(.compact) .shell::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-image: radial-gradient(
+      ellipse closest-side,
+      color-mix(in srgb, var(--rim) 49%, transparent),
+      transparent
+    )
+    0 fill / 0 / 60cqw 51cqw;
+}
+.shell::before {
+  inset: 20% 88% 40% 0;
+  --rim: color-mix(in srgb, var(--portrait-left) 73%, #f6f7fc);
+}
+.shell::after {
+  inset: 58% 0 2% 88%;
+  --rim: color-mix(in srgb, var(--portrait-right) 85%, #f6f7fc);
 }
 .stage {
   position: relative;

@@ -34,12 +34,15 @@
   display: grid;
   place-items: center;
   flex: none;
-  background: color-mix(in srgb, var(--glint) 13%, transparent);
-  box-shadow: 0 0.4cqw 1.3cqw #19071709;
   width: var(--size);
   aspect-ratio: 1;
   border-radius: 24%;
   color: inherit;
+}
+.featured .icon {
+  background: color-mix(in srgb, var(--depth) 56%, transparent);
+  box-shadow: inset 0 0 0 0.24cqw #ffffff1a;
+  color: var(--q-personal-card-pearl, #ebebeb);
 }
 .icon svg {
   width: 53%;
@@ -109,13 +112,11 @@
 }
 .key {
   width: 16.8%;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--glint) 18%, transparent),
-    #ffffff0f
-  );
+  background: linear-gradient(156deg, #fff2, #ffffff08);
   scroll-snap-align: start;
-  box-shadow: inset 0 0 0 0.23cqw #ffffff24;
+  box-shadow:
+    inset 0 0 0 0.28cqw #ffffff38,
+    0 1.3cqw 2cqw #01080e20;
 }
 .key svg {
   width: 47%;
