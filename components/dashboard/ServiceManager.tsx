@@ -499,10 +499,24 @@ function Editor({
   );
 }
 
+function emptyDraft(): Draft {
+  return {
+    id: crypto.randomUUID(),
+    photo: null,
+    title: '',
+    info: '',
+    price: '',
+    kind: 'quote',
+    enabled: true,
+  };
+}
+
 export function ServiceManager({
   initial,
   published,
+  quick,
 }: {
+  quick?: { saved: (catalog: Catalog) => void; close: () => void };
   initial: Catalog;
   published: boolean;
 }) {
@@ -511,7 +525,7 @@ export function ServiceManager({
   const current = initial.revision > saved.revision ? initial : saved;
   const [pending, setPending] = useState<Catalog | null>(null);
   const [draft, setDraft] = useState<{ item: Draft; revision: number } | null>(
-    null,
+    () => (quick ? { item: emptyDraft(), revision: initial.revision } : null),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -557,6 +571,7 @@ export function ServiceManager({
         return;
       }
       setSaved(result);
+      quick?.saved(result);
       setDraft(null);
       if (draft) haptic('success');
       router.refresh();
@@ -576,17 +591,38 @@ export function ServiceManager({
     setError('');
     setDraft({
       revision: current.revision,
-      item: item ?? {
-        id: crypto.randomUUID(),
-        photo: null,
-        title: '',
-        info: '',
-        price: '',
-        kind: 'quote',
-        enabled: true,
-      },
+      item: item ?? emptyDraft(),
     });
   }
+  const editor = (
+    <AnimatePresence onExitComplete={quick?.close}>
+      {draft && (
+        <Editor
+          initial={draft.item}
+          busy={busy}
+          error={error}
+          stale={stale}
+          close={() => {
+            setDraft(null);
+            setError(stale ? error : '');
+          }}
+          save={(item, file) => {
+            const next = items.some((i) => i.id === item.id)
+              ? items.map((i) => (i.id === item.id ? item : i))
+              : [...items, item];
+            void persist({ items: next, visible }, file);
+          }}
+          remove={() =>
+            void persist({
+              items: items.filter((i) => i.id !== draft.item.id),
+              visible,
+            })
+          }
+        />
+      )}
+    </AnimatePresence>
+  );
+  if (quick) return editor;
   return (
     <div className={s.page} aria-busy={busy} data-workspace-arrival>
       <h1>Mes services</h1>
@@ -683,32 +719,7 @@ export function ServiceManager({
           {SERVICE_LIMIT} services sur {SERVICE_LIMIT}
         </p>
       )}
-      <AnimatePresence>
-        {draft && (
-          <Editor
-            initial={draft.item}
-            busy={busy}
-            error={error}
-            stale={stale}
-            close={() => {
-              setDraft(null);
-              setError(stale ? error : '');
-            }}
-            save={(item, file) => {
-              const next = items.some((i) => i.id === item.id)
-                ? items.map((i) => (i.id === item.id ? item : i))
-                : [...items, item];
-              void persist({ items: next, visible }, file);
-            }}
-            remove={() =>
-              void persist({
-                items: items.filter((i) => i.id !== draft.item.id),
-                visible,
-              })
-            }
-          />
-        )}
-      </AnimatePresence>
+      {editor}
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
 import { CardOrnament } from '@/components/qard/CardOrnament';
 import { BannerScene } from '@/components/qard/BannerScene';
 import { LivingWave } from '@/components/qard/LivingWave';
-import { cardTheme } from '@/lib/qard/appearance';
+import { cardTheme, themeFields } from '@/lib/qard/appearance';
 import { warmRelief } from '@/lib/qard/ornament-relief';
 import { ornaments, ornamentId } from '@/lib/qard/ornaments';
 import type { Appearance, QardData } from '@/types/database';
@@ -206,17 +206,7 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                         onClick={() =>
                           choose({
                             ...store.read().appearance,
-                            theme: id,
-                            text_color:
-                              id === 'qard-light' ? '#252728' : '#f7f9fc',
-                            accent_color:
-                              id === 'qard-light' ? '#303638' : '#f7f9fc',
-                            button_style: 'solid',
-                            font_family: 'inter',
-                            avatar_shape: 'circle',
-                            card_radius: 30,
-                            card_opacity: 1,
-                            card_blur: 0,
+                            ...themeFields(id),
                           })
                         }
                       >

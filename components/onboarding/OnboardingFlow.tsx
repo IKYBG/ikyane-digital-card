@@ -276,7 +276,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
       arrival?.begin();
       // The authenticated layout loads after this write. A second refresh
       // would discard that navigation and fetch the same profile again.
-      router.replace('/dashboard');
+      router.replace('/dashboard?bienvenue=1');
     } catch (error) {
       setStatus(
         error instanceof ZodError

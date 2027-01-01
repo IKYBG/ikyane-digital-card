@@ -107,7 +107,9 @@ export function LinksManager({
   initialLinks,
   services,
   appearance,
+  quick,
 }: {
+  quick?: { saved: (link: SocialLink) => void; close: () => void };
   profile: Profile;
   initialLinks: SocialLink[];
   services?: import('@/lib/qard/services').Catalog;
@@ -119,7 +121,7 @@ export function LinksManager({
     revision: number;
   } | null>(null);
   const reduced = useReducedMotion();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(Boolean(quick));
   const [listMode, setListMode] = useState<'short' | 'open' | 'closing'>(
     'short',
   );
@@ -319,11 +321,15 @@ export function LinksManager({
         if (!editingId) setHighlightedId(data.id);
         setOrganizing(false);
         setExpandedContactId(null);
-        setSavedContact({
-          id: data.id,
-          revision: Date.now(),
-          message: `${platformLabels[platform] ?? 'Contact'} ${editingId ? 'modifié' : 'ajouté'}`,
-        });
+        if (quick) {
+          haptic('success');
+          quick.saved(data as SocialLink);
+        } else
+          setSavedContact({
+            id: data.id,
+            revision: Date.now(),
+            message: `${platformLabels[platform] ?? 'Contact'} ${editingId ? 'modifié' : 'ajouté'}`,
+          });
         router.refresh();
       } else
         setEntryError(
@@ -663,8 +669,8 @@ export function LinksManager({
       setSheetOpen(false);
     }
   }
-  return (
-    <LazyMotion features={domMax}>
+  function workspace() {
+    return (
       <div className="links-workspace">
         <header className="links-page-heading" data-workspace-arrival>
           <h1>Mes liens</h1>
@@ -877,7 +883,12 @@ export function LinksManager({
           </section>
         </div>
       </div>
-      <AnimatePresence>
+    );
+  }
+  return (
+    <LazyMotion features={domMax}>
+      {!quick && workspace()}
+      <AnimatePresence onExitComplete={quick?.close}>
         {sheetOpen && (
           <LinkEditorSheet
             key="link-editor"
@@ -922,12 +933,12 @@ export function LinksManager({
                 <h2 tabIndex={-1}>{sheetTitle}</h2>
                 <button
                   type="button"
-                  className="link-sheet-close"
+                  className={quick ? 'link-sheet-done' : 'link-sheet-close'}
                   aria-label="Fermer l’ajout de lien"
                   disabled={busy}
                   onClick={closeSheet}
                 >
-                  <X size={25} />
+                  {quick ? 'Fermer' : <X size={25} />}
                 </button>
               </header>
               <div className="link-sheet-scroll">

@@ -5,7 +5,7 @@ import { publicContacts } from '@/lib/qard/contacts';
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions, next/no-html-link-for-pages -- the interactive card contains nested contact controls */
 import Image from 'next/image';
 import Link from 'next/link';
-import { Camera, Pencil } from 'lucide-react';
+import { Camera, Pencil, Rotate3D } from 'lucide-react';
 import { bannerSizes, avatarSizes } from '@/lib/qard/preview-images';
 import {
   memo,
@@ -38,7 +38,10 @@ import { ServicePanel, type FrontTab } from './ServicePanel';
 import { CardContacts } from './CardContacts';
 import { SlideCommit } from './SlideCommit';
 import { useCardTilt } from './useCardTilt';
-export type CardPreviewController = { showFront: () => Promise<void> };
+export type CardPreviewController = {
+  showFront: (tab?: FrontTab) => Promise<void>;
+  showBack: () => Promise<void>;
+};
 
 export const QardPreview = memo(function QardPreview({
   data,
@@ -54,7 +57,9 @@ export const QardPreview = memo(function QardPreview({
   modalPreview = false,
   onSideChange,
   onTabChange,
+  guide,
 }: {
+  guide?: { banner: () => void; link: () => void };
   data: QardData;
   editable?: boolean;
   compact?: boolean;
@@ -131,6 +136,18 @@ export const QardPreview = memo(function QardPreview({
     focusAfterFlip.current = false;
   };
   const enabledLinks = publicContacts(profile, data.links);
+  const displayLinks = enabledLinks.filter((link) =>
+    isSafePublicUrl(link.platform, link.url),
+  );
+  const addFirstLink = guide && !displayLinks.length ? guide.link : undefined;
+  const guideHint =
+    guide &&
+    !(
+      (profile.job_title && profile.job_title !== profile.headline) ||
+      profile.company ||
+      profile.location ||
+      profile.bio
+    );
   const visual = appearance.show_banner ? profile.banner_url : null;
   const avatarVisual = profile.avatar_url;
   const presentation = resolveAppearance(appearance);
@@ -154,6 +171,10 @@ export const QardPreview = memo(function QardPreview({
   ) => {
     const element = flipRef.current;
     if (turningRef.current || !element) return turnPromise.current;
+    if (addFirstLink && sideRef.current === 'front' && source !== 'automatic') {
+      addFirstLink();
+      return Promise.resolve();
+    }
     turningRef.current = true;
     // Send feedback in the accepted gesture, before the asynchronous turn.
     // Automatic resets (closing the preview) must remain silent.
@@ -178,8 +199,16 @@ export const QardPreview = memo(function QardPreview({
     return turnPromise.current;
   };
   useImperativeHandle(controllerRef, () => ({
-    async showFront() {
+    async showBack() {
       await turnPromise.current;
+      if (sideRef.current === 'front') await flip('right', 'automatic');
+    },
+    async showFront(tab) {
+      await turnPromise.current;
+      if (tab) {
+        setFrontTab(tab);
+        onTabChange?.(tab);
+      }
       if (sideRef.current === 'back') await flip(undefined, 'automatic');
     },
   }));
@@ -235,9 +264,6 @@ export const QardPreview = memo(function QardPreview({
   };
   const frontTabIndex = side === 'front' ? 0 : -1;
   const backTabIndex = side === 'back' ? 0 : -1;
-  const displayLinks = enabledLinks.filter((link) =>
-    isSafePublicUrl(link.platform, link.url),
-  );
 
   return (
     <motion.article
@@ -256,7 +282,7 @@ export const QardPreview = memo(function QardPreview({
       }
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: qardMotion.page, ease: qardMotion.ease }}
-      className={`${styles.root} buttons-solid avatar-circle font-inter${compact ? ` ${styles.compact}` : ''}${publicView ? ` ${styles.publicView}` : ''}`}
+      className={`${styles.root}${guide ? ` ${styles.guide}` : ''} buttons-solid avatar-circle font-inter${compact ? ` ${styles.compact}` : ''}${publicView ? ` ${styles.publicView}` : ''}`}
       data-public-card={publicView || undefined}
       style={vars}
       data-material={cardTheme(appearance)}
@@ -342,6 +368,18 @@ export const QardPreview = memo(function QardPreview({
                   <div className={styles.bannerPlaceholder} />
                 )}
               </div>
+              {guide && (
+                <button
+                  type="button"
+                  onClick={guide.banner}
+                  tabIndex={frontTabIndex}
+                  className="card-camera"
+                  data-card-control
+                  aria-label="Choisir une bannière"
+                >
+                  <Camera size={13} />
+                </button>
+              )}
               {editable && (
                 <Link
                   onNavigate={() => haptic('selection')}
@@ -384,8 +422,16 @@ export const QardPreview = memo(function QardPreview({
                     </Link>
                   )}
                   <div className={styles.nameRow}>
-                    <h1 title={fullName}>{fullName}</h1>
-                    {profile.headline && <p>{profile.headline}</p>}
+                    {guide ? (
+                      <h2 title={fullName}>{fullName}</h2>
+                    ) : (
+                      <h1 title={fullName}>{fullName}</h1>
+                    )}
+                    {profile.headline ? (
+                      <p>{profile.headline}</p>
+                    ) : (
+                      guide && <p>@{profile.slug}</p>
+                    )}
                   </div>
                 </div>
                 <ServicePanel
@@ -399,15 +445,33 @@ export const QardPreview = memo(function QardPreview({
                   links={displayLinks}
                   analytics={analyticsAttributes}
                 >
-                  <IdentityFacts
-                    profile={profile}
-                    hidden={activeTab === 'services'}
-                  />
+                  {guideHint ? (
+                    activeTab !== 'services' && (
+                      <div className={styles.guideHint}>
+                        <Rotate3D size={18} aria-hidden />
+                        {addFirstLink
+                          ? 'Vos liens apparaîtront au dos de la carte.'
+                          : 'Touchez la carte pour voir vos liens.'}
+                      </div>
+                    )
+                  ) : (
+                    <IdentityFacts
+                      profile={profile}
+                      hidden={activeTab === 'services'}
+                    />
+                  )}
                 </ServicePanel>
                 <SlideCommit
                   tabIndex={frontTabIndex}
                   label={
-                    previewOnly ? 'Voir mes contacts' : 'Entrer en contact'
+                    addFirstLink
+                      ? 'Ajouter un lien'
+                      : previewOnly
+                        ? 'Voir mes contacts'
+                        : 'Entrer en contact'
+                  }
+                  gestureLabel={
+                    addFirstLink ? 'Glisser pour ajouter un lien' : undefined
                   }
                   onConfirm={(source) => flip('right', source)}
                 />
@@ -493,7 +557,7 @@ export const QardPreview = memo(function QardPreview({
           </pre>
         </details>
       )}
-      {profile.show_branding && !editable && !modalPreview && (
+      {profile.show_branding && !editable && !modalPreview && !guide && (
         <a className={styles.branding} href="/">
           Créé avec <b>Qard</b>
         </a>

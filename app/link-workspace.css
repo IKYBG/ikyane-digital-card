@@ -584,6 +584,13 @@
   box-shadow: var(--q-control-relief);
   color: inherit;
 }
+.q-links-sheet .link-sheet-header button.link-sheet-done {
+  width: auto;
+  padding-inline: 5px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+}
 .link-sheet-header .link-sheet-back {
   width: 44px;
   margin-left: -10px;

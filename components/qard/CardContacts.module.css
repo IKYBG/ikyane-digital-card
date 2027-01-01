@@ -86,7 +86,7 @@
   padding-inline: 0.6cqw;
   height: 13.9cqw;
   font-size: 4cqw;
-  color: white;
+  color: var(--on-glass);
 }
 .heading button {
   border: none;
@@ -112,7 +112,7 @@
 }
 .key {
   width: 16.8%;
-  background: linear-gradient(156deg, #fff2, #ffffff08);
+  background: var(--tile, linear-gradient(156deg, #fff2, #ffffff08));
   scroll-snap-align: start;
   box-shadow:
     inset 0 0 0 0.28cqw #ffffff38,

@@ -170,7 +170,7 @@ describe('guided onboarding', () => {
     );
     expect(h.eq).toHaveBeenCalledWith('id', 'profile-1');
     expect(h.begin).toHaveBeenCalledOnce();
-    expect(h.replace).toHaveBeenCalledWith('/dashboard');
+    expect(h.replace).toHaveBeenCalledWith('/dashboard?bienvenue=1');
   });
   it('keeps the card private when continuing as a draft', async () => {
     await finalStep();
@@ -181,7 +181,7 @@ describe('guided onboarding', () => {
     expect(h.update).toHaveBeenCalledWith(
       expect.objectContaining({ onboarding_completed: true, published: false }),
     );
-    expect(h.replace).toHaveBeenCalledWith('/dashboard');
+    expect(h.replace).toHaveBeenCalledWith('/dashboard?bienvenue=1');
   });
   it('does not complete onboarding when saving a contact fails', async () => {
     await finalStep();

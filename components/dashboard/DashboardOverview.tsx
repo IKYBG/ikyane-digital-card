@@ -1,10 +1,11 @@
 'use client';
 import { InvitationBadge } from './FriendInbox';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence } from 'motion/react';
 import {
+  Compass,
   UsersRound,
   Pencil,
   Share,
@@ -32,11 +33,14 @@ import { ShareActions } from './ShareActions';
 export function DashboardOverview({
   data,
   url,
+  onGuide,
 }: {
+  onGuide?: () => void;
   data: QardData;
   url: string;
 }) {
   const { profile } = data;
+  const openGuide = useRef(false);
   const { face, setFace, tab, setTab } = useHomeCard();
   const [sheet, setSheet] = useState<'edit' | 'share' | null>(null);
   const count = publicContacts(profile, data.links).length;
@@ -148,7 +152,14 @@ export function DashboardOverview({
           Partager
         </button>
       </div>
-      <AnimatePresence>
+      <AnimatePresence
+        onExitComplete={() => {
+          if (openGuide.current) {
+            openGuide.current = false;
+            onGuide?.();
+          }
+        }}
+      >
         {sheet === 'edit' && (
           <ActionSheet
             key="edit"
@@ -175,6 +186,23 @@ export function DashboardOverview({
                   <ChevronRight size={16} />
                 </Link>
               ))}
+              {onGuide && (
+                <Link
+                  href="/dashboard?bienvenue=1"
+                  prefetch={false}
+                  scroll={false}
+                  onNavigate={(event) => {
+                    event.preventDefault();
+                    haptic('selection');
+                    openGuide.current = true;
+                    setSheet(null);
+                  }}
+                >
+                  <Compass size={20} />
+                  <span>Premiers pas</span>
+                  <ChevronRight size={16} />
+                </Link>
+              )}
             </nav>
             <QardPreviewDialog
               data={data}

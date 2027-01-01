@@ -30,10 +30,46 @@ import styles from './MediaUploader.module.css';
 // must not delete its file or claim that publication succeeded.
 export class BannerVisibilityError extends Error {}
 
+export async function saveProfileMedia(
+  profileId: string,
+  field: 'avatar_url' | 'banner_url',
+  nextValue: string | null,
+  showBanner: boolean,
+) {
+  const supabase = createClient();
+  const payload =
+    field === 'avatar_url'
+      ? { avatar_url: nextValue }
+      : { banner_url: nextValue };
+  const { data: savedProfile, error: profileError } = await supabase
+    .from('qard_profiles')
+    .update(payload)
+    .eq('id', profileId)
+    .select('id')
+    .single();
+
+  if (profileError || !savedProfile) {
+    throw new Error('L’image n’a pas pu être enregistrée. Réessayez.');
+  }
+
+  if (field === 'banner_url' && nextValue && !showBanner) {
+    const { error: appearanceError } = await supabase
+      .from('qard_appearance')
+      .update({ show_banner: true })
+      .eq('profile_id', profileId);
+    if (appearanceError) {
+      throw new BannerVisibilityError(
+        'Bannière enregistrée mais masquée. Réessayez pour l’afficher.',
+      );
+    }
+  }
+}
+
 export function MediaUploader({
   bucket,
   value,
   onChange,
+  onComplete,
   label,
   maxMb = 5,
   variant,
@@ -44,7 +80,8 @@ export function MediaUploader({
   onChange: (url: string | null) => void | Promise<void>;
   label: string;
   maxMb?: number;
-  variant?: 'card';
+  variant?: 'card' | 'guide';
+  onComplete?: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const paletteRef = useRef<HTMLSpanElement>(null);
@@ -182,7 +219,10 @@ export function MediaUploader({
       if (bucket === 'banners') bannerSaved(nextUrl);
       closeCropper();
       setConfirmed(true);
-      if (input.current) haptic('light');
+      if (input.current) {
+        haptic('light');
+        onComplete?.();
+      }
       if (previousPath)
         void supabase.storage
           .from(bucket)
@@ -290,10 +330,12 @@ export function MediaUploader({
       <button
         type="button"
         disabled={loading}
-        aria-label={`Modifier ${label}`}
+        aria-label={
+          variant === 'guide' ? 'Choisir une photo' : `Modifier ${label}`
+        }
         onClick={() => {
           setError('');
-          if (value) setEditingImage(true);
+          if (value && variant !== 'guide') setEditingImage(true);
           else input.current?.click();
         }}
       >
@@ -304,17 +346,19 @@ export function MediaUploader({
         ) : (
           <Pencil size={17} />
         )}
-        {variant
-          ? bucket === 'banners'
-            ? confirmed
-              ? 'Enregistrée'
-              : 'Bannière'
-            : ''
-          : value
-            ? 'Remplacer'
-            : 'Ajouter'}
+        {variant === 'guide'
+          ? 'Choisir une photo'
+          : variant
+            ? bucket === 'banners'
+              ? confirmed
+                ? 'Enregistrée'
+                : 'Bannière'
+              : ''
+            : value
+              ? 'Remplacer'
+              : 'Ajouter'}
       </button>
-      {value && (
+      {value && variant !== 'guide' && (
         <button
           type="button"
           aria-label={`Supprimer ${label}`}

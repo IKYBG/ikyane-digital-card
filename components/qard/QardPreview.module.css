@@ -41,7 +41,16 @@
   --small-label: #ffffffe8;
   --rule: #ffffff20;
   --on-glass: #fafbff;
-  --glass-face:
+  --light-face:
+    radial-gradient(
+      ellipse 75% 30% at 50% 27%,
+      color-mix(in srgb, var(--fog) 25%, transparent),
+      transparent
+    ),
+    linear-gradient(145deg, #ffffff33, transparent 58%),
+    color-mix(in srgb, var(--portrait-key) 25%, #f8f8fc);
+  --glass-face: var(--dark-face);
+  --dark-face:
     radial-gradient(
       ellipse 32% 14% at 51% 22%,
       color-mix(in srgb, var(--glint) 48%, transparent),
@@ -110,6 +119,23 @@
   --ornament-2: color-mix(in srgb, var(--highlight) 56%, #cdcbd3);
 }
 .root[data-material='qard-light'] {
+  /* Same banner sample and rim as the dark material. Keep the underlying
+     ink dark for the camera, photo labels and modal sheets. */
+  --glass-face: var(--light-face);
+  --on-glass: #1e1e2b;
+  --small-label: #343441;
+  --detail: #343441;
+  --rule: #22223822;
+  --recess: #ffffff94;
+  --tray: inset 0 0 0 0.28cqw #fff9, 0 1.4cqw 3cqw #1620380a;
+  --tab-base: #2a263016;
+  --tab-mark: #ffffff9e;
+  --button-glow: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--glint) 48%, #ffffff66),
+    #ffffff94
+  );
+  --tile: #2825370d;
   --silver: #f7f8fa;
   --ornament-2: var(--highlight);
 }
@@ -312,7 +338,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: white;
+  color: var(--on-glass);
   text-shadow: 0 0.28cqw 1.1cqw #20112226;
   font:
     700 7.94cqw/1.1 'Qard Sans',
@@ -325,7 +351,7 @@
   line-height: 1.26;
   letter-spacing: -0.01em;
   font-weight: 400;
-  color: #ffffffe0;
+  color: var(--small-label);
   margin-top: 0.7cqw;
 }
 .identityFacts {
@@ -375,7 +401,7 @@
   padding: 0.1cqw;
   stroke-width: 1.6;
   flex: none;
-  color: white;
+  color: inherit;
 }
 @container (max-width: 295px) {
   .identityFacts {
@@ -419,4 +445,45 @@
 .front[data-profile-only] .identityFacts:not(:has(> p:nth-child(4))) p {
   /* Match the four-line profile rhythm when fewer fields are present. */
   min-height: 12.28cqw;
+}
+
+.root[data-material='qard-light'] .nameRow :is(h1, h2, p) {
+  text-shadow: none;
+}
+.guideHint {
+  margin: auto;
+  padding: 4cqw 7cqw;
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqw;
+  color: var(--small-label);
+  font-size: clamp(10.5px, 5.25cqw, 13px);
+  text-align: center;
+  line-height: 1.35;
+}
+
+/* Only the small interactive preview needs two planes during theme changes.
+   The full card and the public profile still paint one face. */
+@media (prefers-reduced-motion: no-preference) {
+  .guide .flip {
+    background: var(--dark-face);
+  }
+  .guide .flip::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--light-face);
+    opacity: 0;
+    transition: opacity 310ms cubic-bezier(0.27, 0.1, 0.2, 1);
+    pointer-events: none;
+  }
+  .guide[data-material='qard-light'] .flip::before {
+    opacity: 1;
+  }
+  .guide .flip,
+  .guide .nameRow :is(h1, h2, p),
+  .guide .guideHint {
+    transition: color 220ms ease;
+  }
 }

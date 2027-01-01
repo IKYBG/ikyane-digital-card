@@ -29,7 +29,11 @@ import { BannerScene } from '@/components/qard/BannerScene';
 import { createClient } from '@/lib/supabase/client';
 import { profileSchema } from '@/lib/qard/validation';
 import type { QardData } from '@/types/database';
-import { BannerVisibilityError, MediaUploader } from './MediaUploader';
+import {
+  BannerVisibilityError,
+  MediaUploader,
+  saveProfileMedia,
+} from './MediaUploader';
 import { z } from 'zod';
 
 const QardPreview = dynamic(
@@ -244,37 +248,17 @@ export function ProfileEditor({ data }: { data: QardData }) {
     const setValue = field === 'avatar_url' ? setAvatar : setBanner;
     setStatus('saving');
 
-    const supabase = createClient();
-    const payload =
-      field === 'avatar_url'
-        ? { avatar_url: nextValue }
-        : { banner_url: nextValue };
-    const { data: savedProfile, error: profileError } = await supabase
-      .from('qard_profiles')
-      .update(payload)
-      .eq('id', data.profile.id)
-      .select('id')
-      .single();
-
-    if (profileError || !savedProfile) {
+    try {
+      await saveProfileMedia(data.profile.id, field, nextValue, showBanner);
+      setValue(nextValue);
+      if (field === 'banner_url' && nextValue) setShowBanner(true);
+    } catch (error) {
       setStatus(profileDrafts.has(data.profile.id) ? 'error' : 'idle');
-      throw new Error('L’image n’a pas pu être enregistrée. Réessayez.');
-    }
-
-    setValue(nextValue);
-    if (field === 'banner_url' && nextValue && !showBanner) {
-      const { error: appearanceError } = await supabase
-        .from('qard_appearance')
-        .update({ show_banner: true })
-        .eq('profile_id', data.profile.id);
-      if (appearanceError) {
-        setStatus(profileDrafts.has(data.profile.id) ? 'error' : 'idle');
+      if (error instanceof BannerVisibilityError) {
+        setValue(nextValue);
         router.refresh();
-        throw new BannerVisibilityError(
-          'Bannière enregistrée mais masquée. Réessayez pour l’afficher.',
-        );
       }
-      setShowBanner(true);
+      throw error;
     }
 
     setStatus(

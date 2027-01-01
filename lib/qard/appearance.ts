@@ -422,6 +422,20 @@ function relativeLuminance(hex: string) {
   return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
 }
 
+export function themeFields(id: 'qard-light' | 'qard-dark') {
+  return {
+    theme: id,
+    text_color: id === 'qard-light' ? '#252728' : '#f7f9fc',
+    accent_color: id === 'qard-light' ? '#303638' : '#f7f9fc',
+    button_style: 'solid',
+    font_family: 'inter',
+    avatar_shape: 'circle',
+    card_radius: 30,
+    card_opacity: 1,
+    card_blur: 0,
+  } as const;
+}
+
 export function cardTheme(appearance: Appearance): 'qard-light' | 'qard-dark' {
   if (appearance.theme === 'qard-light' || appearance.theme === 'qard-dark')
     return appearance.theme;

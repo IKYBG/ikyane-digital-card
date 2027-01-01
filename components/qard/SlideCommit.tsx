@@ -28,11 +28,13 @@ export function SlideCommit({
   onConfirm,
   tabIndex = 0,
   reverse = false,
+  gestureLabel,
 }: {
   label: string;
   onConfirm: (source: 'slider' | 'button') => void | Promise<void>;
   tabIndex?: number;
   reverse?: boolean;
+  gestureLabel?: string;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
@@ -302,7 +304,9 @@ export function SlideCommit({
         ref={thumb}
         role="slider"
         tabIndex={busy ? -1 : tabIndex}
-        aria-label={`${label} — glisser pour retourner la carte`}
+        aria-label={
+          gestureLabel ?? `${label} — glisser pour retourner la carte`
+        }
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={0}
