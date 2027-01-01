@@ -92,8 +92,10 @@ export function BannerPalette({ banner }: { banner: string | null }) {
       if (warm !== undefined) apply(warm);
       else if (url)
         void sampleBanner(url).then(apply, () => {
-          // Keep the last working palette. A later refresh can retry the sample.
-          if (request === revision) current = undefined;
+          // Don't borrow the previous photo's colours if this one failed.
+          if (request !== revision) return;
+          apply(null);
+          current = undefined;
         });
     };
     const saved = (event: Event) =>

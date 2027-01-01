@@ -50,13 +50,13 @@ export function BannerScene({
     initialColour === undefined ? null : { banner, colour: initialColour },
   );
   useEffect(() => {
+    if (!banner || palette?.banner === banner) return;
     let active = true;
-    if (banner && palette?.banner !== banner)
-      void sampleBanner(banner)
-        .then((colour) => {
-          if (active) setPalette({ banner, colour });
-        })
-        .catch(() => {});
+    void sampleBanner(banner)
+      .catch(() => null)
+      .then((colour) => {
+        if (active) setPalette({ banner, colour });
+      });
     return () => {
       active = false;
     };

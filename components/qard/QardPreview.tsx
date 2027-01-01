@@ -398,7 +398,10 @@ export const QardPreview = memo(function QardPreview({
                   links={displayLinks}
                   analytics={analyticsAttributes}
                 >
-                  <div className={styles.identityFacts}>
+                  <div
+                    className={styles.identityFacts}
+                    hidden={activeTab === 'services'}
+                  >
                     {profile.job_title &&
                       profile.job_title !== profile.headline && (
                         <p>

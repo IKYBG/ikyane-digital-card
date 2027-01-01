@@ -34,7 +34,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  background: color-mix(in srgb, var(--bloom) 14%, transparent);
+  background: color-mix(in srgb, var(--glint) 13%, transparent);
   box-shadow: 0 0.4cqw 1.3cqw #19071709;
   width: var(--size);
   aspect-ratio: 1;
@@ -109,9 +109,13 @@
 }
 .key {
   width: 16.8%;
-  background: var(--recess);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--glint) 18%, transparent),
+    #ffffff0f
+  );
   scroll-snap-align: start;
-  box-shadow: var(--tray);
+  box-shadow: inset 0 0 0 0.23cqw #ffffff24;
 }
 .key svg {
   width: 47%;

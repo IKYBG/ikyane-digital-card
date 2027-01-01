@@ -1,5 +1,5 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { AnimatePresence } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
@@ -59,6 +59,13 @@ export function ServicePanel({
     contact?: boolean;
   } | null>(null);
   const open = tab === 'services';
+  const swipe = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    peak: number;
+  } | null>(null);
+  const suppressClick = useRef(false);
   const selected = items.find((i) => i.id === overlay?.id);
   const more = items.length > 3;
   function choose(value: boolean) {
@@ -78,6 +85,47 @@ export function ServicePanel({
           className={s.tabs}
           aria-label="Contenu de la carte"
           data-services={open}
+          data-card-control="tabs"
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            suppressClick.current = false;
+            swipe.current = {
+              id: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              peak: 0,
+            };
+          }}
+          onPointerMove={(event) => {
+            const start = swipe.current;
+            if (!start || event.pointerId !== start.id) return;
+            const dx = Math.abs(event.clientX - start.x);
+            start.peak = Math.max(start.peak, dx);
+            if (dx > 8 && !event.currentTarget.hasPointerCapture(start.id))
+              event.currentTarget.setPointerCapture(start.id);
+          }}
+          onPointerCancel={() => {
+            swipe.current = null;
+          }}
+          onPointerUp={(event) => {
+            const start = swipe.current;
+            if (!start || event.pointerId !== start.id) return;
+            swipe.current = null;
+            const dx = event.clientX - start.x;
+            const dy = event.clientY - start.y;
+            // A retreat cancels the gesture, including the browser's trailing click.
+            suppressClick.current =
+              Math.max(start.peak, Math.abs(dx), Math.abs(dy)) > 14;
+            if (
+              Math.abs(dx) > Math.max(14, Math.abs(dy) * 1.25) &&
+              start.peak - Math.abs(dx) < 14
+            )
+              choose(dx > 0);
+          }}
+          onClickCapture={(event) => {
+            if (suppressClick.current && event.detail) event.stopPropagation();
+            suppressClick.current = false;
+          }}
         >
           <button
             type="button"
@@ -96,7 +144,7 @@ export function ServicePanel({
         </fieldset>
       )}
       <div className={s.surface} data-switched={tab}>
-        {!open && children}
+        {children}
         {/* The photo endpoint is private and no-store. Reuse mounted images
             only inside this card, and drop them if visibility is revoked. */}
         {tab && (

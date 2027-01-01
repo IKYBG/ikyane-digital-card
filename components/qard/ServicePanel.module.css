@@ -9,8 +9,11 @@
 .tabs {
   display: flex;
   color: white;
-  background: color-mix(in srgb, var(--depth) 36%, transparent);
-  box-shadow: inset 0 0 0 0.27cqw #ffffff45;
+  background: #11121a4d;
+  box-shadow: inset 0 0 0 0.25cqw #ffffff1f;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
   min-width: 0;
   border: 0;
   padding: 0;
@@ -21,17 +24,40 @@
   height: 12.65cqw;
   flex: none;
 }
-.tabs::before {
+/* Crossfade two static tints during the slide. WebKit only needs to
+   composite transform and opacity, never repaint a moving gradient. */
+.tabs::before,
+.tabs::after {
   content: '';
   position: absolute;
-  inset: 0.83cqw auto 0.83cqw 0.83cqw;
-  width: calc(50% - 0.83cqw);
+  inset: 0.79cqw auto 0.79cqw 0.79cqw;
+  width: calc(50% - 0.79cqw);
+  pointer-events: none;
   z-index: -1;
-  background: color-mix(in srgb, var(--silver) 74%, transparent);
+  background: linear-gradient(
+    108deg,
+    color-mix(in srgb, var(--portrait-left) 27%, transparent),
+    color-mix(in srgb, var(--silver) 17%, transparent)
+  );
   border-radius: inherit;
-  box-shadow: var(--tray);
+  box-shadow:
+    inset 0 0 0 0.24cqw #ffffff2a,
+    inset 0 0.35cqw 0.65cqw #ffffff0b;
+}
+.tabs::after {
+  opacity: 0;
+  background: linear-gradient(
+    108deg,
+    color-mix(in srgb, var(--silver) 17%, transparent),
+    color-mix(in srgb, var(--portrait-right) 22%, transparent)
+  );
 }
 .tabs[data-services='true']::before {
+  opacity: 0;
+  transform: translateX(100%);
+}
+.tabs[data-services='true']::after {
+  opacity: 1;
   transform: translateX(100%);
 }
 .tabs button,
@@ -47,8 +73,10 @@
 }
 .tabs button {
   position: relative;
-  font-size: max(11px, 4.02cqw);
-  font-weight: 530;
+  font-size: max(11px, 4.06cqw);
+  font-weight: 490;
+  color: color-mix(in srgb, var(--silver) 83%, transparent);
+  letter-spacing: -0.01em;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -63,18 +91,15 @@
   height: max(44px, 100%);
 }
 .tabs button[aria-pressed='true'] {
-  color: var(--paper);
+  color: white;
   font-weight: 690;
-}
-.tabs button[aria-pressed='false'] span {
-  background: #ffffff21;
 }
 .tabs span {
   height: 5.25cqw;
   min-width: 5.25cqw;
   border-radius: 50px;
-  background: #1a293911;
-  font-size: 3.1cqw;
+  background: #ffffff1a;
+  font-size: max(10px, 3.23cqw);
   line-height: 5.25cqw;
 }
 .surface {
@@ -87,7 +112,7 @@
   flex: 1;
   overflow: clip;
 }
-.surface:has(> :first-child:empty) {
+.surface:has(> :first-child:empty:not([hidden])) {
   display: none;
 }
 .gallery:not([hidden]) {
@@ -243,8 +268,11 @@
   color: #fffc;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tabs::before {
-    transition: transform 320ms cubic-bezier(0.19, 0.77, 0.24, 1.02);
+  .tabs::before,
+  .tabs::after {
+    transition:
+      transform 320ms cubic-bezier(0.19, 0.77, 0.24, 1.02),
+      opacity 360ms ease;
   }
   .surface[data-switched] > :not([hidden]) {
     animation: switchTab 300ms cubic-bezier(0.17, 0.78, 0.29, 1);
@@ -256,12 +284,12 @@
   .list {
     animation: appear 270ms var(--q-rise);
   }
-  .panel button,
+  .gallery button,
   .detail button,
   .list button {
     transition: transform 260ms var(--q-ease);
   }
-  .panel button:active,
+  .gallery button:active,
   .detail button:active,
   .list button:active {
     transform: scale(0.965);

@@ -8,6 +8,16 @@
   inherits: true;
   initial-value: #1c252b;
 }
+@property --q-personal-portrait-left {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #898990;
+}
+@property --q-personal-portrait-right {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #99999e;
+}
 @property --q-personal-scene-light {
   syntax: '<color>';
   inherits: true;
@@ -51,11 +61,11 @@
       transparent 75%
     ),
     var(--q-personal-scene-color);
-  /* Match the smoked card without tinting other dashboard screens. */
+  /* Match the card without tinting other dashboard screens. */
   --public-background: color-mix(
     in srgb,
-    var(--q-personal-card-ink) 40%,
-    #19191e
+    var(--q-personal-card-ink) 45%,
+    #20212a
   );
   --public-ink: #f7f9fc;
   background: var(--public-background);
@@ -66,6 +76,8 @@
     --q-personal-scene-color 240ms ease,
     --q-personal-scene-light 240ms ease,
     --q-personal-scene-deep 240ms ease,
+    --q-personal-portrait-left 240ms ease,
+    --q-personal-portrait-right 240ms ease,
     --q-personal-card-ink 240ms ease,
     --q-personal-backdrop 240ms ease,
     --q-personal-accent 240ms ease;

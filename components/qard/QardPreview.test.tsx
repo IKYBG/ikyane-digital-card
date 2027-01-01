@@ -71,9 +71,12 @@ it('opens services on demand and labels the reverse side with the actual return 
       <QardPreview data={data} publicView initialServices={initialServices} />,
     );
   const profile = render(false);
+  expect(profile).toContain('data-card-control="tabs"');
+  expect(profile).toContain('data-services="false"');
   expect(profile).not.toContain('/api/services/');
   expect(profile).toContain('Retour au profil');
   const services = render(true);
+  expect(services).toContain('data-services="true"');
   expect(services).toContain('Retour aux services');
   expect(services).toContain('/api/services/portrait?full=1');
   expect(services).not.toContain('/api/services/private');

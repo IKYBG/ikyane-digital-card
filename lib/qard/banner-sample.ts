@@ -46,7 +46,7 @@ export function readBannerColour(source: CanvasImageSource) {
   if (!context) throw new Error('Image sampling unavailable');
   context.drawImage(source, 0, 0, size, size);
   const pixels = context.getImageData(0, 0, size, size).data;
-  return bannerColour(pixels);
+  return bannerColour(pixels, size);
 }
 
 export function rememberBannerColour(

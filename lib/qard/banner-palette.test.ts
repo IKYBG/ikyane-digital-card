@@ -35,10 +35,79 @@ describe('banner palette', () => {
         'scene-deep',
         'card-ink',
         'ornament-colour',
+        'portrait-left',
+        'portrait-right',
       ]) {
         expect(tokens['--q-personal-' + key]).toContain(' 0.00% ');
       }
     }
+  });
+
+  it('places the two reflected colours on their own sides of the portrait', () => {
+    const sky = [64, 64, 192, 255];
+    const clay = [192, 96, 64, 255];
+    const read = (row: number[]) =>
+      bannerTokens(bannerColour([...row, ...row], 4)!);
+    const normal = read([...sky, ...clay, ...clay, ...clay]);
+    const reflected = read([...clay, ...clay, ...clay, ...sky]);
+    expect(normal['--q-personal-portrait-left']).toContain('240.00 ');
+    expect(normal['--q-personal-portrait-right']).toContain('15.00 ');
+    expect(reflected['--q-personal-portrait-left']).toContain('15.00 ');
+    expect(reflected['--q-personal-portrait-right']).toContain('240.00 ');
+    expect(normal['--q-personal-ornament-colour']).toEqual(
+      reflected['--q-personal-ornament-colour'],
+    );
+  });
+
+  it('limits vivid portrait light and ignores an isolated opposing pixel', () => {
+    const row = Array.from({ length: 20 }, () => [0, 0, 255, 255]).flat();
+    const tokens = bannerTokens(bannerColour([...row, 255, 0, 0, 255], 21)!);
+    for (const side of ['left', 'right']) {
+      expect(tokens['--q-personal-portrait-' + side]).toContain(
+        '240.00 68.00%',
+      );
+    }
+  });
+
+  it('keeps large fluorescent areas off the background and limits the portrait reflection', () => {
+    for (const rgb of [
+      [255, 255, 0],
+      [0, 255, 0],
+      [0, 255, 255],
+    ]) {
+      const sample = bannerColour([...rgb, 255])!;
+      const tokens = bannerTokens(sample);
+      const hsl = (key: string) =>
+        tokens['--q-personal-' + key].match(/[\d.]+/g)!.map(Number);
+      expect(hsl('backdrop')[1]).toBeLessThan(3);
+      expect(hsl('ambient-glow')[1]).toBeLessThan(3);
+      for (const side of ['portrait-left', 'portrait-right']) {
+        const [hue, saturation, lightness] = hsl(side);
+        expect(Math.abs(hue - sample.hue)).toBeLessThanOrEqual(14);
+        expect(saturation).toBeGreaterThan(10);
+        expect(saturation).toBeLessThan(24);
+        expect(lightness).toBeLessThan(45);
+      }
+    }
+  });
+
+  it('softens a growing neon area gradually and keeps ordinary pictures unchanged', () => {
+    const yellow = [255, 255, 0, 255];
+    const grey = [100, 100, 100, 255];
+    const glare = (count: number) =>
+      bannerColour(
+        Array.from({ length: 100 }, (_, i) =>
+          i < count ? yellow : grey,
+        ).flat(),
+        10,
+      )!.glare ?? 0;
+    expect(glare(15)).toBe(0);
+    expect(glare(50)).toBeGreaterThan(0);
+    expect(glare(50)).toBeLessThan(glare(80));
+    expect(glare(80)).toBeLessThan(glare(100));
+    expect(
+      bannerColour([192, 96, 64, 255, 64, 64, 192, 255])!.glare,
+    ).toBeUndefined();
   });
 
   it('uses a substantial second banner hue for a separate cloud without changing the existing scene palette', () => {
