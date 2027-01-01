@@ -29,3 +29,11 @@ it('keeps the samples local and only navigates to registration and login', () =>
   ).toEqual(['/signup', '/login']);
   expect(html).not.toMatch(/\/api\/|\/u\/|mailto:|tel:/);
 });
+
+it('places the front card at native scale and keeps the two banners behind it', () => {
+  const html = renderFan();
+  expect(html).toContain('data-cascade=""');
+  expect(html).toContain('data-intro="true"');
+  expect(html).toContain('transform:none;z-index:4');
+  expect(html).toContain('Afficher la Qard de Lou');
+});

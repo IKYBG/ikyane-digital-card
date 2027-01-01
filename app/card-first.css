@@ -679,13 +679,6 @@ dialog.card-actions-sheet,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-card > h1,
-  .welcome-card > a {
-    animation: welcome-rise 520ms var(--q-rise) 90ms backwards;
-  }
-  .welcome-card > a:last-child {
-    animation-delay: 145ms;
-  }
   .account-actions > :is(a, button),
   .card-menu-list a,
   .card-home-actions button {
@@ -703,11 +696,6 @@ dialog.card-actions-sheet,
   }
   .card-menu-list a:hover {
     background: #ffffff2e;
-  }
-}
-@keyframes welcome-rise {
-  from {
-    transform: translateY(14px) scale(0.97);
   }
 }
 @media (max-width: 1000px) {

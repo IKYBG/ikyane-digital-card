@@ -12,6 +12,7 @@ import {
 import { flushSync } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import NextImage from 'next/image';
+import { cascadePose, createCascade } from './welcome-cascade';
 import { CardSheet, sheetTint } from './CardSheet';
 import { useWelcomeSelection } from './WelcomeSelection';
 import {
@@ -229,7 +230,18 @@ const reduceMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function WelcomeFan() {
-  const [{ index, reverse, work }, update] = useWelcomeSelection();
+  const [{ index, reverse, work, seen }, update] = useWelcomeSelection();
+  const [intro, setIntro] = useState(!seen);
+  const [cascade] = useState(() => createCascade(index));
+  const [initialPoses] = useState(() =>
+    samples.map((_, i) => cascadePose(i, index)),
+  );
+  useEffect(() => {
+    update((current) => (current.seen ? current : { ...current, seen: true }));
+    return () => {
+      cascade.stop();
+    };
+  }, [cascade, update]);
   const [detail, setDetail] = useState<{
     item: (typeof gallery)[number];
     tint: string;
@@ -255,6 +267,7 @@ export function WelcomeFan() {
     };
   }, []);
   const stack = useRef<HTMLDivElement>(null);
+  const turnButton = useRef<HTMLButtonElement>(null);
   const grip = useRef<{
     id: number;
     x: number;
@@ -265,12 +278,19 @@ export function WelcomeFan() {
     reduced: boolean;
     thumb: HTMLElement | null;
     travel: number;
+    distance: number;
+    basis: number;
+    time: number;
+    last: number;
+    velocity: number;
   } | null>(null);
   const suppress = useRef(false);
   const previous = wrap(index - 1),
     next = wrap(index + 1);
 
-  function show(n: number) {
+  function show(n: number, velocity = 0) {
+    if (!stack.current) return;
+    cascade.settle(stack.current, n, velocity, reduceMotion());
     if (index === n) return;
     update((value) => ({ ...value, index: n }));
     haptic('selection');
@@ -279,7 +299,7 @@ export function WelcomeFan() {
     const plane = stack.current?.querySelector<HTMLElement>(
       '[data-slot="0"] [data-back]',
     );
-    if (!plane || plane.dataset.turning) return;
+    if (!plane || plane.dataset.turning || cascade.moving()) return;
     const controller = new AbortController();
     turns.current.add(controller);
     haptic('light', 'card');
@@ -302,7 +322,7 @@ export function WelcomeFan() {
     });
   }
   function selectTab(value: boolean) {
-    if (value === work) return;
+    if (value === work || cascade.moving()) return;
     update((previous) => ({ ...previous, work: value }));
     haptic('selection');
   }
@@ -312,8 +332,9 @@ export function WelcomeFan() {
     suppress.current = false;
     const target = e.target as HTMLElement;
     const stage = stack.current!;
-    const bounds = stage.getBoundingClientRect();
+    const bounds = turnButton.current!.getBoundingClientRect();
     const slider =
+      !cascade.moving() &&
       target.classList.contains(s.turn) &&
       e.clientY >= bounds.top + bounds.height * 0.84;
     const thumb = slider
@@ -325,11 +346,16 @@ export function WelcomeFan() {
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
-      tabs: !!target.closest('.' + s.parts),
+      tabs: !cascade.moving() && !!target.closest('.' + s.parts),
       peak: 0,
       reduced: reduceMotion(),
       thumb,
       travel: bounds.width * 0.73,
+      distance: Math.max(150, bounds.width * 1.04),
+      basis: 0,
+      time: e.timeStamp,
+      last: e.clientX,
+      velocity: 0,
     };
     target.setPointerCapture(e.pointerId);
   }
@@ -342,25 +368,29 @@ export function WelcomeFan() {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
       g.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
       suppress.current = true;
+      if (g.axis === 'x' && !g.thumb && !g.tabs) g.basis = cascade.stop();
     }
     g.peak = Math.max(g.peak, Math.abs(dx));
-    if (g.axis === 'y' || g.reduced || g.tabs) return;
-    // Pointer moves only translate one layer. No React renders or geometry
-    // reads until the finger commits a new selection.
-    const x = g.thumb
-      ? (back ? -1 : 1) * Math.min(g.travel, Math.max(0, back ? -dx : dx))
-      : 16 * Math.tanh(dx / 90);
-    (g.thumb ?? stack.current!).style.transform =
-      'translate3d(' + x + 'px,0,0)';
+    if (g.axis === 'y' || g.tabs) return;
+    const elapsed = e.timeStamp - g.time;
+    if (elapsed > 0)
+      g.velocity = 0.32 * g.velocity + (0.68 * (g.last - e.clientX)) / elapsed;
+    g.last = e.clientX;
+    g.time = e.timeStamp;
+    if (g.reduced) return;
+    if (g.thumb) {
+      const x =
+        (back ? -1 : 1) * Math.min(g.travel, Math.max(0, back ? -dx : dx));
+      g.thumb.style.transform = 'translate3d(' + x + 'px,0,0)';
+    } else {
+      cascade.drag(stack.current!, g.basis - (dx / g.distance) * 0.61);
+    }
   }
   function end(e: PointerEvent<HTMLDivElement>) {
     const g = grip.current;
     if (!g || g.id !== e.pointerId) return;
     grip.current = null;
     if (g.axis !== 'x') return;
-    const layer = g.thumb ?? stack.current!;
-    const from = layer.style.transform;
-    layer.style.transform = '';
     const dx = e.clientX - g.x;
     // A user dragging back towards their starting point is cancelling.
     const distance = Math.abs(dx);
@@ -373,7 +403,15 @@ export function WelcomeFan() {
       if (commit) selectTab(dx > 0);
       return;
     }
-    const turn = g.thumb && commit && back === dx < 0;
+    if (!g.thumb) {
+      const velocity = e.timeStamp - g.time < 95 ? g.velocity : 0;
+      show(commit ? (dx < 0 ? next : previous) : index, velocity / g.distance);
+      return;
+    }
+    const layer = g.thumb;
+    const from = layer.style.transform;
+    layer.style.transform = '';
+    const turn = commit && back === dx < 0;
     if (from && !g.reduced) {
       layer.animate(
         [
@@ -387,23 +425,35 @@ export function WelcomeFan() {
       );
     }
     if (turn) flip();
-    else if (commit && !g.thumb) show(dx < 0 ? next : previous);
   }
   function navigate(e: KeyboardEvent<HTMLButtonElement>) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
     show(e.key === 'ArrowRight' ? next : previous);
-    stack.current?.parentElement
-      ?.querySelector<HTMLButtonElement>('.' + s.turn)
-      ?.focus({ preventScroll: true });
+    turnButton.current?.focus({ preventScroll: true });
   }
   return (
     <section
       className={`welcome-card ${s.welcome}`}
       data-sample={sample.id}
+      data-cascade=""
+      data-intro={intro || undefined}
+      onPointerDownCapture={() => setIntro(false)}
+      onKeyDownCapture={() => setIntro(false)}
       aria-label="Bienvenue sur Qard"
     >
-      <QardLogo linked={false} />
+      <span className={s.curtain} aria-hidden="true" />
+      <button
+        type="button"
+        className={s.replay}
+        aria-label="Qard · Rejouer l’entrée"
+        onClick={() => {
+          if (!cascade.moving() && !turns.current.size && !reduceMotion())
+            setIntro(true);
+        }}
+      >
+        <QardLogo linked={false} />
+      </button>
       <div className={s.art} data-welcome-fan="">
         <span className="sr-only" aria-live="polite">
           Exemple de Qard de {sample.name}.{' '}
@@ -439,6 +489,14 @@ export function WelcomeFan() {
               <div
                 className={`${card.root} ${card.compact} ${s.leaf}`}
                 key={item.id}
+                style={{
+                  transform: initialPoses[i].transform,
+                  zIndex: initialPoses[i].zIndex,
+                }}
+                onAnimationEnd={(e) => {
+                  if (e.target === e.currentTarget && i === index)
+                    setIntro(false);
+                }}
                 data-person={item.id}
                 data-slot={i === index ? 0 : i === previous ? -1 : 1}
               >
@@ -456,6 +514,10 @@ export function WelcomeFan() {
                     work={item.id === 'lou' && work}
                   />
                 </div>
+                <span
+                  className={s.shade}
+                  style={{ opacity: initialPoses[i].opacity }}
+                />
               </div>
             ))}
           </div>
@@ -468,6 +530,7 @@ export function WelcomeFan() {
           />
           <button
             type="button"
+            ref={turnButton}
             className={s.turn}
             onKeyDown={navigate}
             aria-label={
@@ -508,6 +571,7 @@ export function WelcomeFan() {
                       stack.current?.querySelector('[data-slot="0"]');
                     if (
                       !leaf ||
+                      cascade.moving() ||
                       leaf.firstElementChild?.hasAttribute('data-turning')
                     )
                       return;
@@ -540,9 +604,11 @@ export function WelcomeFan() {
         </div>
       </div>
       <h1>
-        Une carte qui
-        <br />
-        vous ressemble.
+        <span className={s.headline}>
+          Une carte qui
+          <br />
+          vous ressemble.
+        </span>
         <span>Vos coordonnées et réseaux réunis sur une Qard.</span>
       </h1>
       <Link href="/signup">Créer un compte</Link>

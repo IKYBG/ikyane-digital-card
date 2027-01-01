@@ -39,7 +39,25 @@
   .welcome[data-sample='lou']::after {
     opacity: 1;
   }
-  .welcome > :global(.qard-logo) {
+  .replay {
+    position: relative;
+    z-index: 6;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    display: flex;
+    cursor: pointer;
+  }
+  .curtain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: black;
+    opacity: 0;
+    z-index: 5;
+  }
+  .replay > :global(.qard-logo) {
     font-size: clamp(34px, 10.69vw, 44px) !important;
     letter-spacing: -0.048em;
   }
@@ -54,7 +72,10 @@
     letter-spacing: -0.048em;
     font-weight: 600;
   }
-  .welcome > h1 span {
+  .headline {
+    display: block;
+  }
+  .welcome > h1 span:last-child {
     display: block;
     margin-top: min(2.55vw, 10px);
     font-weight: 400;
@@ -74,15 +95,16 @@
     border-radius: 40px;
   }
   .welcome > a:last-child {
-    background: #ffffff1a;
+    background: #ffffff17;
+    box-shadow: inset 0 1px 0 #ffffff0b;
     color: white;
   }
 
   .art {
     width: min(100%, 500px);
     /* A definite basis also gives container units a nonzero initial size. */
-    flex: 1 1 277px;
-    min-height: 277px;
+    flex: 1 1 296px;
+    min-height: 296px;
     container-type: size;
     display: flex;
     flex-direction: column;
@@ -94,7 +116,7 @@
     -webkit-touch-callout: none;
   }
   .gesture {
-    width: min(100%, max(232px, calc((100cqh - 48px) / 0.976)));
+    width: min(100%, max(254px, calc((100cqh - 48px) / 0.976)));
     aspect-ratio: 1/0.976;
     position: relative;
     touch-action: pan-y pinch-zoom;
@@ -118,36 +140,50 @@
     position: absolute;
   }
   .stack,
-  .turn {
-    inset: 0 19.5%;
+  .art .turn {
+    inset: 11.65% 22.1535% -2.95%;
   }
   .stack {
     pointer-events: none;
+    isolation: isolate;
   }
+  .stack::before {
+    content: '';
+    position: absolute;
+    inset: 32% -30% -15%;
+    background: radial-gradient(
+      ellipse 50% 47% at 50% 53%,
+      #0804146b,
+      transparent
+    );
+  }
+  /* Hit targets follow the projected edges of the three resting cards.
+     The two exposed banner strips remain separate from the flip area. */
   .art .turn {
     border-radius: 9.2%/5.75%;
   }
-  .prev,
-  .next {
-    inset: 10% auto 0 0;
-    width: 19.5%;
+  .art .prev,
+  .art .next {
+    inset: -2.45% 26.36% auto;
+    height: 7.1%;
+    border-radius: 12px 12px 0 0;
   }
-  .next {
-    left: auto;
-    right: 0;
+  .art .next {
+    inset: 4.65% 24.17% auto;
+    height: 7%;
   }
   .gesture .parts {
-    top: 46.5%;
-    left: 23%;
-    width: 54%;
-    height: 44px;
+    top: 54.1%;
+    left: 25.35%;
+    width: 49.3%;
+    height: min(44px, 11%);
     transform: translateY(-50%);
     display: flex;
   }
   .tiles {
     display: flex;
     position: absolute;
-    inset: 54% 23% 16.5%;
+    inset: 60.3% 25.6% 12%;
   }
   .art .tiles button {
     border-radius: 12px;
@@ -158,6 +194,7 @@
   }
   .pages {
     display: flex;
+    top: min(1.7cqw, 8px);
     position: relative;
   }
   .pages button {
@@ -168,32 +205,29 @@
     content: '';
     display: block;
     margin: auto;
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 999px;
     background: #ffffff65;
   }
   .pages button[aria-pressed='true']::before {
     background: white;
-    width: 23px;
+    transform: scaleX(3.35);
+    border-radius: 1.55px / 4px;
   }
   .stack .leaf {
     position: absolute;
     inset: 0;
     width: 100%;
     border-radius: 9.2%/5.75%;
-    box-shadow: 0 3cqw 6cqw -1cqw #09041877;
-    transform: translate3d(0, 0, 0) rotate(0) scale(1);
+    box-shadow: 0 3cqw 6.7cqw -0.8cqw #09041872;
   }
-  .leaf[data-slot='0'] {
-    z-index: 2;
-    box-shadow: 0 3cqw 6.7cqw -0.8cqw #0904189c;
-  }
-  .leaf[data-slot='-1'] {
-    transform: translate3d(-19%, 3%, 0) rotate(-14deg) scale(0.92);
-  }
-  .leaf[data-slot='1'] {
-    transform: translate3d(19%, 3%, 0) rotate(14deg) scale(0.92);
+  .shade {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #090919;
+    pointer-events: none;
   }
   .hinge {
     position: absolute;
@@ -340,7 +374,7 @@
   }
 }
 @media (max-height: 610px) and (max-width: 1000px) {
-  .welcome > :global(.qard-logo) {
+  .replay > :global(.qard-logo) {
     font-size: 34px !important;
   }
   .welcome > a {
@@ -349,7 +383,10 @@
   .welcome > h1 {
     font-size: 27px;
   }
-  .welcome > h1 span {
+  .headline {
+    display: block;
+  }
+  .welcome > h1 span:last-child {
     margin-top: 5px;
   }
 }
@@ -358,13 +395,47 @@
   .welcome::after {
     transition: opacity 0.55s;
   }
-  .leaf {
-    transition: transform 0.49s cubic-bezier(0.18, 0.79, 0.19, 1);
+  .welcome[data-intro] .replay {
+    animation: mark 670ms cubic-bezier(0.48, 0, 0.32, 1) backwards;
+  }
+  .welcome[data-intro] .curtain {
+    animation: uncover 890ms 395ms cubic-bezier(0.35, 0.03, 0.35, 1) backwards;
+  }
+  .welcome[data-intro] .leaf {
+    animation: stack-in 795ms 475ms cubic-bezier(0.19, 0.62, 0.16, 1) backwards;
+  }
+  .welcome[data-intro] .leaf[data-slot='1'] {
+    animation-delay: 542ms;
+  }
+  .welcome[data-intro] .leaf[data-slot='0'] {
+    animation-delay: 609ms;
+  }
+  .welcome[data-intro] :is(.pages, h1 > span, a) {
+    animation: arrive 385ms 656ms cubic-bezier(0.19, 0.8, 0.2, 1) backwards;
+  }
+  .welcome[data-intro] .headline {
+    animation-delay: 704ms;
+  }
+  .welcome[data-intro] h1 span:last-child {
+    animation-delay: 752ms;
+  }
+  .welcome[data-intro] > a {
+    animation-delay: 800ms;
+  }
+  .welcome[data-intro] > a:last-child {
+    animation-delay: 848ms;
+  }
+  .welcome > a {
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .welcome > a:active {
+    transform: scale(0.965);
+    transition-duration: 85ms;
   }
   .pages button::before {
     transition:
-      width 0.26s var(--q-ease),
-      background-color 0.2s;
+      transform 0.32s cubic-bezier(0.2, 0.8, 0.25, 1),
+      background-color 0.25s;
   }
   .gesture:has(.turn:active) .leaf[data-slot='0'] .thumb {
     scale: 0.93;
@@ -482,4 +553,27 @@
 }
 .example small {
   color: #ffffffbf;
+}
+
+@keyframes mark {
+  from {
+    transform: translateY(min(83vw, 40svh)) scale(1.23);
+  }
+}
+@keyframes uncover {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes stack-in {
+  from {
+    transform: perspective(920px) translate3d(0, 23.77%, 0) rotateZ(0deg)
+      rotateY(0deg) scale(0.876);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(min(6vw, 30px));
+  }
 }

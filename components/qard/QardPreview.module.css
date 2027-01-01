@@ -417,5 +417,6 @@
   margin-top: 3.85cqw;
 }
 .front[data-profile-only] .identityFacts:not(:has(> p:nth-child(4))) p {
-  min-height: 13.45cqw;
+  /* Match the four-line profile rhythm when fewer fields are present. */
+  min-height: 12.28cqw;
 }

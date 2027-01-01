@@ -2,7 +2,12 @@
 
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-const initial = { index: 1, reverse: [true, false, false], work: false };
+const initial = {
+  index: 1,
+  reverse: [true, false, false],
+  work: false,
+  seen: false,
+};
 function useSelection() {
   return useState(initial);
 }
