@@ -34,11 +34,30 @@ describe('banner palette', () => {
         'accent-border',
         'scene-deep',
         'card-ink',
+        'card-pearl',
         'ornament-colour',
         'portrait-left',
         'portrait-right',
       ]) {
         expect(tokens['--q-personal-' + key]).toContain(' 0.00% ');
+      }
+    }
+  });
+
+  it('tints the contact grip from the banner while keeping its arrow legible', () => {
+    for (let hue = 0; hue < 360; hue += 5) {
+      for (const glare of [0, 0.5, 1]) {
+        const tokens = bannerTokens({
+          hue,
+          saturation: 1,
+          lightness: 0.5,
+          glare,
+        });
+        const grip = tokens['--q-personal-card-pearl'];
+        expect(Number(grip.match(/[\d.]+/)![0])).toBe(hue);
+        expect(
+          contrastRatio(hex(grip), hex(tokens['--q-personal-backdrop'])),
+        ).toBeGreaterThan(7);
       }
     }
   });
@@ -81,6 +100,7 @@ describe('banner palette', () => {
         tokens['--q-personal-' + key].match(/[\d.]+/g)!.map(Number);
       expect(hsl('backdrop')[1]).toBeLessThan(3);
       expect(hsl('ambient-glow')[1]).toBeLessThan(3);
+      expect(hsl('card-pearl')[1]).toBeLessThan(4);
       for (const side of ['portrait-left', 'portrait-right']) {
         const [hue, saturation, lightness] = hsl(side);
         expect(Math.abs(hue - sample.hue)).toBeLessThanOrEqual(14);

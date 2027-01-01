@@ -9,8 +9,8 @@
 .tabs {
   display: flex;
   color: white;
-  background: #11121a4d;
-  box-shadow: inset 0 0 0 0.25cqw #ffffff1f;
+  background: #01080854;
+  box-shadow: inset 0 0 0 0.24cqw #ffffff1f;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
@@ -24,10 +24,8 @@
   height: 12.65cqw;
   flex: none;
 }
-/* Crossfade two static tints during the slide. WebKit only needs to
-   composite transform and opacity, never repaint a moving gradient. */
-.tabs::before,
-.tabs::after {
+/* One static tint moves with the selection, without repainting a gradient. */
+.tabs::before {
   content: '';
   position: absolute;
   inset: 0.79cqw auto 0.79cqw 0.79cqw;
@@ -35,29 +33,16 @@
   pointer-events: none;
   z-index: -1;
   background: linear-gradient(
-    108deg,
-    color-mix(in srgb, var(--portrait-left) 27%, transparent),
-    color-mix(in srgb, var(--silver) 17%, transparent)
+    130deg,
+    color-mix(in srgb, var(--portrait-key) 25%, transparent),
+    #ffffff19
   );
   border-radius: inherit;
   box-shadow:
     inset 0 0 0 0.24cqw #ffffff2a,
     inset 0 0.35cqw 0.65cqw #ffffff0b;
 }
-.tabs::after {
-  opacity: 0;
-  background: linear-gradient(
-    108deg,
-    color-mix(in srgb, var(--silver) 17%, transparent),
-    color-mix(in srgb, var(--portrait-right) 22%, transparent)
-  );
-}
 .tabs[data-services='true']::before {
-  opacity: 0;
-  transform: translateX(100%);
-}
-.tabs[data-services='true']::after {
-  opacity: 1;
   transform: translateX(100%);
 }
 .tabs button,
@@ -134,7 +119,7 @@
   place-items: center;
   overflow: hidden;
   height: 25.85cqw;
-  border-radius: 4cqw;
+  border-radius: 3cqw;
   background: var(--paper);
 }
 .photo img {
@@ -268,11 +253,8 @@
   color: #fffc;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tabs::before,
-  .tabs::after {
-    transition:
-      transform 320ms cubic-bezier(0.19, 0.77, 0.24, 1.02),
-      opacity 360ms ease;
+  .tabs::before {
+    transition: transform 320ms cubic-bezier(0.19, 0.77, 0.24, 1.02);
   }
   .surface[data-switched] > :not([hidden]) {
     animation: switchTab 300ms cubic-bezier(0.17, 0.78, 0.29, 1);

@@ -62,11 +62,7 @@
     ),
     var(--q-personal-scene-color);
   /* Match the card without tinting other dashboard screens. */
-  --public-background: color-mix(
-    in srgb,
-    var(--q-personal-card-ink) 45%,
-    #20212a
-  );
+  --public-background: color-mix(in srgb, var(--q-personal-backdrop) 80%, #000);
   --public-ink: #f7f9fc;
   background: var(--public-background);
   color: #f7f9fc;

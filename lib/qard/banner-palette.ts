@@ -303,6 +303,8 @@ export function bannerTokens(
     '--q-personal-scene-light': sceneLight,
     '--q-personal-scene-deep': hsl(Math.min(50, s * 0.68), 15),
     '--q-personal-card-ink': hsl(Math.min(35, s * 0.5), 17),
+    // Keep the small slider grip luminous even when the room needs a dark tint.
+    '--q-personal-card-pearl': hsl(Math.min(100, s * 1.65), 92),
     '--q-personal-backdrop': hsl(Math.min(48, s * 0.7), 20),
     '--q-personal-ambient-light': hsl(
       ambientSaturation,
