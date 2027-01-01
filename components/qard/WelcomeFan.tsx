@@ -10,6 +10,10 @@ import {
   type PointerEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { AnimatePresence } from 'motion/react';
+import NextImage from 'next/image';
+import { CardSheet, sheetTint } from './CardSheet';
+import { useWelcomeSelection } from './WelcomeSelection';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -69,10 +73,25 @@ const samples = [
 type Sample = (typeof samples)[number];
 
 const gallery = [
-  ['/design/eventail/portrait.webp', 'Portrait', 'Dès 150 €'],
-  ['/design/eventail/produit.webp', 'Produit', '240 €'],
-  ['/design/eventail/scene.webp', 'Concert', 'Sur devis'],
-];
+  [
+    '/design/eventail/portrait.webp',
+    'Portrait',
+    'Dès 150 €',
+    'Séance individuelle en lumière naturelle.',
+  ],
+  [
+    '/design/eventail/produit.webp',
+    'Produit',
+    '240 €',
+    'Photos de vos produits en studio.',
+  ],
+  [
+    '/design/eventail/scene.webp',
+    'Concert',
+    'Sur devis',
+    'Reportage sur scène et en coulisses.',
+  ],
+] as const;
 
 function SampleProfile({ sample, work }: { sample: Sample; work: boolean }) {
   const tabs = sample.id === 'lou';
@@ -210,9 +229,11 @@ const reduceMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function WelcomeFan() {
-  const [index, setIndex] = useState(1);
-  const [reverse, setReverse] = useState([true, false, false]);
-  const [work, setWork] = useState(false);
+  const [{ index, reverse, work }, update] = useWelcomeSelection();
+  const [detail, setDetail] = useState<{
+    item: (typeof gallery)[number];
+    tint: string;
+  } | null>(null);
   const sample = samples[index],
     back = reverse[index];
   const turns = useRef(new Set<AbortController>());
@@ -239,6 +260,8 @@ export function WelcomeFan() {
     x: number;
     y: number;
     axis?: 'x' | 'y';
+    tabs: boolean;
+    peak: number;
     reduced: boolean;
     thumb: HTMLElement | null;
     travel: number;
@@ -249,7 +272,7 @@ export function WelcomeFan() {
 
   function show(n: number) {
     if (index === n) return;
-    setIndex(n);
+    update((value) => ({ ...value, index: n }));
     haptic('selection');
   }
   function flip() {
@@ -268,16 +291,19 @@ export function WelcomeFan() {
       direction: back ? 'left' : 'right',
       swap: () =>
         flushSync(() =>
-          setReverse((sides) =>
-            sides.map((value, i) => (index === i ? !value : value)),
-          ),
+          update((current) => ({
+            ...current,
+            reverse: current.reverse.map((value, i) =>
+              index === i ? !value : value,
+            ),
+          })),
         ),
       finish: () => turns.current.delete(controller),
     });
   }
   function selectTab(value: boolean) {
     if (value === work) return;
-    setWork(value);
+    update((previous) => ({ ...previous, work: value }));
     haptic('selection');
   }
 
@@ -299,6 +325,8 @@ export function WelcomeFan() {
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
+      tabs: !!target.closest('.' + s.parts),
+      peak: 0,
       reduced: reduceMotion(),
       thumb,
       travel: bounds.width * 0.73,
@@ -315,7 +343,8 @@ export function WelcomeFan() {
       g.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
       suppress.current = true;
     }
-    if (g.axis === 'y' || g.reduced) return;
+    g.peak = Math.max(g.peak, Math.abs(dx));
+    if (g.axis === 'y' || g.reduced || g.tabs) return;
     // Pointer moves only translate one layer. No React renders or geometry
     // reads until the finger commits a new selection.
     const x = g.thumb
@@ -333,7 +362,17 @@ export function WelcomeFan() {
     const from = layer.style.transform;
     layer.style.transform = '';
     const dx = e.clientX - g.x;
-    const commit = e.type === 'pointerup' && Math.abs(dx) >= 25;
+    // A user dragging back towards their starting point is cancelling.
+    const distance = Math.abs(dx);
+    const commit =
+      e.type === 'pointerup' &&
+      distance >= (g.tabs ? 15 : 25) &&
+      g.peak - distance < (g.tabs ? 14 : 24) &&
+      distance > Math.abs(e.clientY - g.y) * 1.2;
+    if (g.tabs) {
+      if (commit) selectTab(dx > 0);
+      return;
+    }
     const turn = g.thumb && commit && back === dx < 0;
     if (from && !g.reduced) {
       layer.animate(
@@ -457,6 +496,28 @@ export function WelcomeFan() {
               />
             </div>
           )}
+          {sample.id === 'lou' && !back && work && (
+            <div className={s.tiles}>
+              {gallery.map((item) => (
+                <button
+                  key={item[0]}
+                  type="button"
+                  aria-label={item[1] + ' · ' + item[2]}
+                  onClick={() => {
+                    const leaf =
+                      stack.current?.querySelector('[data-slot="0"]');
+                    if (
+                      !leaf ||
+                      leaf.firstElementChild?.hasAttribute('data-turning')
+                    )
+                      return;
+                    haptic('soft');
+                    setDetail({ item, tint: sheetTint(leaf) });
+                  }}
+                />
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className={s.next}
@@ -486,6 +547,30 @@ export function WelcomeFan() {
       </h1>
       <Link href="/signup">Créer un compte</Link>
       <Link href="/login">Me connecter</Link>
+      <AnimatePresence>
+        {detail && (
+          <CardSheet
+            title={detail.item[1]}
+            tint={detail.tint}
+            onClose={() => setDetail(null)}
+          >
+            <div className={s.example}>
+              <NextImage
+                src={detail.item[0]}
+                unoptimized
+                alt=""
+                width={90}
+                height={90}
+              />
+              <div>
+                <strong>{detail.item[2]}</strong>
+                <p>{detail.item[3]}</p>
+                <small>Exemple de la Qard de Lou</small>
+              </div>
+            </div>
+          </CardSheet>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

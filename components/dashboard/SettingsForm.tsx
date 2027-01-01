@@ -6,7 +6,7 @@ import { AnimatePresence } from 'motion/react';
 import { ActionSheet } from './ActionSheet';
 import { Disclosure } from './Disclosure';
 import { authErrorMessage } from '@/lib/auth/errors';
-import { Check, Download, Loader2 } from 'lucide-react';
+import { Check, Download, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { getPublicProfileUrl } from '@/lib/qard/url';
@@ -44,6 +44,7 @@ export function SettingsForm({
   });
   const [savedEmail, setSavedEmail] = useState(accountEmail);
   const profileDirty = slug !== savedProfile.slug;
+  const [reveal, setReveal] = useState(false);
   const accountDirty = email !== savedEmail || Boolean(password);
   const changedSlug = slug !== savedProfile.slug;
   useEffect(() => {
@@ -187,6 +188,7 @@ export function SettingsForm({
       if (!error) {
         haptic('success');
         setPassword('');
+        setReveal(false);
         setSavedEmail(email);
       }
     } catch {
@@ -365,27 +367,57 @@ export function SettingsForm({
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                if (statusScope === 'account') setStatus('');
+                setEmail(e.target.value);
+              }}
               disabled={busy !== null}
               required
             />
           </label>
-          <label>
-            Nouveau mot de passe
-            <input
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Laisser vide pour le conserver"
-              disabled={busy !== null}
-            />
-          </label>
+          <div
+            className="qsettings-password"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setReveal(false);
+            }}
+          >
+            <label htmlFor="settings-password">Nouveau mot de passe</label>
+            <div>
+              <input
+                id="settings-password"
+                type={reveal ? 'text' : 'password'}
+                autoComplete="new-password"
+                minLength={8}
+                value={password}
+                onChange={(e) => {
+                  if (statusScope === 'account') setStatus('');
+                  setPassword(e.target.value);
+                  if (!e.target.value) setReveal(false);
+                }}
+                placeholder="Laisser vide pour le conserver"
+                disabled={busy !== null}
+              />
+              {password && (
+                <button
+                  type="button"
+                  aria-label={
+                    reveal
+                      ? 'Masquer le mot de passe'
+                      : 'Afficher le mot de passe'
+                  }
+                  disabled={busy !== null}
+                  onClick={() => setReveal((v) => !v)}
+                >
+                  {reveal ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              )}
+            </div>
+          </div>
           <button
             type="submit"
             className="button qsettings-save"
-            disabled={busy !== null}
+            disabled={busy !== null || !accountDirty}
           >
             {busy === 'account' && <Loader2 className="spin" size={17} />}{' '}
             Mettre à jour mon compte

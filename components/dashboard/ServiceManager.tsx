@@ -30,6 +30,7 @@ import {
 import { haptic } from '@/lib/qard/haptics';
 import {
   servicePrice,
+  validServiceAmount,
   reorderServices,
   SERVICE_LIMIT,
   serviceInput,
@@ -180,7 +181,19 @@ function Editor({
   const [item, setItem] = useState(initial);
   const [confirm, setConfirm] = useState(false);
   const [discard, setDiscard] = useState(false);
-  const [localError, setLocalError] = useState('');
+  const [invalid, setInvalid] = useState<
+    'title' | 'price' | 'photo' | 'form' | 'image'
+  >();
+  const previousPrice = useRef(initial.price);
+  function flag(
+    form: HTMLFormElement,
+    field: 'title' | 'price' | 'photo' | 'form',
+  ) {
+    setInvalid(field);
+    const input = form.elements.namedItem(field);
+    if (input instanceof HTMLInputElement) input.focus();
+  }
+
   const [photo, setPhoto] = useState<{ url: string; file: File }>();
   const [reading, setReading] = useState(false);
   const photoRequest = useRef(0);
@@ -200,16 +213,13 @@ function Editor({
     if (!file) return;
     const request = ++photoRequest.current;
     setReading(true);
-    setLocalError('');
+    setInvalid(undefined);
     try {
       const resized = await resize(file);
       if (request === photoRequest.current)
         setPhoto({ url: URL.createObjectURL(resized), file: resized });
     } catch {
-      if (request === photoRequest.current)
-        setLocalError(
-          'Impossible de lire la photo. Essayez un JPEG, PNG ou WebP de moins de 32 Mo.',
-        );
+      if (request === photoRequest.current) setInvalid('image');
     } finally {
       if (request === photoRequest.current) setReading(false);
     }
@@ -284,25 +294,24 @@ function Editor({
         </div>
       ) : (
         <form
+          noValidate
           className={s.form}
           onSubmit={(e) => {
             e.preventDefault();
             if (reading || busy) return;
-            if (!photo && !item.photo) {
-              setLocalError('Ajoutez une photo pour présenter ce service.');
-              return;
-            }
+            if (!photo && !item.photo) return flag(e.currentTarget, 'photo');
+            if (!item.title.trim()) return flag(e.currentTarget, 'title');
+            if (item.kind !== 'quote' && !validServiceAmount(item.price))
+              return flag(e.currentTarget, 'price');
             const input = serviceInput.safeParse({
               ...item,
               photo: photo ? null : item.photo,
             });
             if (!input.success) {
-              setLocalError(
-                'Vérifiez le titre et le prix, par exemple 150 ou 149,90.',
-              );
+              setInvalid('form');
               return;
             }
-            setLocalError('');
+            setInvalid(undefined);
             save(input.data, photo?.file);
           }}
         >
@@ -328,6 +337,13 @@ function Editor({
                   : 'Ajouter une photo'}
               <input
                 type="file"
+                name="photo"
+                aria-invalid={invalid === 'photo' || invalid === 'image'}
+                aria-describedby={
+                  invalid === 'photo' || invalid === 'image'
+                    ? 'photo-error'
+                    : undefined
+                }
                 accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"
                 disabled={reading}
                 onChange={(e) => {
@@ -336,16 +352,37 @@ function Editor({
                 }}
               />
             </label>
+            {(invalid === 'photo' || invalid === 'image') && (
+              <p id="photo-error" role="alert">
+                {invalid === 'image'
+                  ? 'Impossible de lire cette image. Essayez un JPEG, PNG ou WebP de moins de 32 Mo.'
+                  : 'Ajoutez une photo pour présenter ce service.'}
+              </p>
+            )}
             <label>
               Nom du service
               <input
                 required
                 maxLength={42}
+                name="title"
+                aria-invalid={invalid === 'title'}
+                aria-describedby={
+                  invalid === 'title' ? 'title-error' : undefined
+                }
                 value={item.title}
                 placeholder="Portrait"
-                onChange={(e) => setItem({ ...item, title: e.target.value })}
+                onChange={(e) => {
+                  if (invalid === 'title' && e.target.value.trim())
+                    setInvalid(undefined);
+                  setItem({ ...item, title: e.target.value });
+                }}
               />
             </label>
+            {invalid === 'title' && (
+              <p id="title-error" role="alert">
+                Ajoutez un nom à ce service.
+              </p>
+            )}
             <label>
               Description (facultative)
               <textarea
@@ -363,10 +400,14 @@ function Editor({
                   value={item.kind}
                   onChange={(e) => {
                     const kind = e.target.value as Service['kind'];
+                    if (item.kind !== 'quote')
+                      previousPrice.current = item.price;
+                    if (kind === 'quote' && invalid === 'price')
+                      setInvalid(undefined);
                     setItem({
                       ...item,
                       kind,
-                      price: kind === 'quote' ? '' : item.price,
+                      price: kind === 'quote' ? '' : previousPrice.current,
                     });
                   }}
                 >
@@ -380,17 +421,32 @@ function Editor({
                   Prix en €
                   <input
                     inputMode="decimal"
-                    maxLength={10}
-                    placeholder="150"
-                    value={item.price}
-                    onChange={(e) =>
-                      setItem({ ...item, price: e.target.value })
+                    name="price"
+                    aria-invalid={invalid === 'price'}
+                    aria-describedby={
+                      invalid === 'price' ? 'price-error' : undefined
                     }
+                    maxLength={10}
+                    placeholder="Ex. 150"
+                    value={item.price}
+                    onChange={(e) => {
+                      if (
+                        invalid === 'price' &&
+                        validServiceAmount(e.target.value)
+                      )
+                        setInvalid(undefined);
+                      setItem({ ...item, price: e.target.value });
+                    }}
                     required
                   />
                 </label>
               )}
             </div>
+            {invalid === 'price' && (
+              <p id="price-error" role="alert">
+                Saisissez un prix comme 150 ou 149,90.
+              </p>
+            )}
             <Switch
               label="Visible dans mes services"
               checked={item.enabled}
@@ -400,7 +456,13 @@ function Editor({
               }}
             />
           </fieldset>
-          {(localError || error) && <p role="alert">{localError || error}</p>}
+          {(invalid === 'form' || error) && (
+            <p role="alert">
+              {invalid === 'form'
+                ? 'Vérifiez les informations du service.'
+                : error}
+            </p>
+          )}
           {stale && (
             <button
               type="button"

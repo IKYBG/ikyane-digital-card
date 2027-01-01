@@ -711,3 +711,55 @@
     white-space: nowrap;
   }
 }
+
+@media (max-width: 849px) {
+  .page[data-account='false'] {
+    --paper: transparent;
+    --accent: #e0c3ef;
+    --q-personal-backdrop: #20172b;
+    --q-personal-ambient-glow: #663963;
+    --q-personal-ambient-light: #452446;
+    --q-personal-ambient-secondary: #58374e;
+    color: white;
+    background:
+      radial-gradient(ellipse 120% 72% at 75% 12%, #553154, transparent 84%),
+      linear-gradient(160deg, #281c33, #13111d 88%);
+  }
+  .page[data-account='false']
+    :is(.paper, .navigation, .footer, .note, .details svg) {
+    color: inherit;
+    background: transparent;
+  }
+  .page[data-account='false'] :is(.plans button, .details ul) {
+    background-color: #ffffff0d;
+    border-color: #ffffff26;
+    color: white;
+  }
+  .page[data-account='false'] .plans button[aria-pressed='true'] {
+    background-color: #d6b3ec30;
+    border-color: #e0c3ef80;
+    box-shadow: inset 0 1px 0 #ffffff17;
+  }
+  .page[data-account='false'] .plans i {
+    border-color: #ffffff4d;
+    color: #2c1631;
+  }
+  .page[data-account='false'] .panel .primary {
+    color: #24172a;
+    background: #fffaff;
+  }
+  .page[data-account='false'] .details li + li {
+    border-color: #ffffff20;
+  }
+  .page[data-account='false'] .note {
+    color: #e1d7e5;
+  }
+  .help:not(.accountHelp) :global(.q-dialog-content) > section {
+    color: white;
+    background: linear-gradient(145deg, #453047, #241d30);
+    border-color: #ffffff26;
+  }
+  .help:not(.accountHelp) section :is(h2, h3, p, button) {
+    color: inherit;
+  }
+}

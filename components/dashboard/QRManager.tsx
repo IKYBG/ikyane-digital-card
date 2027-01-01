@@ -39,6 +39,7 @@ export function QRManager({
   const pending = useRef(false);
   const [message, announce] = useFeedback(4000);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [copyInstead, setCopyInstead] = useState(false);
   const linkField = useRef<HTMLInputElement>(null);
   const ready = asset?.url === url;
   const failed = failedUrl === url;
@@ -46,7 +47,15 @@ export function QRManager({
     let active = true;
     void prepareQR(url, profile.slug)
       .then((next) => {
-        if (active) setAsset(next);
+        if (!active) return;
+        try {
+          setCopyInstead(
+            !navigator.share || !navigator.canShare?.({ files: [next.file] }),
+          );
+        } catch {
+          setCopyInstead(true);
+        }
+        setAsset(next);
       })
       .catch(() => {
         if (active) setFailedUrl(url);
@@ -203,19 +212,35 @@ export function QRManager({
           </Link>
         )}
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={!ready || !profile.published || !!busy}
-            onClick={() => void exportQR('share')}
-          >
-            <Share2 size={18} />
-            {busy === 'share'
-              ? 'Ouverture…'
-              : compact
-                ? 'Partager le QR'
-                : 'Partager'}
-          </button>
+          {(!compact || !copyInstead) && (
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={!ready || !profile.published || !!busy}
+              onClick={() =>
+                copyInstead ? void copy() : void exportQR('share')
+              }
+            >
+              {copyInstead ? (
+                message === 'Lien copié' ? (
+                  <Check size={18} />
+                ) : (
+                  <Copy size={18} />
+                )
+              ) : (
+                <Share2 size={18} />
+              )}
+              {copyInstead
+                ? message === 'Lien copié'
+                  ? message
+                  : 'Copier le lien'
+                : busy === 'share'
+                  ? 'Ouverture…'
+                  : compact
+                    ? 'Partager le QR'
+                    : 'Partager'}
+            </button>
+          )}
           <button
             type="button"
             className={styles.secondary}

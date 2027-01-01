@@ -191,3 +191,17 @@ it('selects the URL after clipboard refusal without claiming success', async () 
   expect(words(render())).toContain('Copie automatique indisponible');
   expect(h.message).not.toBe('Lien copié');
 });
+
+it('offers a local copy instead of counting an unsupported file share', async () => {
+  h.states[6] = true;
+  expect(button('Partager')).toBeUndefined();
+  expect(
+    button('Copier le lien', { ...profile, published: false }).props.disabled,
+  ).toBe(true);
+  await button('Copier le lien').props.onClick();
+  await settle();
+  expect(h.copy).toHaveBeenCalledWith(url);
+  expect(h.announce).toHaveBeenCalledWith('Lien copié');
+  expect(h.share).not.toHaveBeenCalled();
+  expect(h.insert).not.toHaveBeenCalled();
+});

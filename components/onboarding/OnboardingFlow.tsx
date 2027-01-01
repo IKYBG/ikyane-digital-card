@@ -73,6 +73,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
   const [slug, setSlug] = useState(profile.slug);
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url);
   const [contactType, setContactType] = useState('instagram');
+  const drafts = useRef(new Map<string, string>());
   const [contact, setContact] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -131,7 +132,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
     [profile.slug],
   );
   useEffect(() => {
-    if (step !== 1) return;
+    if (step !== 1 || !slug.trim()) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
@@ -347,6 +348,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                     maxLength={60}
                     value={firstName}
                     onChange={(e) => {
+                      setStatus('');
                       setFirstName(e.target.value);
                       if (!customName.current)
                         setName(
@@ -369,6 +371,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                     maxLength={60}
                     value={lastName}
                     onChange={(e) => {
+                      setStatus('');
                       setLastName(e.target.value);
                       if (!customName.current)
                         setName(
@@ -391,6 +394,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                   maxLength={80}
                   value={name}
                   onChange={(e) => {
+                    setStatus('');
                     customName.current = true;
                     setName(e.target.value);
                   }}
@@ -411,7 +415,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                 value={slug}
                 onChange={(e) => {
                   setSlug(e.target.value.toLowerCase());
-                  setStatus('Vérification…');
+                  setStatus(e.target.value.trim() ? 'Vérification…' : '');
                 }}
                 aria-describedby="qard-address"
               />
@@ -464,8 +468,9 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                   id="onboarding-platform"
                   value={contactType}
                   onChange={(e) => {
+                    drafts.current.set(contactType, contact);
                     setContactType(e.target.value);
-                    setContact('');
+                    setContact(drafts.current.get(e.target.value) ?? '');
                     setStatus('');
                   }}
                 >
@@ -498,7 +503,10 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
                   spellCheck={false}
                   maxLength={500}
                   value={contact}
-                  onChange={(e) => setContact(e.target.value)}
+                  onChange={(e) => {
+                    setStatus('');
+                    setContact(e.target.value);
+                  }}
                   placeholder={
                     contactType === 'email'
                       ? 'vous@exemple.fr'

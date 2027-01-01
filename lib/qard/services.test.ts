@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  validServiceAmount,
+  serviceInput,
   saveInput,
   servicePrice,
   visibleServices,
@@ -77,4 +79,25 @@ describe('Mes services', () => {
     expect(servicePrice({ kind: 'from', price: '14,99' })).toBe('Dès 14,99 €');
     expect(servicePrice({ kind: 'fixed', price: '14.99' })).toBe('14,99 €');
   });
+});
+
+it('matches the service editor to stored prices and never stores a hidden quote amount', () => {
+  for (const amount of [
+    '0',
+    '150',
+    '12,99',
+    '99.90',
+    '',
+    '20x',
+    '1.345',
+    '10000000',
+  ]) {
+    const draft = { ...one, kind: 'fixed', price: amount };
+    expect(serviceInput.safeParse(draft).success).toBe(
+      validServiceAmount(amount),
+    );
+    expect(serviceInput.safeParse({ ...draft, kind: 'quote' }).success).toBe(
+      amount === '',
+    );
+  }
 });

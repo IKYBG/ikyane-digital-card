@@ -1310,3 +1310,30 @@ dialog.card-actions-sheet,
     overflow: clip;
   }
 }
+
+.qsettings-password {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.qsettings-password > div {
+  position: relative;
+}
+.qsettings-fields .qsettings-password input {
+  width: 100%;
+  padding-right: 48px;
+}
+.qsettings-password button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 46px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 16px;
+}
+.qsettings-password button:active {
+  background: #ffffff1a;
+}

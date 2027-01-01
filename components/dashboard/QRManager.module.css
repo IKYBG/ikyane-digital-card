@@ -343,3 +343,15 @@
 .workspace[data-compact] .placeholder {
   min-height: calc(min(230px, 35svh) + 26px);
 }
+.actions .secondary:only-child {
+  grid-column: 1/-1;
+}
+.actions .primary {
+  padding-inline: 6px;
+  gap: 6px;
+}
+@media (max-width: 359px) {
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -22,6 +22,7 @@ import { sectionTrail } from '@/lib/qard/route-motion';
 import { syncAmbient } from './ambientWindows';
 import { RouteReturn } from './RouteReturn';
 import { NativeViewport } from './NativeViewport';
+import { WelcomeSelection } from './WelcomeSelection';
 
 const AuthArrivalContext = createContext<{
   begin: () => void;
@@ -106,16 +107,18 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
         <MotionConfig reducedMotion="user" transition={qardMotion.spring}>
           <NativeViewport />
           <PullToRefresh />
-          <RouteReturn path={path} reduced={reduced} trail={navigation.trail}>
-            <div
-              key={scene(path)}
-              className="qard-scene"
-              data-section-return={navigation.returning || undefined}
-              data-auth-arrival={entrance ?? undefined}
-            >
-              {children}
-            </div>
-          </RouteReturn>
+          <WelcomeSelection>
+            <RouteReturn path={path} reduced={reduced} trail={navigation.trail}>
+              <div
+                key={scene(path)}
+                className="qard-scene"
+                data-section-return={navigation.returning || undefined}
+                data-auth-arrival={entrance ?? undefined}
+              >
+                {children}
+              </div>
+            </RouteReturn>
+          </WelcomeSelection>
         </MotionConfig>
       </LazyMotion>
     </AuthArrivalContext.Provider>

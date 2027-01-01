@@ -1,9 +1,16 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { WelcomeFan } from './WelcomeFan';
+import { WelcomeSelection } from './WelcomeSelection';
+const renderFan = () =>
+  renderToStaticMarkup(
+    <WelcomeSelection>
+      <WelcomeFan />
+    </WelcomeSelection>,
+  );
 
 it('opens on Sam with only the example photographer offering services', () => {
-  const html = renderToStaticMarkup(<WelcomeFan />);
+  const html = renderFan();
   expect(html).toContain('data-person="sam" data-slot="0"');
   expect(html).toContain('data-person="lou" data-slot="1"');
   expect(html).toContain('data-person="ikyane" data-slot="-1"');
@@ -16,7 +23,7 @@ it('opens on Sam with only the example photographer offering services', () => {
 });
 
 it('keeps the samples local and only navigates to registration and login', () => {
-  const html = renderToStaticMarkup(<WelcomeFan />);
+  const html = renderFan();
   expect(
     Array.from(html.matchAll(/<a [^>]*href="([^"]+)"/g), (match) => match[1]),
   ).toEqual(['/signup', '/login']);

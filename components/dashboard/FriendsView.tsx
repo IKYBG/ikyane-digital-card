@@ -28,7 +28,12 @@ import { QardDialog } from '@/components/qard/QardDialog';
 import { BannerScene } from '@/components/qard/BannerScene';
 import { QardPreview } from '@/components/qard/QardPreview';
 import { haptic } from '@/lib/qard/haptics';
-import type { Friend, FriendCommand, Friends } from '@/lib/qard/friends';
+import {
+  friendSlug,
+  type Friend,
+  type FriendCommand,
+  type Friends,
+} from '@/lib/qard/friends';
 import type { Profile, QardData } from '@/types/database';
 import { NotificationSetting } from './FriendInbox';
 import { FriendQR } from './FriendQR';
@@ -286,7 +291,9 @@ export function FriendsView({
   }
   const people = book?.people ?? [];
   const accepted = people.filter((p) => p.status === 'accepted');
-  const needle = normalize(query).replace(/^@/, '');
+  const needle = normalize(friendSlug(query) || query)
+    .replace(/^@/, '')
+    .replace(/\s+/g, ' ');
   const visible = accepted.filter(
     (p) => !needle || normalize([p.name, p.slug].join(' ')).includes(needle),
   );
@@ -442,7 +449,7 @@ export function FriendsView({
                         autoCorrect="off"
                         spellCheck={false}
                         aria-label="Rechercher un ami"
-                        placeholder="Nom ou @identifiant"
+                        placeholder="Nom, @identifiant ou lien Qard"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                       />
@@ -461,7 +468,8 @@ export function FriendsView({
                   )}
                   {!rows.length && (
                     <p aria-live="polite">
-                      Aucun résultat. Essayez un nom ou un @identifiant.
+                      Aucun résultat. Essayez un nom, un @identifiant ou un lien
+                      Qard.
                     </p>
                   )}
                   <ul className={s.rows}>

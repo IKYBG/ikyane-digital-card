@@ -1,5 +1,10 @@
 'use client';
-import { type ReactNode, type CSSProperties } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type CSSProperties,
+} from 'react';
 import { SheetGrip } from './SheetGrip';
 import { QardDialog } from './QardDialog';
 import s from './CardSheet.module.css';
@@ -21,6 +26,40 @@ export function CardSheet({
   back?: () => void;
   busy?: boolean;
 }) {
+  const body = useRef<HTMLDivElement>(null);
+  const scroll = useRef(new Map<string, number>());
+  const lastHeight = useRef(0);
+
+  // The dialog already owns its opening and dismissal. Only interpolate
+  // content changes inside this same sheet, including a quick reversal.
+  useLayoutEffect(() => {
+    const content = body.current;
+    const panel = content?.parentElement;
+    if (!content || !panel) return;
+    const start = lastHeight.current;
+    const end = panel.offsetHeight;
+    content.scrollTop = scroll.current.get(title) ?? 0;
+    const observer = new ResizeObserver(() => {
+      lastHeight.current = panel.offsetHeight;
+    });
+    observer.observe(panel);
+    const motion =
+      start &&
+      end &&
+      Math.abs(start - end) > 2 &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? panel.animate([{ height: start + 'px' }, { height: end + 'px' }], {
+            duration: 285,
+            easing: 'cubic-bezier(.22,.75,.22,1)',
+          })
+        : undefined;
+    return () => {
+      observer.disconnect();
+      if (motion?.playState === 'running')
+        lastHeight.current = panel.offsetHeight;
+      motion?.cancel();
+    };
+  }, [title]);
   return (
     <QardDialog
       label={title}
@@ -42,7 +81,12 @@ export function CardSheet({
           {busy ? '…' : 'Fermer'}
         </button>
       </header>
-      <div className={s.body} key={title}>
+      <div
+        ref={body}
+        className={s.body}
+        key={title}
+        onScroll={(e) => scroll.current.set(title, e.currentTarget.scrollTop)}
+      >
         {children}
       </div>
     </QardDialog>

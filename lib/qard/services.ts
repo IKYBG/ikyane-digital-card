@@ -9,6 +9,8 @@ const clean = (limit: number) =>
     .refine((v) =>
       Array.from(v).every((c) => c.charCodeAt(0) >= 32 || '\n\r\t'.includes(c)),
     );
+export const validServiceAmount = (value: string) =>
+  /^\d{1,7}([.,]\d{1,2})?$/.test(value);
 export const serviceInput = z
   .object({
     id: z.uuid(),
@@ -21,9 +23,7 @@ export const serviceInput = z
   })
   .strict()
   .refine((s) =>
-    s.kind === 'quote'
-      ? s.price === ''
-      : /^\d{1,7}([.,]\d{1,2})?$/.test(s.price),
+    s.kind === 'quote' ? s.price === '' : validServiceAmount(s.price),
   );
 export type Service = z.infer<typeof serviceInput> & { photo: string };
 export type Catalog = { revision: number; visible: boolean; items: Service[] };

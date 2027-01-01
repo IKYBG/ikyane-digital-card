@@ -308,3 +308,18 @@
     transition-duration: 85ms;
   }
 }
+.form
+  :is(
+    input:not([type='file'])[aria-invalid='true'],
+    .pick:has([aria-invalid='true'])
+  ) {
+  outline: 1.5px solid #ffc7c3;
+  outline-offset: 1px;
+}
+.form fieldset [role='alert'] {
+  margin: 0 4px;
+  line-height: 1.35;
+}
+.form input {
+  scroll-margin-block: 50px;
+}
