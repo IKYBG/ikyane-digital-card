@@ -44,9 +44,9 @@ export function RecoveryLink({
         <h1>{notice ? 'Vérifiez vos e-mails' : 'Utiliser un lien reçu'}</h1>
         {notice && <p aria-live="polite">{notice}</p>}
         <p>
-          Dans le dernier e-mail, faites un appui long ou un clic droit sur le
-          bouton de réinitialisation. Copiez le lien sans l’ouvrir, puis
-          collez-le ici.
+          Dans le dernier e-mail de Qard, cliquez sur « Changer mon mot de
+          passe ». Pour rester ici, copiez le lien affiché sous ce bouton et
+          collez-le ci-dessous.
         </p>
       </div>
       <label>

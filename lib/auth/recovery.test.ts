@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { beginRecovery, recoveryToken } from './recovery';
 
@@ -28,6 +29,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('password recovery across devices', () => {
+  it('keeps a copyable Qard link when the email provider rewrites the button', () => {
+    const html = readFileSync('supabase/templates/recovery.html', 'utf8')
+      .replaceAll('{{ .TokenHash }}', token)
+      .replaceAll('&amp;', '&');
+    expect(html).toContain(`href="${direct}"`);
+    const text = html.replace(/<[^>]+>/g, ' ');
+    const link = text.split(/\s+/).find((word) => word.startsWith('https://'));
+    expect(link).toBe(direct);
+    expect(recoveryToken(link!)).toBe(token);
+  });
   it('accepts both mail formats and ignores localhost without following it', () => {
     expect(
       recoveryToken(url + '&redirect_to=http%3A%2F%2Flocalhost%3A3000'),
