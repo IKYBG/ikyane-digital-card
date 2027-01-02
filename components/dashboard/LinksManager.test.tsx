@@ -1,7 +1,7 @@
 /* oxlint-disable typescript/no-explicit-any -- heterogeneous React element props in the test-only tree walker */
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
-import type { Profile, Appearance, SocialLink } from '@/types/database';
+import type { Profile, SocialLink } from '@/types/database';
 const h = vi.hoisted(() => ({
   states: [] as unknown[],
   refs: [] as { current: unknown }[],
@@ -74,7 +74,6 @@ function render(
   h.r = 0;
   return LinksManager({
     profile,
-    appearance: {} as Appearance,
     initialLinks,
   });
 }
@@ -188,16 +187,16 @@ it('blocks an existing account while preserving input and permitting another acc
   submit();
   await settle();
   expect(h.insert).toHaveBeenCalledTimes(1);
-  const sheet = nodes(render()).find((n) => n.props.linkId === 'two');
-  expect(sheet?.props.data.links).toHaveLength(2);
+  expect(nodes(render()).filter((n) => n.props.link)).toHaveLength(2);
 });
-it('does not open a success preview on error and keeps the draft', async () => {
+it('does not confirm on error and keeps the draft', async () => {
   h.single.mockRejectedValue(new Error('offline'));
   choose('instagram');
   value('@camille.pro');
   submit();
   await settle();
-  expect(nodes(render()).some((n) => n.props.linkId)).toBe(false);
+  expect(nodes(render()).some((n) => n.props.confirmation)).toBe(false);
+  expect(h.haptic).not.toHaveBeenCalledWith('success');
   expect(
     nodes(render()).find((n) => n.type === 'input' && n.props.required)?.props
       .value,
@@ -215,21 +214,38 @@ it('prevents a rapid double submission before React renders', async () => {
   expect(h.insert).toHaveBeenCalledTimes(1);
 });
 
-it('closes the editor after success, marks the new row and keeps a dismissible confirmation', async () => {
+it('confirms only the new row and keeps it first when the next gesture clears feedback', async () => {
   choose('instagram');
   value('@camille.pro');
   submit();
   await settle();
   const row = nodes(render()).find((n) => n.props.link?.id === 'two')!;
-  expect(row.props.isNew).toBe(true);
+  expect(row.props.confirmation).toBe('added');
+  expect(nodes(render()).filter((n) => n.props.confirmation)).toHaveLength(1);
+  expect(h.haptic).toHaveBeenCalledWith('success');
   expect(nodes(render()).some((n) => n.type === 'form')).toBe(false);
-  const feedback = nodes(render()).find((n) => n.props.linkId === 'two')!;
-  expect(feedback.props.data.links).toHaveLength(2);
-  feedback.props.onDismiss();
-  expect(nodes(render()).some((n) => n.props.linkId)).toBe(false);
-  expect(
-    nodes(render()).find((n) => n.props.link?.id === 'two')!.props.isNew,
-  ).toBe(true);
+  nodes(render())
+    .find((n) => n.props.onDragStart)!
+    .props.onDragStart();
+  expect(nodes(render()).some((n) => n.props.confirmation)).toBe(false);
+  expect(nodes(render()).find((n) => n.props.link)?.props.link.id).toBe('two');
+});
+
+it('confirms an edit in place without announcing a new link', async () => {
+  h.single.mockResolvedValueOnce({
+    data: { ...originalLink, username: 'camille.pro' },
+    error: null,
+  });
+  nodes(render())
+    .find((n) => n.props.link)!
+    .props.onEdit(originalLink);
+  value('@camille.pro');
+  submit();
+  await settle();
+  const rows = nodes(render()).filter((n) => n.props.link);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].props.confirmation).toBe('edited');
+  expect(h.insert).not.toHaveBeenCalled();
 });
 
 it('preloads an existing contact and clears a previous duplicate warning', async () => {
@@ -322,7 +338,7 @@ it('does not save a phone made of letters or claim it was added', async () => {
   submit();
   await settle();
   expect(h.insert).not.toHaveBeenCalled();
-  expect(nodes(render()).some((n) => n.props.linkId)).toBe(false);
+  expect(nodes(render()).some((n) => n.props.confirmation)).toBe(false);
   expect(
     nodes(render()).find((n) => n.props.role === 'alert')?.props.children,
   ).toContain('numéro');
@@ -360,9 +376,7 @@ it('keeps an inherited email when adding a second email account', async () => {
   expect(h.insert).toHaveBeenCalledTimes(2);
   expect(h.insert.mock.calls[0][0].url).toBe('mailto:old@example.com');
   expect(h.insert.mock.calls[1][0].url).toBe('mailto:new@example.com');
-  const receipt = nodes(render()).find((n) => n.props.linkId === 'new-email');
-  expect(receipt?.props.data.links.map((link: SocialLink) => link.id)).toEqual([
-    'old-email',
-    'new-email',
-  ]);
+  const rows = nodes(render()).filter((n) => n.props.link);
+  expect(rows.map((n) => n.props.link.id)).toEqual(['new-email', 'old-email']);
+  expect(rows[0].props.confirmation).toBe('added');
 });

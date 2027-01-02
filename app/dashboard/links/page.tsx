@@ -7,12 +7,7 @@ export default function LinksPage() {
   return (
     <div className="links-page">
       <WorkspaceReady route="/dashboard/links" />
-      <LinksManager
-        profile={data.profile}
-        initialLinks={data.links}
-        services={data.services}
-        appearance={data.appearance}
-      />
+      <LinksManager profile={data.profile} initialLinks={data.links} />
     </div>
   );
 }

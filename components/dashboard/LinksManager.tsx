@@ -9,7 +9,6 @@ import {
   legacyFields,
 } from '@/lib/qard/contacts';
 import { ContactRow } from './ContactRow';
-import { ContactAddedFeedback } from './ContactAddedFeedback';
 import { sameContact } from '@/lib/qard/contact-identity';
 import { PlatformPicker, PlatformTile } from './PlatformPicker';
 import { LinkEditorSheet } from './LinkEditorSheet';
@@ -64,7 +63,7 @@ import {
 } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
 import { socialLinkSchema } from '@/lib/qard/validation';
-import type { Appearance, Profile, SocialLink } from '@/types/database';
+import type { Profile, SocialLink } from '@/types/database';
 
 const followList: Modifier = ({
   transform,
@@ -114,8 +113,6 @@ export type LinkDrafts = Map<
 export function LinksManager({
   profile,
   initialLinks,
-  services,
-  appearance,
   quick,
 }: {
   quick?: {
@@ -125,13 +122,11 @@ export function LinksManager({
   };
   profile: Profile;
   initialLinks: SocialLink[];
-  services?: import('@/lib/qard/services').Catalog;
-  appearance: Appearance;
 }) {
   const [savedContact, setSavedContact] = useState<{
     id: string;
-    message: string;
-    revision: number;
+    action: 'added' | 'edited';
+    name: string;
   } | null>(null);
   const reduced = useReducedMotion();
   const [sheetOpen, setSheetOpen] = useState(Boolean(quick));
@@ -174,6 +169,13 @@ export function LinksManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [toast, flash] = useFeedback();
+  // Keep the new link first after the confirmation fades. Reordering
+  // explicitly clears highlightedId, independently of this short cue.
+  useEffect(() => {
+    if (!savedContact) return;
+    const timer = setTimeout(() => setSavedContact(null), 2150);
+    return () => clearTimeout(timer);
+  }, [savedContact]);
   function showList(open: boolean) {
     if (allLinks === open && listMode !== 'closing') return;
     revealFrom.current = ledger.current?.offsetHeight ?? 0;
@@ -334,14 +336,14 @@ export function LinksManager({
         if (!editingId) setHighlightedId(data.id);
         setOrganizing(false);
         setExpandedContactId(null);
+        haptic('success');
         if (quick) {
-          haptic('success');
           quick.saved(data as SocialLink);
         } else
           setSavedContact({
             id: data.id,
-            revision: Date.now(),
-            message: `${platformLabels[platform] ?? 'Contact'} ${editingId ? 'modifié' : 'ajouté'}`,
+            action: editingId ? 'edited' : 'added',
+            name: platformLabels[platform] ?? 'Contact',
           });
         router.refresh();
       } else
@@ -358,6 +360,7 @@ export function LinksManager({
     }
   }
   function openSheet() {
+    setSavedContact(null);
     haptic(sheetOpen ? 'selection' : 'soft');
     setSheetOpen(true);
   }
@@ -365,7 +368,6 @@ export function LinksManager({
     setExpandedContactId(null);
     if (saving.current || pending.current.has(link.id)) return;
     setEntryError('');
-    setSavedContact(null);
     setChoosing(false);
     openSheet();
     setPendingDeleteId(null);
@@ -609,7 +611,6 @@ export function LinksManager({
     observer.observe(heading);
     return () => observer.disconnect();
   }, []);
-  const data = { profile: legacyProfile, appearance, links, services };
   const visibleCount = publicContacts(legacyProfile, links).length;
   const hiddenCount = links.filter((link) => !link.enabled).length;
   const invalidCount = links.filter(
@@ -629,7 +630,9 @@ export function LinksManager({
       organizing={organizing}
       sortable={links.length > 1}
       expanded={expandedContactId === link.id}
-      isNew={highlightedId === link.id}
+      confirmation={
+        savedContact?.id === link.id ? savedContact.action : undefined
+      }
       onExpand={(open) => {
         setExpandedContactId((current) =>
           open ? link.id : current === link.id ? null : current,
@@ -697,15 +700,22 @@ export function LinksManager({
       <div className="links-workspace">
         <header className="links-page-heading" data-workspace-arrival>
           <h1>Mes liens</h1>
-          <p aria-live="polite">
-            <i aria-hidden="true" />
-            {visibleCount}{' '}
-            {visibleCount === 1 ? 'lien visible' : 'liens visibles'}
+          <p aria-live="polite" aria-atomic="true">
+            <span className="links-counter">
+              <span className="links-number" key={visibleCount}>
+                {visibleCount}
+              </span>{' '}
+              {visibleCount === 1 ? 'lien visible' : 'liens visibles'}
+            </span>
             {hiddenCount > 0 &&
               ` · ${hiddenCount} masqué${hiddenCount > 1 ? 's' : ''}`}
             {invalidCount > 0 && ` · ${invalidCount} à corriger`}
           </p>
         </header>
+        <output className="links-announcement" aria-atomic="true">
+          {savedContact &&
+            `${savedContact.name} ${savedContact.action === 'added' ? 'ajouté à la Qard' : 'modifié'}`}
+        </output>
         <button
           type="button"
           className="links-add-button"
@@ -785,6 +795,7 @@ export function LinksManager({
                 },
               }}
               onDragStart={() => {
+                setSavedContact(null);
                 setExpandedContactId(null);
                 setPendingDeleteId(null);
                 if (links.length > 4) showList(true);
@@ -1157,15 +1168,6 @@ export function LinksManager({
           </LinkEditorSheet>
         )}
       </AnimatePresence>
-      {savedContact && (
-        <ContactAddedFeedback
-          key={savedContact.revision}
-          data={data}
-          linkId={savedContact.id}
-          message={savedContact.message}
-          onDismiss={() => setSavedContact(null)}
-        />
-      )}
     </LazyMotion>
   );
 }

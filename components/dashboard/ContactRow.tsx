@@ -13,7 +13,6 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
-  Check,
 } from 'lucide-react';
 import { isSafePublicUrl, platformLabels } from '@/lib/qard/social';
 import { SocialIcon } from '@/components/qard/SocialIcon';
@@ -31,7 +30,7 @@ export function ContactRow({
   sortable,
   expanded,
   onExpand,
-  isNew = false,
+  confirmation,
 }: {
   link: SocialLink;
   onDelete: (id: string) => void;
@@ -43,7 +42,7 @@ export function ContactRow({
   sortable: boolean;
   expanded: boolean;
   onExpand: (open: boolean) => void;
-  isNew?: boolean;
+  confirmation?: 'added' | 'edited';
 }) {
   const reduced = useReducedMotion();
   const {
@@ -60,6 +59,47 @@ export function ContactRow({
     transition: reduced ? null : { duration: 260, easing: pushEase },
   });
   const face = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (confirmation !== 'added' || reduced) return;
+    const row = face.current?.parentElement;
+    if (!row) return;
+    // Measure the actual row, including long labels. Translate is independent
+    // of dnd-kit's transform and cancelled on pickup.
+    const distance = row.offsetHeight;
+    const animations: Animation[] = [];
+    for (
+      let next = row.nextElementSibling;
+      next;
+      next = next.nextElementSibling
+    ) {
+      animations.push(
+        next.animate(
+          [{ translate: `0 -${distance}px` }, { translate: '0 0' }],
+          { duration: 420, delay: 100, easing: pushEase, fill: 'backwards' },
+        ),
+      );
+    }
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [confirmation, reduced]);
+  useEffect(() => {
+    if (!confirmation) return;
+    // The catalog can be far below the list. Let the native sheet release
+    // its scroll lock before revealing an off-screen result.
+    const timer = setTimeout(
+      () => {
+        const row = face.current;
+        if (!row) return;
+        const { top, bottom } = row.getBoundingClientRect();
+        if (top < 76 || bottom > window.innerHeight - 80)
+          row.scrollIntoView({
+            block: 'center',
+            behavior: reduced ? 'instant' : 'smooth',
+          });
+      },
+      reduced ? 0 : 280,
+    );
+    return () => clearTimeout(timer);
+  }, [confirmation, reduced]);
   const held = useRef(false);
   const lift = useRef<{ top: number; delta: number } | null>(null);
   const landing = useRef<Animation | null>(null);
@@ -156,6 +196,7 @@ export function ContactRow({
           transition: transition ?? 'none',
         }}
         className="sortable-link contact-line"
+        data-confirmation={confirmation}
         data-dragging={isDragging || undefined}
       >
         <div
@@ -204,7 +245,7 @@ export function ContactRow({
             onClick={() => onEdit(link)}
             aria-label={`Modifier ${name} ${handle}`}
           >
-            <ContactIdentity link={link} isNew={isNew} />
+            <ContactIdentity link={link} confirmation={confirmation} />
           </button>
           {organizing ? (
             <button
@@ -297,10 +338,10 @@ export function ContactRow({
 // animated gradients independent of the sortable transform.
 const ContactIdentity = memo(function ContactIdentity({
   link,
-  isNew,
+  confirmation,
 }: {
   link: SocialLink;
-  isNew: boolean;
+  confirmation?: 'added' | 'edited';
 }) {
   const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
@@ -317,21 +358,37 @@ const ContactIdentity = memo(function ContactIdentity({
       <span className="contact-line-platform" aria-hidden="true">
         <LivingBackground compact="icon" />
         <SocialIcon platform={link.platform} size={23} />
-      </span>
-      <span className="contact-line-title">
-        <strong>{name}</strong>
-        {isNew && (
-          <span className="link-new-badge">
-            <Check size={12} /> Nouveau
+        {confirmation && (
+          <span className="contact-saved-mark">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path pathLength="1" d="m5 12 4.5 4.5L19 7" />
+            </svg>
           </span>
         )}
       </span>
+      <span className="contact-line-title">
+        <strong>{name}</strong>
+      </span>
       <small title={handle}>
-        {link.label && link.label !== name ? link.label : displayHandle}
-        {!isSafePublicUrl(link.platform, link.url) ? (
-          <span className="contact-needs-fix"> · À corriger</span>
-        ) : (
-          !link.enabled && <span> · Masqué</span>
+        <span className="contact-saved-value">
+          {link.label && link.label !== name ? link.label : displayHandle}
+          {!isSafePublicUrl(link.platform, link.url) ? (
+            <span className="contact-needs-fix"> · À corriger</span>
+          ) : (
+            !link.enabled && <span> · Masqué</span>
+          )}
+        </span>
+        {confirmation && (
+          <span aria-hidden="true" className="contact-saved-label">
+            {confirmation === 'added' ? 'Ajouté à la Qard' : 'Lien modifié'}
+          </span>
         )}
       </small>
     </>

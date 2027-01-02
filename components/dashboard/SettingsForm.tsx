@@ -145,6 +145,7 @@ export function SettingsForm({
       setStatusTone('success');
       haptic('success');
       setStatus('Adresse enregistrée');
+      setSlug(parsed.data);
       setSavedProfile({ slug: parsed.data });
       setBusy(null);
       router.refresh();
@@ -315,9 +316,12 @@ export function SettingsForm({
               autoCorrect="off"
               spellCheck={false}
               onChange={(e) => {
+                const next = e.target.value.toLowerCase();
+                if (next === slug) return;
                 ++slugRequest.current;
+                if (statusScope === 'profile') setStatus('');
                 setSlugState('Vérification…');
-                setSlug(e.target.value.toLowerCase());
+                setSlug(next);
               }}
               disabled={busy !== null}
               required

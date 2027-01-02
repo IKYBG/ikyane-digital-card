@@ -62,8 +62,6 @@ export default function FirstStepsEditors({
       <LinksManager
         profile={profile}
         initialLinks={links}
-        appearance={appearance}
-        services={services}
         quick={{
           close,
           drafts: linkDrafts,
