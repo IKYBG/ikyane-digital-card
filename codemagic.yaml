@@ -54,7 +54,7 @@ workflows:
       vars:
         QARD_HOST: myqard.vercel.app
         QARD_TEAM_ID: 3S7Y9WUM42
-        QARD_BUILD_NUMBER: "7"
+        QARD_BUILD_NUMBER: "8"
         QARD_PUSH_ENABLED: "true"
     scripts:
       - name: Archiver et vérifier le paquet destiné aux tests internes

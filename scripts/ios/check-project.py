@@ -51,6 +51,7 @@ for ident, obj in objects.items():
 for file in [ios/'Info.plist',ios/'Qard.entitlements',ios/'Resources/PrivacyInfo.xcprivacy']:
     with file.open('rb') as stream: plistlib.load(stream)
 info = plistlib.loads((ios/'Info.plist').read_bytes())
+assert info['UISupportedInterfaceOrientations'] == ['UIInterfaceOrientationPortrait'], 'Qard must stay in portrait on iPhone'
 assert set(info['UISupportedInterfaceOrientations~ipad']) == {'UIInterfaceOrientationPortrait', 'UIInterfaceOrientationPortraitUpsideDown', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'}, 'All four iPad orientations required for multitasking (Apple 90474)'
 scheme = ET.parse(ios/'Qard.xcodeproj/xcshareddata/xcschemes/Qard.xcscheme')
 for ref in scheme.findall('.//BuildableReference'):

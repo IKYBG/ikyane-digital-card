@@ -1,7 +1,23 @@
+import UIKit
 import XCTest
 
 /// Real simulator/device tests; not run on Linux and never marked as passed by JS tests.
 final class QardUITests: XCTestCase {
+    func testPhoneStaysUprightOnRotation() throws {
+        let device = XCUIDevice.shared
+        let app = XCUIApplication()
+        defer { device.orientation = .portrait }
+        device.orientation = .landscapeLeft
+        app.launch()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        for side in [UIDeviceOrientation.landscapeLeft, .portrait, .landscapeRight] {
+            device.orientation = side
+            let frame = window.frame
+            XCTAssertGreaterThan(frame.height, frame.width)
+        }
+    }
+
     func testLandingAndLoginAreAccessible() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

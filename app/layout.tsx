@@ -17,6 +17,7 @@ import './surface-depth.css';
 import './ios-layout.css';
 import './card-first.css';
 import { MotionProvider } from '@/components/qard/MotionProvider';
+import { PhoneOrientation } from '@/components/qard/PhoneOrientation';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -52,6 +53,7 @@ export default function RootLayout({
         <MotionProvider>
           <div id="main-content">{children}</div>
         </MotionProvider>
+        <PhoneOrientation />
       </body>
     </html>
   );

@@ -64,6 +64,8 @@ with zipfile.ZipFile(ipas[0]) as z:
     info = plistlib.loads(z.read(infos[0]))
 if info.get('CFBundleIdentifier') != 'app.myqard.ios' or info.get('CFBundleVersion') != os.environ['QARD_BUILD_NUMBER']:
     raise SystemExit('Identifiant ou numéro du paquet inattendu.')
+if info.get('UISupportedInterfaceOrientations') != ['UIInterfaceOrientationPortrait']:
+    raise SystemExit('Le paquet iPhone doit rester en mode portrait.')
 apps = list(Path('native/ios/build/archive').glob('*.xcarchive/Products/Applications/Qard.app'))
 if len(apps) != 1: raise SystemExit('Archive Qard introuvable.')
 subprocess.run(['codesign', '--verify', '--deep', '--strict', str(apps[0])], check=True)
