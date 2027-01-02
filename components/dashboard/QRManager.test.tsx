@@ -58,7 +58,7 @@ const words = (v: any): string =>
   Array.isArray(v)
     ? v.map(words).join(' ')
     : v?.props
-      ? words(v.props.children)
+      ? words(v.props.message || v.props.children)
       : typeof v === 'string'
         ? v
         : '';

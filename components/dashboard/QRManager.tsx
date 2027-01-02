@@ -238,33 +238,33 @@ export function QRManager({
             <button
               type="button"
               className={styles.primary}
+              aria-busy={busy === 'share'}
               disabled={!ready || !profile.published || !!busy}
               onClick={() =>
                 copyInstead ? void copy() : void exportQR('share')
               }
             >
               {copyInstead ? <Copy size={18} /> : <Share2 size={18} />}
-              {copyInstead
-                ? 'Copier le lien'
-                : busy === 'share'
-                  ? 'Ouverture…'
+              <RowText center message={busy === 'share' ? 'Ouverture…' : ''}>
+                {copyInstead
+                  ? 'Copier le lien'
                   : compact
                     ? 'Partager le QR'
                     : 'Partager'}
+              </RowText>
             </button>
           )}
           <button
             type="button"
             className={styles.secondary}
+            aria-busy={busy === 'download'}
             disabled={!ready || !profile.published || !!busy}
             onClick={() => void exportQR('download')}
           >
             <Download size={18} />
-            {busy === 'download'
-              ? 'Préparation…'
-              : compact
-                ? 'Enregistrer'
-                : 'Télécharger'}
+            <RowText center message={busy === 'download' ? 'Préparation…' : ''}>
+              {compact ? 'Enregistrer' : 'Télécharger'}
+            </RowText>
           </button>
         </div>
         <output className={styles.feedback} aria-live="polite">

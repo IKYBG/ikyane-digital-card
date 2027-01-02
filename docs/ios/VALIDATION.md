@@ -51,7 +51,7 @@ Les métadonnées sont déclaratives, pas une attestation automatique de provena
 
 - Étendre les tests iOS au-delà des six tests initiaux, extraire et inspecter les captures Apple.
 - Configurer signature et bundle enregistrés, utiliser le Team ID désormais vérifié dans Apple, puis installer sur l’iPhone. Le Team ID seul ne permet pas l’installation.
-- Finaliser Google OAuth et son retour de session ; le prototype bloque actuellement ce parcours avec une explication. Valider connexion classique, expiration, déconnexion et récupération.
+- Vérifier sur iPhone l’ouverture de la fenêtre système Apple ou Google, son annulation et le retour à Qard. Vérifier la première inscription, le retour au tableau de bord, la connexion classique, l’expiration, la déconnexion et la récupération.
 - Activer les Universal Links après association vérifiée du domaine et de l’app ; aucune association serveur n’a été publiée.
 - Tester photos, partages, fichiers, interruptions, réseau lent/hors ligne, clavier et accessibilité sur iOS.
 - Comparer les 127 cas, les animations, couleurs de bannières, motifs et états secondaires avec des captures Apple réelles ; mesurer performances et mémoire.

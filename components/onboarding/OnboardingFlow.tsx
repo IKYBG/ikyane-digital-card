@@ -4,7 +4,7 @@ import {
   questionFrames,
   questionTiming,
 } from '@/lib/qard/motion';
-import { ConfirmationMark } from '@/components/qard/ConfirmationMark';
+import { AuthButtonContent } from '@/components/auth/AuthButtonContent';
 import { haptic } from '@/lib/qard/haptics';
 import {
   useCallback,
@@ -17,14 +17,7 @@ import {
 import Image from 'next/image';
 import { ZodError } from 'zod';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Camera,
-  Loader2,
-  UserRound,
-} from 'lucide-react';
+import { ArrowLeft, Check, Camera, UserRound } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthArrival } from '@/components/qard/MotionProvider';
 import { getPublicProfileUrl } from '@/lib/qard/url';
@@ -94,6 +87,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
   const savedContact = useRef('');
   const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
   const previous = useRef(0);
 
   useLayoutEffect(() => {
@@ -205,6 +199,7 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
     }
     const submitter = (event.nativeEvent as SubmitEvent | undefined)?.submitter;
     const publish = submitter?.getAttribute('value') !== 'draft';
+    setSavingDraft(!publish);
     locked.current = true;
     setBusy(true);
     try {
@@ -547,24 +542,26 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
       </div>
       <div className="auth-actions">
         <button type="submit" className={styles.primary} disabled={pending}>
-          <span>
-            {leaving
-              ? 'Votre espace arrive…'
-              : busy
-                ? 'Un instant…'
-                : step === 3
-                  ? 'Publier ma Qard'
-                  : step === 2 && !avatarUrl
-                    ? 'Continuer sans photo'
-                    : 'Continuer'}
-          </span>
-          {leaving ? (
-            <ConfirmationMark />
-          ) : pending ? (
-            <Loader2 className="spin" size={19} aria-hidden="true" />
-          ) : (
-            <ArrowRight size={20} aria-hidden="true" />
-          )}
+          <AuthButtonContent
+            label={
+              step === 3
+                ? 'Publier ma Qard'
+                : step === 2 && !avatarUrl
+                  ? 'Continuer sans photo'
+                  : 'Continuer'
+            }
+            pending={pending && !savingDraft}
+            confirmed={leaving && !savingDraft}
+            busyLabel={
+              leaving
+                ? 'Votre espace arrive…'
+                : step === 1
+                  ? 'Vérification…'
+                  : step === 3
+                    ? 'Publication…'
+                    : 'Un instant…'
+            }
+          />
         </button>
         <div className={styles.secondary}>
           {step > 0 ? (
@@ -588,8 +585,15 @@ export function OnboardingFlow({ profile }: { profile: Profile }) {
               value="draft"
               className={styles.back}
               disabled={pending}
+              aria-busy={pending && savingDraft}
             >
-              Continuer en brouillon
+              <span aria-live="polite">
+                {pending && savingDraft
+                  ? leaving
+                    ? 'Brouillon enregistré'
+                    : 'Enregistrement…'
+                  : 'Continuer en brouillon'}
+              </span>
             </button>
           )}
         </div>

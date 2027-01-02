@@ -1,4 +1,6 @@
 'use client';
+import { SocialAuth } from './SocialAuth';
+import type { SocialProvider } from '@/lib/auth/providers';
 import {
   backQuestionFrames,
   questionFrames,
@@ -47,7 +49,9 @@ const descriptions = [
 const names = ['email', 'password', 'confirmation'] as const;
 const labels = ['Adresse e-mail', 'Mot de passe', 'Confirmer le mot de passe'];
 
-export function SignupForm() {
+export function SignupForm({
+  providers = [],
+}: { providers?: SocialProvider[] } = {}) {
   const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null);
   const resendDeadline = useRef(0);
   const [resendWait, setResendWait] = useState(0);
@@ -71,6 +75,7 @@ export function SignupForm() {
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(0);
   const busy = useRef(false);
+  const [authorizing, setAuthorizing] = useState(false);
   const stage = result ? 3 : step;
   const validationMessage = signupError(step === 0 ? 0 : 2, fields);
   const invalidField =
@@ -104,14 +109,15 @@ export function SignupForm() {
   }, [stage]);
 
   function move(next: SignupStep) {
-    if (busy.current || entering) return;
+    if (busy.current || entering || authorizing) return;
     setError('');
     setVisible(false);
     setStep(next);
   }
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || entering || redirecting || result) return;
+    if (busy.current || entering || redirecting || result || authorizing)
+      return;
     if (validationMessage) {
       setError(validationMessage);
       panel.current
@@ -187,26 +193,6 @@ export function SignupForm() {
       setLoading(false);
     }
   }
-  async function googleSignIn() {
-    if (busy.current) return;
-    busy.current = true;
-    setLoading(true);
-    setError('');
-    try {
-      const { error: failure } = await createClient().auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-        },
-      });
-      if (failure) throw failure;
-    } catch (caught) {
-      setError(authErrorMessage(caught));
-    } finally {
-      busy.current = false;
-      setLoading(false);
-    }
-  }
   useLayoutEffect(() => {
     if (result === 'session') router.prefetch('/onboarding');
   }, [result, router]);
@@ -257,7 +243,7 @@ export function SignupForm() {
   const validPassword = fields.password.length >= 8;
   const matches =
     !!fields.confirmation && fields.password === fields.confirmation;
-  const pending = loading || entering || redirecting;
+  const pending = loading || entering || redirecting || authorizing;
   return (
     <>
       <AnimatePresence>
@@ -478,7 +464,7 @@ export function SignupForm() {
               </div>
             </div>
           )}
-          {!result && step === 1 && (
+          {!result && (step === 1 || providers.length > 0) && (
             <p className="auth-legal-note">
               Vous acceptez les{' '}
               <button
@@ -499,18 +485,6 @@ export function SignupForm() {
               .
             </p>
           )}
-          {!result &&
-            step === 0 &&
-            process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
-              <button
-                type="button"
-                disabled={pending}
-                className={styles.google}
-                onClick={googleSignIn}
-              >
-                Continuer avec Google
-              </button>
-            )}
         </div>
         <div className="auth-actions">
           {result === 'email' ? (
@@ -549,7 +523,7 @@ export function SignupForm() {
               disabled={pending}
             >
               <AuthButtonContent
-                pending={pending}
+                pending={pending && !authorizing}
                 label={
                   result
                     ? 'Personnaliser ma Qard'
@@ -568,6 +542,14 @@ export function SignupForm() {
                 }
               />
             </button>
+          )}
+          {!result && step === 0 && (
+            <SocialAuth
+              providers={providers}
+              onBusy={setAuthorizing}
+              onError={setError}
+              disabled={pending}
+            />
           )}
           {!result &&
             (step === 0 ? (

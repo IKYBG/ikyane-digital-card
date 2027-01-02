@@ -38,7 +38,7 @@ Le projet Swift charge le serveur Qard dans un unique WKWebView et réutilise to
 
 Le viewport natif est contraint à la safe area iOS ; ses dimensions doivent être mesurées avant comparaison. Aucun ajustement de zoom ou de taille de police n’est injecté. Les gestes de retour natifs sont désactivés pour éviter leur conflit avec le retournement de carte ; la navigation Qard conserve ses contrôles. Les panneaux système de partage, de photo et d’erreur sont des exceptions natives explicites.
 
-Google OAuth reste **non intégré** : ouvrir sa redirection dans Safari ne transporte pas les cookies PKCE de WKWebView. Le prototype affiche cette limite au lieu de promettre une connexion. La connexion email, la confirmation et la récupération utilisent les routes existantes, mais ne sont pas validées sur iOS. Universal Links nécessitent le vrai Team ID, le bundle enregistré, un profil signé et le fichier AASA hébergé. Les limites réseau incluent le démarrage hors ligne : il y a récupération, pas un éditeur hors ligne. Aucune sauvegarde hors ligne de données personnelles n’a été ajoutée.
+Apple et Google utilisent une fenêtre système ASWebAuthenticationSession. La vue Qard conserve le vérificateur PKCE et échange le code de retour sur /auth/callback. Le pont est réservé à la fenêtre principale et à une action utilisateur. Les versions antérieures conservent la connexion par e-mail. Valider le parcours sur un iPhone avant diffusion.
 
 ## Retours de terrain étudiés
 

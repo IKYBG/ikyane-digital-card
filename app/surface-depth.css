@@ -1,3 +1,36 @@
+@media (prefers-reduced-motion: no-preference) {
+  :is(.qsettings, .q-share-fallback, .card-decision)
+    :is(button:not(:disabled), .qsettings-export) {
+    transition:
+      scale 240ms var(--q-rise),
+      opacity 180ms ease,
+      background-color 180ms ease;
+  }
+  :is(.qsettings, .q-share-fallback, .card-decision)
+    :is(button:not(:disabled), .qsettings-export):active {
+    scale: 0.978;
+    transition-duration: 95ms;
+  }
+  :is(
+    .qsettings-notice,
+    .q-menu-error,
+    .q-share-fallback output:not(:empty),
+    .qsettings-hint[aria-live]
+  ) {
+    animation: qard-inline-notice 240ms var(--q-rise) both;
+  }
+}
+@keyframes qard-inline-notice {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
 /* One restrained relief scale for the founder's Links, Menu and Style references.
    Paper stays neutral; only icon blocks and navigation inherit the banner ink. */
 :root {

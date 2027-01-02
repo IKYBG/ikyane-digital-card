@@ -1,0 +1,93 @@
+.group {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--auth-muted, #ded7de);
+  font-size: 13px;
+  line-height: 20px;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  background: currentColor;
+  height: 1px;
+  opacity: 0.24;
+}
+.group .option[data-provider] {
+  appearance: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  border: 1px solid #ffffff47;
+  background: #000;
+  color: white !important;
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    box-shadow 180ms ease;
+}
+.group .option[data-provider='google'] {
+  background: white;
+  color: #1f1f1f !important;
+  border-color: #747775;
+}
+.option svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.option:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.option:disabled {
+  cursor: wait;
+}
+.option:disabled:not([aria-busy='true']) {
+  opacity: 0.55;
+}
+@media (hover: hover) {
+  .group .option:enabled:hover {
+    box-shadow: 0 6px 16px #10081330;
+    transform: translateY(-1px);
+  }
+}
+.group .option:enabled:active {
+  transform: scale(0.977);
+  transition-duration: 95ms;
+}
+.loader {
+  animation: rotate 0.85s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .group .option[data-provider] {
+    transition: none;
+    transform: none;
+  }
+  .loader {
+    animation: none;
+  }
+}

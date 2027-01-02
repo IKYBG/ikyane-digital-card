@@ -3,13 +3,20 @@ export function PrivacyContent() {
     <article className="legal-copy">
       <span>Confidentialité</span>
       <h1>Votre Qard vous appartient.</h1>
-      <p>Dernière mise à jour : 31 décembre 2026.</p>
+      <p>Dernière mise à jour le 2 janvier 2027.</p>
       <h2>Données traitées</h2>
       <p>
         Qard traite les informations de compte nécessaires à l’authentification,
         les informations que vous choisissez de publier sur votre Qard, les
         fichiers que vous téléversez et les événements d’usage utiles aux
         analytics.
+      </p>
+      <p>
+        Si vous choisissez Apple ou Google pour vous connecter, le service
+        choisi confirme votre identité auprès de Supabase et peut lui
+        transmettre votre adresse e-mail et votre nom. Qard ne reçoit pas votre
+        mot de passe Apple ou Google. Vous choisissez ensuite les informations
+        visibles sur votre carte.
       </p>
       <h2>Données publiques</h2>
       <p>
@@ -18,19 +25,19 @@ export function PrivacyContent() {
         tableau de bord et vous pouvez masquer votre Qard à tout moment.
       </p>
       <p>
-        Si vous activez « Mes services », les photos, descriptions et tarifs
-        des services visibles sont publics sur votre carte publiée. Vous
-        pouvez masquer un service ou toute la liste. Une personne ayant déjà
-        enregistré une image en conserve sa copie.
+        Si vous activez « Mes services », les photos, descriptions et tarifs des
+        services visibles sont publics sur votre carte publiée. Vous pouvez
+        masquer un service ou toute la liste. Une personne ayant déjà enregistré
+        une image en conserve sa copie.
       </p>
       <h2>Amis</h2>
       <p>
         Vos invitations et votre liste d’amis restent privées. Une invitation
         présente votre nom, votre photo et votre identifiant publics à son
-        destinataire. Une visite ou un scan ne crée aucun lien d’amitié.
-        Après acceptation, chaque personne choisit si ses amis peuvent ouvrir
-        sa carte et partager son QR code depuis Amis. Cette option est désactivée par défaut.
-        La désactiver ne retire pas les liens déjà transmis. Vous pouvez
+        destinataire. Une visite ou un scan ne crée aucun lien d’amitié. Après
+        acceptation, chaque personne choisit si ses amis peuvent ouvrir sa carte
+        et partager son QR code depuis Amis. Cette option est désactivée par
+        défaut. La désactiver ne retire pas les liens déjà transmis. Vous pouvez
         masquer votre carte, retirer un ami ou bloquer ses invitations.
       </p>
       <p>

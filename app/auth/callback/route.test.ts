@@ -11,6 +11,28 @@ beforeEach(() => {
     error: null,
   });
 });
+it('returns a social session to onboarding without enabling password recovery', async () => {
+  exchange.mockResolvedValueOnce({
+    data: { user: { id: 'test' } },
+    error: null,
+  });
+  const response = await GET(
+    new Request(
+      'https://qard.example/auth/callback?code=login&next=/onboarding',
+    ),
+  );
+  expect(response.headers.get('location')).toBe(
+    'https://qard.example/onboarding',
+  );
+  expect(response.cookies.get('qard-recovery')).toBeUndefined();
+});
+it('does not present a cancelled login as an outage', async () => {
+  const response = await GET(
+    new Request('https://qard.example/auth/callback?error=access_denied'),
+  );
+  expect(exchange).not.toHaveBeenCalled();
+  expect(response.headers.get('location')).toBe('https://qard.example/login');
+});
 it('marks a completed recovery callback for a short-lived reset form', async () => {
   const response = await GET(
     new Request(

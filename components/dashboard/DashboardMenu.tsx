@@ -1,4 +1,5 @@
 'use client';
+import { RowText } from './RowFeedback';
 import { useFeedback } from '@/components/qard/useFeedback';
 import { haptic } from '@/lib/qard/haptics';
 import { ShareFallback } from './ShareFallback';
@@ -58,6 +59,7 @@ export function DashboardMenu({ data }: { data: QardData }) {
   async function signOut() {
     if (leaving.current) return;
     leaving.current = true;
+    haptic('selection');
     setSigningOut(true);
     setError('');
     try {
@@ -219,8 +221,8 @@ export function DashboardMenu({ data }: { data: QardData }) {
           type="button"
           onClick={() => {
             haptic('soft');
-            setConfirming(true);
             setError('');
+            setConfirming(true);
           }}
           disabled={signingOut}
           data-workspace-arrival
@@ -254,10 +256,13 @@ export function DashboardMenu({ data }: { data: QardData }) {
                 </button>
                 <button
                   className="card-cancel"
+                  aria-busy={signingOut}
                   disabled={signingOut}
                   onClick={() => void signOut()}
                 >
-                  {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
+                  <RowText center message={signingOut ? 'Déconnexion…' : ''}>
+                    Se déconnecter
+                  </RowText>
                 </button>
               </div>
               {error && <p role="alert">{error}</p>}

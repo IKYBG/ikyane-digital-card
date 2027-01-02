@@ -8,7 +8,7 @@ import { AnimatePresence } from 'motion/react';
 import { ActionSheet } from './ActionSheet';
 import { Disclosure } from './Disclosure';
 import { authErrorMessage } from '@/lib/auth/errors';
-import { Check, Download, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Download, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { getPublicProfileUrl } from '@/lib/qard/url';
@@ -51,6 +51,7 @@ export function SettingsForm({
   const [addressSaved, confirmAddress] = useFeedback();
   const [passwordSaved, confirmPassword] = useFeedback();
   const [pendingEmail, setPendingEmail] = useState(false);
+  const [emailSent, confirmEmail] = useFeedback();
   useEffect(() => {
     if (!profileDirty && !accountDirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -181,7 +182,10 @@ export function SettingsForm({
       setStatus(error ? authErrorMessage(error) : '');
       if (!error) {
         haptic('success');
-        if (changes.email) setPendingEmail(true);
+        if (changes.email) {
+          setPendingEmail(true);
+          confirmEmail('E-mail envoyé');
+        }
         if (changes.password) confirmPassword('Mot de passe modifié');
         setPassword('');
         setReveal(false);
@@ -202,7 +206,7 @@ export function SettingsForm({
     setBusy('delete');
     try {
       setStatusTone('loading');
-      setStatus('Suppression…');
+      setStatus('');
       const response = await fetch('/api/account', {
         method: 'DELETE',
         headers: { 'content-type': 'application/json' },
@@ -238,7 +242,6 @@ export function SettingsForm({
         className={`qsettings-notice ${statusTone === 'error' ? 'is-error' : ''}`}
         aria-live="polite"
       >
-        {statusTone === 'success' && <Check size={15} aria-hidden="true" />}
         {status}
       </output>
     ) : null;
@@ -340,12 +343,14 @@ export function SettingsForm({
         <button
           type="submit"
           className="button qsettings-save"
+          aria-busy={busy === 'profile'}
           disabled={
             busy !== null || !profileDirty || slugState !== 'Disponible'
           }
         >
-          {busy === 'profile' && <Loader2 className="spin" size={17} />}{' '}
-          Enregistrer les changements
+          <RowText center message={busy === 'profile' ? 'Enregistrement…' : ''}>
+            Enregistrer les changements
+          </RowText>
         </button>
         {notice('profile')}
       </form>
@@ -362,7 +367,9 @@ export function SettingsForm({
           aria-busy={busy === 'account'}
         >
           <label>
-            E-mail de connexion
+            <RowText mark message={emailSent}>
+              E-mail de connexion
+            </RowText>
             <input
               type="email"
               autoComplete="email"
@@ -422,10 +429,12 @@ export function SettingsForm({
           <button
             type="submit"
             className="button qsettings-save"
+            aria-busy={busy === 'account'}
             disabled={busy !== null || !accountDirty}
           >
-            {busy === 'account' && <Loader2 className="spin" size={17} />}{' '}
-            Mettre à jour mon compte
+            <RowText center message={busy === 'account' ? 'Mise à jour…' : ''}>
+              Mettre à jour mon compte
+            </RowText>
           </button>
           {pendingEmail && (
             <p aria-live="polite" className="qsettings-hint">
@@ -475,9 +484,15 @@ export function SettingsForm({
           <button
             type="submit"
             className="qsettings-delete-button"
+            aria-busy={busy === 'delete'}
             disabled={deleteText !== 'SUPPRIMER' || busy !== null}
           >
-            Supprimer définitivement mon compte
+            <RowText
+              center
+              message={busy === 'delete' ? 'Suppression en cours…' : ''}
+            >
+              Supprimer définitivement mon compte
+            </RowText>
           </button>
           {notice('delete')}
         </form>

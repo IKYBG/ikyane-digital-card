@@ -38,7 +38,11 @@ export async function GET(request: Request) {
   }
   const response = NextResponse.redirect(
     new URL(
-      recovery ? '/reset-password?error=expired' : '/login?error=callback',
+      recovery
+        ? '/reset-password?error=expired'
+        : url.searchParams.get('error') === 'access_denied'
+          ? '/login'
+          : '/login?error=callback',
       url.origin,
     ),
   );

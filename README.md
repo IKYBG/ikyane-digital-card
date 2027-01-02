@@ -53,7 +53,9 @@ La migration crée les tables `profiles`, `social_links`, `appearance`, `analyti
 
 ## Authentification et stockage
 
-Email/mot de passe, persistance SSR, réinitialisation et protection du dashboard sont actifs. Google OAuth est préparé pour une activation ultérieure. Les images acceptées sont JPG, PNG et WebP. Avatar : 5 Mo maximum. Bannière : 8 Mo maximum.
+La connexion par e-mail, la réinitialisation et la protection du tableau de bord sont actives. Les écrans d’inscription et de connexion proposent Apple et Google selon les fournisseurs activés dans Supabase Auth. Les images acceptées sont JPG, PNG et WebP. Avatar de 5 Mo maximum et bannière de 8 Mo maximum.
+
+Pour la connexion externe, enregistrer l’adresse de retour Supabase affichée dans le panneau de chaque fournisseur. Autoriser dans Supabase les deux retours exacts `https://myqard.vercel.app/auth/callback?next=/onboarding` et `app.myqard.ios://auth/callback`. Renouveler le secret Apple pour `app.myqard.web` avant son expiration dans Supabase, au plus tard tous les six mois. Conserver la clé privée hors du dépôt. Les versions iPhone sans fenêtre de connexion système conservent uniquement la connexion par e-mail.
 
 ## Stripe
 

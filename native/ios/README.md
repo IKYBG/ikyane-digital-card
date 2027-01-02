@@ -3,7 +3,7 @@
 Prototype technique de fidélité basé sur le Web `932df8fbcf48843add1df0b277e48362f3b2adc3`.
 **Compilation et six tests réussis sur simulateur Apple ; pas encore installé sur iPhone, migration non validée.**
 
-Le Swift réutilise le site Next existant dans WKWebView ; les intégrations natives sont dans `Qard/`. Aucun écran Web ni backend n’a été modifié. Google OAuth, signature, association des domaines, validation visuelle et conformité de publication restent ouverts. Voir [architecture](../../docs/ios/ARCHITECTURE.md), [validation](../../docs/ios/VALIDATION.md) et [parcours sans Mac personnel](../../docs/ios/CLOUD-BUILD.md).
+Le Swift réutilise le site Next dans WKWebView. Les intégrations natives se trouvent dans `Qard/`. Les connexions Apple et Google passent par ASWebAuthenticationSession et restent à valider sur iPhone. Voir [architecture](../../docs/ios/ARCHITECTURE.md), [validation](../../docs/ios/VALIDATION.md) et [parcours sans Mac personnel](../../docs/ios/CLOUD-BUILD.md).
 
 ## Vérifications depuis Linux
 

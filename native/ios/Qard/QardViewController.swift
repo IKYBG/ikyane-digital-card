@@ -1,3 +1,4 @@
+import AuthenticationServices
 import UIKit
 import WebKit
 import SafariServices
@@ -14,7 +15,9 @@ private final class WeakBridgeHandler: NSObject, WKScriptMessageHandlerWithReply
 
 /// One live WebKit tree renders the existing Next app. No native replacement of Qard's UI.
 final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDelegate,
-                                WKScriptMessageHandlerWithReply, WKDownloadDelegate {
+                                WKScriptMessageHandlerWithReply, WKDownloadDelegate,
+                                ASWebAuthenticationPresentationContextProviding {
+    private var signInSession: ASWebAuthenticationSession?
     let configuration = AppConfiguration()
     var initialLink: URL?
     var startsInFriends = false
@@ -215,9 +218,7 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         }
         decisionHandler(.cancel)
         guard action.navigationType == .linkActivated else {
-            // External OAuth redirects cannot share this WKWebView's PKCE cookies.
-            notify("Connexion externe indisponible dans ce prototype",
-                   "Revenez à la connexion par e-mail. La connexion Google sur iOS reste à intégrer et à vérifier.")
+            notify("Connexion interrompue", "Réessayez depuis la page de connexion.")
             return
         }
         openExternal(url)
@@ -287,6 +288,61 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
         present(alert, animated: true)
     }
 
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        view.window ?? ASPresentationAnchor()
+    }
+
+    // Only the system session talks to the provider. Redeem the code in the original
+    // web view, where Supabase stored its PKCE verifier before opening the sheet.
+    private func startSignIn(_ raw: String, reply: @escaping (Any?, String?) -> Void) {
+        let callback = "app.myqard.ios://auth/callback"
+        guard signInSession == nil, view.window != nil,
+              let parts = URLComponents(string: raw), let url = parts.url,
+              parts.scheme == "https", parts.host == "akbwhscyavepohrgihir.supabase.co",
+              parts.port == nil, parts.user == nil, parts.password == nil, parts.fragment == nil,
+              parts.percentEncodedPath == "/auth/v1/authorize", let items = parts.queryItems,
+              Set(items.map(\.name)).count == items.count,
+              let provider = items.first(where: { $0.name == "provider" })?.value,
+              ["apple", "google"].contains(provider),
+              items.first(where: { $0.name == "redirect_to" })?.value == callback,
+              items.first(where: { $0.name == "code_challenge_method" })?.value?.lowercased() == "s256",
+              items.first(where: { $0.name == "code_challenge" })?.value?.count == 43 else {
+            reply(nil, "Connexion indisponible."); return
+        }
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "app.myqard.ios") {
+            [weak self] result, error in
+            DispatchQueue.main.async {
+                guard let self else { reply(nil, "Connexion interrompue."); return }
+                self.signInSession = nil
+                if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
+                    reply("cancelled", nil); return
+                }
+                guard error == nil, let result,
+                      let response = URLComponents(url: result, resolvingAgainstBaseURL: false),
+                      response.scheme == "app.myqard.ios", response.host == "auth",
+                      response.user == nil, response.password == nil, response.port == nil,
+                      response.percentEncodedPath == "/callback",
+                      let code = response.queryItems?.first(where: { $0.name == "code" })?.value,
+                      !code.isEmpty, code.count <= 1024,
+                      var target = URLComponents(url: self.configuration.origin, resolvingAgainstBaseURL: false) else {
+                    reply(nil, "Connexion interrompue."); return
+                }
+                target.path = "/auth/callback"
+                target.queryItems = [URLQueryItem(name: "next", value: "/onboarding"),
+                                     URLQueryItem(name: "code", value: code)]
+                guard let destination = target.url else { reply(nil, "Retour impossible."); return }
+                reply("opening", nil)
+                self.webView.load(URLRequest(url: destination))
+            }
+        }
+        session.presentationContextProvider = self
+        signInSession = session
+        if !session.start() {
+            signInSession = nil
+            reply(nil, "Connexion indisponible.")
+        }
+    }
+
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
@@ -295,6 +351,11 @@ final class QardViewController: UIViewController, WKNavigationDelegate, WKUIDele
               let current = webView.url, configuration.owns(current),
               let body = message.body as? [String: Any] else {
             replyHandler(nil, "Origine ou action non autorisée."); return
+        }
+        if body["action"] as? String == "signIn", let url = body["url"] as? String,
+           ["/login", "/signup"].contains(current.path) {
+            startSignIn(url, reply: replyHandler)
+            return
         }
         #if QARD_FRIEND_PUSH
         if body["action"] as? String == "friendPush", let ask = body["ask"] as? Bool,

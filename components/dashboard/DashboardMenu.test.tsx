@@ -51,7 +51,9 @@ const choice = (text: string) =>
   nodes(render()).find(
     (n) =>
       n.type === 'button' &&
-      n.props.children === text &&
+      (n.props.children?.props?.message ||
+        n.props.children?.props?.children ||
+        n.props.children) === text &&
       n.props.className !== 'account-logout',
   );
 const action = (className: string) =>
@@ -126,6 +128,7 @@ it('deduplicates logout and navigates only after a successful response', async (
   const confirm = choice('Se déconnecter')!;
   confirm.props.onClick();
   confirm.props.onClick();
+  expect(choice('Déconnexion…')?.props.disabled).toBe(true);
   expect(h.fetch).toHaveBeenCalledTimes(1);
   expect(h.fetch).toHaveBeenCalledWith('/auth/signout', { method: 'POST' });
   expect(h.replace).not.toHaveBeenCalled();

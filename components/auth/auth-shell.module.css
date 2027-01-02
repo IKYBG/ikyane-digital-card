@@ -1,3 +1,23 @@
+@media (prefers-reduced-motion: no-preference) {
+  .scene .paper :global(.auth-actions) > :is(button, a):not(:disabled),
+  .scene
+    .paper
+    :global(.auth-form)
+    :is(:global(.forgot-link), footer a, [data-step-back]) {
+    transition:
+      scale 230ms cubic-bezier(0.22, 0.74, 0.18, 1),
+      opacity 160ms ease;
+  }
+  .scene .paper :global(.auth-actions) > :is(button, a):not(:disabled):active,
+  .scene
+    .paper
+    :global(.auth-form)
+    :is(:global(.forgot-link), footer a, [data-step-back]):active {
+    scale: 0.98;
+    transition-duration: 95ms;
+  }
+}
+
 /* One quiet visual language for every authentication screen. Scoped so the
    landing page, dashboard and public cards keep their existing composition. */
 .scene:global(.auth-scene) {
@@ -448,7 +468,7 @@
   .paper
   :global(.auth-form)
   :is([data-valid='true'], [data-success='true']) {
-  color: #9df2c7;
+  color: #f4d8ff;
 }
 .scene .paper :global(.auth-form) [data-valid='true'] svg {
   background: transparent;

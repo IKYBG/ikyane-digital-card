@@ -16,6 +16,19 @@ function install({ push = false, origin = 'https://qard.test', child = false, ac
   vm.runInNewContext(source.replace('__QARD_PUSH_ENABLED__', String(push)), { window, navigator, location: { origin }, URL, Blob, FileReader, DOMException, document: { visibilityState: visible ? 'visible' : 'hidden' }, performance });
   return { navigator, calls, window };
 }
+test('sign in only forwards a visible top-level Qard gesture', async () => {
+  for (const opts of [{active:false},{visible:false}]) {
+    const {window,calls} = install(opts);
+    await assert.rejects(window.qardSignIn('test'), {name:'NotAllowedError'});
+    assert.equal(calls.length, 0);
+  }
+  assert.equal(install({child:true}).window.qardSignIn, undefined);
+  assert.equal(install({origin:'https://example.com'}).window.qardSignIn, undefined);
+  const {window,calls} = install({reply: async () => 'cancelled'});
+  assert.equal(await window.qardSignIn('test'), 'cancelled');
+  assert.equal(calls[0].action, 'signIn');
+  assert.equal(calls[0].url, 'test');
+});
 test('native bridge stays absent on another origin and in subframes', () => {
   assert.equal(install({ origin: 'https://qard.test.evil.example' }).navigator.share, undefined);
   assert.equal(install({ child: true }).navigator.share, undefined);

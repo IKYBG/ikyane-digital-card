@@ -6,6 +6,11 @@
   if (location.origin !== origin || window.top !== window) return;
   const handler = window.webkit?.messageHandlers?.qard;
   if (!handler) return;
+  Object.defineProperty(window, 'qardSignIn', { value: async (url) => {
+    if (document.visibilityState !== 'visible' || !navigator.userActivation?.isActive)
+      throw new DOMException('Action requise.', 'NotAllowedError');
+    return handler.postMessage({ action: 'signIn', url });
+  }});
   if ('__QARD_PUSH_ENABLED__' === 'true') {
     Object.defineProperty(window, 'qardFriendPush', { value: async (ask = false) => {
       if (document.visibilityState !== 'visible' ||

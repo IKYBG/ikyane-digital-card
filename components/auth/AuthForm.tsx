@@ -1,4 +1,6 @@
 'use client';
+import { SocialAuth } from './SocialAuth';
+import type { SocialProvider } from '@/lib/auth/providers';
 import { haptic } from '@/lib/qard/haptics';
 
 import {
@@ -29,7 +31,13 @@ import {
   type AuthField,
 } from '@/lib/auth/form-validation';
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({
+  mode,
+  providers = [],
+}: {
+  mode: Mode;
+  providers?: SocialProvider[];
+}) {
   const authArrival = useAuthArrival();
   const handoff = useAuthHandoff();
   const search = useSearchParams();
@@ -49,6 +57,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<AuthErrors>({});
   const busy = useRef(false);
+  const [authorizing, setAuthorizing] = useState(false);
 
   function readFields(form: HTMLFormElement) {
     const values = new FormData(form);
@@ -74,30 +83,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       heading.current?.focus({ preventScroll: true });
   }, [mode, handoff.email]);
 
-  async function googleSignIn() {
-    if (busy.current || entering) return;
-    busy.current = true;
-    setLoading(true);
-    setError('');
-    try {
-      const { error: authError } = await createClient().auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-        },
-      });
-      if (authError) throw authError;
-    } catch (caught) {
-      setError(authErrorMessage(caught, mode));
-    } finally {
-      busy.current = false;
-      setLoading(false);
-    }
-  }
-
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || entering) return;
+    if (busy.current || entering || authorizing) return;
     setError('');
     setSuccess('');
     const fields = readFields(event.currentTarget);
@@ -194,7 +182,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       data-entering={entering}
       onSubmit={submit}
       noValidate
-      aria-busy={loading || entering}
+      aria-busy={loading || entering || authorizing}
     >
       <div className="auth-heading">
         <span className="auth-kicker">VOTRE ESPACE QARD</span>
@@ -227,7 +215,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           type="email"
           autoComplete="email"
           required
-          disabled={loading || entering}
+          disabled={loading || entering || authorizing}
           placeholder="vous@exemple.fr"
           autoCapitalize="none"
           spellCheck={false}
@@ -252,7 +240,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 mode === 'login' ? 'current-password' : 'new-password'
               }
               required
-              disabled={loading || entering}
+              disabled={loading || entering || authorizing}
               minLength={mode === 'signup' ? 8 : undefined}
               placeholder={
                 mode === 'signup' ? '8 caractères minimum' : '••••••••'
@@ -265,7 +253,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             />
             <button
               type="button"
-              disabled={loading || entering}
+              disabled={loading || entering || authorizing}
               aria-pressed={showPassword}
               onClick={() => setShowPassword((current) => !current)}
               aria-label={
@@ -292,7 +280,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               autoComplete="new-password"
               required
               minLength={8}
-              disabled={loading || entering}
+              disabled={loading || entering || authorizing}
               placeholder="••••••••"
               aria-invalid={!!fieldErrors.confirmPassword}
               aria-describedby={
@@ -302,7 +290,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             />
             <button
               type="button"
-              disabled={loading || entering}
+              disabled={loading || entering || authorizing}
               aria-pressed={showConfirmation}
               aria-label={
                 showConfirmation
@@ -339,17 +327,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
       )}
       <AuthFeedback message={error} />
       <AuthFeedback message={success} success />
-      {mode !== 'forgot' &&
-        process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
-          <button
-            type="button"
-            className="button button-ghost"
-            onClick={() => void googleSignIn()}
-            disabled={loading || entering}
-          >
-            Continuer avec Google
-          </button>
-        )}
       {mode === 'signup' && (
         <p className="auth-legal-note">
           En créant votre compte, vous acceptez les{' '}
@@ -358,7 +335,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </p>
       )}
       <div className="auth-actions">
-        <button type="submit" className="button" disabled={loading || entering}>
+        <button
+          type="submit"
+          className="button"
+          disabled={loading || entering || authorizing}
+        >
           <AuthButtonContent
             pending={loading || entering}
             confirmed={entering}
@@ -380,6 +361,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
             }
           />
         </button>
+        {mode !== 'forgot' && (
+          <SocialAuth
+            providers={providers}
+            onBusy={setAuthorizing}
+            onError={setError}
+            disabled={loading || entering}
+          />
+        )}
         <footer>
           {mode === 'login' ? (
             <>
