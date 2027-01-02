@@ -27,16 +27,16 @@
     pointer-events: none;
     opacity: 0;
     background:
-      radial-gradient(ellipse at 68% 28%, #536482, transparent 71%),
-      linear-gradient(170deg, #242c3c, #11141c);
+      radial-gradient(ellipse at 68% 28%, #38617a, transparent 71%),
+      linear-gradient(170deg, #203e4c, #10212a);
   }
   .welcome::after {
     background:
-      radial-gradient(ellipse at 33% 21%, #85483d, transparent 69%),
-      linear-gradient(165deg, #361e25, #17131b);
+      radial-gradient(ellipse at 33% 21%, #846952, transparent 69%),
+      linear-gradient(165deg, #403228, #211c19);
   }
-  .welcome[data-sample='kyllian']::before,
-  .welcome[data-sample='lou']::after {
+  .welcome[data-sample='kilian']::before,
+  .welcome[data-sample='romain']::after {
     opacity: 1;
   }
   .replay {
@@ -245,31 +245,31 @@
   }
   /* Pre-sampled with the same banner palette as published cards. No canvas
      reads, full-size photos or palette changes during a gesture. */
-  .leaf[data-person='kyllian'] {
-    --cover: url('/design/eventail/kyllian-banner.webp');
-    --photo: url('/design/eventail/kyllian-avatar.webp') center / cover;
-    --q-personal-backdrop: hsl(220.49 19.25% 20%);
-    --q-personal-card-ink: hsl(220.49 13.75% 17%);
-    --q-personal-ambient-glow: hsl(220.49 19.25% 46%);
-    --q-personal-ambient-secondary: hsl(220.49 6.87% 43%);
-    --q-personal-scene-deep: hsl(220.49 18.7% 15%);
-    --q-personal-portrait-left: hsl(220.49 30.8% 54%);
-    --q-personal-portrait-right: hsl(220.49 30.8% 61%);
-    --q-personal-card-pearl: hsl(220.49 45.37% 92%);
-    --q-personal-accent: hsl(220.49 17.87% 24%);
+  .leaf[data-person='kilian'] {
+    --cover: url('/design/eventail/kilian-banner.webp');
+    --photo: url('/design/eventail/kilian-avatar.webp') center / cover;
+    --q-personal-backdrop: hsl(199.7 45.22% 20%);
+    --q-personal-card-ink: hsl(199.7 32.3% 17%);
+    --q-personal-ambient-glow: hsl(199.7 45.22% 40%);
+    --q-personal-ambient-secondary: hsl(199.7 16.15% 37%);
+    --q-personal-scene-deep: hsl(199.7 43.93% 15%);
+    --q-personal-portrait-left: hsl(199.7 68% 54%);
+    --q-personal-portrait-right: hsl(199.7 68% 61%);
+    --q-personal-card-pearl: hsl(199.7 100% 92%);
+    --q-personal-accent: hsl(199.7 41.99% 24%);
   }
-  .leaf[data-person='lou'] {
-    --cover: url('/design/eventail/argile.webp');
-    --photo: url('/design/eventail/lou.jpg') 42% 62% / 154%;
-    --q-personal-backdrop: #442422;
-    --q-personal-card-ink: #352221;
-    --q-personal-ambient-glow: #a65854;
-    --q-personal-ambient-secondary: #6967a2;
-    --q-personal-scene-deep: #321b1a;
-    --q-personal-portrait-left: #605cb7;
-    --q-personal-portrait-right: #d06c67;
-    --q-personal-card-pearl: #fbdcda;
-    --q-personal-accent: #502c2b;
+  .leaf[data-person='romain'] {
+    --cover: url('/design/eventail/romain-banner.webp');
+    --photo: url('/design/eventail/romain-avatar.webp') center / cover;
+    --q-personal-backdrop: hsl(27.32 24.48% 20%);
+    --q-personal-card-ink: hsl(27.32 17.49% 17%);
+    --q-personal-ambient-glow: hsl(27.32 24.48% 42%);
+    --q-personal-ambient-secondary: hsl(27.32 8.74% 39%);
+    --q-personal-scene-deep: hsl(27.32 23.78% 15%);
+    --q-personal-portrait-left: hsl(27.32 39.17% 54%);
+    --q-personal-portrait-right: hsl(27.32 39.17% 61%);
+    --q-personal-card-pearl: hsl(27.32 57.71% 92%);
+    --q-personal-accent: hsl(27.32 22.73% 24%);
   }
   .leaf[data-person='ikyane'] {
     --cover: url('/design/eventail/samourai.webp');
@@ -284,7 +284,7 @@
     --q-personal-card-pearl: #fbdafa;
   }
   .leaf .cover {
-    background: var(--cover) 50% 40%/cover;
+    background: var(--cover) 50% 40% / cover;
   }
   .leaf .portrait {
     background: var(--photo) no-repeat;
@@ -453,11 +453,11 @@
     color: white;
     font-family: 'Qard Sans', Arial, sans-serif;
   }
-  .welcome[data-sample='kyllian'] ~ :is(header, section, footer) {
-    --end: #12151d;
+  .welcome[data-sample='kilian'] ~ :is(header, section, footer) {
+    --end: #10212a;
   }
-  .welcome[data-sample='lou'] ~ :is(header, section, footer) {
-    --end: #18131b;
+  .welcome[data-sample='romain'] ~ :is(header, section, footer) {
+    --end: #211c19;
   }
   :global(.qard-landing) > .welcome ~ header {
     background: var(--end);

@@ -14,7 +14,7 @@ function useSelection() {
 const Selection = createContext<ReturnType<typeof useSelection> | null>(null);
 
 // Keep only the public examples in memory across login and back. A fresh
-// visit starts on Kyllian. No identity, forms or selected dialog are stored.
+// visit starts on Kilian Varenne. No identity, forms or selected dialog are stored.
 export function WelcomeSelection({ children }: { children: ReactNode }) {
   const selection = useSelection();
   return <Selection value={selection}>{children}</Selection>;

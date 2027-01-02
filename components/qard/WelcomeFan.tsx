@@ -56,70 +56,78 @@ const samples = [
     extra: ['website', 'tiktok', 'github', 'email', 'youtube'],
   },
   {
-    id: 'kyllian',
-    name: 'Kyllian',
-    headline: 'Synus CEO',
-    username: '@bonnetlv',
-    job_title: 'Entrepreneur',
-    company: 'Siège Synus',
-    location: 'Lille',
-    bio: 'Fondateur de Synus compagny.',
+    id: 'kilian',
+    name: 'Kilian Varenne',
+    headline: 'Treks et traversées alpines',
+    username: '@killianvarennne',
+    job_title: 'Accompagnateur en montagne',
+    company: 'Versant Nord',
+    location: 'Chamonix, France',
+    bio: 'J’accompagne des randonneurs et équipes de tournage en altitude.',
     links: [
-      ['Instagram', 'synuscompagny'],
-      ['X', 'synuscompagnyoff'],
+      ['Instagram', 'kilian.varenne.alpes'],
+      ['YouTube', 'KilianVarenneAlpes'],
     ],
-    extra: ['email', 'phone'],
+    extra: ['email', 'linkedin', 'website'],
   },
   {
-    // Portrait by Sou Jest, https://unsplash.com/photos/6U_XleZV-Hk
-    id: 'lou',
-    name: 'Lou',
-    headline: '@lou.35mm',
-    job_title: 'Photographe',
-    company: 'ENSA Marseille',
-    location: 'Marseille',
-    bio: 'Argentique et concerts',
+    id: 'romain',
+    name: 'Romain Delorme',
+    headline: 'Bâti ancien et intérieurs',
+    username: '@romain-delorme',
+    job_title: 'Architecte',
+    company: 'Atelier Delorme',
+    location: 'Paris, France',
+    bio: 'Je rénove les appartements anciens et chine leur mobilier.',
     links: [
-      ['Instagram', 'lou.35mm'],
-      ['Snapchat', 'lou.35mm'],
+      ['Instagram', 'atelier.delorme.paris'],
+      ['LinkedIn', 'romain-delorme-archi'],
     ],
-    extra: ['website', 'tiktok', 'github'],
+    extra: ['email', 'website', 'youtube'],
   },
 ] as const;
 type Sample = (typeof samples)[number];
 
-const photography = [
-  [
-    '/design/eventail/portrait.webp',
-    'Portrait',
-    'Dès 150 €',
-    'Séance individuelle en lumière naturelle.',
-  ],
-  [
-    '/design/eventail/produit.webp',
-    'Produit',
-    '240 €',
-    'Photos de vos produits en studio.',
-  ],
-  [
-    '/design/eventail/scene.webp',
-    'Concert',
-    'Sur devis',
-    'Reportage sur scène et en coulisses.',
-  ],
-] as const;
-
-// Request the service photo only on demand through the same visibility
-// check as the public card. The banner is a local fallback if it is hidden.
 const portfolios = {
   ikyane: [],
-  lou: photography,
-  kyllian: [
+  kilian: [
     [
-      '/api/services/5040704b-6762-4e88-9be9-65cac3fefb04?full=1',
-      'Architectural Designer',
+      '/design/eventail/kilian-cretes.webp',
+      'Crêtes',
       'Sur devis',
-      '',
+      'Une journée en petit groupe sur les crêtes au-dessus de Chamonix. On choisit ensemble le dénivelé et le rythme. J’adapte le parcours aux conditions du jour.',
+    ],
+    [
+      '/design/eventail/kilian-traversee.webp',
+      'Traversée',
+      'Sur devis',
+      'Trois jours de refuge en refuge dans les Alpes. Je prépare les étapes et les variantes avec vous, puis je vous accompagne du premier départ à la dernière descente.',
+    ],
+    [
+      '/design/eventail/kilian-reperage.webp',
+      'Repérage',
+      'Sur devis',
+      'Pour vos tournages en montagne, je repère les accès à pied, les angles de prise de vue et les heures de lumière. Le jour venu, j’accompagne votre équipe sur le terrain.',
+    ],
+  ],
+  romain: [
+    [
+      '/design/eventail/romain-bati.webp',
+      'Bâti ancien',
+      'Sur devis',
+      'Des fondations à la charpente, je relève les traces des transformations du bâtiment. Mes croquis d’églises et de cours parisiennes nourrissent ce travail de restauration.',
+    ],
+    [
+      '/design/eventail/romain-plans.webp',
+      'Intérieurs',
+      'Sur devis',
+      'Je repense le plan de votre appartement, pièce par pièce. Deux esquisses pour comparer les circulations, la lumière et les rangements sur mesure.',
+    ],
+    [
+      '/design/eventail/romain-mobilier.webp',
+      'Mobilier',
+      'Sur devis',
+      'Je chine pour vous des pièces des années 1950 à 1970. Vous recevez une sélection avec dimensions, prix et croquis de mise en place.',
     ],
   ],
 } as const;
@@ -187,9 +195,7 @@ function SampleLinks({ sample }: { sample: Sample }) {
         ))}
       </div>
       <div className={contacts.heading}>
-        <span>
-          {sample.extra.length} autres liens
-        </span>
+        <span>{sample.extra.length} autres liens</span>
         <span className={s.all}>
           Tout voir <ChevronRight />
         </span>
@@ -244,9 +250,7 @@ const Face = memo(function Face({
         <div className={slide.track}>
           <div className={slide.action + ' ' + s.label}>
             {!back
-              ? sample.id === 'kyllian'
-                ? 'Voir mes contacts'
-                : 'Entrer en contact'
+              ? 'Entrer en contact'
               : work
                 ? 'Retour aux services'
                 : 'Retour au profil'}
@@ -290,10 +294,10 @@ export function WelcomeFan() {
   const gallery = portfolios[sample.id];
   const turns = useRef(new Set<AbortController>());
   useEffect(() => {
-    // Warm the three small thumbnails after hydration. The first opening
+    // Warm the small local thumbnails after hydration. The first opening
     // of Services should not wait for a round trip or an image decode.
     if (matchMedia('(max-width: 1000px)').matches) {
-      for (const [url] of photography) {
+      for (const [url] of Object.values(portfolios).flat()) {
         const image = new Image();
         image.fetchPriority = 'low';
         image.src = url;
