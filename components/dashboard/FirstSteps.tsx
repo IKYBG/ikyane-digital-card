@@ -1,4 +1,6 @@
 'use client';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { RowText } from './RowFeedback';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -67,6 +69,7 @@ export function FirstSteps({
   const [banner, setBanner] = useState<string | null>(null);
   const [step, setStep] = useState<Step | null>(null);
   const [theme, setTheme] = useState<Theme>(cardTheme(data.appearance));
+  const [confirmed, confirmStep] = useFeedback();
   const finished = completedSteps(data);
   const preview =
     step === 'theme'
@@ -83,6 +86,7 @@ export function FirstSteps({
 
   function open(next: Step) {
     if (step) return;
+    confirmStep('');
     haptic('soft');
     if (next === 'theme') setTheme(cardTheme(data.appearance));
     if (next === 'banner') setBanner(null);
@@ -91,6 +95,7 @@ export function FirstSteps({
     setStep(next === 'service' ? serviceStep(data.services) : next);
   }
   function save(next: QardData) {
+    if (step) confirmStep(step === 'manage' ? 'service' : step);
     onSaved(next);
     if (step === 'link' && completedSteps(next).link)
       void controller.current?.showBack();
@@ -133,13 +138,13 @@ export function FirstSteps({
                 onClick={() => open(key)}
               >
                 <Icon size={19} strokeWidth={1.7} aria-hidden />
-                <span>
+                <RowText message={confirmed === key ? 'Enregistré' : ''}>
                   {manage
                     ? data.services?.visible
                       ? 'Gérer mes services'
                       : 'Services masqués'
                     : title}
-                </span>
+                </RowText>
                 {done ? (
                   <i aria-hidden>
                     <Check size={14} strokeWidth={2.5} />

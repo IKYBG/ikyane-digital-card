@@ -1,4 +1,6 @@
 'use client';
+import { RemovalPanel } from './RemovalPanel';
+import { CardSheet } from '@/components/qard/CardSheet';
 import Image from 'next/image';
 import { warmImage, avatarSizes, bannerSizes } from '@/lib/qard/preview-images';
 import Link from 'next/link';
@@ -278,6 +280,7 @@ export function MediaUploader({
       setConfirmed(false);
       setLocal(null);
       if (bucket === 'banners') bannerSaved(null);
+      haptic('success');
       setConfirmRemoval(false);
       if (path)
         void createClient()
@@ -407,6 +410,7 @@ export function MediaUploader({
           disabled={loading}
           onClick={() => {
             setError('');
+            haptic('selection');
             setConfirmRemoval(true);
           }}
         >
@@ -479,51 +483,29 @@ export function MediaUploader({
           </QardDialog>
         )}
         {confirmRemoval && (
-          <QardDialog
-            label={removalTitle}
-            className="q-preview-dialog media-remove-dialog"
+          <CardSheet
+            title={removalTitle}
+            busy={loading}
             onClose={() => {
               if (!loading) {
                 setError('');
                 setConfirmRemoval(false);
               }
             }}
-            dismissOnBackdrop
-            surfaceMotion="panel"
           >
-            <section>
-              <h2>{removalTitle}</h2>
-              <p>
-                Votre carte utilisera son visuel par défaut. Vous pourrez
-                ajouter une autre image ensuite.
-              </p>
-              {error && <p role="alert">{error}</p>}
-              <footer>
-                <button
-                  type="button"
-                  className="button button-ghost"
-                  disabled={loading}
-                  onClick={() => {
-                    setError('');
-                    setConfirmRemoval(false);
-                  }}
-                >
-                  Garder l’image
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={loading}
-                  data-remove-image=""
-                  onClick={() => {
-                    void remove();
-                  }}
-                >
-                  {loading ? 'Suppression…' : 'Supprimer l’image'}
-                </button>
-              </footer>
-            </section>
-          </QardDialog>
+            <RemovalPanel
+              identity={label}
+              busy={loading}
+              error={error}
+              confirm={() => void remove()}
+              cancel={() => {
+                setError('');
+                setConfirmRemoval(false);
+              }}
+            >
+              Votre carte retrouvera son image par défaut.
+            </RemovalPanel>
+          </CardSheet>
         )}
         {selection && (
           <QardDialog

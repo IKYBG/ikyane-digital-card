@@ -1,0 +1,94 @@
+.text,
+.icon {
+  --ease-row: cubic-bezier(0.22, 0.74, 0.18, 1);
+  position: relative;
+  min-width: 0;
+}
+.text.text {
+  display: block;
+  flex: 1;
+  width: 100%;
+  text-align: inherit;
+}
+.original.original {
+  display: block;
+  overflow: inherit;
+  text-overflow: inherit;
+  white-space: inherit;
+  transition:
+    opacity 180ms ease,
+    transform 300ms var(--ease-row);
+}
+.icon.icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  vertical-align: middle;
+}
+.icon .badge svg,
+.text .result svg {
+  stroke: inherit;
+  opacity: 1;
+}
+.icon .badge {
+  stroke: var(--q-personal-card-ink, #172e3b);
+}
+.text .result {
+  stroke: currentColor;
+}
+:global(.q-identity-form .q-edit-fields label) span.icon {
+  width: 26px;
+  height: 26px;
+  justify-self: center;
+}
+.text[data-centered] .result {
+  justify-content: center;
+}
+.badge,
+.result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    transform 350ms var(--ease-row);
+}
+.badge {
+  background: var(--q-personal-card-pearl, #e1f6ff);
+  color: var(--q-personal-card-ink, #172e3b);
+  box-shadow: inset 0 0 0 1px #ffffff60;
+  border-radius: 40%;
+  justify-content: center;
+  transform: scale(0.84);
+}
+.result.result {
+  justify-content: inherit;
+  color: inherit;
+  font-weight: 600;
+  font-size: inherit;
+  overflow: hidden;
+  white-space: nowrap;
+  transform: translateY(5px);
+}
+.text[data-confirmed] .original {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.icon[data-confirmed] .badge,
+.text[data-confirmed] .result {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .original.original,
+  .badge,
+  .result,
+  .text[data-confirmed] .original {
+    transition: none;
+    transform: none;
+  }
+}

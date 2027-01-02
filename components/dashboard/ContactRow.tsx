@@ -19,13 +19,18 @@ import { SocialIcon } from '@/components/qard/SocialIcon';
 import { LivingBackground } from '@/components/qard/LivingBackground';
 import type { SocialLink } from '@/types/database';
 
+export const contactConfirmation = {
+  added: 'Ajouté à la Qard',
+  edited: 'Lien modifié',
+  shown: 'Lien visible',
+  hidden: 'Lien masqué',
+  ordered: 'Ordre enregistré',
+};
 export function ContactRow({
   link,
   onDelete,
   onToggle,
   onEdit,
-  onCancelDelete,
-  confirmingDelete,
   organizing,
   sortable,
   expanded,
@@ -36,13 +41,11 @@ export function ContactRow({
   onDelete: (id: string) => void;
   onToggle: (link: SocialLink) => void;
   onEdit: (link: SocialLink) => void;
-  onCancelDelete: () => void;
-  confirmingDelete: boolean;
   organizing: boolean;
   sortable: boolean;
   expanded: boolean;
   onExpand: (open: boolean) => void;
-  confirmation?: 'added' | 'edited';
+  confirmation?: keyof typeof contactConfirmation;
 }) {
   const reduced = useReducedMotion();
   const {
@@ -82,7 +85,7 @@ export function ContactRow({
     return () => animations.forEach((animation) => animation.cancel());
   }, [confirmation, reduced]);
   useEffect(() => {
-    if (!confirmation) return;
+    if (confirmation !== 'added' && confirmation !== 'edited') return;
     // The catalog can be far below the list. Let the native sheet release
     // its scroll lock before revealing an off-screen result.
     const timer = setTimeout(
@@ -170,15 +173,6 @@ export function ContactRow({
     // dnd-kit clears the transform in a later render. Only another pickup
     // should interrupt this animation, not that bookkeeping render.
   }, [isDragging, reduced, travel]);
-  const removeOption = useRef<HTMLButtonElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
-  const wasConfirming = useRef(false);
-  useEffect(() => {
-    if (confirmingDelete) cancel.current?.focus({ preventScroll: true });
-    else if (wasConfirming.current && expanded)
-      removeOption.current?.focus({ preventScroll: true });
-    wasConfirming.current = confirmingDelete;
-  }, [confirmingDelete, expanded]);
   const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
   return (
@@ -196,6 +190,7 @@ export function ContactRow({
           transition: transition ?? 'none',
         }}
         className="sortable-link contact-line"
+        data-link-id={link.id}
         data-confirmation={confirmation}
         data-dragging={isDragging || undefined}
       >
@@ -280,53 +275,31 @@ export function ContactRow({
             className="contact-line-options"
             aria-label={`Options pour ${name}`}
           >
-            {confirmingDelete ? (
-              <div className="contact-line-confirm">
-                <p>Supprimer ce contact ?</p>
-                <div>
-                  <button ref={cancel} type="button" onClick={onCancelDelete}>
-                    Annuler
-                  </button>
-                  <button
-                    type="button"
-                    className="contact-line-remove"
-                    onClick={() => onDelete(link.id)}
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <button type="button" onClick={() => onEdit(link)}>
-                  <Pencil size={16} strokeWidth={1.7} /> Modifier le contact
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onExpand(false);
-                    onToggle(link);
-                  }}
-                >
-                  {link.enabled ? (
-                    <EyeOff size={17} strokeWidth={1.7} />
-                  ) : (
-                    <Eye size={17} strokeWidth={1.7} />
-                  )}
-                  {link.enabled
-                    ? 'Masquer sur ma carte'
-                    : 'Afficher sur ma carte'}
-                </button>
-                <button
-                  type="button"
-                  ref={removeOption}
-                  className="contact-line-remove-option"
-                  onClick={() => onDelete(link.id)}
-                >
-                  <Trash2 size={17} strokeWidth={1.7} /> Supprimer le contact
-                </button>
-              </>
-            )}
+            <button type="button" onClick={() => onEdit(link)}>
+              <Pencil size={16} strokeWidth={1.7} /> Modifier le contact
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onExpand(false);
+                onToggle(link);
+              }}
+            >
+              {link.enabled ? (
+                <EyeOff size={17} strokeWidth={1.7} />
+              ) : (
+                <Eye size={17} strokeWidth={1.7} />
+              )}
+              {link.enabled ? 'Masquer sur ma carte' : 'Afficher sur ma carte'}
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="contact-line-remove-option"
+              onClick={() => onDelete(link.id)}
+            >
+              <Trash2 size={17} strokeWidth={1.7} /> Supprimer le contact
+            </button>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -341,7 +314,7 @@ const ContactIdentity = memo(function ContactIdentity({
   confirmation,
 }: {
   link: SocialLink;
-  confirmation?: 'added' | 'edited';
+  confirmation?: keyof typeof contactConfirmation;
 }) {
   const name = platformLabels[link.platform] || 'Lien';
   const handle = link.username || link.url;
@@ -387,7 +360,7 @@ const ContactIdentity = memo(function ContactIdentity({
         </span>
         {confirmation && (
           <span aria-hidden="true" className="contact-saved-label">
-            {confirmation === 'added' ? 'Ajouté à la Qard' : 'Lien modifié'}
+            {contactConfirmation[confirmation]}
           </span>
         )}
       </small>

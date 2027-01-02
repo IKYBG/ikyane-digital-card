@@ -1,8 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 /** A new confirmation replaces the previous timer; leaving a screen cancels it. */
-export function useFeedback(duration = 2200) {
-  const [message, setMessage] = useState('');
+export function useFeedback<T = string>(duration = 2200) {
+  const [message, setMessage] = useState<T | ''>('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -11,10 +11,10 @@ export function useFeedback(duration = 2200) {
     [],
   );
   const flash = useCallback(
-    (next: string) => {
+    (next: T | '', hold = duration) => {
       if (timer.current) clearTimeout(timer.current);
       setMessage(next);
-      timer.current = setTimeout(() => setMessage(''), duration);
+      timer.current = next ? setTimeout(() => setMessage(''), hold) : null;
     },
     [duration],
   );

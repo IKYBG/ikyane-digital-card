@@ -45,6 +45,7 @@ vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     from: () => ({
       insert: h.insert,
+      delete: () => ({ eq: () => ({ select: () => ({ single: h.single }) }) }),
       update: () => ({
         eq: () => ({ select: () => ({ single: h.single }) }),
       }),
@@ -289,16 +290,47 @@ it('keeps the editor open while a save is pending and closes it only after succe
   expect(nodes(render()).some((n) => n.type === 'form')).toBe(false);
 });
 
-it('keeps delete confirmation in the contact row and allows cancellation', async () => {
-  const row = () => nodes(render()).find((n) => n.props.link?.id === 'one')!;
-  row().props.onExpand();
-  row().props.onDelete('one');
+const contactRow = () =>
+  nodes(render()).find((n) => n.props.link?.id === 'one');
+const removal = () =>
+  nodes(render()).find((n) => n.props.identity === 'Instagram');
+it('closes the menu and allows cancelling removal without any write', () => {
+  contactRow()!.props.onExpand(true);
+  contactRow()!.props.onDelete('one');
+  expect(contactRow()!.props.expanded).toBe(false);
+  removal()!.props.cancel();
+  expect(removal()).toBeUndefined();
+  expect(contactRow()).toBeDefined();
+  expect(h.single).not.toHaveBeenCalled();
+});
+it('keeps the contact on failure and removes it once on retry', async () => {
+  h.single
+    .mockResolvedValueOnce({ error: true })
+    .mockResolvedValueOnce({ error: null });
+  contactRow()!.props.onDelete('one');
+  removal()!.props.confirm();
+  removal()!.props.confirm();
   await settle();
-  expect(row().props.confirmingDelete).toBe(true);
-  row().props.onCancelDelete();
-  expect(row().props.confirmingDelete).toBe(false);
-  expect(row().props.link.id).toBe('one');
-  expect(h.refresh).not.toHaveBeenCalled();
+  expect(removal()!.props.error).toContain('impossible');
+  expect(contactRow()).toBeDefined();
+  expect(h.single).toHaveBeenCalledTimes(1);
+  removal()!.props.confirm();
+  await settle();
+  expect(removal()).toBeUndefined();
+  expect(contactRow()).toBeUndefined();
+  expect(h.refresh).toHaveBeenCalledOnce();
+});
+it('confirms visibility only on the saved row', async () => {
+  h.single.mockResolvedValueOnce({
+    data: { ...originalLink, enabled: false },
+    error: null,
+  });
+  await contactRow()!.props.onToggle(originalLink);
+  expect(contactRow()!.props.confirmation).toBe('hidden');
+  h.single.mockResolvedValueOnce({ error: true });
+  await contactRow()!.props.onToggle(contactRow()!.props.link);
+  expect(contactRow()!.props.link.enabled).toBe(false);
+  expect(contactRow()!.props.confirmation).toBeUndefined();
 });
 
 it('opens one shared catalogue from Tout voir while keeping quick suggestions', () => {

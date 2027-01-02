@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { Check, Copy, Loader2, Share } from 'lucide-react';
+import { Copy, Loader2, Share } from 'lucide-react';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { RowText } from './RowFeedback';
 import { prepareQR, type QRAsset } from '@/lib/qard/qr-asset';
 import { getPublicProfileUrl } from '@/lib/qard/url';
 import { haptic } from '@/lib/qard/haptics';
@@ -20,13 +22,7 @@ export function FriendQR({
   const [asset, setAsset] = useState<QRAsset | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [notice, setNotice] = useState('');
-  const copied = notice === 'Lien copié.';
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setNotice(''), 2200);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const [notice, setNotice] = useFeedback();
   const [manual, setManual] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -54,16 +50,16 @@ export function FriendQR({
     try {
       if (copy) {
         await navigator.clipboard.writeText(url);
-        setNotice('Lien copié.');
+        setNotice('Lien copié');
         haptic('selection');
       } else {
         await navigator.share(
           asset && file ? { title, files: [asset.file] } : { title, url },
         );
+        setNotice('Partage ouvert');
       }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      setNotice('Sélectionnez le lien pour le copier.');
       setManual(true);
     } finally {
       setBusy(false);
@@ -95,7 +91,9 @@ export function FriendQR({
           )}
         </div>
         <p className={s.qrCaption}>
-          Un scan ouvre la carte publique de @{profile.slug}.
+          <RowText mark message={notice}>
+            Un scan ouvre la carte publique de @{profile.slug}.
+          </RowText>
         </p>
         {native && (
           <button
@@ -107,10 +105,9 @@ export function FriendQR({
           </button>
         )}
         <button disabled={busy} onClick={() => void share(true)}>
-          {copied ? <Check size={18} /> : <Copy size={18} />}
-          <span aria-live="polite">{copied ? notice : 'Copier le lien'}</span>
+          <Copy size={18} /> Copier le lien
         </button>
-        {manual && <output>{notice}</output>}
+        {manual && <output>Sélectionnez le lien pour le copier.</output>}
         {manual && (
           <input
             readOnly

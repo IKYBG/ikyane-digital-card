@@ -339,27 +339,6 @@
 .link-actions-anchor .contact-line-options .contact-line-remove-option {
   color: #8b534c;
 }
-.contact-line-confirm p {
-  margin: 8px 0;
-  font-size: 14px;
-}
-.contact-line-confirm > div {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.link-actions-anchor .contact-line-confirm button {
-  border: 1px solid #30363824;
-  border-radius: 24px;
-  padding: 10px 12px;
-  min-height: 44px;
-  background: transparent;
-  font-size: 14px;
-}
-.link-actions-anchor .contact-line-confirm .contact-line-remove {
-  color: #fff;
-  background: #303638;
-}
 .dashboard-shell .q-links-layout .list-heading {
   align-items: center;
 }
@@ -483,6 +462,17 @@
   border-radius: 15px;
   background: #ffffff90;
   padding-left: 14px;
+}
+.dashboard-shell .qsettings .qsettings-address:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.dashboard-shell .qsettings .qsettings-address input:focus {
+  outline: none;
+}
+.qsettings-address > span {
+  width: 26px;
+  height: 26px;
 }
 .qsettings-address span {
   color: #737976;

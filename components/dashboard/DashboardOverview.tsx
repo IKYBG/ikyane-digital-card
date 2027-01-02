@@ -19,7 +19,6 @@ import {
   ImageIcon,
   Eye,
   ChevronRight,
-  ArrowUpRight,
 } from 'lucide-react';
 import { QardLogo } from '@/components/qard/QardLogo';
 import { QardPreview } from '@/components/qard/QardPreview';
@@ -268,18 +267,6 @@ export function DashboardOverview({
               <QRManager profile={profile} url={url} compact />
             )}
             <ShareActions url={url} published={profile.published} />
-            {profile.published && (
-              <a
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className="card-public-link"
-                aria-label="Ouvrir ma Qard publique"
-              >
-                <span>{url.replace(/^https?:\/\//, '')}</span>
-                <ArrowUpRight size={17} />
-              </a>
-            )}
           </ActionSheet>
         )}
       </AnimatePresence>

@@ -205,3 +205,15 @@ it('offers a local copy instead of counting an unsupported file share', async ()
   expect(h.share).not.toHaveBeenCalled();
   expect(h.insert).not.toHaveBeenCalled();
 });
+
+it('shows compact QR feedback on the visible account line only', async () => {
+  button('Télécharger').props.onClick();
+  await settle();
+  h.i = 0;
+  h.r = 0;
+  const tree = nodes(QRManager({ profile, url, compact: true }));
+  expect(
+    tree.find((n) => n.props.profile === profile)?.props.confirmation,
+  ).toBe('Téléchargement lancé');
+  expect(tree.some((n) => n.props.message === h.message)).toBe(false);
+});

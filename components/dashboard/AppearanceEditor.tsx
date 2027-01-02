@@ -1,4 +1,6 @@
 'use client';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { RowText } from './RowFeedback';
 import { haptic } from '@/lib/qard/haptics';
 import { useRouter } from 'next/navigation';
 import {
@@ -36,6 +38,13 @@ export function AppearanceEditor({ data }: { data: QardData }) {
     store.read,
     store.read,
   );
+  const [confirmation, flash] = useFeedback();
+  const previousStatus = useRef(status);
+  useEffect(() => {
+    if (status === 'saved' && previousStatus.current !== 'saved')
+      flash('Style enregistré');
+    previousStatus.current = status;
+  }, [status, flash]);
   const unsaved =
     status === 'pending' || status === 'saving' || status === 'error';
   const [section, setSection] = useState<'theme' | 'motif'>('motif');
@@ -99,14 +108,15 @@ export function AppearanceEditor({ data }: { data: QardData }) {
                 >
                   {status === 'error' ? (
                     'Style non enregistré. Votre choix est conservé ici.'
-                  ) : status === 'saved' ? (
-                    <>
-                      <Check size={15} aria-hidden="true" /> Style enregistré
-                    </>
                   ) : status === 'saving' || status === 'pending' ? (
                     'Enregistrement…'
                   ) : (
-                    'Enregistrement automatique'
+                    <RowText
+                      mark
+                      message={status === 'saved' ? confirmation : ''}
+                    >
+                      Enregistrement automatique
+                    </RowText>
                   )}
                 </span>
               </output>

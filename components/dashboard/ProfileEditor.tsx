@@ -1,4 +1,6 @@
 'use client';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { RowText, RowIcon } from './RowFeedback';
 import { haptic } from '@/lib/qard/haptics';
 import { ProfileChapters } from './ProfileChapters';
 import { QardPreviewDialog } from '@/components/qard/QardPreviewDialog';
@@ -17,14 +19,7 @@ import {
 } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  UserRound,
-  GraduationCap,
-  Pencil,
-  Check,
-  Globe2,
-  Save,
-} from 'lucide-react';
+import { UserRound, GraduationCap, Pencil, Globe2, Save } from 'lucide-react';
 import { BannerScene } from '@/components/qard/BannerScene';
 import { createClient } from '@/lib/supabase/client';
 import { profileSchema } from '@/lib/qard/validation';
@@ -106,6 +101,10 @@ export function ProfileEditor({ data }: { data: QardData }) {
     () => true,
   );
   const previewVisible = !isMobile;
+  const editedField = useRef('');
+  const [savedField, confirmField] = useFeedback();
+  const savedLabel = (name: string) =>
+    savedField === name ? 'Enregistré' : '';
   const hasEdited = useRef(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const saveRevision = useRef(0);
@@ -153,11 +152,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
   const deferredLinks = useDeferredValue(links);
   const persistProfileValues = useCallback(
     async (nextValues: Values) => {
-      profileDrafts.set(data.profile.id, nextValues);
       const parsed = profileSchema
         .omit({ email_public: true, phone_public: true, website: true })
         .safeParse(nextValues);
       if (!parsed.success) {
+        profileDrafts.set(data.profile.id, nextValues);
         // Invalidate queued snapshots immediately: an older request cannot label
         // a rejected visible draft as saved when it eventually completes.
         saveRevision.current++;
@@ -174,6 +173,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
       const payload = parsed.data;
       const signature = JSON.stringify(payload);
       if (signature === lastQueuedProfile.current) return;
+      profileDrafts.set(data.profile.id, nextValues);
       lastQueuedProfile.current = signature;
       setStatus('saving');
       const revision = ++saveRevision.current;
@@ -199,8 +199,10 @@ export function ProfileEditor({ data }: { data: QardData }) {
           }
           if (failed && lastQueuedProfile.current === signature)
             lastQueuedProfile.current = '';
-          if (revision === saveRevision.current)
+          if (revision === saveRevision.current) {
             setStatus(failed ? 'error' : 'saved');
+            if (!failed) confirmField(editedField.current);
+          }
         })
         .catch(() => {
           if (lastQueuedProfile.current === signature)
@@ -209,7 +211,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
         });
       await saveQueue.current;
     },
-    [data.profile.id, router, setError, clearErrors],
+    [data.profile.id, router, setError, clearErrors, confirmField],
   );
   useEffect(() => {
     if (!hasEdited.current) return;
@@ -292,6 +294,13 @@ export function ProfileEditor({ data }: { data: QardData }) {
               event.target.type === 'file'
             )
               return;
+            if (
+              event.target instanceof HTMLInputElement ||
+              event.target instanceof HTMLTextAreaElement
+            ) {
+              editedField.current = event.target.name;
+              confirmField('');
+            }
             hasEdited.current = true;
             saveRevision.current++;
             setStatus('dirty');
@@ -313,10 +322,6 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 'Modifications…'
               ) : status === 'saving' ? (
                 'Enregistrement…'
-              ) : status === 'saved' ? (
-                <>
-                  <Check size={14} /> Enregistré
-                </>
               ) : status === 'invalid' ? (
                 'À corriger · saisie conservée'
               ) : status === 'error' ? (
@@ -353,7 +358,7 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   </div>
                 </>
               ) : (
-                'Enregistré'
+                'Enregistrement automatique'
               )}
             </div>
           </header>
@@ -403,10 +408,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
             <LivingWave />
             <div className="q-edit-fields">
               <label>
-                <UserRound />
+                <RowIcon active={savedField === 'display_name'}>
+                  <UserRound />
+                </RowIcon>
                 <span>
-                  Nom affiché
+                  <RowText mark={false} message={savedLabel('display_name')}>
+                    Nom affiché
+                  </RowText>
                   <input
+                    aria-label="Nom affiché"
                     {...register('display_name')}
                     aria-invalid={Boolean(errors.display_name)}
                     aria-describedby={
@@ -427,10 +437,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                 <Pencil size={19} />
               </label>
               <label>
-                <GraduationCap />
+                <RowIcon active={savedField === 'headline'}>
+                  <GraduationCap />
+                </RowIcon>
                 <span>
-                  Activité
+                  <RowText mark={false} message={savedLabel('headline')}>
+                    Activité
+                  </RowText>
                   <input
+                    aria-label="Activité"
                     {...register('headline')}
                     aria-invalid={Boolean(errors.headline)}
                     aria-describedby={
@@ -451,8 +466,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
               <>
                 <div className="field-row two">
                   <label>
-                    Prénom
+                    <RowText mark={true} message={savedLabel('first_name')}>
+                      Prénom
+                    </RowText>
                     <input
+                      aria-label="Prénom"
                       type="text"
                       placeholder="Votre prénom"
                       {...register('first_name')}
@@ -473,8 +491,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                     )}
                   </label>
                   <label>
-                    Nom
+                    <RowText mark={true} message={savedLabel('last_name')}>
+                      Nom
+                    </RowText>
                     <input
+                      aria-label="Nom"
                       type="text"
                       placeholder="Votre nom"
                       {...register('last_name')}
@@ -494,8 +515,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   </label>
                 </div>
                 <label>
-                  Métier
+                  <RowText mark={true} message={savedLabel('job_title')}>
+                    Métier
+                  </RowText>
                   <input
+                    aria-label="Métier"
                     placeholder="Votre métier"
                     autoComplete="organization-title"
                     {...register('job_title')}
@@ -513,8 +537,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
               </>
               <>
                 <label>
-                  Entreprise / école
+                  <RowText mark={true} message={savedLabel('company')}>
+                    Entreprise / école
+                  </RowText>
                   <input
+                    aria-label="Entreprise / école"
                     placeholder="Votre entreprise ou école"
                     autoComplete="organization"
                     {...register('company')}
@@ -530,8 +557,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   )}
                 </label>
                 <label>
-                  Localisation
+                  <RowText mark={true} message={savedLabel('location')}>
+                    Localisation
+                  </RowText>
                   <input
+                    aria-label="Localisation"
                     placeholder="Votre ville"
                     autoComplete="address-level2"
                     {...register('location')}
@@ -547,8 +577,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   )}
                 </label>
                 <label>
-                  Quelques mots sur vous
+                  <RowText mark={true} message={savedLabel('bio')}>
+                    Quelques mots sur vous
+                  </RowText>
                   <textarea
+                    aria-label="Quelques mots sur vous"
                     rows={3}
                     placeholder="Ce qui vous anime, ce que vous aimeriez partager…"
                     {...register('bio')}
@@ -583,9 +616,11 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   <span>
                     <b>Qard publiée</b>
                     <small>
-                      {values.published
-                        ? 'Accessible avec votre lien et votre QR code.'
-                        : 'Votre lien et votre QR code sont inactifs.'}
+                      <RowText mark message={savedLabel('published')}>
+                        {values.published
+                          ? 'Accessible avec votre lien et votre QR code.'
+                          : 'Votre lien et votre QR code sont inactifs.'}
+                      </RowText>
                     </small>
                   </span>
                   <input
@@ -600,12 +635,15 @@ export function ProfileEditor({ data }: { data: QardData }) {
                   <span>
                     <b>Signature Qard</b>
                     <small>
-                      {data.profile.plan === 'free'
-                        ? 'Obligatoire avec l’offre gratuite.'
-                        : 'Afficher « Créé avec Qard » sous votre carte.'}
+                      <RowText mark message={savedLabel('show_branding')}>
+                        {data.profile.plan === 'free'
+                          ? 'Obligatoire avec l’offre gratuite.'
+                          : 'Afficher « Créé avec Qard » sous votre carte.'}
+                      </RowText>
                     </small>
                   </span>
                   <input
+                    name="show_branding"
                     aria-label="Afficher la signature Qard"
                     type="checkbox"
                     checked={values.show_branding}

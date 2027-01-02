@@ -1,4 +1,7 @@
 'use client';
+import { RemovalPanel } from './RemovalPanel';
+import { RowText, RowIcon } from './RowFeedback';
+import { useFeedback } from '@/components/qard/useFeedback';
 import { useRef, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -45,11 +48,13 @@ type Draft = Omit<Service, 'photo'> & { photo: string | null };
 type Change = { items: Draft[]; visible: boolean };
 function Switch({
   label,
+  message,
   checked,
   disabled,
   toggle,
 }: {
   label: string;
+  message?: string;
   checked: boolean;
   disabled?: boolean;
   toggle: () => void;
@@ -58,21 +63,30 @@ function Switch({
     <button
       type="button"
       className={s.toggle}
+      aria-label={label}
       aria-pressed={checked}
       disabled={disabled}
       onClick={toggle}
     >
-      {label}
+      {message !== undefined ? (
+        <RowText mark message={message} reveal>
+          {label}
+        </RowText>
+      ) : (
+        label
+      )}
       <i aria-hidden />
     </button>
   );
 }
 function Row({
   item,
+  message,
   disabled,
   edit,
 }: {
   item: Service;
+  message: string;
   disabled: boolean;
   edit: () => void;
 }) {
@@ -108,12 +122,16 @@ function Row({
       onClick={edit}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <ServicePhoto item={item} />
+      <RowIcon active={!!message}>
+        <ServicePhoto item={item} />
+      </RowIcon>
       <span>
         <strong>{item.title}</strong>
         <small>
-          {servicePrice(item)}
-          {!item.enabled && ' · Masqué'}
+          <RowText message={message} reveal>
+            {servicePrice(item)}
+            {!item.enabled && ' · Masqué'}
+          </RowText>
         </small>
       </span>
       <GripVertical size={18} aria-hidden />
@@ -271,28 +289,16 @@ function Editor({
           </button>
         </div>
       ) : confirm ? (
-        <div className={s.form}>
-          <p>
-            « {initial.title} » et sa photo seront supprimés définitivement.
-          </p>
-          {error && <p role="alert">{error}</p>}
-          <button
-            type="button"
-            className={s.danger}
-            disabled={busy || stale}
-            onClick={remove}
-          >
-            Supprimer définitivement
-          </button>
-          <button
-            type="button"
-            className={s.save}
-            disabled={busy}
-            onClick={() => setConfirm(false)}
-          >
-            Annuler
-          </button>
-        </div>
+        <RemovalPanel
+          identity={initial.title}
+          busy={busy}
+          disabled={stale}
+          error={error}
+          confirm={remove}
+          cancel={() => setConfirm(false)}
+        >
+          Ce service et sa photo seront supprimés définitivement.
+        </RemovalPanel>
       ) : (
         <form
           noValidate
@@ -506,7 +512,10 @@ function Editor({
               type="button"
               className={s.remove}
               disabled={busy || stale}
-              onClick={() => setConfirm(true)}
+              onClick={() => {
+                haptic('selection');
+                setConfirm(true);
+              }}
             >
               <Trash2 size={16} />
               Supprimer le service
@@ -540,6 +549,9 @@ export function ServiceManager({
   published: boolean;
 }) {
   const router = useRouter();
+  const [feedback, confirmRow] = useFeedback<{ id: string; text: string }>();
+  const messageFor = (id: string) =>
+    feedback && feedback.id === id ? feedback.text : '';
   const [saved, setSaved] = useState(initial);
   const current = initial.revision > saved.revision ? initial : saved;
   const [pending, setPending] = useState<Catalog | null>(null);
@@ -566,9 +578,10 @@ export function ServiceManager({
       },
     }),
   );
-  async function persist(change: Change, file?: File) {
+  async function persist(change: Change, file?: File, movedId?: string) {
     if (writing.current) return;
     writing.current = true;
+    confirmRow('');
     setError('');
     setBusy(true);
     if (!draft) setPending({ ...current, ...change } as Catalog);
@@ -590,6 +603,28 @@ export function ServiceManager({
         return;
       }
       setSaved(result);
+      if (!quick) {
+        if (draft) {
+          const id = draft.item.id;
+          const removed = !change.items.some((i) => i.id === id);
+          confirmRow(
+            removed
+              ? { id: 'catalog', text: 'Service supprimé' }
+              : {
+                  id,
+                  text: current.items.some((i) => i.id === id)
+                    ? 'Service modifié'
+                    : 'Service ajouté',
+                },
+          );
+        } else if (movedId)
+          confirmRow({ id: movedId, text: 'Ordre enregistré' });
+        else
+          confirmRow({
+            id: 'catalog',
+            text: change.visible ? 'Services affichés' : 'Services masqués',
+          });
+      }
       quick?.saved(result);
       setDraft(null);
       if (draft) haptic('success');
@@ -607,6 +642,7 @@ export function ServiceManager({
   function edit(item?: Service) {
     if (busy || stale) return;
     haptic('soft');
+    confirmRow('');
     setError('');
     setDraft({
       revision: current.revision,
@@ -648,6 +684,7 @@ export function ServiceManager({
       <h1>Mes services</h1>
       <Switch
         label="Afficher sur ma Qard"
+        message={messageFor('catalog')}
         checked={visible}
         disabled={busy || stale}
         toggle={() => {
@@ -680,7 +717,11 @@ export function ServiceManager({
               );
               if (sorted === items) return;
               haptic('soft');
-              void persist({ items: sorted, visible });
+              void persist(
+                { items: sorted, visible },
+                undefined,
+                String(active.id),
+              );
             }}
           >
             <SortableContext
@@ -691,6 +732,7 @@ export function ServiceManager({
                 {items.map((item) => (
                   <Row
                     key={item.id}
+                    message={messageFor(item.id)}
                     item={item}
                     edit={() => edit(item)}
                     disabled={busy || stale}

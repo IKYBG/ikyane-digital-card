@@ -372,11 +372,28 @@
 .link-actions-anchor .contact-line-options > button + button {
   border-top: 1px solid #30363812;
 }
-.link-actions-anchor .contact-line-confirm {
-  padding: 2px 0 8px;
+.link-actions-anchor .contact-line-options > button {
+  text-align: left;
+  border-radius: 12px;
+  padding-inline: 10px;
+  width: 100%;
 }
-.link-actions-anchor .contact-line-confirm > div {
-  justify-content: space-between;
+@media (hover: hover) {
+  .link-actions-anchor .contact-line-options > button:hover {
+    background-color: #ffffff10;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .link-actions-anchor .contact-line-options > button {
+    transition:
+      transform 230ms var(--q-rise),
+      background-color 170ms ease;
+  }
+  .link-actions-anchor .contact-line-options > button:active {
+    transform: scale(0.97);
+    background-color: #ffffff18;
+    transition-duration: 80ms;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .link-actions-anchor .contact-line-options {

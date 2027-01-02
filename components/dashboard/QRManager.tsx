@@ -1,11 +1,11 @@
 'use client';
+import { RowText, RowIcon } from './RowFeedback';
 import { haptic } from '@/lib/qard/haptics';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AccountProfile } from './AccountProfile';
 import { AnimatePresence } from 'motion/react';
 import {
-  Check,
   Copy,
   Download,
   Expand,
@@ -37,10 +37,11 @@ export function QRManager({
   const [expanded, setExpanded] = useState<DOMRect | null>(null);
   const [busy, setBusy] = useState<'share' | 'download' | null>(null);
   const pending = useRef(false);
-  const [message, announce] = useFeedback(4000);
+  const [message, announce] = useFeedback();
   const [copyFailed, setCopyFailed] = useState(false);
   const [copyInstead, setCopyInstead] = useState(false);
   const linkField = useRef<HTMLInputElement>(null);
+  const [target, setTarget] = useState<'code' | 'field' | 'error'>('code');
   const ready = asset?.url === url;
   const failed = failedUrl === url;
   useEffect(() => {
@@ -79,6 +80,8 @@ export function QRManager({
   async function exportQR(kind: 'share' | 'download') {
     if (pending.current || !ready || !profile.published) return;
     pending.current = true;
+    if (message) announce('');
+    setTarget('code');
     setBusy(kind);
     try {
       if (kind === 'share') {
@@ -87,10 +90,12 @@ export function QRManager({
           !navigator.share ||
           !navigator.canShare?.({ files: [asset.file] })
         ) {
+          setTarget('error');
           announce(
             compact
               ? 'Partage du QR indisponible. Touchez « Enregistrer » ou partagez le lien.'
               : 'Le partage de fichier n’est pas disponible ici. Utilisez Télécharger.',
+            4500,
           );
           return;
         }
@@ -98,7 +103,7 @@ export function QRManager({
           files: [asset.file],
           title: `QR Qard de ${profile.display_name}`,
         });
-        announce('QR transmis au menu de partage.');
+        announce('Partage ouvert');
       } else {
         const objectUrl = URL.createObjectURL(asset.file);
         const anchor = document.createElement('a');
@@ -107,22 +112,28 @@ export function QRManager({
         anchor.click();
         haptic('light');
         window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-        announce('Téléchargement du QR lancé.');
+        announce('Téléchargement lancé');
       }
       void record().catch(() => undefined);
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError'))
-        announce(
-          kind === 'share'
-            ? 'Le partage n’a pas abouti. Vous pouvez télécharger le QR.'
-            : 'Le téléchargement n’a pas abouti. Réessayez ou partagez le QR.',
-        );
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setTarget('error');
+      announce(
+        kind === 'share'
+          ? 'Le partage n’a pas abouti. Vous pouvez télécharger le QR.'
+          : 'Le téléchargement n’a pas abouti. Réessayez ou partagez le QR.',
+        4500,
+      );
     } finally {
       pending.current = false;
       setBusy(null);
     }
   }
-  async function copy() {
+  async function copy(source: 'code' | 'field' = 'code') {
+    if (pending.current || !profile.published) return;
+    pending.current = true;
+    if (message) announce('');
+    setTarget(source);
     try {
       await navigator.clipboard.writeText(url);
       setCopyFailed(false);
@@ -132,6 +143,8 @@ export function QRManager({
       setCopyFailed(true);
       linkField.current?.focus();
       linkField.current?.select();
+    } finally {
+      pending.current = false;
     }
   }
   const image = ready ? (
@@ -152,7 +165,10 @@ export function QRManager({
         data-workspace-arrival
       >
         <div className="account-profile">
-          <AccountProfile profile={profile} />
+          <AccountProfile
+            profile={profile}
+            confirmation={compact && target === 'code' ? message : ''}
+          />
         </div>
         <div className={styles.code} aria-busy={!ready && !failed}>
           {ready ? (
@@ -197,9 +213,15 @@ export function QRManager({
           )}
         </div>
         <p className={styles.instruction}>
-          {profile.published
-            ? 'Un scan ouvre votre carte. Aucun compte nécessaire.'
-            : 'Votre carte est masquée : ce QR ne permet pas encore de la consulter.'}
+          <RowText
+            mark
+            center
+            message={!compact && target === 'code' ? message : ''}
+          >
+            {profile.published
+              ? 'Un scan ouvre votre carte. Aucun compte nécessaire.'
+              : 'Votre carte est masquée : ce QR ne permet pas encore de la consulter.'}
+          </RowText>
         </p>
         {!profile.published && (
           <Link
@@ -221,19 +243,9 @@ export function QRManager({
                 copyInstead ? void copy() : void exportQR('share')
               }
             >
-              {copyInstead ? (
-                message === 'Lien copié' ? (
-                  <Check size={18} />
-                ) : (
-                  <Copy size={18} />
-                )
-              ) : (
-                <Share2 size={18} />
-              )}
+              {copyInstead ? <Copy size={18} /> : <Share2 size={18} />}
               {copyInstead
-                ? message === 'Lien copié'
-                  ? message
-                  : 'Copier le lien'
+                ? 'Copier le lien'
                 : busy === 'share'
                   ? 'Ouverture…'
                   : compact
@@ -256,7 +268,7 @@ export function QRManager({
           </button>
         </div>
         <output className={styles.feedback} aria-live="polite">
-          {message === 'Lien copié' ? '' : message}
+          {target === 'error' ? message : ''}
         </output>
       </section>
       {!compact && (
@@ -268,7 +280,11 @@ export function QRManager({
             className={styles.linkSection}
             aria-label="Partager par lien"
           >
-            <h2>Ou envoyez votre lien</h2>
+            <h2>
+              <RowText message={target === 'field' ? message : ''}>
+                Ou envoyez votre lien
+              </RowText>
+            </h2>
             <div className={styles.copyField}>
               <input
                 ref={linkField}
@@ -280,13 +296,12 @@ export function QRManager({
               <button
                 type="button"
                 aria-label="Copier mon lien"
-                onClick={() => void copy()}
+                onClick={() => void copy('field')}
+                disabled={!profile.published}
               >
-                {message === 'Lien copié' ? (
-                  <Check size={19} />
-                ) : (
+                <RowIcon active={target === 'field' && !!message}>
                   <Copy size={19} />
-                )}
+                </RowIcon>
               </button>
             </div>
             {copyFailed && (
@@ -295,10 +310,8 @@ export function QRManager({
                 pour le copier.
               </output>
             )}
-            <p aria-live="polite">
-              {message === 'Lien copié'
-                ? 'Lien copié. Prêt à envoyer.'
-                : 'Votre QR reste utilisable quand vous modifiez vos informations.'}
+            <p>
+              Votre QR reste utilisable quand vous modifiez vos informations.
             </p>
           </section>
         </div>

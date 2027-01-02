@@ -8,7 +8,10 @@ import {
   isInherited,
   legacyFields,
 } from '@/lib/qard/contacts';
-import { ContactRow } from './ContactRow';
+import { ContactRow, contactConfirmation } from './ContactRow';
+import { CardSheet } from '@/components/qard/CardSheet';
+import { RowText } from './RowFeedback';
+import { RemovalPanel } from './RemovalPanel';
 import { sameContact } from '@/lib/qard/contact-identity';
 import { PlatformPicker, PlatformTile } from './PlatformPicker';
 import { LinkEditorSheet } from './LinkEditorSheet';
@@ -125,7 +128,7 @@ export function LinksManager({
 }) {
   const [savedContact, setSavedContact] = useState<{
     id: string;
-    action: 'added' | 'edited';
+    action: keyof typeof contactConfirmation;
     name: string;
   } | null>(null);
   const reduced = useReducedMotion();
@@ -144,6 +147,7 @@ export function LinksManager({
   const saving = useRef(false);
   const dndId = useId();
   const reordering = useRef<SocialLink[] | null>(null);
+  const lastMoved = useRef('');
   const [savingOrder, setSavingOrder] = useState(false);
   const ledger = useRef<HTMLDivElement>(null);
   const revealFrom = useRef(0);
@@ -168,7 +172,18 @@ export function LinksManager({
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const removalTrigger = useRef<HTMLButtonElement | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const selectedContact = links.find((item) => item.id === pendingDeleteId);
+  function cancelRemoval() {
+    if (!deleting) {
+      setPendingDeleteId(null);
+      setDeleteError('');
+    }
+  }
   const [toast, flash] = useFeedback();
+  const [removedMessage, confirmRemoval] = useFeedback();
   // Keep the new link first after the confirmation fades. Reordering
   // explicitly clears highlightedId, independently of this short cue.
   useEffect(() => {
@@ -385,13 +400,27 @@ export function LinksManager({
               : link.url)),
     );
   }
-  async function remove(id: string) {
+  function askRemoval(id: string) {
     if (reordering.current || pending.current.has(id)) return;
-    if (pendingDeleteId !== id) {
-      setPendingDeleteId(id);
+    haptic('selection');
+    const origin = Array.from(ledger.current?.children ?? []).find(
+      (node) => node.getAttribute('data-link-id') === id,
+    );
+    removalTrigger.current =
+      origin?.querySelector<HTMLButtonElement>('.contact-line-tool') ?? null;
+    setExpandedContactId(null);
+    setDeleteError('');
+    setSavedContact(null);
+    flash('');
+    setPendingDeleteId(id);
+    confirmRemoval('');
+  }
+  async function remove(id: string) {
+    if (pendingDeleteId !== id || reordering.current || pending.current.has(id))
       return;
-    }
     pending.current.add(id);
+    setDeleting(true);
+    setDeleteError('');
     try {
       const removed = links.find((item) => item.id === id);
       if (removed && removed.platform in legacyFields) {
@@ -415,22 +444,34 @@ export function LinksManager({
             .select('id')
             .single();
       if (error) throw error;
-      setExpandedContactId((current) => (current === id ? null : current));
-      setLinks((current) => current.filter((item) => item.id !== id));
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLElement>(
-            '.links-organize:not(:disabled), .links-add-button',
-          )
-          ?.focus({ preventScroll: true }),
+      // The sheet holds focus while the committed row closes. Never collapse on a failed write.
+      const row = Array.from(ledger.current?.children ?? []).find(
+        (node) => node.getAttribute('data-link-id') === id,
       );
+      if (row?.animate && !reduced) {
+        const exit = row.animate(
+          [
+            { height: row.clientHeight + 'px', opacity: 1, overflow: 'hidden' },
+            { height: '0px', opacity: 0, overflow: 'hidden' },
+          ],
+          {
+            duration: 245,
+            easing: 'cubic-bezier(.22,.74,.18,1)',
+            fill: 'forwards',
+          },
+        );
+        await exit.finished.catch(() => undefined);
+      }
+      haptic('success');
+      setLinks((current) => current.filter((item) => item.id !== id));
       setPendingDeleteId(null);
       setSavedContact((current) => (current?.id === id ? null : current));
-      flash('Lien supprimé');
+      confirmRemoval('Supprimé');
       router.refresh();
     } catch {
-      flash('Suppression impossible. Réessayez.');
+      setDeleteError('Suppression impossible. Réessayez.');
     } finally {
+      setDeleting(false);
       pending.current.delete(id);
     }
   }
@@ -444,6 +485,8 @@ export function LinksManager({
       setEntryError('Corrigez ce lien avant de l’afficher sur votre Qard.');
       return;
     }
+    setSavedContact(null);
+    flash('');
     setLinks((current) =>
       current.map((item) =>
         item.id === link.id ? { ...item, enabled } : item,
@@ -477,11 +520,11 @@ export function LinksManager({
         ),
       );
       haptic('selection');
-      flash(
-        enabled
-          ? 'Contact visible sur votre Qard'
-          : 'Contact masqué sur votre Qard',
-      );
+      setSavedContact({
+        id: saved.id,
+        action: enabled ? 'shown' : 'hidden',
+        name: platformLabels[link.platform] ?? 'Contact',
+      });
       router.refresh();
     } catch {
       setLinks((current) =>
@@ -512,6 +555,8 @@ export function LinksManager({
     }));
     const previous = reordering.current;
     if (previous?.every((item, i) => item.id === reordered[i]?.id)) return;
+    lastMoved.current = String(event.active.id);
+    setSavedContact(null);
     reordering.current = reordered;
     setHighlightedId(null);
     setLinks(reordered);
@@ -574,7 +619,14 @@ export function LinksManager({
         setLinks(confirmed);
         setEditingId((id) => (id ? (promoted.get(id)?.id ?? id) : null));
       }
-      flash('Ordre enregistré');
+      const movedId = promoted.get(lastMoved.current)?.id ?? lastMoved.current;
+      const moved = confirmed.find((item) => item.id === movedId);
+      if (moved)
+        setSavedContact({
+          id: moved.id,
+          action: 'ordered',
+          name: platformLabels[moved.platform] ?? 'Contact',
+        });
       router.refresh();
     } catch {
       flash('Ordre non confirmé. Vérifiez la connexion puis réessayez.');
@@ -622,11 +674,9 @@ export function LinksManager({
     <ContactRow
       key={link.id}
       link={link}
-      onDelete={remove}
+      onDelete={askRemoval}
       onToggle={toggle}
       onEdit={edit}
-      onCancelDelete={() => setPendingDeleteId(null)}
-      confirmingDelete={pendingDeleteId === link.id}
       organizing={organizing}
       sortable={links.length > 1}
       expanded={expandedContactId === link.id}
@@ -637,7 +687,6 @@ export function LinksManager({
         setExpandedContactId((current) =>
           open ? link.id : current === link.id ? null : current,
         );
-        setPendingDeleteId(null);
       }}
     />
   );
@@ -714,7 +763,9 @@ export function LinksManager({
         </header>
         <output className="links-announcement" aria-atomic="true">
           {savedContact &&
-            `${savedContact.name} ${savedContact.action === 'added' ? 'ajouté à la Qard' : 'modifié'}`}
+            [savedContact.name, contactConfirmation[savedContact.action]].join(
+              ' · ',
+            )}
         </output>
         <button
           type="button"
@@ -737,7 +788,11 @@ export function LinksManager({
           aria-labelledby={`${dndId}-heading`}
         >
           <header className="links-section-heading">
-            <h2 id={`${dndId}-heading`}>Sur ma Qard</h2>
+            <h2 id={`${dndId}-heading`}>
+              <RowText mark message={removedMessage} reveal>
+                Sur ma Qard
+              </RowText>
+            </h2>
             <button
               type="button"
               className="links-organize"
@@ -922,7 +977,49 @@ export function LinksManager({
   return (
     <LazyMotion features={domMax}>
       {!quick && workspace()}
-      <AnimatePresence onExitComplete={quick?.close}>
+      <AnimatePresence
+        onExitComplete={() => {
+          if (quick) quick.close();
+          else if (removalTrigger.current) {
+            const trigger = removalTrigger.current;
+            removalTrigger.current = null;
+            // Wait for the native dialog to release the rest of the page.
+            requestAnimationFrame(() => {
+              const focusTarget = trigger.isConnected
+                ? trigger
+                : (ledger.current?.querySelector<HTMLButtonElement>(
+                    '.contact-line-tool',
+                  ) ??
+                  document.querySelector<HTMLButtonElement>(
+                    '.links-add-button',
+                  ));
+              focusTarget?.focus({ preventScroll: true });
+            });
+          }
+        }}
+      >
+        {selectedContact && (
+          <CardSheet
+            key="remove-contact"
+            title="Supprimer ce contact ?"
+            busy={deleting}
+            onClose={cancelRemoval}
+          >
+            <RemovalPanel
+              identity={platformLabels[selectedContact.platform] ?? 'Lien'}
+              icon={
+                <SocialIcon platform={selectedContact.platform} size={24} />
+              }
+              busy={deleting}
+              error={deleteError}
+              cancel={cancelRemoval}
+              confirm={() => void remove(selectedContact.id)}
+            >
+              {selectedContact.username || selectedContact.url} ne figurera plus
+              sur votre Qard.
+            </RemovalPanel>
+          </CardSheet>
+        )}
         {sheetOpen && (
           <LinkEditorSheet
             key="link-editor"

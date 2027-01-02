@@ -1,4 +1,7 @@
 'use client';
+import { RemovalPanel } from './RemovalPanel';
+import { useFeedback } from '@/components/qard/useFeedback';
+import { RowText, RowIcon } from './RowFeedback';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as motion from 'motion/react-m';
 import {
@@ -46,15 +49,15 @@ type Sheet =
   | { kind: 'private' | 'manage' | 'remove' | 'block'; person: Friend };
 type Preview = { id: string; card: QardData; origin: DOMRect; qr: boolean };
 const labels = {
-  invite: 'Invitation envoyée.',
-  accept: 'Invitation acceptée.',
-  decline: 'Invitation refusée.',
-  cancel: 'Invitation annulée.',
-  block: 'Profil bloqué.',
-  unblock: 'Profil débloqué.',
-  remove: 'Ami retiré.',
-  enable: 'Vos amis peuvent maintenant montrer votre carte.',
-  disable: 'Votre carte n’est plus accessible depuis Amis.',
+  invite: 'Invitation envoyée',
+  accept: 'Acceptée',
+  decline: 'Invitation refusée',
+  cancel: 'Invitation annulée',
+  block: 'Profil bloqué',
+  unblock: 'Profil débloqué',
+  remove: 'Ami retiré',
+  enable: 'Partage activé',
+  disable: 'Partage désactivé',
 };
 const normalize = (value: string) =>
   value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -93,6 +96,9 @@ export function FriendsView({
   const [busy, setBusy] = useState<FriendCommand | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(false);
+  const [feedback, confirmRow] = useFeedback<{ id: string; text: string }>();
+  const messageFor = (id: string) =>
+    feedback && feedback.id === id ? feedback.text : '';
   const [notice, setNotice] = useState('');
   const active = useRef<AbortController | null>(null);
   const mutation = useRef(false);
@@ -121,6 +127,7 @@ export function FriendsView({
       if (!read) {
         setQrPending(qr);
         setBusy(command);
+        confirmRow('');
         setNotice('');
         setError('');
         setRetry(false);
@@ -209,7 +216,20 @@ export function FriendsView({
           }
           if (command.action !== 'list' && command.action !== 'card') {
             setSheet(null);
-            setNotice(labels[command.action]);
+            const target =
+              command.action === 'invite'
+                ? data.people.find(
+                    (p) => p.slug === friendSlug(command.slug).toLowerCase(),
+                  )
+                : 'id' in command
+                  ? data.people.find((p) => p.id === command.id)
+                  : undefined;
+            const settings =
+              command.action === 'enable' || command.action === 'disable';
+            confirmRow({
+              id: settings ? 'settings' : (target?.id ?? 'list'),
+              text: labels[command.action],
+            });
             if (command.action === 'invite' || command.action === 'accept') {
               setQuery('');
               setInput('');
@@ -241,7 +261,7 @@ export function FriendsView({
         }
       }
     },
-    [closeCard, profile.user_id],
+    [closeCard, profile.user_id, confirmRow],
   );
   useEffect(() => {
     const reload = () => {
@@ -281,6 +301,7 @@ export function FriendsView({
 
   function show(next: Sheet | null) {
     setError('');
+    confirmRow('');
     setNotice('');
     preset.current = null;
     setSheet(next);
@@ -324,11 +345,16 @@ export function FriendsView({
     <button
       type="button"
       className={s.add}
+      aria-label="Ajouter un ami"
       disabled={!!busy}
       onClick={() => show({ kind: 'add' })}
     >
-      <UserRoundPlus size={19} />
-      Ajouter un ami
+      <RowIcon active={!!messageFor('list')}>
+        <UserRoundPlus size={19} />
+      </RowIcon>
+      <RowText center message={messageFor('list')} reveal>
+        Ajouter un ami
+      </RowText>
     </button>
   );
   const groups = [
@@ -346,7 +372,9 @@ export function FriendsView({
           add
         ) : (
           <Link className={s.add} href="/dashboard/editor#visibility">
-            Publier ma carte
+            <RowText mark center message={messageFor('list')} reveal>
+              Publier ma carte
+            </RowText>
           </Link>
         )}
       </div>
@@ -392,6 +420,7 @@ export function FriendsView({
                       <button
                         type="button"
                         role="switch"
+                        aria-label="Montrer ma carte"
                         aria-checked={book.sharing}
                         aria-describedby="friends-info"
                         aria-busy={switchBusy}
@@ -402,7 +431,12 @@ export function FriendsView({
                           })
                         }
                       >
-                        <Eye size={20} /> Montrer ma carte{' '}
+                        <RowIcon active={!!messageFor('settings')}>
+                          <Eye size={20} />
+                        </RowIcon>
+                        <RowText message={messageFor('settings')}>
+                          Montrer ma carte
+                        </RowText>
                         <i aria-hidden="true">
                           {switchBusy && <Loader2 className="spin" size={15} />}
                         </i>
@@ -500,30 +534,35 @@ export function FriendsView({
                                   : manage()
                             }
                           >
-                            <span className={s.avatar}>
-                              {p.avatar ? (
-                                <Image
-                                  src={p.avatar}
-                                  width={44}
-                                  height={44}
-                                  alt=""
-                                />
-                              ) : (
-                                name[0]
-                              )}
-                            </span>
+                            <RowIcon active={!!messageFor(p.id)}>
+                              <span className={s.avatar}>
+                                {p.avatar ? (
+                                  <Image
+                                    src={p.avatar}
+                                    width={44}
+                                    height={44}
+                                    alt=""
+                                  />
+                                ) : (
+                                  name[0]
+                                )}
+                              </span>
+                            </RowIcon>
                             <span>
                               <strong>{name}</strong>
                               <small>
-                                {status === 'accepted' && !p.available ? (
-                                  <>
-                                    <LockKeyhole size={12} /> Carte non partagée
-                                  </>
-                                ) : p.slug ? (
-                                  '@' + p.slug
-                                ) : (
-                                  'Carte hors ligne'
-                                )}
+                                <RowText message={messageFor(p.id)} reveal>
+                                  {status === 'accepted' && !p.available ? (
+                                    <>
+                                      <LockKeyhole size={12} /> Carte non
+                                      partagée
+                                    </>
+                                  ) : p.slug ? (
+                                    '@' + p.slug
+                                  ) : (
+                                    'Carte hors ligne'
+                                  )}
+                                </RowText>
                               </small>
                             </span>
                             {pending &&
@@ -791,41 +830,22 @@ export function FriendsView({
               )}
               {person &&
                 (sheet.kind === 'remove' || sheet.kind === 'block') && (
-                  <>
-                    <p>
-                      {person.name ?? 'Ce profil'}{' '}
-                      {sheet.kind === 'block'
-                        ? 'ne pourra plus vous inviter. Votre relation sera supprimée.'
-                        : 'disparaîtra de votre liste. Une nouvelle invitation sera nécessaire pour vous reconnecter.'}
-                    </p>
-                    <button
-                      disabled={!!busy}
-                      onClick={() =>
-                        void run({
-                          action: sheet.kind === 'block' ? 'block' : 'remove',
-                          id: person.id,
-                        })
-                      }
-                    >
-                      {busy ? (
-                        <Loader2
-                          size={19}
-                          className="spin"
-                          aria-label="En cours"
-                        />
-                      ) : sheet.kind === 'block' ? (
-                        'Bloquer'
-                      ) : (
-                        'Retirer'
-                      )}
-                    </button>
-                    <button
-                      disabled={!!busy}
-                      onClick={() => show({ kind: 'manage', person })}
-                    >
-                      Annuler
-                    </button>
-                  </>
+                  <RemovalPanel
+                    identity={person.name || 'Ce profil'}
+                    busy={!!busy}
+                    action={sheet.kind === 'block' ? 'Bloquer' : 'Retirer'}
+                    cancel={() => show({ kind: 'manage', person })}
+                    confirm={() =>
+                      void run({
+                        action: sheet.kind === 'block' ? 'block' : 'remove',
+                        id: person.id,
+                      })
+                    }
+                  >
+                    {sheet.kind === 'block'
+                      ? 'Ce profil ne pourra plus vous inviter et sera retiré de vos amis.'
+                      : 'Une nouvelle invitation sera nécessaire pour redevenir amis.'}
+                  </RemovalPanel>
                 )}
               {(sheet.kind !== 'add' || retry) && alert}
             </div>

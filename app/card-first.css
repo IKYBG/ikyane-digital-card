@@ -877,17 +877,12 @@ dialog.card-actions-sheet,
   color: white;
   border-color: var(--account-stroke);
 }
-.link-actions-anchor .contact-line-options > button,
-.link-actions-anchor .contact-line-confirm button {
+.link-actions-anchor .contact-line-options > button {
   color: white;
   border-color: var(--account-stroke);
 }
 .link-actions-anchor .contact-line-options .contact-line-remove-option {
   color: #ffbcb9;
-}
-.link-actions-anchor .contact-line-confirm .contact-line-remove {
-  background: #ffe5e5;
-  color: #6b2019;
 }
 .q-links-sheet .link-sheet-header button:not(.link-sheet-back),
 .q-links-sheet .link-platform-filters,

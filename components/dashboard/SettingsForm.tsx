@@ -1,4 +1,6 @@
 'use client';
+import { RowText, RowIcon } from './RowFeedback';
+import { useFeedback } from '@/components/qard/useFeedback';
 import { haptic } from '@/lib/qard/haptics';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -46,7 +48,9 @@ export function SettingsForm({
   const profileDirty = slug !== savedProfile.slug;
   const [reveal, setReveal] = useState(false);
   const accountDirty = email !== savedEmail || Boolean(password);
-  const changedSlug = slug !== savedProfile.slug;
+  const [addressSaved, confirmAddress] = useFeedback();
+  const [passwordSaved, confirmPassword] = useFeedback();
+  const [pendingEmail, setPendingEmail] = useState(false);
   useEffect(() => {
     if (!profileDirty && !accountDirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -117,7 +121,7 @@ export function SettingsForm({
     };
   }, [slug, savedProfile.slug]);
   async function saveProfile() {
-    if (busy) return;
+    if (busy || !profileDirty) return;
     setStatusScope('profile');
     const parsed = slugSchema.safeParse(slug);
     if (!parsed.success || slugState !== 'Disponible') {
@@ -129,7 +133,7 @@ export function SettingsForm({
     setBusy('profile');
     try {
       setStatusTone('loading');
-      setStatus('Enregistrement…');
+      setStatus('');
       if (parsed.data !== savedProfile.slug) {
         const response = await fetch('/api/profile/slug', {
           method: 'PATCH',
@@ -144,7 +148,7 @@ export function SettingsForm({
       }
       setStatusTone('success');
       haptic('success');
-      setStatus('Adresse enregistrée');
+      confirmAddress('Adresse enregistrée');
       setSlug(parsed.data);
       setSavedProfile({ slug: parsed.data });
       setBusy(null);
@@ -159,13 +163,8 @@ export function SettingsForm({
     }
   }
   async function saveAccount() {
-    if (busy) return;
+    if (busy || !accountDirty) return;
     setStatusScope('account');
-    if (email === savedEmail && !password) {
-      setStatusTone('success');
-      setStatus('Aucune modification à enregistrer.');
-      return;
-    }
     if (!email.trim()) {
       setStatusTone('error');
       return setStatus('Indiquez une adresse e-mail valide.');
@@ -173,21 +172,17 @@ export function SettingsForm({
     setBusy('account');
     try {
       setStatusTone('loading');
-      setStatus('Enregistrement…');
+      setStatus('');
       const changes: { email?: string; password?: string } = {};
       if (email !== savedEmail) changes.email = email;
       if (password) changes.password = password;
       const { error } = await createClient().auth.updateUser(changes);
       setStatusTone(error ? 'error' : 'success');
-      setStatus(
-        error
-          ? authErrorMessage(error)
-          : changes.email
-            ? 'Consultez votre nouvel e-mail pour confirmer le changement.'
-            : 'Compte mis à jour',
-      );
+      setStatus(error ? authErrorMessage(error) : '');
       if (!error) {
         haptic('success');
+        if (changes.email) setPendingEmail(true);
+        if (changes.password) confirmPassword('Mot de passe modifié');
         setPassword('');
         setReveal(false);
         setSavedEmail(email);
@@ -308,7 +303,7 @@ export function SettingsForm({
         <label>
           Adresse de votre carte
           <div className="qsettings-address">
-            <span aria-hidden="true">/u/</span>
+            <RowIcon active={!!addressSaved}>/u/</RowIcon>
             <input
               aria-label="Identifiant de votre carte"
               value={slug}
@@ -319,6 +314,7 @@ export function SettingsForm({
                 const next = e.target.value.toLowerCase();
                 if (next === slug) return;
                 ++slugRequest.current;
+                confirmAddress('');
                 if (statusScope === 'profile') setStatus('');
                 setSlugState('Vérification…');
                 setSlug(next);
@@ -328,16 +324,19 @@ export function SettingsForm({
             />
           </div>
           <small className={slugState === 'Disponible' ? 'is-available' : ''}>
-            {slugState}
+            <RowText message={addressSaved}>
+              {busy === 'profile'
+                ? 'Enregistrement…'
+                : profileDirty
+                  ? slugState
+                  : 'Adresse actuelle'}
+            </RowText>
           </small>
         </label>
         <p className="qsettings-url">{getPublicProfileUrl(slug)}</p>
-        {changedSlug && (
-          <p className="qsettings-hint">
-            Les liens et QR codes déjà partagés restent valides après le
-            changement d’adresse.
-          </p>
-        )}
+        <p className="qsettings-hint">
+          Vos anciens liens et QR codes resteront valides.
+        </p>
         <button
           type="submit"
           className="button qsettings-save"
@@ -348,9 +347,6 @@ export function SettingsForm({
           {busy === 'profile' && <Loader2 className="spin" size={17} />}{' '}
           Enregistrer les changements
         </button>
-        {profileDirty && (
-          <p className="qsettings-hint">Changements non enregistrés</p>
-        )}
         {notice('profile')}
       </form>
       <Disclosure
@@ -386,7 +382,11 @@ export function SettingsForm({
                 setReveal(false);
             }}
           >
-            <label htmlFor="settings-password">Nouveau mot de passe</label>
+            <label htmlFor="settings-password">
+              <RowText mark message={passwordSaved}>
+                Nouveau mot de passe
+              </RowText>
+            </label>
             <div>
               <input
                 id="settings-password"
@@ -395,6 +395,7 @@ export function SettingsForm({
                 minLength={8}
                 value={password}
                 onChange={(e) => {
+                  confirmPassword('');
                   if (statusScope === 'account') setStatus('');
                   setPassword(e.target.value);
                   if (!e.target.value) setReveal(false);
@@ -426,6 +427,11 @@ export function SettingsForm({
             {busy === 'account' && <Loader2 className="spin" size={17} />}{' '}
             Mettre à jour mon compte
           </button>
+          {pendingEmail && (
+            <p aria-live="polite" className="qsettings-hint">
+              Consultez votre nouvel e-mail pour confirmer le changement.
+            </p>
+          )}
           {notice('account')}
         </form>
       </Disclosure>
