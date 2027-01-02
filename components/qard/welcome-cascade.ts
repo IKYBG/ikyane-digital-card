@@ -22,6 +22,21 @@ export function acceptSwipe(dx: number, peak: number, velocity: number) {
   return (distance >= 24 || flick) && distance >= peak * 0.55;
 }
 
+// Use the last real sample on interruption. A cancel event can report (0,0).
+// Only a decisive deck swipe may finish without a release, never a button.
+export function deckStep(
+  dx: number,
+  peak: number,
+  speed: number,
+  interrupted: boolean,
+) {
+  const distance = Math.abs(dx);
+  const commit = interrupted
+    ? distance >= 32 && distance >= peak * 0.7
+    : acceptSwipe(dx, peak, speed);
+  return commit ? (dx < 0 ? 1 : -1) : 0;
+}
+
 export function cascadePose(index: number, position: number) {
   const depth = wrap(index - position);
   return poseAtDepth(depth);
@@ -98,7 +113,9 @@ export function createCascade(index: number) {
     frame = 0,
     origin = index,
     swipe = false,
-    pending = index;
+    pending: number | undefined;
+  const layers: number[] = [];
+  const shadows: number[] = [];
   function paint(stack: HTMLElement, value: number) {
     position = value;
     for (let i = 0; i < stack.children.length; i++) {
@@ -108,13 +125,20 @@ export function createCascade(index: number) {
         ? swipePose(i, origin, position - origin)
         : cascadePose(i, position);
       leaf.style.transform = pose.transform;
-      leaf.style.zIndex = String(pose.zIndex);
-      shade.style.opacity = String(pose.opacity);
+      if (layers[i] !== pose.zIndex) {
+        leaf.style.zIndex = String(pose.zIndex);
+        layers[i] = pose.zIndex;
+      }
+      if (shadows[i] !== pose.opacity) {
+        shade.style.opacity = String(pose.opacity);
+        shadows[i] = pose.opacity;
+      }
     }
   }
   function stop() {
     cancelAnimationFrame(frame);
     frame = 0;
+    pending = undefined;
     return position;
   }
   return {
@@ -132,7 +156,8 @@ export function createCascade(index: number) {
       pending = value;
       if (frame) return;
       frame = requestAnimationFrame(() => {
-        paint(stack, pending);
+        if (pending !== undefined) paint(stack, pending);
+        pending = undefined;
         frame = 0;
       });
     },
@@ -142,6 +167,8 @@ export function createCascade(index: number) {
       speed: number,
       reduced: boolean,
     ) {
+      // Releasing between two frames must not discard the final drag sample.
+      if (pending !== undefined) paint(stack, pending);
       const from = stop();
       if (from === goal) origin = goal;
       const direction = wrap(selected - goal);

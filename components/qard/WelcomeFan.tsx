@@ -4,10 +4,10 @@ import Link from 'next/link';
 import {
   memo,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type KeyboardEvent,
-  type PointerEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
@@ -16,8 +16,10 @@ import {
   acceptSwipe,
   cascadePose,
   createCascade,
+  deckStep,
   swipeAxis,
 } from './welcome-cascade';
+import { bindWelcomeTouch, type FanInput } from './welcome-touch';
 import { CardSheet, sheetTint } from './CardSheet';
 import { useWelcomeSelection } from './WelcomeSelection';
 import {
@@ -37,8 +39,7 @@ import contacts from './CardContacts.module.css';
 import slide from './SlideCommit.module.css';
 import s from './WelcomeFan.module.css';
 
-// These are local examples, never live profiles. In particular there are
-// no external links, analytics events or calls to the private photo API.
+// Keep this a demo: no live profile lookup, tracking or outgoing contacts.
 const samples = [
   {
     id: 'ikyane',
@@ -48,20 +49,26 @@ const samples = [
     company: 'Epita - Data Engineering School',
     location: 'Lyon',
     bio: 'Japonais (N5), muscu et dev',
-    handle: 'ikyane.hsb',
+    links: [
+      ['Instagram', 'ikyane.hsb'],
+      ['Snapchat', 'ikyane.hsb'],
+    ],
     extra: ['website', 'tiktok', 'github', 'email', 'youtube'],
   },
   {
-    // Portrait by Corey Oconnell, https://unsplash.com/photos/96ZgYoYTBVg
-    id: 'sam',
-    name: 'Sam',
-    headline: '@sam.bpm',
-    job_title: 'Batterie & son',
-    company: 'Les Mardis',
+    id: 'kyllian',
+    name: 'Kyllian',
+    headline: 'Synus CEO',
+    username: '@bonnetlv',
+    job_title: 'Entrepreneur',
+    company: 'Siège Synus',
     location: 'Lille',
-    bio: 'En répète le mardi soir',
-    handle: 'sam.bpm',
-    extra: ['website'],
+    bio: 'Fondateur de Synus compagny.',
+    links: [
+      ['Instagram', 'synuscompagny'],
+      ['X', 'synuscompagnyoff'],
+    ],
+    extra: ['email', 'phone'],
   },
   {
     // Portrait by Sou Jest, https://unsplash.com/photos/6U_XleZV-Hk
@@ -72,13 +79,16 @@ const samples = [
     company: 'ENSA Marseille',
     location: 'Marseille',
     bio: 'Argentique et concerts',
-    handle: 'lou.35mm',
+    links: [
+      ['Instagram', 'lou.35mm'],
+      ['Snapchat', 'lou.35mm'],
+    ],
     extra: ['website', 'tiktok', 'github'],
   },
 ] as const;
 type Sample = (typeof samples)[number];
 
-const gallery = [
+const photography = [
   [
     '/design/eventail/portrait.webp',
     'Portrait',
@@ -99,8 +109,25 @@ const gallery = [
   ],
 ] as const;
 
+// Request the service photo only on demand through the same visibility
+// check as the public card. The banner is a local fallback if it is hidden.
+const portfolios = {
+  ikyane: [],
+  lou: photography,
+  kyllian: [
+    [
+      '/api/services/5040704b-6762-4e88-9be9-65cac3fefb04?full=1',
+      'Architectural Designer',
+      'Sur devis',
+      '',
+    ],
+  ],
+} as const;
+type ExampleService = (typeof portfolios)[keyof typeof portfolios][number];
+
 function SampleProfile({ sample, work }: { sample: Sample; work: boolean }) {
-  const tabs = sample.id === 'lou';
+  const gallery = portfolios[sample.id];
+  const tabs = gallery.length > 0;
   return (
     <div className={services.panel}>
       {tabs && (
@@ -109,7 +136,7 @@ function SampleProfile({ sample, work }: { sample: Sample; work: boolean }) {
             Profil
           </span>
           <span className={s.segment} data-active={work}>
-            Services <small>3</small>
+            Services <small>{gallery.length}</small>
           </span>
         </div>
       )}
@@ -120,19 +147,21 @@ function SampleProfile({ sample, work }: { sample: Sample; work: boolean }) {
         <IdentityFacts profile={sample} hidden={work} className={s.facts} />
         {tabs && (
           <div className={services.gallery} hidden={!work}>
-            {gallery.map(([photo, title, price]) => (
-              <div key={photo} className={s.service}>
-                <div
-                  className={services.photo}
-                  style={{
-                    backgroundImage: `url("${photo}")`,
-                    backgroundSize: 'cover',
-                  }}
-                />
-                <strong>{title}</strong>
-                <small>{price}</small>
-              </div>
-            ))}
+            {work &&
+              gallery.map(([photo, title, price]) => (
+                <div key={photo} className={s.service}>
+                  <div
+                    className={services.photo}
+                    style={{
+                      backgroundImage: `url("${photo}"), var(--cover)`,
+                      backgroundPosition: 'center',
+                      backgroundSize: 'cover',
+                    }}
+                  />
+                  <strong>{title}</strong>
+                  <small>{price}</small>
+                </div>
+              ))}
           </div>
         )}
       </div>
@@ -144,14 +173,14 @@ function SampleLinks({ sample }: { sample: Sample }) {
   return (
     <div className={contacts.root}>
       <div className={contacts.featured}>
-        {['Instagram', 'Snapchat'].map((name) => (
+        {sample.links.map(([name, handle]) => (
           <div className={contacts.row} key={name}>
             <span className={contacts.icon}>
               <SocialIcon platform={name.toLowerCase()} />
             </span>
             <div className={contacts.label}>
               <strong>{name}</strong>
-              <small>{sample.handle}</small>
+              <small>{handle}</small>
             </div>
             <ArrowUpRight />
           </div>
@@ -159,9 +188,7 @@ function SampleLinks({ sample }: { sample: Sample }) {
       </div>
       <div className={contacts.heading}>
         <span>
-          {sample.extra.length === 1
-            ? '1 autre lien'
-            : sample.extra.length + ' autres liens'}
+          {sample.extra.length} autres liens
         </span>
         <span className={s.all}>
           Tout voir <ChevronRight />
@@ -194,7 +221,7 @@ const Face = memo(function Face({
   return (
     <div
       className={`${card.flip} ${back ? card.back : card.front} ${s.face}`}
-      data-profile-only={(!back && sample.id !== 'lou') || undefined}
+      data-profile-only={(!back && !portfolios[sample.id].length) || undefined}
       data-card-face={back ? 'back' : 'front'}
       inert={!active}
     >
@@ -204,7 +231,9 @@ const Face = memo(function Face({
           <div className={card.avatar + ' ' + s.portrait} />
           <div className={card.nameRow}>
             <h2>{sample.name}</h2>
-            <p>{sample.headline}</p>
+            <p>
+              {back && 'username' in sample ? sample.username : sample.headline}
+            </p>
           </div>
         </div>
         {back ? (
@@ -215,7 +244,9 @@ const Face = memo(function Face({
         <div className={slide.track}>
           <div className={slide.action + ' ' + s.label}>
             {!back
-              ? 'Entrer en contact'
+              ? sample.id === 'kyllian'
+                ? 'Voir mes contacts'
+                : 'Entrer en contact'
               : work
                 ? 'Retour aux services'
                 : 'Retour au profil'}
@@ -235,7 +266,9 @@ const reduceMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function WelcomeFan() {
-  const [{ index, reverse, work, seen }, update] = useWelcomeSelection();
+  const [{ index, reverse, work: serviceTabs, seen }, update] =
+    useWelcomeSelection();
+  const work = serviceTabs[index];
   const [intro, setIntro] = useState(!seen);
   const [cascade] = useState(() => createCascade(index));
   const [initialPoses] = useState(() =>
@@ -248,17 +281,19 @@ export function WelcomeFan() {
     };
   }, [cascade, update]);
   const [detail, setDetail] = useState<{
-    item: (typeof gallery)[number];
+    item: ExampleService;
+    owner: string;
     tint: string;
   } | null>(null);
   const sample = samples[index],
     back = reverse[index];
+  const gallery = portfolios[sample.id];
   const turns = useRef(new Set<AbortController>());
   useEffect(() => {
     // Warm the three small thumbnails after hydration. The first opening
     // of Services should not wait for a round trip or an image decode.
     if (matchMedia('(max-width: 1000px)').matches) {
-      for (const [url] of gallery) {
+      for (const [url] of photography) {
         const image = new Image();
         image.fetchPriority = 'low';
         image.src = url;
@@ -272,6 +307,7 @@ export function WelcomeFan() {
     };
   }, []);
   const stack = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
   const turnButton = useRef<HTMLButtonElement>(null);
   const grip = useRef<{
     id: number;
@@ -328,12 +364,14 @@ export function WelcomeFan() {
   }
   function selectTab(value: boolean) {
     if (value === work || cascade.moving()) return;
-    update((previous) => ({ ...previous, work: value }));
+    update((previous) => ({
+      ...previous,
+      work: previous.work.map((tab, i) => (i === index ? value : tab)),
+    }));
     haptic('selection');
   }
 
-  function start(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
+  function start(e: FanInput) {
     suppress.current = false;
     const target = e.target as HTMLElement;
     const stage = stack.current!;
@@ -364,11 +402,8 @@ export function WelcomeFan() {
       last: e.clientX,
       velocity: 0,
     };
-    // Keep taps on their actual button. Once dragging, capture on the stable
-    // parent so changing the selected example cannot detach the pointer.
-    target.setPointerCapture(e.pointerId);
   }
-  function move(e: PointerEvent<HTMLDivElement>) {
+  function move(e: FanInput) {
     const g = grip.current;
     if (!g || g.id !== e.pointerId) return;
     const dx = e.clientX - g.x,
@@ -378,11 +413,6 @@ export function WelcomeFan() {
       if (!g.axis) return;
       suppress.current = true;
       if (g.axis === 'x') {
-        if (
-          e.type === 'pointermove' &&
-          !e.currentTarget.hasPointerCapture(e.pointerId)
-        )
-          e.currentTarget.setPointerCapture(e.pointerId);
         // A gesture away from the contact handle or the selected tab
         // must still move the deck.
         if (g.thumb && dx < 0 !== back) g.thumb = null;
@@ -407,35 +437,33 @@ export function WelcomeFan() {
       cascade.drag(stack.current!, g.basis - Math.sign(dx) * progress);
     }
   }
-  function end(e: PointerEvent<HTMLDivElement>) {
+  function end(e: FanInput, forceCancel = false) {
     const g = grip.current;
     if (!g || g.id !== e.pointerId) return;
     // A fast flick can be coalesced into down/up with no intermediate move.
     if (!g.axis && e.type === 'pointerup') move(e);
     grip.current = null;
     if (g.axis !== 'x') return;
-    const dx = e.clientX - g.x;
+    const released = e.type === 'pointerup';
+    const dx = (released ? e.clientX : g.last) - g.x;
     const elapsed = e.timeStamp - g.time;
     const velocity =
       elapsed >= 100 ? 0 : g.velocity || dx / Math.max(1, elapsed);
-    const released = e.type === 'pointerup';
-    const commit = released && acceptSwipe(dx, g.peak, velocity);
     if (g.tabs) {
       if (released && Math.abs(dx) >= 15 && Math.abs(dx) >= g.peak * 0.55)
         selectTab(dx > 0);
       return;
     }
     if (!g.thumb) {
-      show(
-        commit ? (dx < 0 ? next : previous) : index,
-        (-velocity * 0.5) / g.distance,
-      );
+      const step = forceCancel ? 0 : deckStep(dx, g.peak, velocity, !released);
+      show(wrap(index + step), (-velocity * 0.5) / g.distance);
       return;
     }
     const layer = g.thumb;
     const from = layer.style.transform;
     layer.style.transform = '';
-    const turn = commit && back === dx < 0;
+    const turn =
+      released && acceptSwipe(dx, g.peak, velocity) && back === dx < 0;
     if (from && !g.reduced) {
       layer.animate(
         [
@@ -450,6 +478,21 @@ export function WelcomeFan() {
     }
     if (turn) flip();
   }
+  const touch = useEffectEvent((event: FanInput, multi: boolean) => {
+    if (event.type === 'pointerdown') {
+      start(event);
+      return false;
+    }
+    const g = grip.current;
+    if (!g || g.id !== event.pointerId) return false;
+    if (event.type === 'pointermove') move(event);
+    else end(event, multi);
+    return g.axis === 'x';
+  });
+  useEffect(() => {
+    const host = surface.current!;
+    return bindWelcomeTouch(host, (event, multi) => touch(event, multi));
+  }, []);
   function navigate(e: KeyboardEvent<HTMLButtonElement>) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
@@ -482,9 +525,11 @@ export function WelcomeFan() {
         <span className="sr-only" aria-live="polite">
           Exemple de Qard de {sample.name}.{' '}
           {back
-            ? 'Instagram et Snapchat, ' + sample.handle
-            : work && sample.id === 'lou'
-              ? 'Portrait, produit et concert'
+            ? sample.links
+                .map(([name, handle]) => name + ' ' + handle)
+                .join(', ')
+            : work
+              ? gallery.map((item) => item[1]).join(', ')
               : [
                   sample.job_title,
                   sample.company,
@@ -494,14 +539,34 @@ export function WelcomeFan() {
         </span>
         <div
           className={s.gesture}
+          ref={surface}
           data-card-control="slide"
-          onPointerDown={start}
-          onPointerMove={move}
-          onPointerUp={end}
-          onPointerCancel={end}
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0 || e.pointerType === 'touch')
+              return;
+            start(e);
+            (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'touch') return;
+            move(e);
+            if (
+              grip.current?.axis === 'x' &&
+              grip.current.id === e.pointerId &&
+              !e.currentTarget.hasPointerCapture(e.pointerId)
+            )
+              e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerUp={(e) => {
+            if (e.pointerType !== 'touch') end(e);
+          }}
+          onPointerCancel={(e) => {
+            if (e.pointerType !== 'touch') end(e, true);
+          }}
           onLostPointerCapture={(e) => {
-            // Touch browsers implicitly capture on the child button first.
-            if (e.target === e.currentTarget) end(e);
+            // Ignore the old button losing capture as we transfer to the deck.
+            if (e.pointerType !== 'touch' && e.target === e.currentTarget)
+              end(e, true);
           }}
           onClickCapture={(e) => {
             if (suppress.current && e.detail) {
@@ -532,13 +597,13 @@ export function WelcomeFan() {
                     sample={item}
                     back={false}
                     active={!reverse[i]}
-                    work={item.id === 'lou' && work}
+                    work={serviceTabs[i]}
                   />
                   <Face
                     sample={item}
                     back
                     active={reverse[i]}
-                    work={item.id === 'lou' && work}
+                    work={serviceTabs[i]}
                   />
                 </div>
                 <span
@@ -563,30 +628,30 @@ export function WelcomeFan() {
             aria-label={
               sample.name +
               (back
-                ? sample.id === 'lou' && work
+                ? work
                   ? ' · Retour aux services'
                   : ' · Retour au profil'
                 : ' · Voir les contacts')
             }
             onClick={flip}
           />
-          {sample.id === 'lou' && !back && (
+          {gallery.length > 0 && !back && (
             <div className={s.parts}>
               <button
                 type="button"
                 aria-pressed={!work}
-                aria-label="Profil de Lou"
+                aria-label={'Profil de ' + sample.name}
                 onClick={() => selectTab(false)}
               />
               <button
                 type="button"
                 aria-pressed={work}
-                aria-label="Services de Lou"
+                aria-label={'Services de ' + sample.name}
                 onClick={() => selectTab(true)}
               />
             </div>
           )}
-          {sample.id === 'lou' && !back && work && (
+          {!back && work && (
             <div className={s.tiles}>
               {gallery.map((item) => (
                 <button
@@ -603,7 +668,11 @@ export function WelcomeFan() {
                     )
                       return;
                     haptic('soft');
-                    setDetail({ item, tint: sheetTint(leaf) });
+                    setDetail({
+                      item,
+                      owner: sample.name,
+                      tint: sheetTint(leaf),
+                    });
                   }}
                 />
               ))}
@@ -654,11 +723,14 @@ export function WelcomeFan() {
                 alt=""
                 width={90}
                 height={90}
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
               />
               <div>
                 <strong>{detail.item[2]}</strong>
-                <p>{detail.item[3]}</p>
-                <small>Exemple de la Qard de Lou</small>
+                {detail.item[3] && <p>{detail.item[3]}</p>}
+                <small>Exemple de la Qard de {detail.owner}</small>
               </div>
             </div>
           </CardSheet>

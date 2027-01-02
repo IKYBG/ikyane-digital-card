@@ -9,16 +9,21 @@ const renderFan = () =>
     </WelcomeSelection>,
   );
 
-it('opens on Sam with only the example photographer offering services', () => {
+it('opens on Kyllian with his profile, contact face and own service tab', () => {
   const html = renderFan();
-  expect(html).toContain('data-person="sam" data-slot="0"');
+  expect(html).toContain('data-person="kyllian" data-slot="0"');
   expect(html).toContain('data-person="lou" data-slot="1"');
   expect(html).toContain('data-person="ikyane" data-slot="-1"');
-  expect(html.match(/data-profile-only="true"/g)).toHaveLength(2);
-  expect(html.match(/data-services="false"/g)).toHaveLength(1);
+  expect(html.match(/data-profile-only="true"/g)).toHaveLength(1);
+  expect(html.match(/data-services="false"/g)).toHaveLength(2);
   expect(html.match(/data-card-face="front" inert/g)).toHaveLength(1);
   expect(html.match(/data-card-face="back" inert/g)).toHaveLength(2);
-  expect(html).toContain('Batterie &amp; son');
+  expect(html).toContain('Synus CEO');
+  expect(html).toContain('@bonnetlv');
+  expect(html).toContain('synuscompagnyoff');
+  expect(html).toContain('Services de Kyllian');
+  expect(html).toContain('Voir mes contacts');
+  expect(html).not.toContain('sam.bpm');
   expect(html).toContain('Photographe');
 });
 

@@ -5,7 +5,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 const initial = {
   index: 1,
   reverse: [true, false, false],
-  work: false,
+  work: [false, false, false],
   seen: false,
 };
 function useSelection() {
@@ -14,7 +14,7 @@ function useSelection() {
 const Selection = createContext<ReturnType<typeof useSelection> | null>(null);
 
 // Keep only the public examples in memory across login and back. A fresh
-// visit starts on Sam. No identity, forms or selected dialog are stored.
+// visit starts on Kyllian. No identity, forms or selected dialog are stored.
 export function WelcomeSelection({ children }: { children: ReactNode }) {
   const selection = useSelection();
   return <Selection value={selection}>{children}</Selection>;

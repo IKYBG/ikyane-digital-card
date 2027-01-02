@@ -3,9 +3,20 @@ import {
   acceptSwipe,
   cascadePose,
   createCascade,
+  deckStep,
   swipeAxis,
   swipePose,
 } from './welcome-cascade';
+
+it('keeps decisive interrupted swipes but respects a retreat or a slight drift', () => {
+  for (const sign of [-1, 1]) {
+    expect(deckStep(sign * 116, 116, 0, true)).toBe(-sign);
+    expect(deckStep(sign * 42, 44, 0, true)).toBe(-sign);
+    expect(deckStep(sign * 10, 10, sign, true)).toBe(0);
+    expect(deckStep(sign * 35, 92, 0, true)).toBe(0);
+    expect(deckStep(sign * 18, 18, sign, false)).toBe(-sign);
+  }
+});
 
 it('waits for direction, keeps a curved swipe and distinguishes a flick from a retreat', () => {
   expect(swipeAxis(7, 9)).toBeUndefined();
@@ -56,6 +67,14 @@ it('settles after a re-grab, cancellation, rapid reversal or reduced motion', ()
   };
   try {
     const deck = createCascade(1);
+    // A quick release before the next paint must keep the last finger position.
+    deck.drag(stack, deck.begin() + 0.23);
+    deck.settle(stack, 2, 0.001, false);
+    expect(leaves[1].style.transform).toBe(swipePose(1, 1, 0.23).transform);
+    expect(frames.size).toBe(1);
+    tick(500);
+    expect(leaves[2].style.transform).toBe('none');
+    deck.settle(stack, 1, 0, true);
     const start = deck.begin();
     deck.drag(stack, start - 0.15);
     deck.drag(stack, start - 0.25);

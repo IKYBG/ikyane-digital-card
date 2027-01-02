@@ -27,15 +27,15 @@
     pointer-events: none;
     opacity: 0;
     background:
-      radial-gradient(ellipse at 68% 28%, #4c4a91, transparent 71%),
-      linear-gradient(170deg, #201d46, #11111b);
+      radial-gradient(ellipse at 68% 28%, #536482, transparent 71%),
+      linear-gradient(170deg, #242c3c, #11141c);
   }
   .welcome::after {
     background:
       radial-gradient(ellipse at 33% 21%, #85483d, transparent 69%),
       linear-gradient(165deg, #361e25, #17131b);
   }
-  .welcome[data-sample='sam']::before,
+  .welcome[data-sample='kyllian']::before,
   .welcome[data-sample='lou']::after {
     opacity: 1;
   }
@@ -216,6 +216,7 @@
     border-radius: 1.55px / 4px;
   }
   .stack .leaf {
+    will-change: transform;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -223,6 +224,7 @@
     box-shadow: 0 3cqw 6.7cqw -0.8cqw #09041872;
   }
   .shade {
+    will-change: opacity;
     position: absolute;
     inset: 0;
     border-radius: inherit;
@@ -243,17 +245,18 @@
   }
   /* Pre-sampled with the same banner palette as published cards. No canvas
      reads, full-size photos or palette changes during a gesture. */
-  .leaf[data-person='sam'] {
-    --cover: url('/design/eventail/concert.webp');
-    --photo: url('/design/eventail/sam.jpg') 42% 43% / 268%;
-    --q-personal-backdrop: #222544;
-    --q-personal-card-ink: #212336;
-    --q-personal-ambient-glow: #5e66b0;
-    --q-personal-ambient-secondary: #696c86;
-    --q-personal-scene-deep: #1a1c33;
-    --q-personal-portrait-left: #4a56ca;
-    --q-personal-portrait-right: #6570d2;
-    --q-personal-card-pearl: #dadefb;
+  .leaf[data-person='kyllian'] {
+    --cover: url('/design/eventail/kyllian-banner.webp');
+    --photo: url('/design/eventail/kyllian-avatar.webp') center / cover;
+    --q-personal-backdrop: hsl(220.49 19.25% 20%);
+    --q-personal-card-ink: hsl(220.49 13.75% 17%);
+    --q-personal-ambient-glow: hsl(220.49 19.25% 46%);
+    --q-personal-ambient-secondary: hsl(220.49 6.87% 43%);
+    --q-personal-scene-deep: hsl(220.49 18.7% 15%);
+    --q-personal-portrait-left: hsl(220.49 30.8% 54%);
+    --q-personal-portrait-right: hsl(220.49 30.8% 61%);
+    --q-personal-card-pearl: hsl(220.49 45.37% 92%);
+    --q-personal-accent: hsl(220.49 17.87% 24%);
   }
   .leaf[data-person='lou'] {
     --cover: url('/design/eventail/argile.webp');
@@ -450,8 +453,8 @@
     color: white;
     font-family: 'Qard Sans', Arial, sans-serif;
   }
-  .welcome[data-sample='sam'] ~ :is(header, section, footer) {
-    --end: #12111d;
+  .welcome[data-sample='kyllian'] ~ :is(header, section, footer) {
+    --end: #12151d;
   }
   .welcome[data-sample='lou'] ~ :is(header, section, footer) {
     --end: #18131b;
