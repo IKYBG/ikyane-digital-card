@@ -12,7 +12,12 @@ import {
 import { flushSync } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import NextImage from 'next/image';
-import { cascadePose, createCascade } from './welcome-cascade';
+import {
+  acceptSwipe,
+  cascadePose,
+  createCascade,
+  swipeAxis,
+} from './welcome-cascade';
 import { CardSheet, sheetTint } from './CardSheet';
 import { useWelcomeSelection } from './WelcomeSelection';
 import {
@@ -333,10 +338,12 @@ export function WelcomeFan() {
     const target = e.target as HTMLElement;
     const stage = stack.current!;
     const bounds = turnButton.current!.getBoundingClientRect();
+    const resting = !cascade.moving() && !turns.current.size;
     const slider =
-      !cascade.moving() &&
+      resting &&
       target.classList.contains(s.turn) &&
-      e.clientY >= bounds.top + bounds.height * 0.84;
+      e.clientY >= bounds.bottom - bounds.height * 0.16 &&
+      (back ? bounds.right - e.clientX : e.clientX - bounds.left) <= 48;
     const thumb = slider
       ? stage.querySelector<HTMLElement>(
           `[data-slot="0"] [data-card-face]:not([inert]) .${slide.thumb}`,
@@ -346,17 +353,19 @@ export function WelcomeFan() {
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
-      tabs: !cascade.moving() && !!target.closest('.' + s.parts),
+      tabs: resting && !!target.closest('.' + s.parts),
       peak: 0,
       reduced: reduceMotion(),
       thumb,
       travel: bounds.width * 0.73,
-      distance: Math.max(150, bounds.width * 1.04),
+      distance: Math.max(140, bounds.width),
       basis: 0,
       time: e.timeStamp,
       last: e.clientX,
       velocity: 0,
     };
+    // Keep taps on their actual button. Once dragging, capture on the stable
+    // parent so changing the selected example cannot detach the pointer.
     target.setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -365,16 +374,27 @@ export function WelcomeFan() {
     const dx = e.clientX - g.x,
       dy = e.clientY - g.y;
     if (!g.axis) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-      g.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+      g.axis = swipeAxis(dx, dy);
+      if (!g.axis) return;
       suppress.current = true;
-      if (g.axis === 'x' && !g.thumb && !g.tabs) g.basis = cascade.stop();
+      if (g.axis === 'x') {
+        if (
+          e.type === 'pointermove' &&
+          !e.currentTarget.hasPointerCapture(e.pointerId)
+        )
+          e.currentTarget.setPointerCapture(e.pointerId);
+        // A gesture away from the contact handle or the selected tab
+        // must still move the deck.
+        if (g.thumb && dx < 0 !== back) g.thumb = null;
+        if (g.tabs && dx > 0 === work) g.tabs = false;
+        if (!g.thumb && !g.tabs) g.basis = cascade.begin();
+      }
     }
     g.peak = Math.max(g.peak, Math.abs(dx));
-    if (g.axis === 'y' || g.tabs) return;
+    if (g.axis === 'y' || g.tabs || e.type !== 'pointermove') return;
     const elapsed = e.timeStamp - g.time;
     if (elapsed > 0)
-      g.velocity = 0.32 * g.velocity + (0.68 * (g.last - e.clientX)) / elapsed;
+      g.velocity = 0.32 * g.velocity + (0.68 * (e.clientX - g.last)) / elapsed;
     g.last = e.clientX;
     g.time = e.timeStamp;
     if (g.reduced) return;
@@ -383,29 +403,33 @@ export function WelcomeFan() {
         (back ? -1 : 1) * Math.min(g.travel, Math.max(0, back ? -dx : dx));
       g.thumb.style.transform = 'translate3d(' + x + 'px,0,0)';
     } else {
-      cascade.drag(stack.current!, g.basis - (dx / g.distance) * 0.61);
+      const progress = Math.min(0.57, (Math.abs(dx) / g.distance) * 0.5);
+      cascade.drag(stack.current!, g.basis - Math.sign(dx) * progress);
     }
   }
   function end(e: PointerEvent<HTMLDivElement>) {
     const g = grip.current;
     if (!g || g.id !== e.pointerId) return;
+    // A fast flick can be coalesced into down/up with no intermediate move.
+    if (!g.axis && e.type === 'pointerup') move(e);
     grip.current = null;
     if (g.axis !== 'x') return;
     const dx = e.clientX - g.x;
-    // A user dragging back towards their starting point is cancelling.
-    const distance = Math.abs(dx);
-    const commit =
-      e.type === 'pointerup' &&
-      distance >= (g.tabs ? 15 : 25) &&
-      g.peak - distance < (g.tabs ? 14 : 24) &&
-      distance > Math.abs(e.clientY - g.y) * 1.2;
+    const elapsed = e.timeStamp - g.time;
+    const velocity =
+      elapsed >= 100 ? 0 : g.velocity || dx / Math.max(1, elapsed);
+    const released = e.type === 'pointerup';
+    const commit = released && acceptSwipe(dx, g.peak, velocity);
     if (g.tabs) {
-      if (commit) selectTab(dx > 0);
+      if (released && Math.abs(dx) >= 15 && Math.abs(dx) >= g.peak * 0.55)
+        selectTab(dx > 0);
       return;
     }
     if (!g.thumb) {
-      const velocity = e.timeStamp - g.time < 95 ? g.velocity : 0;
-      show(commit ? (dx < 0 ? next : previous) : index, velocity / g.distance);
+      show(
+        commit ? (dx < 0 ? next : previous) : index,
+        (-velocity * 0.5) / g.distance,
+      );
       return;
     }
     const layer = g.thumb;
@@ -475,7 +499,10 @@ export function WelcomeFan() {
           onPointerMove={move}
           onPointerUp={end}
           onPointerCancel={end}
-          onLostPointerCapture={end}
+          onLostPointerCapture={(e) => {
+            // Touch browsers implicitly capture on the child button first.
+            if (e.target === e.currentTarget) end(e);
+          }}
           onClickCapture={(e) => {
             if (suppress.current && e.detail) {
               e.preventDefault();

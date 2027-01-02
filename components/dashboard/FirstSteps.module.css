@@ -202,15 +202,13 @@
 }
 .choices {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 9px;
 }
 .choices button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
+  grid-template-columns: 1fr;
   gap: 7px;
-  min-width: 0;
   background: none;
   color: inherit;
   font-size: 13px;

@@ -17,6 +17,7 @@ import './surface-depth.css';
 import './ios-layout.css';
 import './card-first.css';
 import { MotionProvider } from '@/components/qard/MotionProvider';
+import { HomeSelection } from '@/components/dashboard/HomeSelection';
 import { PhoneOrientation } from '@/components/qard/PhoneOrientation';
 
 export const viewport: Viewport = {
@@ -50,9 +51,11 @@ export default function RootLayout({
         <a className="skip-link" href="#main-content">
           Aller au contenu
         </a>
-        <MotionProvider>
-          <div id="main-content">{children}</div>
-        </MotionProvider>
+        <HomeSelection>
+          <MotionProvider>
+            <div id="main-content">{children}</div>
+          </MotionProvider>
+        </HomeSelection>
         <PhoneOrientation />
       </body>
     </html>

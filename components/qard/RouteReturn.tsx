@@ -86,6 +86,11 @@ function freeze(source: HTMLElement, kind: ReturnMotion): Frame {
   // This inert visual layer never owns listeners, focus or a form submission.
   // Exclude secrets, IDs and hidden Next segments before it enters the DOM.
   const copy = source.cloneNode(true) as HTMLElement;
+  // A cloned tab animation starts at frame zero and the standby layer pauses
+  // it there. Keep the selected tab, but show its settled position and opacity.
+  copy.querySelectorAll('[data-switched]').forEach((panel) => {
+    panel.removeAttribute('data-switched');
+  });
   copy
     .querySelectorAll(
       'script,iframe,[hidden],dialog,.dashboard-sidebar, [style*="display: none"]',

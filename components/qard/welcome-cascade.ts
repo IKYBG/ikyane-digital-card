@@ -8,8 +8,26 @@ const slots = [
 const wrap = (value: number) => ((value % 3) + 3) % 3;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+// Wait through the small diagonal arc at the start of a thumb gesture.
+export function swipeAxis(dx: number, dy: number) {
+  const x = Math.abs(dx),
+    y = Math.abs(dy);
+  if (x >= 8 && (x > y * 1.12 || (x >= 18 && x >= y * 0.85))) return 'x';
+  if (y >= 14 && y > x * 1.45) return 'y';
+}
+
+export function acceptSwipe(dx: number, peak: number, velocity: number) {
+  const distance = Math.abs(dx);
+  const flick = distance >= 14 && Math.sign(dx) * velocity > 0.42;
+  return (distance >= 24 || flick) && distance >= peak * 0.55;
+}
+
 export function cascadePose(index: number, position: number) {
   const depth = wrap(index - position);
+  return poseAtDepth(depth);
+}
+
+function poseAtDepth(depth: number, right = false) {
   let x = 0,
     angle = 0,
     y,
@@ -28,20 +46,20 @@ export function cascadePose(index: number, position: number) {
     opacity = mix(a.shade, b.shade, t);
     zIndex = depth === 0 ? 4 : depth <= 1 ? 3 : 2;
   } else {
-    // Change layers only once the outgoing card is beyond the left edge.
+    // Change layers only once the outgoing card is beyond the screen edge.
     // Reversing the gesture follows exactly the same path.
     const progress = 3 - depth;
     const outgoing = progress <= 0.59;
     const t = outgoing ? progress / 0.59 : (1 - progress) / 0.41;
-    const edge = slots[outgoing ? 0 : 2];
+    const edge = slots[outgoing ? 0 : right ? 1 : 2];
     const pull = outgoing ? t * (0.65 + 0.35 * t) : t * t;
-    x = -139 * pull;
+    x = (right ? 139 : -139) * pull;
     y = edge.top + (outgoing ? 12 : -3.5) * t;
     scale = edge.scale + (outgoing ? 0.023 : -0.07) * t;
-    angle = -8 * pull;
-    tilt = mix(edge.tilt, -8, pull);
+    angle = (right ? 8 : -8) * pull;
+    tilt = mix(edge.tilt, right ? 8 : -8, pull);
     opacity = edge.shade;
-    zIndex = outgoing ? 4 : 1;
+    zIndex = outgoing ? 4 : right ? 2 : 1;
   }
   // Lay out the foreground at its final pixel size. WebKit can then
   // rasterise its text at native resolution. On short or wide screens
@@ -51,7 +69,7 @@ export function cascadePose(index: number, position: number) {
   const shift =
     x === 0
       ? '0%'
-      : `min(${offset}%, calc(${(x * 50) / 139}vw + ${(x * 61) / 139}%))`;
+      : `${right ? 'max' : 'min'}(${offset}%, calc(${(x * 50) / 139}vw + ${(x * 61) / 139}%))`;
   const transform =
     depth === 0
       ? 'none'
@@ -59,18 +77,36 @@ export function cascadePose(index: number, position: number) {
   return { transform, zIndex, opacity };
 }
 
+// The reverse of a tap brings a hidden card out first. On a right drag the
+// *front* card must instead follow the finger, then tuck behind the new one.
+export function swipePose(index: number, start: number, travel: number) {
+  if (travel >= 0 || Number.isInteger(travel))
+    return cascadePose(index, start + travel);
+  const step = Math.floor(-travel);
+  const t = -travel - step;
+  const depth = wrap(index - start + step);
+  if (depth === 0) return poseAtDepth(3 - t, true);
+  if (depth === 1) return { ...poseAtDepth(1 + t), zIndex: t < 1 / 3 ? 3 : 1 };
+  return { ...poseAtDepth(2 - 2 * t), zIndex: t < 1 / 3 ? 2 : 3 };
+}
+
 // Keep the fractional position between gestures, including a re-grab while
 // coasting. React only needs the selected person, never animation frames.
 export function createCascade(index: number) {
   let position = index,
     goal = index,
-    frame = 0;
+    frame = 0,
+    origin = index,
+    swipe = false,
+    pending = index;
   function paint(stack: HTMLElement, value: number) {
     position = value;
     for (let i = 0; i < stack.children.length; i++) {
       const leaf = stack.children[i] as HTMLElement;
       const shade = leaf.lastElementChild as HTMLElement;
-      const pose = cascadePose(i, position);
+      const pose = swipe
+        ? swipePose(i, origin, position - origin)
+        : cascadePose(i, position);
       leaf.style.transform = pose.transform;
       leaf.style.zIndex = String(pose.zIndex);
       shade.style.opacity = String(pose.opacity);
@@ -84,10 +120,19 @@ export function createCascade(index: number) {
   return {
     stop,
     moving: () => frame !== 0,
-    drag(stack: HTMLElement, value: number) {
+    begin() {
       stop();
+      if (position === goal) {
+        origin = goal;
+        swipe = true;
+      }
+      return position;
+    },
+    drag(stack: HTMLElement, value: number) {
+      pending = value;
+      if (frame) return;
       frame = requestAnimationFrame(() => {
-        paint(stack, Math.max(goal - 0.985, Math.min(goal + 0.985, value)));
+        paint(stack, pending);
         frame = 0;
       });
     },
@@ -98,14 +143,18 @@ export function createCascade(index: number) {
       reduced: boolean,
     ) {
       const from = stop();
+      if (from === goal) origin = goal;
       const direction = wrap(selected - goal);
       goal += direction === 2 ? -1 : direction;
       const distance = goal - from;
       if (reduced || Math.abs(distance) < 0.001) {
+        swipe = false;
+        origin = goal;
         paint(stack, goal);
         return;
       }
-      const duration = 494 * (0.67 + 0.33 * Math.min(1, Math.abs(distance)));
+      const duration =
+        (swipe ? 395 : 494) * (0.67 + 0.33 * Math.min(1, Math.abs(distance)));
       const momentum = Math.min(
         2.9,
         Math.max(0, (speed * duration) / distance),
@@ -114,6 +163,10 @@ export function createCascade(index: number) {
       function tick(now: number) {
         const t = Math.max(0, Math.min(1, (now - start) / duration));
         const progress = 1 - (1 - t) ** 3 * (1 + (3 - momentum) * t);
+        if (t === 1) {
+          swipe = false;
+          origin = goal;
+        }
         paint(stack, t === 1 ? goal : from + distance * progress);
         frame = t < 1 ? requestAnimationFrame(tick) : 0;
       }
