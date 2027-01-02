@@ -45,8 +45,9 @@ L'application est disponible sur `http://localhost:3000`.
 2. Copier l'URL du projet et la clé **Publishable** dans `.env.local`.
 3. Copier la clé **Service Role** dans `SUPABASE_SERVICE_ROLE_KEY`. Elle reste exclusivement côté serveur et sert aux analytics publics et à la suppression de compte.
 4. Appliquer `supabase/migrations/20260905172919_initial_qard_schema.sql` depuis le SQL Editor ou le CLI Supabase lié au projet.
-5. Dans Authentication → URL Configuration, définir le Site URL et ajouter `http://localhost:3000/auth/callback` et l'URL de callback Vercel.
-6. En production, conserver la confirmation email et configurer un SMTP personnalisé.
+5. Dans Authentication → URL Configuration, régler Site URL sur `https://myqard.vercel.app` en production. Conserver les redirections existantes et autoriser `https://myqard.vercel.app/auth/callback?next=/reset-password` et `https://myqard.vercel.app/auth/callback?next=/onboarding`. Réserver `localhost` au développement.
+6. Après avoir déployé le formulaire, dans Authentication → Emails → Reset password, utiliser le [modèle de récupération Qard](supabase/templates/recovery.html). Son lien ouvre directement Qard. L’application vérifie le jeton à la validation du formulaire. Désactiver le suivi des clics pour conserver le lien intact.
+7. En production, configurer un [SMTP personnalisé](https://supabase.com/docs/guides/auth/auth-smtp) pour atteindre les personnes extérieures à l’équipe Supabase. Vérifier la réception avec une adresse de test autorisée, ouvrir le mail sur un autre appareil, changer le mot de passe puis se reconnecter. Vérifier également qu’un lien utilisé est refusé.
 
 La migration crée les tables `profiles`, `social_links`, `appearance`, `analytics_events`, `subscriptions`, les politiques RLS, le profil automatique après signup et les buckets `avatars` et `banners`.
 

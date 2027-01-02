@@ -4,6 +4,21 @@ export function authErrorMessage(
 ) {
   const message = error instanceof Error ? error.message : '';
   const normalized = message.toLowerCase();
+  if (action === 'forgot') {
+    const auth = error as { status?: number; code?: string } | null;
+    if (
+      auth?.status === 429 ||
+      normalized.includes('rate limit') ||
+      auth?.code === 'over_email_send_rate_limit'
+    )
+      return 'Trop de demandes. Utilisez le dernier e-mail reçu ou patientez avant de réessayer.';
+    if (
+      auth?.code === 'email_address_not_authorized' ||
+      normalized.includes('email address not authorized') ||
+      normalized.includes('error sending recovery email')
+    )
+      return 'Le service d’envoi n’a pas pu délivrer l’e-mail de réinitialisation. Réessayez plus tard.';
+  }
   if (normalized.includes('invalid login credentials'))
     return 'E-mail ou mot de passe incorrect.';
   if (normalized.includes('email not confirmed'))

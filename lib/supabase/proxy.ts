@@ -59,7 +59,7 @@ export async function updateSession(request: NextRequest) {
   }
   if (
     signedIn &&
-    ['/', '/login', '/signup', '/forgot-password'].includes(path)
+    ['/', '/login', '/signup'].includes(path)
   ) {
     const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));

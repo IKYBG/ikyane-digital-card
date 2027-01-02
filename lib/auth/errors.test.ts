@@ -13,3 +13,11 @@ it('keeps actionable server responses specific', () => {
     'E-mail ou mot de passe incorrect.',
   );
 });
+it('distinguishes mail delivery and throttling from a network failure', () => {
+  expect(authErrorMessage({ status: 429 }, 'forgot')).toContain(
+    'Trop de demandes',
+  );
+  expect(
+    authErrorMessage({ code: 'email_address_not_authorized' }, 'forgot'),
+  ).toContain('service d’envoi');
+});

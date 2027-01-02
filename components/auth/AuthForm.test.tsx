@@ -46,6 +46,7 @@ vi.mock('./AuthHandoff', () => ({
   useAuthHandoff: () => ({ email: '', setEmail: () => {} }),
 }));
 import { AuthForm } from './AuthForm';
+import { RecoveryLink } from './RecoveryLink';
 import { AuthButtonContent } from './AuthButtonContent';
 
 type Node = ReactElement<{
@@ -177,5 +178,10 @@ describe('authentication interactions', () => {
         redirectTo: 'https://qard.test/auth/callback?next=/reset-password',
       }),
     );
+    const sent = render('forgot');
+    expect(sent.type).toBe(RecoveryLink);
+    expect(sent.props.notice).toContain('Si un compte');
+    sent.props.onBack();
+    expect(render('forgot').type).toBe('form');
   });
 });

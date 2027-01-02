@@ -19,6 +19,7 @@ import { safeRedirectPath } from '@/lib/security/redirect';
 type Mode = 'login' | 'signup' | 'forgot';
 
 import { authErrorMessage } from '@/lib/auth/errors';
+import { RecoveryLink } from './RecoveryLink';
 import { useAuthHandoff } from './AuthHandoff';
 import { AuthButtonContent } from './AuthButtonContent';
 import { AuthFeedback } from './AuthFeedback';
@@ -43,6 +44,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     return '';
   });
   const [success, setSuccess] = useState('');
+  const [pasteLink, setPasteLink] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<AuthErrors>({});
@@ -158,7 +160,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         );
         if (authError) throw authError;
         setSuccess(
-          'Si un compte correspond à cet e-mail, vous recevrez un lien de réinitialisation.',
+          'Si un compte correspond à cette adresse, vous recevrez un e-mail. Pensez à vérifier vos courriers indésirables.',
         );
       }
     } catch (caught) {
@@ -168,6 +170,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
       setLoading(false);
     }
   }
+
+  if (mode === 'forgot' && (success || pasteLink))
+    return (
+      <RecoveryLink
+        notice={success}
+        onBack={() => {
+          setPasteLink(false);
+          setSuccess('');
+        }}
+      />
+    );
 
   const title =
     mode === 'login'
@@ -313,6 +326,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <Link className="forgot-link" href="/forgot-password">
           Mot de passe oublié ?
         </Link>
+      )}
+      {mode === 'forgot' && (
+        <button
+          type="button"
+          className="forgot-link"
+          disabled={loading}
+          onClick={() => setPasteLink(true)}
+        >
+          J’ai déjà reçu un lien
+        </button>
       )}
       <AuthFeedback message={error} />
       <AuthFeedback message={success} success />

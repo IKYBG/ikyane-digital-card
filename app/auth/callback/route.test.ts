@@ -7,7 +7,7 @@ import { GET } from './route';
 beforeEach(() => {
   vi.clearAllMocks();
   exchange.mockResolvedValue({
-    data: { user: { id: 'test-user' } },
+    data: { user: { id: 'test-user' }, redirectType: 'PASSWORD_RECOVERY' },
     error: null,
   });
 });
@@ -37,12 +37,28 @@ it('does not open recovery after a failed or unrelated callback', async () => {
       'https://qard.example/auth/callback?code=test-only&next=/reset-password',
     ),
   );
-  expect(failed.headers.get('location')).toContain('/login?error=callback');
-  expect(failed.cookies.get('qard-recovery')).toBeUndefined();
+  expect(failed.headers.get('location')).toContain(
+    '/reset-password?error=expired',
+  );
+  expect(failed.cookies.get('qard-recovery')?.maxAge).toBe(0);
   const login = await GET(
     new Request(
       'https://qard.example/auth/callback?code=test-only&next=/dashboard',
     ),
   );
   expect(login.cookies.get('qard-recovery')).toBeUndefined();
+});
+
+it('cannot turn an ordinary sign-in into a password reset by changing next', async () => {
+  exchange.mockResolvedValueOnce({
+    data: { user: { id: 'normal-login' }, redirectType: null },
+    error: null,
+  });
+  const response = await GET(
+    new Request(
+      'https://qard.example/auth/callback?code=login&next=/reset-password',
+    ),
+  );
+  expect(response.cookies.get('qard-recovery')?.value).toBe('');
+  expect(response.headers.get('cache-control')).toContain('no-store');
 });

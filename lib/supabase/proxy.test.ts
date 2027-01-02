@@ -31,6 +31,12 @@ describe('session navigation', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
+  it('lets a signed-in visitor request another link after a failed recovery', async () => {
+    getClaims.mockResolvedValue({ data: { claims: { sub: 'user-1' } } });
+    const response = await updateSession(new NextRequest('https://qard.test/forgot-password'));
+    expect(response.headers.get('location')).toBeNull();
+  });
+
   it('does not redirect a connected user already in their space', async () => {
     getClaims.mockResolvedValue({ data: { claims: { sub: 'user-1' } } });
     const response = await updateSession(new NextRequest('https://qard.test/dashboard'));

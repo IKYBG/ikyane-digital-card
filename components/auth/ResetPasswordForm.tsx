@@ -1,17 +1,45 @@
 'use client';
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { AuthButtonContent } from './AuthButtonContent';
 import { AuthFeedback } from './AuthFeedback';
 import { authFieldErrors, type AuthErrors } from '@/lib/auth/form-validation';
+import {
+  beginRecovery,
+  recoveryError,
+  recoveryToken,
+} from '@/lib/auth/recovery';
 
 export function ResetPasswordForm({
   authorized = false,
+  token,
+  onRestart,
 }: {
   authorized?: boolean;
+  token?: string;
+  onRestart?: () => void;
 }) {
+  const [secret, setSecret] = useState<string | null | undefined>(token);
+  const [expired, setExpired] = useState(false);
+  const recovery = useRef<ReturnType<typeof beginRecovery> | null>(null);
+  useEffect(() => {
+    if (token) return;
+    const url = new URL(window.location.href);
+    // Read the fragment only in the browser. Strict Mode can run setup twice.
+    const frame = requestAnimationFrame(() => {
+      if (url.hash) {
+        const link = recoveryToken(url.href);
+        window.history.replaceState(window.history.state, '', url.pathname);
+        if (!link) setExpired(true);
+        setSecret(link);
+      } else {
+        setSecret(null);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [token]);
   const [success, setSuccess] = useState(false);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,12 +48,11 @@ export function ResetPasswordForm({
   const busy = useRef(false);
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!authorized || busy.current) return;
+    if ((!secret && !authorized) || expired || busy.current) return;
     setMessage('');
-    const value = new FormData(event.currentTarget).get('password');
-    const confirmationValue = new FormData(event.currentTarget).get(
-      'passwordConfirmation',
-    );
+    const fields = new FormData(event.currentTarget);
+    const value = fields.get('password');
+    const confirmationValue = fields.get('passwordConfirmation');
     const password = typeof value === 'string' ? value : '';
     const confirmation =
       typeof confirmationValue === 'string' ? confirmationValue : '';
@@ -47,18 +74,31 @@ export function ResetPasswordForm({
     busy.current = true;
     setLoading(true);
     try {
-      const { error } = await createClient().auth.updateUser({ password });
-      if (error) throw error;
+      if (secret) {
+        recovery.current ??= beginRecovery(secret);
+        const result = await recovery.current(password);
+        if (result === 'expired') {
+          recovery.current = null;
+          setExpired(true);
+          return;
+        }
+        if (result !== 'saved') {
+          setMessage(result);
+          return;
+        }
+        recovery.current = null;
+      } else {
+        const { error } = await createClient().auth.updateUser({ password });
+        if (error) {
+          setMessage(recoveryError(error));
+          return;
+        }
+      }
       form.reset();
       setShowPassword(false);
       setSuccess(true);
-    } catch (error) {
-      const text = error instanceof Error ? error.message.toLowerCase() : '';
-      setMessage(
-        text.includes('password should be')
-          ? 'Choisissez un mot de passe d’au moins 8 caractères.'
-          : 'Impossible de modifier le mot de passe. Demandez un nouveau lien.',
-      );
+    } catch {
+      setMessage(recoveryError({}));
     } finally {
       busy.current = false;
       setLoading(false);
@@ -69,28 +109,43 @@ export function ResetPasswordForm({
       <section className="auth-form auth-form-card">
         <div className="auth-heading">
           <h1>Mot de passe modifié</h1>
-          <p>Votre nouveau mot de passe est enregistré.</p>
+          <p aria-live="polite">
+            Votre nouveau mot de passe est enregistré.
+            {secret &&
+              ' Vous pouvez vous connecter dans l’application ou sur le site.'}
+          </p>
         </div>
         <div className="auth-actions">
-          <Link href="/dashboard/settings" className="button">
-            Continuer vers les paramètres
+          <Link href={secret ? '/login' : '/dashboard'} className="button">
+            {secret ? 'Se connecter' : 'Retrouver ma Qard'}
           </Link>
         </div>
       </section>
     );
-  if (!authorized)
+  if (secret === undefined)
+    return (
+      <output className="auth-form auth-form-card">Ouverture du lien…</output>
+    );
+  if (expired || (!authorized && !secret))
     return (
       <section className="auth-form auth-form-card">
         <div className="auth-heading">
-          <h1>Lien indisponible</h1>
+          <h1>Lien invalide ou expiré</h1>
           <p>
-            Demandez un nouveau lien par e-mail pour choisir votre mot de passe.
+            Ce lien est incomplet, trop ancien ou déjà utilisé. Demandez un
+            nouveau lien et utilisez uniquement le dernier e-mail reçu.
           </p>
         </div>
         <div className="auth-actions">
-          <Link className="button" href="/forgot-password">
-            Recevoir un nouveau lien
-          </Link>
+          {onRestart ? (
+            <button className="button" type="button" onClick={onRestart}>
+              Recevoir un nouveau lien
+            </button>
+          ) : (
+            <Link className="button" href="/forgot-password">
+              Recevoir un nouveau lien
+            </Link>
+          )}
           <Link href="/login">Revenir à la connexion</Link>
         </div>
       </section>
@@ -98,6 +153,7 @@ export function ResetPasswordForm({
   return (
     <form
       className="auth-form auth-form-card"
+      method="post"
       onSubmit={submit}
       noValidate
       aria-busy={loading}
@@ -171,7 +227,6 @@ export function ResetPasswordForm({
         message={fieldErrors.confirmPassword}
       />
       <AuthFeedback message={message} />
-      {message && <Link href="/forgot-password">Recevoir un nouveau lien</Link>}
       <div className="auth-actions">
         <button type="submit" className="button" disabled={loading}>
           <AuthButtonContent
